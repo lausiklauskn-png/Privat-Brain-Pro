@@ -1,13 +1,13 @@
 // Sortier-Kern des Datei-Organizers byte-gleich nach assets/sortierkern/ holen (Klaus 15.11.2026). Nie von Hand ändern:
 // Änderungen am Kern gehören in den Datei-Organizer (lib/ → scripts/kern-js.mjs → kern-js/), danach hier neu ziehen.
-// Kopiert wird nur, was siebe.js (Einordnung) und erkennen.js brauchen, samt allen Importen.
+// Kopiert wird nur, was siebe.js (Einordnung), erkennen.js und ki-sortieren.js (Firmen lesbar beim Pseudonymisieren) brauchen, samt allen Importen.
 //   node tools/sortierkern-nachziehen.mjs [<datei-organizer>]   holen und Pin schreiben (Standard ../Datei-Organizer)
 //   node tools/sortierkern-nachziehen.mjs --pruefen             nur prüfen, ob die Dateien zum Pin passen (Teil von npm test)
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path"; import { createHash } from "node:crypto"; import { execFileSync } from "node:child_process";
 const PB = new URL("..", import.meta.url).pathname, ZIEL = join(PB, "assets/sortierkern"), PIN = join(ZIEL, "HERKUNFT.json");
 const sha = (b) => createHash("sha256").update(b).digest("hex");
-const EINSTIEG = ["siebe.js", "erkennen.js"];
+const EINSTIEG = ["siebe.js", "erkennen.js", "ki-sortieren.js"]; // ki-sortieren.js: firmenBleiben/firmenSchuetzen für „KI beim Schreiben“ (28.11.2026)
 
 if (process.argv.includes("--pruefen")) {
   if (!existsSync(PIN)) { console.log("Sortier-Kern: kein Pin"); process.exit(1); }

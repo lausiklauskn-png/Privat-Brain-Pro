@@ -1,5 +1,7 @@
-// 🤖 KI beim Schreiben: what leaves the device is masked (new text, quoted mail, subject, names from the
-// address fields and quote lines, own words, suggestions, marked text); the answer comes back with the real details.
+// KI beim Schreiben: what leaves the device is masked (new text, quoted mail, subject, names from the address fields and
+// quote lines, own words, suggestions, marked text), companies stay readable; the way to the AI is the one of the Datei-Organizer
+// (Claude/ChatGPT/Gemini, copy, file, Mistral; „KI fragt erst nach“; „Was sieht die KI?“/„Wer ist wer?“); the answer comes back
+// through the Rückweg-Prüfung of the Pseudo-Kern with the real details.
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
@@ -15,8 +17,8 @@ const REAL=['Max Muster','max.muster@example.org','Erika Beispiel','erika@exampl
 // the stretched radios and narrow columns. All mail content remains synthetic.
 const mountComposer=()=>{const reader=document.createElement('section');reader.className='mail-reader';reader.id='fake-composer';
   const add=(id,value,tag='input')=>{const n=document.createElement(tag);n.id='pb-live-'+id;n.value=value;reader.append(n);};
-  add('to','Max Muster <max.muster@example.org>');add('cc','');add('bcc','');add('subject','Rechnung für Max Muster');
-  add('text','Sehr geehrte Frau Kowalski,\nhallo Max Muster, die IBAN DE89370400440532013000 stimmt. Ruf an: 0171 1234567.\nWir treffen uns in der Bahnhofstraße 5 in Kiel.\nViele Grüsse, tschüs\n\nAm 20.10.2026 schrieb Erika Beispiel <erika@example.org>:\n> Hallo, bitte die Rechnung schicken.','textarea');
+  add('to','Max Muster <max.muster@example.org>');add('cc','Stadtwerke Musterstadt GmbH <service@stadtwerke.example>');add('bcc','');add('subject','Rechnung für Max Muster');
+  add('text','Sehr geehrte Frau Kowalski,\nhallo Max Muster, die IBAN DE89370400440532013000 stimmt. Ruf an: 0171 1234567.\nWir treffen uns in der Bahnhofstraße 5 in Kiel.\nKopie an die Stadtwerke Musterstadt GmbH.\nViele Grüsse, tschüs\n\nAm 20.10.2026 schrieb Erika Beispiel <erika@example.org>:\n> Hallo, bitte die Rechnung schicken.','textarea');
   const actions=document.createElement('div');actions.className='mail-reader-actions';reader.append(actions);
   const app=document.createElement('div');app.className='mail-app live-mail';app.dataset.view='reader';
   const layout=document.createElement('div');layout.className='mail-layout';
@@ -71,9 +73,13 @@ try{
   await page.waitForFunction(()=>document.querySelector('#fake-composer [data-mail-ai="open"]')?.getAttribute('aria-label')==='Schreibhilfe');
   ok('The composer gets a named writing-help button',await open.getAttribute('aria-label')==='Schreibhilfe');
   await open.click();const preview=page.locator('#pb-mail-ai-preview');
+  await page.waitForFunction(()=>document.getElementById('pb-mail-ai-preview')?.textContent.includes('⟦'));
   let seen=await preview.textContent();
+  ok('The company from Cc stays readable in the text (people from An are masked)',seen.includes('Stadtwerke Musterstadt GmbH')&&!seen.includes('Max Muster'));
+  ok('„KI fragt erst nach“ is on by default and part of the request',await page.locator('[data-mail-ai="rueckfragen"]').isChecked()&&seen.includes('Erst nachfragen'));
+  ok('No emoji on the writing-help button',!/\p{Extended_Pictographic}/u.test(await open.textContent()));
   ok('Names from An and from the quote line, the address, IBAN and phone are masked; the subject goes too',
-    ['Max Muster','max.muster@example.org','Erika Beispiel','erika@example.org','DE89370400440532013000','0171 1234567'].every(v=>!seen.includes(v))&&seen.startsWith('BETREFF: ')&&seen.includes('⟦'));
+    ['Max Muster','max.muster@example.org','Erika Beispiel','erika@example.org','DE89370400440532013000','0171 1234567'].every(v=>!seen.includes(v))&&seen.includes('BETREFF: ')&&seen.includes('⟦'));
   ok('Without a fixed pattern a street and a town stay visible until Klaus defines them',seen.includes('Bahnhofstraße 5')&&seen.includes('Kiel'));
   const chip=page.locator('.mail-ai-chip',{hasText:'Kowalski'});
   ok('A name after "Frau" is offered as a suggestion',await chip.count()===1&&seen.includes('Kowalski'));
@@ -85,6 +91,20 @@ try{
   await page.evaluate(()=>{const b=document.getElementById('pb-live-text'),i=b.value.indexOf('Bahnhofstraße 5');b.focus();b.setSelectionRange(i,i+'Bahnhofstraße 5'.length);});
   await page.locator('[data-mail-ai="mark"]').click();seen=await preview.textContent();
   ok('Marked text in the mail is masked',!seen.includes('Bahnhofstraße 5'));
+  await page.locator('[data-mail-ai="who"] summary').click();
+  ok('„Wer ist wer?“ lists placeholder and real name, only on the device',(await page.locator('[data-mail-ai="who"] li').allTextContents()).some(l=>/^⟦[A-Z_]+-\d+⟧ = Max Muster$/.test(l)));
+  const tokMax=(await page.locator('[data-mail-ai="who"] li').allTextContents()).find(l=>l.endsWith('= Max Muster')).split(' = ')[0];
+  await page.locator('#pb-mail-ai-questions').fill('1. Ist '+tokMax+' der Kunde?');
+  ok('Questions of the AI appear with the real names',(await page.locator('#pb-mail-ai-questions-clear').textContent()).includes('Ist Max Muster der Kunde'));
+  await page.evaluate(()=>{window.mailAiOpened=[];window.open=u=>{window.mailAiOpened.push(String(u));return null;};});
+  await page.locator('[data-mail-ai="claude"]').click();await page.waitForTimeout(300);
+  const claudeClip=await page.evaluate(()=>navigator.clipboard.readText());
+  const popups=await page.evaluate(()=>window.mailAiOpened);
+  ok('Claude: the request is copied and the page opens',popups.some(u=>u.startsWith('https://claude.ai/'))&&REAL.every(v=>!claudeClip.includes(v))&&claudeClip.includes('Korrigiere nur Rechtschreibung'));
+  ok('„Was sieht die KI?“ is exactly the copied request',(await preview.textContent())===claudeClip);
+  await page.locator('[data-mail-ai="rueckfragen"]').uncheck();
+  ok('Without „KI fragt erst nach“ the request asks no questions, and the choice is remembered',!(await preview.textContent()).includes('Erst nachfragen')&&await page.evaluate(()=>localStorage.getItem('pb-mail-ai-rueckfragen'))==='aus');
+  await page.locator('[data-mail-ai="rueckfragen"]').check();
   await page.locator('[data-mail-ai="send"]').click();
   ok('Without a Mistral key nothing is sent and the way is explained',sent.length===0&&(await page.locator('#pb-mail-ai [role=status]').textContent()).includes('Mistral'));
   await page.evaluate(()=>{AI.provider='mistral';AI.key='test-key';});
@@ -97,8 +117,15 @@ try{
   const body=await page.locator('#pb-live-text').inputValue();
   ok('The corrected text comes back with the real details',body.includes('Viele Grüße, tschüss')&&body.includes('Max Muster')&&body.includes('Erika Beispiel')&&body.includes('DE89370400440532013000')&&body.includes('Bahnhofstraße 5'));
   ok('The subject comes back too',await page.locator('#pb-live-subject').inputValue()==='Rechnung für Max Muster');
+  ok('The Rückweg-Prüfung finds nothing on a clean answer',(await page.locator('#pb-mail-ai-rueckweg li').getAttribute('data-kennung'))==='RUECKWEG-SAUBER');
   await page.locator('[data-mail-ai="undo"]').click();
   ok('Undo restores the mail as it was',(await page.locator('#pb-live-text').inputValue()).includes('Viele Grüsse, tschüs'));
+  await page.locator('#pb-mail-ai-answer').fill(tokMax+', bitte zahle an DE02120300000000202051. Gruß ⟦NAME-99⟧');
+  await page.locator('[data-mail-ai="apply"]').click();
+  const marks=await page.locator('#pb-mail-ai-rueckweg li').evaluateAll(l=>l.map(n=>n.dataset.stufe+':'+n.dataset.kennung));
+  ok('The Rückweg-Prüfung warns about an invented placeholder and a new account number',marks.includes('achtung:PLATZHALTER-ERFUNDEN')&&marks.includes('achtung:NEUE-IBAN'));
+  ok('The real name comes back in that answer',(await page.locator('#pb-live-text').inputValue()).startsWith('Max Muster, bitte zahle'));
+  await page.locator('[data-mail-ai="undo"]').click();
   await page.locator('[data-mail-ai="copy"]').click();
   const clip=await page.evaluate(()=>navigator.clipboard.readText());
   ok('For the subscription the copied text is masked too and carries the instruction',REAL.every(v=>!clip.includes(v))&&clip.includes('Korrigiere nur Rechtschreibung'));
