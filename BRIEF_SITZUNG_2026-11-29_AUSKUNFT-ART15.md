@@ -10,6 +10,16 @@ und die E-Mails gleich rüber kopiert.“* — *„Erst einmal in Private Brain 
 Pro-Versionen: Private Akte, Private Brain Pro und Familienakte. Immer an das Design angepasst, und es soll als Tool zu
 erkennen sein, so wie Workflow PDF Pro in der Private Akte. Ein zusätzliches Modul.“* — *„Private Brain Pro holt mir die Mails.“*
 
+## Wann und wie (Klaus 28.11.)
+
+- **Eigene Sitzung ab Montag 30.11.**, nach der Kette in Sage (`docs/BRIEF_SITZUNG_2026-11-29_KETTE-PSEUDO-KI-SORTIEREN.md`). Vorher in
+  Private Brain Pro `git log origin/main` lesen: die Kette kann dort den lokalen Assistenten (L0–L2) gebaut haben; daran anschließen.
+- **Freibrief:** keine Rückfragen, keine Vorschau-Wartezeit (Stufe 0 entfällt, Design aus Private Brain Pro), Fragen aus diesem Brief
+  selbst beantworten. Token sparen: im Chat eine Zeile je Stufe, lange Läufe im Hintergrund.
+- **Ziel: fertige APK und Windows** (Pro-Fassung liegt in diesem Repo), native Proben grün. Am Ende Pakete bauen; veröffentlichen nach
+  Klaus' „Ja“ wie in `CLAUDE.md` beschrieben. Keine Forschungseinträge (später).
+- Repos für die Sitzung: `Privat-Brain-Pro`; für Stufe 4 zusätzlich `Private-Akte` und `Meine-Familienakte`.
+
 Kein eigenes Repo. Der Baustein lebt hier, bis er reif ist; später kann eine eigene App daraus werden.
 
 ## Was das Werkzeug tut
