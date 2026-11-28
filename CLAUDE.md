@@ -1,3 +1,5 @@
+**Codex ist raus (Klaus 28.11.2026: „Codex braucht nicht mehr geprüft werden … Codex ist raus“):** keine Codex-Prüfungen anstoßen, Codex-Kommentare an PRs („Review failed“, „usage limits“) nicht abwarten und nicht als Befund behandeln; auch Codex als unabhängiger Prüfer (Briefkasten) ruht. Gilt für jede Sitzung in allen Repos der Gruppe.
+
 **Lokaler Assistent (Klaus 28.11.2026):** Sprachmodell nach Leistung des Geräts laden (wie die Bedeutungs-Modelle hier und `FamilyModels` in der Familienakte), wahlweise auf der SD-Karte; Auftragsfeld mit festen Werkzeugen (lesen, entwerfen, ordnen, aussortieren nur mit Bestätigung). [Bauplan L0–L5](BRIEF_SITZUNG_2026-11-29_LOKALER-ASSISTENT.md).
 
 **Nächste Sitzung (Klaus 28.11.2026): Werkzeug „Auskunft nach Art. 15“** – Briefe an Versicherungen, Kassen, Banken; Antworten im Postfach automatisch erkennen und in den Fall kopieren; zuerst hier, später als Werkzeug in Private Akte und Familienakte. [Auftrag mit Stufen](BRIEF_SITZUNG_2026-11-29_AUSKUNFT-ART15.md). Erst Vorschau, dann bauen.
