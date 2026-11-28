@@ -68,3 +68,15 @@ Stufe 1–2 zuerst; Stufe 3 erst, wenn eine **echte Antwort** einer Stelle vorli
 
 - Echte Antwort einer Stelle liegt noch nicht vor (Klaus).
 - Ob Windows denselben Mailweg hat wie Android, vor Stufe 2 nachsehen.
+
+## Startauftrag zum Einfügen (neue Sitzung im Repo Privat-Brain-Pro)
+
+```
+Lies CLAUDE.md und BRIEF_SITZUNG_2026-11-29_AUSKUNFT-ART15.md. Baue das Werkzeug „Auskunft nach Art. 15“ in Private Brain Pro.
+Fang mit Stufe 0 an: eine HTML-Vorschau der vier Bildschirme (Stellen · Brief · Fristen · Antwort) im Design von
+Private Brain Pro, als Werkzeug erkennbar wie Workflow PDF in der Private Akte. Zeig sie mir als Link und warte auf mein Ja.
+Danach Stufe 1 und 2: Kern ohne Oberfläche mit Proben, Briefvorlage mit eigener Kennung im Betreff, Versand über mein
+Mailkonto (abschicken drücke ich), Fristen, und eingehende Antworten automatisch dem Fall zuordnen und hineinkopieren.
+Kein Server, Speicher im Tresor, Gesundheitsdaten nie ungeschützt an eine Cloud-KI. Frisch von origin/main abzweigen,
+selbst mergen, nicht veröffentlichen ohne mein Wort. Am Ende Abschlussbrief, Kimhub-Eintrag und Brief für Stufe 3.
+```
