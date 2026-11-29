@@ -43,12 +43,38 @@
       waiting: 'The AI is writing …' },
     ru: { open: 'ИИ', title: 'ИИ при написании', proof: 'Проверить орфографию', draft: 'Пусть ИИ напишет черновик',
       ask: 'О чём письмо? (только для черновика)', names: 'Дополнительно скрыть эти слова (по одному в строке)',
-      suggest: 'Предложения, нажмите, чтобы скрыть:', mark: 'Скрыть выделенный текст', paste: 'Вставьте ответ ИИ сюда', apply: 'Перенести в письмо', undo: 'Отменить' },
+      suggest: 'Предложения, нажмите, чтобы скрыть:', mark: 'Скрыть выделенный текст', paste: 'Вставьте ответ ИИ сюда', apply: 'Перенести в письмо', undo: 'Отменить',
+      sees: 'Что видит ИИ?', who: n => `Кто есть кто? (${n})`,
+      ruck: 'ИИ сначала спрашивает', ruckHint: 'Если что-то неясно, ИИ сначала задаст вопросы. Отвечайте там с заменителями (например ⟦NAME-1⟧), а не с именами.',
+      onlyCopy: 'Только скопировать', file: 'Как файл', send: 'Mistral (ЕС)',
+      copied: 'Запрос скопирован. Вставьте его в ИИ, отправьте и вставьте ответ ниже.', copiedOpen: n => `Запрос скопирован – вставьте его в ${n} и отправьте. Ответ вставьте ниже.`,
+      copyFailed: 'Скопировать не удалось. Используйте «Как файл».', saved: 'Запрос передан как файл. Ответ ИИ вставьте ниже.',
+      applied: 'Перенесено. Заменители заменены настоящими данными.', appliedCheck: 'Перенесено. Проверьте замечания ниже.',
+      questions: 'Вставьте вопросы ИИ сюда – они появятся с настоящими данными', localOnly: 'Только на этом устройстве. Отвечайте ИИ с заменителями.',
+      needKey: 'Для Mistral выберите Mistral в настройках и введите ключ. Иначе используйте Claude, ChatGPT или Gemini.',
+      leak: 'В скрытом тексте ещё есть настоящие данные. Ничего не передано.', empty: 'Письмо ещё пустое.',
+      notReady: 'Проверка ещё не готова. Ничего не передано.', offline: 'Приложение отключено от интернета. Копировать можно.', failed: 'ИИ не ответил: ',
+      confirm: n => `Скрыто данных: ${n}. Отправить запрос в Mistral (ЕС)?`,
+      limit: 'Всё без постоянного шаблона (улица, «начальник в Киле») остаётся, если не добавить выше. Фирмы и ведомства остаются читаемыми. Псевдонимизация – не анонимность. Вложения никогда не уходят к ИИ.',
+      waiting: 'ИИ пишет …' },
     pl: { open: 'AI', title: 'AI przy pisaniu', proof: 'Sprawdź pisownię', draft: 'Niech AI napisze szkic',
       ask: 'Co ma być w mailu? (tylko szkic)', names: 'Ukryj też te słowa (po jednym w wierszu)',
-      suggest: 'Propozycje, dotknij, aby ukryć:', mark: 'Ukryj zaznaczony tekst', paste: 'Wklej tutaj odpowiedź AI', apply: 'Przenieś do maila', undo: 'Cofnij' }
+      suggest: 'Propozycje, dotknij, aby ukryć:', mark: 'Ukryj zaznaczony tekst', paste: 'Wklej tutaj odpowiedź AI', apply: 'Przenieś do maila', undo: 'Cofnij',
+      sees: 'Co widzi AI?', who: n => `Kto jest kim? (${n})`,
+      ruck: 'AI najpierw pyta', ruckHint: 'Gdy coś jest niejasne, AI najpierw zada pytania. Odpowiadaj tam zamiennikami (np. ⟦NAME-1⟧), nie nazwiskami.',
+      onlyCopy: 'Tylko kopiuj', file: 'Jako plik', send: 'Mistral (UE)',
+      copied: 'Zlecenie skopiowane. Wklej je do AI, wyślij i wklej odpowiedź poniżej.', copiedOpen: n => `Zlecenie skopiowane – wklej je w ${n} i wyślij. Odpowiedź wklej poniżej.`,
+      copyFailed: 'Kopiowanie nie powiodło się. Użyj „Jako plik”.', saved: 'Zlecenie przekazane jako plik. Odpowiedź AI wklej poniżej.',
+      applied: 'Przeniesiono. Zamienniki zastąpiono prawdziwymi danymi.', appliedCheck: 'Przeniesiono. Sprawdź uwagi poniżej.',
+      questions: 'Wklej tutaj pytania AI – pojawią się z prawdziwymi danymi', localOnly: 'Tylko na tym urządzeniu. Odpowiadaj AI zamiennikami.',
+      needKey: 'Dla Mistrala wybierz Mistral w ustawieniach i wpisz klucz. W przeciwnym razie użyj Claude, ChatGPT lub Gemini.',
+      leak: 'Ukryty tekst nadal zawiera prawdziwe dane. Nic nie udostępniono.', empty: 'Mail jest jeszcze pusty.',
+      notReady: 'Sprawdzanie nie jest jeszcze gotowe. Nic nie udostępniono.', offline: 'Aplikacja jest odłączona od internetu. Kopiowanie działa.', failed: 'AI nie odpowiedziała: ',
+      confirm: n => `Ukryte dane: ${n}. Wysłać teraz zlecenie do Mistrala (UE)?`,
+      limit: 'Wszystko bez stałego wzoru (ulica, „kierownik w Kilonii”) zostaje, chyba że dodasz to powyżej. Firmy i urzędy pozostają czytelne. Pseudonimizacja to nie anonimizacja. Załączniki nigdy nie trafiają do AI.',
+      waiting: 'AI pisze …' }
   };
-  // Russian and Polish keep their old labels; newer sentences fall back to German, like the rest of the app.
+  // Russian and Polish carry every key of the English set (2026-11-29); a missing key still falls back to German.
   const t = k => (W[document.documentElement.lang] || W.de)[k] ?? W.de[k];
   const KIS = [{ id: 'claude', name: 'Claude', url: 'https://claude.ai/new' }, { id: 'chatgpt', name: 'ChatGPT', url: 'https://chatgpt.com/' }, { id: 'gemini', name: 'Gemini', url: 'https://gemini.google.com/app' }];
   const RUCK = 'pb-mail-ai-rueckfragen';
