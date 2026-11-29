@@ -50,6 +50,7 @@ function sortierAuftrag(stuecke, o = {}) {
     ...KI_ARTEN.map((a) => `- ${a}`),
     ...o.rueckfragen ? ["", "Erst nachfragen: Ist dir bei einzelnen Schriftst\xFCcken etwas unklar (Fach, Art, Frist, Vorgang, ob doppelt), stelle zuerst h\xF6chstens 8 kurze, nummerierte Fragen, jeweils mit der Kennung (z. B. \u201ED07: \u2026\u201C), und warte auf meine Antworten. Platzhalter bleiben Platzhalter. Ist nichts unklar, gleich den Plan.", "Nach meinen Antworten (oder wenn nichts unklar ist):"] : [],
     "",
+    "Der Plan enth\xE4lt jedes Schriftst\xFCck genau einmal \u2013 alle Kennungen, auch die ohne Frage oder ohne Zweifel.",
     o.rueckfragen ? "Antwort: nur ein JSON-Block mit dem ganzen Plan, sonst nichts:" : "Antwort: nur ein JSON-Block, sonst nichts:",
     "```json",
     `{"plan":[{"kennung":"D01","${feld}":"\u2026","${feld === "bereich" ? "zweitbereich" : "zweitfach"}":"\u2026","fristen":[{"datum":"JJJJ-MM-TT","was":"\u2026"}],"art":"\u2026","absender":"\u2026","vorgang":"\u2026","betrifft":["\u27E6NAME-1\u27E7"],"betrag":"0,00","richtung":"rein|raus","begruendung":"ein Satz","sicher":"hoch|mittel|niedrig"}]}`,
