@@ -7,6 +7,8 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Klaus 2026-10-27: route dictation to the chosen microphone (no recording, no prompt). -->
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- Nachtsitzung 01.12.2026: Whisper auf dem Gerät nimmt nur auf, wenn „Auf dem Gerät“ gewählt ist (Erlaubnis vorher über ModellAblage). -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Pro-Umbau 4: gemeinsame Hintergrundaufgabe (Prüfen und Einordnen laufen weiter, Mitteilung mit Stand). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />

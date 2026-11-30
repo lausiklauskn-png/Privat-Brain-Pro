@@ -101,11 +101,25 @@
     field.dispatchEvent(new Event('change', { bubbles: true }));
   }
   async function dictate(mic, field) {
-    if (busy || !eligible(field)) return;
+    // Nachtsitzung 01.12.2026: ein zweiter Tipp beendet das Zuhören von Whisper (native-spracherkennung.js).
+    if (busy) { window.PBSpracherkennung?.stopp?.(); return; }
+    if (!eligible(field)) return;
     const saved = snapshot(field);
     busy = true; mic.dataset.speaking = 'true'; mic.setAttribute('aria-busy', 'true'); paint(mic, field);
     try {
       const language = window.PBInputLanguage?.locale?.(field) || LANG[lang()];
+      // „Auf dem Gerät“ gewählt: Whisper hört; geht dabei etwas schief, hört wieder das System (fail-soft).
+      const geraet = window.PBSpracherkennung;
+      if (geraet?.wahl?.(language)) {
+        try {
+          const text = String(await geraet.erkennen({ language, anker: mic.closest('.pb-dictate-wrap') || mic }) || '').trim().slice(0, 2000);
+          if (text && eligible(field)) insert(field, text, saved);
+          return;
+        } catch (error) {
+          if (String(error?.code || '') === 'not-allowed') { note(say(2)); return; }
+          console.warn('Whisper ging nicht, das System hört:', error?.message || error);
+        }
+      }
       // Windows: a microphone chosen in the settings (native-microphone.js); empty = system default.
       const result = await plugin.listen({ language, prompt: say(0), ...(window.PBMicrophone?.choice?.() || {}) });
       const text = typeof result?.text === 'string' ? result.text.trim().slice(0, 2000) : '';
