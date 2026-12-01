@@ -1,16 +1,29 @@
-# Direkt mit Claude (eigener API-Schlüssel)
+# ✦ Mit KI arbeiten (Kopieren für jede KI · Direkt mit Claude)
 
 Klaus 01.12.2026: „Danach bitte auch Private Brain Pro nachziehen“ – dasselbe wie in der Familienakte (Plan dort
-`docs/PLAN_2026-12-01_CLAUDE-ZUGANG.md`, Stufe K7). **Nicht veröffentlicht, Version nicht erhöht, nicht am Gerät.**
+`docs/PLAN_2026-12-01_CLAUDE-ZUGANG.md`, Stufe K7). Und: „Auch da bitte den Flying Widget Button für die Kommunikation mit
+Claude oder mit anderen KI. Wie bei Familienakte. Gleicher Stil. … wenn ich es kleiner ziehe, dann auch nur das
+Texteingabefeld zum Sprechen. Und kann es frei bewegen.“ **Nicht veröffentlicht, Version nicht erhöht, nicht am Gerät.**
 
 ## Bedienung
 
-- Unten rechts schwebt der Knopf **✦**. Er lässt sich versetzen (ziehen) und in den Einstellungen abschalten
-  („✦-Knopf zeigen“ im Kasten „KI-Schlüssel für Claude“, Thema „KI-Schlüssel“). Dort steht auch der Knopf „✦ Claude fragen“.
-- Das Fenster hat keinen dunklen Schleier: die Seite dahinter bleibt bedienbar. Am Kopf ziehen verschiebt es (Platz gemerkt,
-  Doppeltipp setzt zurück). Drei Größen: **klein** (Kopf, eine Zeile Stand, Eingabe) · **normal** · **Vollbild**.
-- Beim ersten Öffnen: Schlüssel eintragen (Link „Schlüssel bei Anthropic holen“). Modell oben wählbar
-  (Opus 5.5 ab Werk, Sonnet 5.5, Haiku 5.5); ein Wechsel beginnt ein neues Gespräch.
+- Unten rechts schwebt der runde, gefüllte Knopf **✦** (wie in der Familienakte). Er lässt sich versetzen (ziehen) und in den
+  Einstellungen abschalten („✦-Knopf zeigen“ im Kasten „KI-Schlüssel für Claude“, Thema „KI-Schlüssel“). Dort steht auch der
+  Knopf „✦ Mit KI arbeiten“.
+- Das Fenster „Mit KI arbeiten“ hat keinen dunklen Schleier: die Seite dahinter bleibt bedienbar. Am Kopf ziehen verschiebt es
+  (Platz gemerkt, Doppeltipp setzt zurück). Drei Größen: **klein** (Kopf, eine Zeile Stand, das Eingabefeld mit Mikrofon) ·
+  **normal** · **Vollbild**. Wer das Fenster am Griff unten rechts kleiner zieht (unter 230 px Höhe), bekommt von selbst „klein“.
+- **Mikrofon** am Eingabefeld: in der App das Mikrofon der App (Androids Sprachfenster, Whisper, Windows), im Browser dessen
+  Spracherkennung, wo er eine hat.
+- Oben der Umschalter mit zwei Hälften, die Wahl wird gemerkt:
+  - **Kopieren und einfügen** (ab Werk) – für jede KI: Auftrag schreiben oder sprechen, auf Wunsch Dateien oder Mails aus der
+    Sammlung dazulegen (D01 …), dann „Claude“, „ChatGPT“, „Gemini“ (kopiert und öffnet die Seite), „Auftrag kopieren“ oder
+    „Als Datei“. Haken „KI fragt erst nach“ (derselbe Merker wie „KI beim Schreiben“). „Was sieht die KI?“ zeigt genau den
+    kopierten Text, „Wer ist wer?“ die Zuordnung (nur auf dem Gerät). Antwort der KI einfügen → „Echte Angaben einsetzen“
+    mit Rückweg-Prüfung. Auf diesem Weg geht nichts ins Netz.
+  - **✦ Direkt mit Claude** – Gespräch über den eigenen Schlüssel:
+- Beim ersten Öffnen dieses Wegs: Schlüssel eintragen (Link „Schlüssel bei Anthropic holen“). Modell neben dem Umschalter
+  wählbar (Opus 5.5 ab Werk, Sonnet 5.5, Haiku 5.5); ein Wechsel beginnt ein neues Gespräch.
 - Fragen stellen. Claude sucht und liest in der Sammlung (Dateien und gespeicherte Mails) und kann den **Entwurf einer E-Mail**
   vorschlagen: die Karte zeigt An, Betreff, Text; „Im Schreibfenster öffnen“ öffnet das Postfach der App mit dem Entwurf
   (ohne verbundenes Konto: die Mail-App des Geräts). **Gesendet wird nie von hier**, nur mit dem eigenen Tipp dort.
@@ -20,8 +33,9 @@ Klaus 01.12.2026: „Danach bitte auch Private Brain Pro nachziehen“ – dasse
 
 | Regel | Wo |
 |---|---|
-| Ohne Schlüssel und ohne Tipp auf „Senden“ geht nichts hinaus | `assets/claude-direkt.js` `senden()` |
-| **„Nur EU-Anbieter zulassen“ sperrt diesen Weg** (Anthropic ist kein EU-Anbieter; der Schalter ist ab Werk an) | `euNur()`, im Boten und in `senden()` |
+| Kopierweg: Auftrag und dazugelegte Einträge gehen durch dieselbe Maske und Prüfliste; kopiert oder geöffnet wird nur auf Tipp; bliebe trotz Maske etwas lesbar, wird nichts kopiert | `kopierAuftrag()`, `kopierenTun()` |
+| Direkt: ohne Schlüssel und ohne Tipp auf „Senden“ geht nichts hinaus | `assets/claude-direkt.js` `senden()` |
+| **„Nur EU-Anbieter zulassen“ sperrt „Direkt mit Claude“** (Anthropic ist kein EU-Anbieter; der Schalter ist ab Werk an). Der Kopierweg bleibt offen wie in „KI beim Schreiben“ | `euNur()`, im Boten und in `senden()` |
 | Der Internetschalter der App gilt | `netzAus()` im Boten |
 | Frage und jedes Stück aus der Sammlung gehen durch die Maske (Namen, Anschriften, Nummern → Platzhalter; Firmen und Stellen bleiben lesbar) | `torBauen()` über `assets/maske`, `assets/sortierkern/ki-sortieren.js`, Rückweg-Prüfung `assets/pseudokern` |
 | Was nach einer Anweisung an eine KI aussieht, unsichtbare Zeichen oder versteckten Text trägt, geht nicht hinaus; ohne Prüfliste gar nichts | `anweisung()` über `modules/pruefer-mail.js`, ausgewertet im Kern |
@@ -50,11 +64,11 @@ Klaus 01.12.2026: „Danach bitte auch Private Brain Pro nachziehen“ – dasse
 
 ## Proben
 
-- `node tools/e2e-claude.mjs` (in `npm test`): 55 Prüfungen im echten Chromium, Anthropic gestellt, erfundene Dateien, erfundener Schlüssel.
-- `node tools/native/test-claude.mjs` (in `npm run test:native-web`): 26 Prüfungen an der App-Seite (`www/`, Capacitor nachgestellt), Handy und Tablet: Knopf und Fenster in der Pro-Oberfläche, Internetschalter der App, „auf diesem Gerät merken“. Mit `BILDER=<Ordner>` nimmt sie die Bilder unter `docs/design/direkt-mit-claude/` auf.
+- `node tools/e2e-claude.mjs` (in `npm test`): 75 Prüfungen (beide Wege) im echten Chromium, Anthropic gestellt, erfundene Dateien, erfundener Schlüssel.
+- `node tools/native/test-claude.mjs` (in `npm run test:native-web`): 36 Prüfungen an der App-Seite (`www/`, Capacitor nachgestellt), Handy und Tablet: Knopf und Fenster in der Pro-Oberfläche, Mikrofon der App am Eingabefeld (diktierter Text kommt an), Kopierweg über ProLinks, Internetschalter der App, „auf diesem Gerät merken“. Mit `BILDER=<Ordner>` nimmt sie die Bilder unter `docs/design/direkt-mit-claude/` auf.
 - `tools/e2e-live-mail.mjs`: 2 neue Prüfungen zum Haken (40).
 - `node tools/claudekern-nachziehen.mjs --pruefen` (in `npm test`).
-- Gegenproben von Hand an einer Kopie (je ein eingebauter Fehler, die Probe muss rot werden): 13 von 13 gefangen – EU-Schalter übergangen · Maske fehlt · Prüfliste prüft nichts · Gesundheit gilt nie · Schlüssel im Browser abgelegt · Karte öffnet sich von selbst · Zuschnitt fehlt · „ohne Maske“ bleibt stehen · Freigabe gilt für immer · Grenze fragt nicht · Firmen mitverdeckt · Verwerfen öffnet doch · ein Byte im Kern geändert.
+- Gegenproben von Hand an einer Kopie (je ein eingebauter Fehler, die Probe muss rot werden): 19 von 19 gefangen – EU-Schalter übergangen · Maske fehlt · Prüfliste prüft nichts · Gesundheit gilt nie · Schlüssel im Browser abgelegt · Karte öffnet sich von selbst · Zuschnitt fehlt · „ohne Maske“ bleibt stehen · Freigabe gilt für immer · Grenze fragt nicht · Firmen mitverdeckt · Verwerfen öffnet doch · ein Byte im Kern geändert · Kopierweg: ohne Maske · Anweisung an eine KI geht mit · Seite öffnet ohne den Knopf der KI · Rückweg ohne Prüfung · Haken „KI fragt erst nach“ wirkungslos · Vorschau weicht vom Kopierten ab.
 
 ## Benannte Grenzen
 
@@ -73,6 +87,8 @@ Klaus 01.12.2026: „Danach bitte auch Private Brain Pro nachziehen“ – dasse
   Stichwort direkt vor dem Satzende) kommt erst mit dem nächsten Nachziehen der Maske.
 - Der Entwurf geht ins Schreibfenster, wenn das Postfach in dieser Sitzung schon ein Konto kennt; sonst an die Mail-App
   (Text dort auf 1800 Zeichen gekürzt). Ohne Anhänge, nur „An“.
+- Kopierweg: nur Text (keine Bilder, keine PDF-Seiten als Bild); Mistral über die Schnittstelle gibt es hier nicht (bleibt in „KI beim Schreiben“).
+- „Kleiner ziehen“ geht nur, wo das Fenster einen Griff hat (breite Fenster ab 900 px); am Handy der Knopf „–“.
 - Gespräch und Protokoll sind nach dem Neuladen weg. Kein Vorfilter für neue Mails und kein Zettel an die Familienakte
   (Plan V2), kein gemeinsamer Schlüssel im Pro-Tresor (Plan V3).
 - Texte Deutsch und Englisch; Russisch und Polnisch zeigen Englisch. Claudes Anweisung ist Deutsch, Claude antwortet in

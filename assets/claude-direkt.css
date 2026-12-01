@@ -1,9 +1,12 @@
 /* „Direkt mit Claude“ (assets/claude-direkt.js): schwebendes Fenster ohne Schleier, die Seite dahinter bleibt bedienbar.
+   Zwei Wege wie in der Familienakte („Kopieren und einfügen“ · „✦ Direkt mit Claude“), gefüllter runder ✦-Knopf.
    Ebene: über den schwebenden Teilen der Web-Fassung (Siegel-Leiste, Pinnwand: 2147483000 …), unter dem Mycel-Fenster.
    Flach wie der Rest der App; Farben nur aus den Variablen des Themas. */
 .pb-claude-knopf{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(max(14px,env(safe-area-inset-bottom)) + 56px);z-index:2147483100;
-  width:40px;height:40px;min-width:0!important;min-height:0!important;padding:0!important;border-radius:50%!important;border:1px solid var(--acc);background:var(--card);color:var(--acc2,var(--ink));
-  display:grid;place-items:center;font-size:1.15rem;line-height:1;box-shadow:0 4px 14px rgba(0,0,0,.18)!important;cursor:pointer;touch-action:none}
+  width:46px;height:46px;min-width:0!important;min-height:0!important;padding:0!important;border-radius:50%!important;border:1px solid transparent;background:var(--grad,var(--acc));color:#fff!important;
+  display:grid;place-items:center;font-size:1.3rem;line-height:1;box-shadow:0 4px 14px rgba(0,0,0,.28)!important;cursor:pointer;touch-action:none}
+/* In der App schwebt unten rechts sonst nichts: der Knopf sitzt wie in der Familienakte in der Ecke. */
+html[data-pb-theme] .pb-claude-knopf{right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));background:var(--acc)}
 .pb-claude-knopf[hidden],.pb-claude[hidden]{display:none!important}
 /* Die App-Fassung hebt gedrückte Knöpfe an (z-index 3, größer): der schwebende Knopf bleibt, wo er ist. */
 button.pb-claude-knopf:not(:disabled):active{z-index:2147483100;transform:none}
@@ -16,8 +19,15 @@ button.pb-claude-knopf:not(:disabled):active{z-index:2147483100;transform:none}
 .pb-claude[data-stufe="voll"]{inset:env(safe-area-inset-top) 0 0 0;width:auto;height:auto;border-radius:0;border-width:0}
 .pb-claude-kopf{display:flex;align-items:center;gap:6px;cursor:move;touch-action:none;user-select:none;margin:-2px -4px 0}
 .pb-claude[data-stufe="voll"] .pb-claude-kopf{cursor:default}
-.pb-claude-kopf strong{white-space:nowrap;flex:0 0 auto}
-.pb-claude-kopf select{min-height:28px;height:28px;padding:0 6px;font-size:.8rem;flex:0 1 190px;min-width:0;width:auto}
+.pb-claude-kopf strong{white-space:nowrap;flex:0 0 auto;font-size:1rem}
+.pb-claude-wegzeile{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.pb-claude-wegzeile select{min-height:28px;height:28px;padding:0 6px;font-size:.8rem;flex:0 1 190px;min-width:0;width:auto}
+/* Umschalter der zwei Wege: eine Pille mit zwei Hälften, wie in der Familienakte. */
+.pb-claude-weg{display:flex;flex:1 1 240px;min-width:0;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.pb-claude-weg .pb-claude-wegknopf{flex:1 1 50%;min-width:0;min-height:30px!important;margin:0;padding:4px 8px!important;border:0!important;border-radius:0!important;background:transparent;color:var(--ink);
+  box-shadow:none!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(.72rem,3.2vw,.84rem);transform:none!important}
+.pb-claude-weg .pb-claude-wegknopf[aria-pressed="true"]{background:var(--grad,var(--acc));color:#fff;font-weight:700}
+html[data-pb-theme] .pb-claude-weg .pb-claude-wegknopf[aria-pressed="true"]{background:var(--acc)}
 .pb-claude-luft{flex:1 1 auto}
 .pb-claude-kopfknopf{min-height:28px;height:28px;min-width:28px;padding:0 6px;font-size:.9rem;line-height:1}
 .pb-claude-kopfknopf[aria-pressed="true"]{border-color:var(--acc);color:var(--acc2,var(--ink))}
@@ -38,6 +48,18 @@ button.pb-claude-knopf:not(:disabled):active{z-index:2147483100;transform:none}
 .pb-claude-rueckfrage p{margin:0 0 8px}
 .pb-claude-eingabe{display:flex;gap:8px;align-items:flex-end}
 .pb-claude-eingabe textarea{flex:1 1 auto;min-width:0;min-height:34px;max-height:140px;resize:none;padding:6px 8px;font:inherit}
+.pb-claude-eingabe>.pb-dictate-wrap,.pb-claude-eingabe>.pb-claude-mikrowrap{flex:1 1 auto;min-width:0;width:auto;display:flex;align-items:flex-end;gap:6px}
+.pb-claude-mikro{flex:none;width:34px;min-width:34px;min-height:34px;height:34px;padding:0;display:grid;place-items:center;border-radius:8px}
+.pb-claude-mikro[aria-pressed="true"]{border-color:var(--acc);color:var(--acc)}
+.pb-claude-kopierweg>input[type=search],.pb-claude-kopierweg>.pb-dictate-wrap,.pb-claude-kopierweg>textarea{width:100%;min-width:0}
+.pb-claude-kopierweg>textarea{min-height:64px;padding:6px 8px;font:inherit;resize:vertical}
+.pb-claude-kopierweg input[type=search]{min-height:34px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:var(--field,var(--bg));color:var(--ink);font:inherit}
+.pb-claude-eingabe button{white-space:nowrap}
+.pb-claude-treffer{display:flex;flex-wrap:wrap;gap:6px}
+.pb-claude-treffer:empty{display:none}
+.pb-claude-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 4px 2px 10px;border:1px solid var(--line);border-radius:999px;background:var(--field,var(--bg));font-size:.82rem}
+.pb-claude-zwischen{margin:6px 0 0;font-size:.92rem}
+.pb-claude-wer{margin:6px 0;padding-left:18px;font-size:.84rem}
 .pb-claude[data-stufe="klein"] .pb-claude-eingabe textarea{white-space:nowrap;overflow:hidden}
 .pb-claude-fuss{display:flex;flex-direction:column;gap:4px}
 .pb-claude-haken{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:.82rem}

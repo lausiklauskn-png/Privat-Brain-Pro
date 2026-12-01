@@ -26,7 +26,7 @@ try{
   browser=await chromium.launch({executablePath:process.env.CB_CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox']});
   const BILDER=process.env.BILDER;
   for(const [name,viewport] of [['handy',{width:390,height:844}],['tablet',{width:1280,height:800}]]){
-    const context=await browser.newContext({viewport,...(BILDER?{deviceScaleFactor:2}:{})});
+    const context=await browser.newContext({viewport,permissions:['clipboard-read','clipboard-write'],...(BILDER?{deviceScaleFactor:2}:{})});
     const page=await context.newPage(),url=`http://127.0.0.1:${server.address().port}/`,errors=[];page.on('pageerror',e=>errors.push(e.message));
     const anfragen=[];let drehbuch=()=>antwort([text('ohne Drehbuch')]);
     await page.route('**/*',r=>{const u=r.request().url();if(u.startsWith('https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2'))return r.fulfill({status:404,body:''});return u.startsWith(url)?r.continue():r.abort();});
@@ -36,6 +36,8 @@ try{
     await page.addInitScript(()=>{
       localStorage.setItem('cb_ai_euonly','0'); // der EU-Schalter ist in e2e-claude gemessen; hier ist er aus
       window.Capacitor={isNativePlatform:()=>true,getPlatform:()=>'android',Plugins:{
+        ProSpeech:{async listen(){return{text:'Was zahle ich den Stadtwerken',cancelled:false};}},
+        ProLinks:{async open({url}){window.__offen=url;return{ok:true};}},
         ProNetwork:{async getState(){return{offline:localStorage.getItem('fixture-offline')==='true'};},async setOffline({offline}){localStorage.setItem('fixture-offline',String(offline));return{offline};}},
       }};
     });
@@ -51,6 +53,27 @@ try{
     ok(name+': die Seite läuft nicht quer',await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await bild('1-knopf');
     await knopf.click();
+    await fenster.locator('[data-pb-ki-wege]').waitFor();
+    ok(name+': das Fenster „Mit KI arbeiten“ zeigt beide Wege, der Umschalter passt in eine Zeile',await fenster.locator('[data-pb-ki-wege]').evaluate(w=>{const k=[...w.querySelectorAll('button')];return k.length===2&&Math.abs(k[0].getBoundingClientRect().top-k[1].getBoundingClientRect().top)<2&&w.getBoundingClientRect().right<=innerWidth;}));
+    // In der App setzt native-speech.js das Mikrofon von selbst ans Eingabefeld; der diktierte Text landet im Auftrag.
+    await page.waitForFunction(()=>document.querySelector('[data-pb-claude] .pb-dictate-wrap [data-pb-ki-auftrag]'),null,{timeout:5000}).catch(()=>{});
+    const mikro=fenster.locator('.pb-dictate-wrap:has([data-pb-ki-auftrag]) .pb-dictate');
+    ok(name+': am Eingabefeld sitzt das Mikrofon der App',await mikro.count()===1&&await mikro.isVisible());
+    await mikro.click();
+    await page.waitForFunction(()=>document.querySelector('[data-pb-ki-auftrag]')?.value.includes('Stadtwerken'),null,{timeout:5000}).catch(()=>{});
+    ok(name+': der diktierte Text steht im Eingabefeld',/Was zahle ich den Stadtwerken/.test(await fenster.locator('[data-pb-ki-auftrag]').inputValue()));
+    await fenster.locator('[data-pb-ki="claude"]').click();
+    await page.waitForFunction(()=>window.__offen||document.querySelector('[data-pb-ki-status]'),null,{timeout:10000});
+    await page.waitForFunction(()=>!window.PBClaude.zustand().laeuft);
+    ok(name+': „Claude“ im Kopierweg öffnet die Seite über die App (ProLinks), nichts geht an Anthropic',await page.evaluate(()=>window.__offen==='https://claude.ai/new')&&anfragen.length===0,await page.evaluate(()=>String(window.__offen)+' '+(document.querySelector('[data-pb-ki-status]')?.textContent||'')));
+    await bild('2a-kopieren');
+    await fenster.locator('[data-pb-claude-stufe="klein"]').click();
+    // Das Mikrofon setzt die App einen Bildaufbau später ans neu gezeichnete Feld: darauf warten, dann messen.
+    await page.waitForFunction(()=>document.querySelector('[data-pb-claude] .pb-dictate-wrap [data-pb-ki-auftrag]'),null,{timeout:5000}).catch(()=>{});
+    ok(name+': klein bleibt das Eingabefeld mit Mikrofon',await fenster.locator('[data-pb-ki-auftrag]').count()===1&&await fenster.locator('.pb-dictate').count()===1&&await fenster.evaluate(f=>f.getBoundingClientRect().height<230));
+    await bild('2b-kopieren-klein');
+    await fenster.locator('[data-pb-claude-stufe="normal"]').click();
+    await fenster.locator('[data-pb-ki-weg="direkt"]').click();
     await fenster.locator('[data-pb-claude-schluessel]').waitFor();
     ok(name+': in der App gibt es den Haken „auf diesem Gerät merken“, ab Werk aus',await fenster.locator('[data-pb-claude-merken]').count()===1&&!(await fenster.locator('[data-pb-claude-merken]').isChecked()));
     ok(name+': das Fenster passt auf den Bildschirm',await fenster.evaluate(f=>{const r=f.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1;}));

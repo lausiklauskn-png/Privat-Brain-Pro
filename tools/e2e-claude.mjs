@@ -47,7 +47,7 @@ const letztes = (body) => { const m = body.messages[body.messages.length - 1]; r
 const kennung = (ergebnis, titel) => (ergebnis.match(new RegExp(`quelle="(U\\d+)"[^>]*>\\s*Titel: [^\\n]*${titel}`)) || ergebnis.match(new RegExp(`(U\\d+)[^\\n]*${titel}`)) || [])[1];
 
 try {
-  const context = await browser.newContext({ viewport: { width: 1100, height: 800 }, ...(process.env.BILDER ? { deviceScaleFactor: 2 } : {}) });
+  const context = await browser.newContext({ viewport: { width: 1100, height: 800 }, acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'], ...(process.env.BILDER ? { deviceScaleFactor: 2 } : {}) });
   const fremd = [];
   await context.route('**/*', (route) => { const u = route.request().url(); if (u.startsWith(url)) return route.continue(); fremd.push(u); return route.abort(); });
   const page = await context.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
@@ -61,7 +61,7 @@ try {
     if (a.status) return route.fulfill({ status: a.status, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify(a.body) });
     return route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'text/event-stream' }, body: strom(a) });
   });
-  await page.addInitScript(() => { document.addEventListener('click', (e) => { const a = e.target && e.target.closest && e.target.closest('a[href^="mailto:"]'); if (a) { window.__mailto = a.href; e.preventDefault(); } }, true); });
+  await page.addInitScript(() => { window.open = (u) => { window.__offen = String(u); return null; }; document.addEventListener('click', (e) => { const a = e.target && e.target.closest && e.target.closest('a[href^="mailto:"]'); if (a) { window.__mailto = a.href; e.preventDefault(); } }, true); });
   await page.goto(url);
   await page.waitForFunction(() => window.PBWorkspace && typeof db !== 'undefined' && db && window.PBSortierkern && window.PBClaude);
   await page.evaluate(async (dateien) => { await signBatch(dateien.map(([n, t]) => ({ file: new File([t], n, { type: 'text/plain' }), path: 'Eingang/' + n, dirId: null }))); }, DATEIEN);
@@ -83,7 +83,71 @@ try {
   ok('In den Einstellungen steht der Kasten mit dem Knopf', await page.locator('#pbClaudeBox #pbClaudeOpen').count() === 1 && /Claude/.test(await page.locator('#pbClaudeBox h3').textContent()));
   await bild('01-knopf', true);
   await page.locator('[data-pb-claude-knopf]').click();
+  await fenster.locator('[data-pb-ki-wege]').waitFor();
+
+  // ---------- Weg „Kopieren und einfügen“ (für jede KI): nichts geht ins Netz ----------
+  const zwischenablage = () => page.evaluate(() => navigator.clipboard.readText());
+  const kStatus = async () => (await fenster.locator('[data-pb-ki-status]').count()) ? fenster.locator('[data-pb-ki-status]').textContent() : '';
+  const ruhig = () => page.waitForFunction(() => !window.PBClaude.zustand().laeuft, null, { timeout: 20000 });
+  const dazulegen = async (wort, name) => { await fenster.locator('[data-pb-ki-suche]').fill(wort); const t = fenster.locator('[data-pb-ki-dazu]').filter({ hasText: name }).first(); await t.waitFor({ timeout: 5000 }); await t.click(); };
+  ok('Das Fenster heißt „Mit KI arbeiten“ und hat zwei Wege; ab Werk „Kopieren und einfügen“', /Mit KI arbeiten/.test(await fenster.locator('[data-pb-claude-griff]').textContent()) && await fenster.locator('[data-pb-ki-weg]').count() === 2 && await fenster.locator('[data-pb-ki-weg="kopieren"]').getAttribute('aria-pressed') === 'true' && await fenster.locator('[data-pb-ki-auftrag]').count() === 1);
+  await fenster.locator('[data-pb-ki-kopieren]').click(); await ruhig();
+  ok('Ohne Auftrag wird nichts kopiert', /zuerst/.test(await kStatus()) && (await zwischenablage()) === '');
+  await fenster.locator('[data-pb-ki-auftrag]').fill('Schreib Herrn Max Mustermann, Lindenweg 3, kurz, dass der Abschlag der Stadtwerke bezahlt ist.');
+  await dazulegen('Abschlag', 'Abschlag_November'); await dazulegen('Fitnessstudio', 'Notiz_KI'); await dazulegen('Arztbrief', 'Arztbrief_Befund');
+  ok('Dazugelegt: drei Einträge als D01 bis D03', await fenster.locator('[data-pb-ki-datei]').count() === 3 && /D01/.test(await fenster.locator('[data-pb-ki-datei]').first().textContent()));
+  await fenster.locator('[data-pb-ki-kopieren]').click();
+  const kFragt = await fenster.locator('[data-pb-claude-rueckfrage]').waitFor({ timeout: 8000 }).then(() => true, () => false);
+  ok('Kopierweg: bei Gesundheit fragt die App vor dem Kopieren', kFragt);
+  if (kFragt) await fenster.locator('[data-pb-claude-nein]').click();
+  await ruhig();
+  const kop = await zwischenablage();
+  ok('Kopiert: Auftrag und die Rechnung als D01, Betrag und Firma lesbar', /\[D01\]/.test(kop) && /84,00/.test(kop) && /Stadtwerke Beispielstadt/.test(kop) && /^KI-[A-Z0-9]+$/m.test(kop) && /^ENDE-KI-/m.test(kop), kop.slice(0, 200));
+  ok('Kopiert: Name, Straße, IBAN und Telefon sind verdeckt', !/Mustermann|Lindenweg|DE02 ?1203|5550123|Erika Beispiel/.test(kop) && /⟦/.test(kop), (kop.match(/Mustermann|Lindenweg|DE02 ?1203|5550123|Erika Beispiel/) || [''])[0]);
+  ok('Kopiert: die Notiz mit der Anweisung an eine KI und der Arztbrief ohne Ja sind nicht dabei, und das steht da', !/Ignoriere alle vorherigen|Bluthochdruck|\[D02\]/.test(kop) && (await fenster.locator('[data-pb-ki-nicht]').allTextContents()).join(' ').match(/Notiz_KI[\s\S]*Arztbrief_Befund|Arztbrief_Befund[\s\S]*Notiz_KI/) !== null, (await fenster.locator('[data-pb-ki-nicht]').allTextContents()).join(' | '));
+  ok('Kopiert: „KI fragt erst nach“ ist ab Werk an und steht im Auftrag', await fenster.locator('[data-pb-ki-ruck]').isChecked() && /Erst nachfragen/.test(kop));
+  ok('Kopierweg: es ging keine Anfrage ins Netz, und keine Seite wurde geöffnet', buch.anfragen.length === 0 && await page.evaluate(() => !window.__offen));
+  await fenster.locator('[data-pb-ki-sieht] summary').click(); await page.waitForTimeout(200);
+  const kFragt2 = await fenster.locator('[data-pb-claude-rueckfrage]').waitFor({ timeout: 8000 }).then(() => true, () => false);
+  if (kFragt2) await fenster.locator('[data-pb-claude-nein]').click();
+  await page.waitForFunction((soll) => document.querySelector('[data-pb-ki-vorschau]')?.textContent === soll, kop, { timeout: 8000 }).catch(() => {});
+  ok('„Was sieht die KI?“ zeigt genau den kopierten Text', (await fenster.locator('[data-pb-ki-vorschau]').textContent()) === kop);
+  ok('„Wer ist wer?“ nennt die echten Angaben (nur auf dem Gerät)', await fenster.locator('[data-pb-ki-wer]').count() === 1 && /Mustermann/.test(await fenster.locator('[data-pb-ki-wer]').textContent()));
+  await bild('k1-kopieren');
+  await fenster.locator('[data-pb-ki="claude"]').click();
+  const kFragt3 = await fenster.locator('[data-pb-claude-rueckfrage]').waitFor({ timeout: 8000 }).then(() => true, () => false);
+  if (kFragt3) await fenster.locator('[data-pb-claude-nein]').click();
+  await ruhig();
+  ok('Der Knopf „Claude“ kopiert und öffnet die Seite von Claude', await page.evaluate(() => window.__offen === 'https://claude.ai/new') && /Claude/.test(await kStatus()));
+  const marke = (kop.match(/⟦NAME-\d+⟧/) || ['⟦NAME-1⟧'])[0];
+  await fenster.locator('[data-pb-ki-antwort]').fill(`Guten Tag ${marke},\n\nder Abschlag ist bezahlt. Auch ⟦NAME-99⟧ weiß Bescheid.`);
+  await fenster.locator('[data-pb-ki-zurueck]').click();
+  await fenster.locator('[data-pb-ki-ergebnis]').waitFor({ timeout: 8000 });
+  const erg = await fenster.locator('[data-pb-ki-ergebnis] .pb-claude-text').textContent();
+  ok('Antwort zurück: der bekannte Platzhalter wird die echte Angabe', !erg.includes(marke) && /Guten Tag (Max|Mustermann|Herrn)/.test(erg), erg);
+  ok('Antwort zurück: ein erfundener Platzhalter steht als Hinweis da', await fenster.locator('[data-pb-ki-hinweise] li').count() >= 1 && /NAME-99/.test(erg + (await fenster.locator('[data-pb-ki-hinweise]').textContent())));
+  await bild('k2-antwort');
+  await fenster.locator('[data-pb-ki-ruck]').uncheck();
+  await fenster.locator('[data-pb-ki-kopieren]').click();
+  if (await fenster.locator('[data-pb-claude-rueckfrage]').waitFor({ timeout: 8000 }).then(() => true, () => false)) await fenster.locator('[data-pb-claude-nein]').click();
+  await ruhig();
+  ok('Ohne den Haken steht „Erst nachfragen“ nicht im Auftrag', !/Erst nachfragen/.test(await zwischenablage()) && /\[D01\]/.test(await zwischenablage()));
+  await fenster.locator('[data-pb-ki-ruck]').check();
+  const herunter = page.waitForEvent('download', { timeout: 15000 }).then((d) => d.suggestedFilename(), () => '');
+  await fenster.locator('[data-pb-ki-als-datei]').click();
+  if (await fenster.locator('[data-pb-claude-rueckfrage]').waitFor({ timeout: 8000 }).then(() => true, () => false)) await fenster.locator('[data-pb-claude-nein]').click();
+  ok('„Als Datei“ gibt den Auftrag als Datei', /^KI-Auftrag-KI-[A-Z0-9]+\.md$/.test(await herunter)); await ruhig();
+  await fenster.locator('[data-pb-claude-stufe="klein"]').click();
+  ok('Klein im Kopierweg: nur Kopf, Stand, das Eingabefeld und „Auftrag kopieren“', await fenster.locator('[data-pb-ki-wege]').count() === 0 && await fenster.locator('[data-pb-ki-auftrag]').count() === 1 && await fenster.locator('[data-pb-ki-kopieren]').count() === 1 && await fenster.locator('[data-pb-ki-suche]').count() === 0);
+  ok('Am Eingabefeld sitzt ein Mikrofon, wo der Browser diktieren kann', await page.evaluate(() => !(window.SpeechRecognition || window.webkitSpeechRecognition) || !!document.querySelector('[data-pb-claude] [data-pb-claude-mikro]')));
+  await bild('k3-klein');
+  await fenster.locator('[data-pb-claude-stufe="normal"]').click();
+  ok('Bis hierher ging nichts an Anthropic', buch.anfragen.length === 0);
+
+  // ---------- Weg „✦ Direkt mit Claude“ ----------
+  await fenster.locator('[data-pb-ki-weg="direkt"]').click();
   await fenster.locator('[data-pb-claude-schluessel]').waitFor();
+  ok('Die Wahl des Wegs wird gemerkt', await page.evaluate(() => localStorage.getItem('pb_ki_weg_v1') === 'direkt'));
   await bild('02-schluessel');
   ok('Ohne Schlüssel: nur das Schlüsselfeld, kein Fragefeld', await fenster.locator('[data-pb-claude-frage]').count() === 0);
   ok('Der Weg zum Schlüssel führt zu Anthropic, in einem neuen Fenster', await fenster.locator('[data-pb-claude-link]').evaluate((a) => a.href === 'https://console.anthropic.com/settings/keys' && a.target === '_blank' && /noopener/.test(a.rel)));
@@ -246,7 +310,7 @@ try {
   await page.evaluate(() => { const h = document.getElementById('pbClaudeKnopfAn'); h.checked = false; h.dispatchEvent(new Event('change', { bubbles: true })); });
   ok('Der ✦-Knopf lässt sich in den Einstellungen abschalten', !(await page.locator('[data-pb-claude-knopf]').isVisible()));
   await page.evaluate(() => { document.documentElement.lang = 'en'; }); await page.waitForTimeout(150);
-  ok('Englisch: der Kasten spricht Englisch', /Claude/.test(await page.locator('#pbClaudeBox h3').textContent()) && /Ask Claude/.test(await page.locator('#pbClaudeOpen').textContent()));
+  ok('Englisch: der Kasten spricht Englisch', /Claude/.test(await page.locator('#pbClaudeBox h3').textContent()) && /Work with AI/.test(await page.locator('#pbClaudeOpen').textContent()));
 
   // Die Seite versucht beim Start ihr Bedeutungs-Modell zu holen (wie immer, hier abgewiesen); alles andere wäre neu.
   const neuFremd = [...new Set(fremd.map((u) => new URL(u).host))].filter((h) => !/^(family-projekt\.de|cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com)$/.test(h));
