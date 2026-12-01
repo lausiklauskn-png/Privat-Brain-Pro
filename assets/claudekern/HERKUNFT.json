@@ -1,0 +1,26 @@
+{
+ "quelle": "lausiklauskn-png/Meine-Familienakte lib/claudekern/",
+ "commit": "7943a91",
+ "werkzeug": "tools/claudekern-nachziehen.mjs",
+ "hinweis": "Nie von Hand ändern. In der Familienakte pflegen, dann hier nachziehen.",
+ "dateien": {
+  "kosten.ts": "f793f1aa89e791b20d9564fc16f839ae06ad063e44435c0f486ea3fa683f8e25",
+  "werkzeuge.ts": "a03b717166b816f8c48e4deec215d90133f5a03dbb0080f583b4de77800c597a",
+  "lauf.ts": "dee311142441a86ede06a34c36e0f50b4a191fad57571536656d62c7d6774b03",
+  "schluessel.ts": "93125b8a96de9b4d6f52bd639ace5fe28c937902ea293f59247a0afd97da371f"
+ },
+ "js": {
+  "kosten.js": "143ec1af81691a4dfdd222f59404ee7c4c05d6eabc1e216a615747af4260db87",
+  "werkzeuge.js": "27d311d4f833916bcbd26d448bdbca0184d720333ffe3a5e91a08f5b06b84f56",
+  "lauf.js": "9b329578861c031bee47615c46a350c0eb8683210630a238fd33f77c7460c7d6",
+  "schluessel.js": "9b5de4b7966520437b761e5e64dfa4081b724896ef192253232d15a234d2b809"
+ },
+ "sdk": {
+  "paket": "@anthropic-ai/sdk",
+  "version": "1.15.0",
+  "lizenz": "Apache-2.0",
+  "esbuild": "0.25.12",
+  "datei": "vendor/anthropic-sdk/anthropic-sdk.mjs",
+  "sha256": "3783225cdc1c5ed1b91bba8276777a54a7ad0ee437961e1c4d974dcd778c2a81"
+ }
+}

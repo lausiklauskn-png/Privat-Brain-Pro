@@ -1,0 +1,52 @@
+/* „Direkt mit Claude“ (assets/claude-direkt.js): schwebendes Fenster ohne Schleier, die Seite dahinter bleibt bedienbar.
+   Flach wie der Rest der App; Farben nur aus den Variablen des Themas. */
+.pb-claude-knopf{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(max(14px,env(safe-area-inset-bottom)) + 56px);z-index:57;
+  width:40px;height:40px;min-height:0;padding:0;border-radius:50%;border:1px solid var(--acc);background:var(--card);color:var(--acc2,var(--ink));
+  font-size:1.15rem;line-height:1;box-shadow:0 4px 14px rgba(0,0,0,.18);cursor:pointer;touch-action:none}
+.pb-claude-knopf[hidden],.pb-claude[hidden]{display:none!important}
+/* Die App-Fassung hebt gedrückte Knöpfe an (z-index 3, größer): der schwebende Knopf bleibt, wo er ist. */
+button.pb-claude-knopf:not(:disabled):active{z-index:57;transform:none}
+.pb-claude{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));z-index:58;
+  width:min(440px,calc(100vw - 24px));height:min(620px,calc(100dvh - 24px - env(safe-area-inset-top)));min-width:280px;min-height:160px;
+  display:flex;flex-direction:column;gap:8px;padding:10px 12px 12px;color:var(--ink);background:var(--card);border:1px solid var(--line);
+  border-radius:14px;box-shadow:0 12px 34px rgba(0,0,0,.28);font-size:.92rem;overflow:hidden}
+@media (min-width:900px){.pb-claude[data-stufe="normal"]{resize:both}}
+.pb-claude[data-stufe="klein"]{height:auto;min-height:0;width:min(380px,calc(100vw - 24px))}
+.pb-claude[data-stufe="voll"]{inset:env(safe-area-inset-top) 0 0 0;width:auto;height:auto;border-radius:0;border-width:0}
+.pb-claude-kopf{display:flex;align-items:center;gap:6px;cursor:move;touch-action:none;user-select:none;margin:-2px -4px 0}
+.pb-claude[data-stufe="voll"] .pb-claude-kopf{cursor:default}
+.pb-claude-kopf select{min-height:28px;height:28px;padding:0 6px;font-size:.8rem;max-width:44%}
+.pb-claude-luft{flex:1 1 auto}
+.pb-claude-kopfknopf{min-height:28px;height:28px;min-width:28px;padding:0 6px;font-size:.9rem;line-height:1}
+.pb-claude-kopfknopf[aria-pressed="true"]{border-color:var(--acc);color:var(--acc2,var(--ink))}
+.pb-claude-verlauf{flex:1 1 auto;min-height:60px;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:2px}
+.pb-claude-du{align-self:flex-end;max-width:88%;padding:7px 10px;border-radius:12px 12px 2px 12px;background:var(--card2,var(--bg2));white-space:pre-wrap;overflow-wrap:anywhere}
+.pb-claude-antwort{align-self:flex-start;max-width:96%;padding:8px 10px;border:1px solid var(--line);border-radius:12px 12px 12px 2px;background:var(--field,var(--bg))}
+.pb-claude-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.pb-claude-mut{color:var(--mut);font-size:.82rem;margin:0}
+.pb-claude-halt{color:var(--warn,#a0522d);font-size:.84rem;margin:0}
+.pb-claude-meldung{margin:0;padding:7px 10px;border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:8px;font-size:.86rem;background:var(--field,var(--bg))}
+.pb-claude-stand{margin:0;color:var(--mut);font-size:.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pb-claude-karte{border:1px solid var(--acc);border-radius:12px;padding:9px 10px;display:flex;flex-direction:column;gap:5px;background:var(--card)}
+.pb-claude-entwurf{margin:0;padding:8px;max-height:220px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:.84rem;background:var(--field,var(--bg));border:1px solid var(--line);border-radius:8px}
+.pb-claude-reihe{display:flex;flex-wrap:wrap;gap:8px}
+.pb-claude-reihe button,.pb-claude-eingabe button{min-height:32px;padding:4px 12px}
+.pb-claude-klein{min-height:24px!important;padding:0 8px!important;font-size:.8rem}
+.pb-claude-rueckfrage{border:1px solid var(--acc);border-radius:10px;padding:8px 10px;background:var(--card2,var(--bg2))}
+.pb-claude-rueckfrage p{margin:0 0 8px}
+.pb-claude-eingabe{display:flex;gap:8px;align-items:flex-end}
+.pb-claude-eingabe textarea{flex:1 1 auto;min-width:0;min-height:34px;max-height:140px;resize:none;padding:6px 8px;font:inherit}
+.pb-claude-fuss{display:flex;flex-direction:column;gap:4px}
+.pb-claude-haken{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:.82rem}
+.pb-claude-haken input{width:auto;min-height:0;margin:0}
+.pb-claude-hinaus summary,.pb-claude-hinweise summary{cursor:pointer;color:var(--mut);font-size:.82rem}
+.pb-claude-hinaus pre{margin-top:6px;max-height:160px}
+.pb-claude-schluessel{display:flex;flex-direction:column;gap:6px;overflow:auto}
+.pb-claude-schluessel h4{margin:2px 0 0;font-size:1rem}
+.pb-claude-schluessel p{margin:0}
+.pb-claude-feld{display:block}
+.pb-claude-feld span{display:block;color:var(--mut);font-size:.8rem;margin-bottom:4px}
+.pb-claude-feld input{width:100%}
+@media (prefers-reduced-motion:no-preference){.pb-claude-laeuft{animation:pb-claude-puls 1.4s ease-in-out infinite}}
+@keyframes pb-claude-puls{50%{opacity:.45}}
+@media print{.pb-claude,.pb-claude-knopf{display:none!important}}

@@ -1975,6 +1975,14 @@
   window.PBLiveMail = {
     disconnect,
     autoRefresh,
+    /** Opens the composer with a prepared draft (used by „Direkt mit Claude“). Nothing is sent here: sending stays the person's own tap. */
+    entwurf(source = {}) {
+      if (app.hidden || busy || !accounts.length) return false;
+      const before = draft;
+      compose({ to: String(source.to || ""), subject: String(source.subject || ""), text: String(source.text || "") });
+      // A declined „discard?“ keeps the old draft: then nothing was opened.
+      return Boolean(draft) && draft !== before;
+    },
     /** „Alle Konten“ in the folder bar of a single account: the mailbox switches to all accounts (old page with one account). */
     async showAll() {
       if (!native) return;
