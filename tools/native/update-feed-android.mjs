@@ -1,4 +1,4 @@
-// Baut aktuell-android.json für family-projekt.de/updates/privat-brain-pro/ aus der signierten APK (Lauf android-release.yml, nur stable).
+// Baut aktuell-android.json für family-projekt.de/updates/privat-brain-pro/ aus der signierten APK (Läufe android-release.yml bei public/stable und update-feed.yml).
 // Gleiches Format wie im Datei-Organizer (tools/native/update-feed-android.mjs dort); App-Name und Dateiname wie im Manifest.
 //   node tools/native/update-feed-android.mjs <apk> <ausgabe/aktuell-android.json>
 import { readFileSync, writeFileSync, statSync } from 'node:fs';

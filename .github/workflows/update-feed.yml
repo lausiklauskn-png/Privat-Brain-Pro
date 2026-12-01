@@ -1,0 +1,85 @@
+name: Update-Server – Liste für eine schon veröffentlichte Fassung
+
+# Nur von Hand, von main. Legt für eine BEREITS veröffentlichte Android-Fassung (Release v<Fassung>) die Update-Liste auf
+# family-projekt.de/updates/privat-brain-pro/ ab – ohne neu zu bauen, ohne neu zu signieren, ohne ein Release anzufassen.
+# Anlass (Klaus 01.12.2026, Tablet): seit 1.0.63 steht der öffentliche Schlüssel im Manifest, die App fragt also den Server;
+# der Schritt „Update-Server“ in android-release.yml lief aber nur beim Kanal „stable“, veröffentlicht wird über „public“.
+# Auf dem Server lag darum keine Liste, und die App meldete „Update ließ sich nicht laden“. Dieser Ablauf holt das nach.
+# Die APK kommt unverändert aus dem Release und wird gegen dessen SHA256SUMS geprüft; Manifest und Version aus dem Tag.
+on:
+  workflow_dispatch:
+    inputs:
+      fassung:
+        description: 'Veröffentlichte Fassung, z. B. 1.0.64'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: private-brain-update-feed
+  cancel-in-progress: false
+
+jobs:
+  liste:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: android-production
+    timeout-minutes: 20
+    steps:
+      - name: Fassung prüfen
+        env:
+          F: ${{ inputs.fassung }}
+        run: |
+          set -euo pipefail
+          [[ "$F" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Fassung ungültig"; exit 1; }
+      - name: Quelle am Tag der Fassung (Manifest, Version, Feed-Skript)
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: v${{ inputs.fassung }}
+          path: quelle
+          persist-credentials: false
+      - name: APK aus dem Release holen und gegen SHA256SUMS prüfen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          F: ${{ inputs.fassung }}
+        run: |
+          set -euo pipefail
+          mkdir -p hoch pruef
+          gh release download "v$F" -R "$GITHUB_REPOSITORY" --dir pruef --pattern "Private-Brain-Pro-$F.apk" --pattern SHA256SUMS
+          soll=$(grep -E "Private-Brain-Pro-$F\.apk$" pruef/SHA256SUMS | cut -d' ' -f1)
+          ist=$(sha256sum "pruef/Private-Brain-Pro-$F.apk" | cut -d' ' -f1)
+          test -n "$soll" && test "$soll" = "$ist" || { echo "::error::APK passt nicht zu SHA256SUMS des Release"; exit 1; }
+          cp "pruef/Private-Brain-Pro-$F.apk" hoch/
+      - name: Liste bauen, unterschreiben, prüfen, hochladen, von außen prüfen
+        env:
+          SIGNIERSCHLUESSEL: ${{ secrets.UPDATE_SIGNING_KEY }}
+          HOCHLADESCHLUESSEL: ${{ secrets.UPDATE_UPLOAD_KEY }}
+          F: ${{ inputs.fassung }}
+        run: |
+          set -euo pipefail
+          H="$GITHUB_WORKSPACE/hoch"
+          cd quelle
+          PUB=$(grep -o 'de.familyprojekt.update.schluessel" android:value="[^"]*"' android/app/src/main/AndroidManifest.xml | cut -d'"' -f3)
+          test -n "$PUB" || { echo "::error::Diese Fassung trägt keinen öffentlichen Schlüssel im Manifest – sie fragt den Server nicht"; exit 1; }
+          test -n "$SIGNIERSCHLUESSEL" || { echo "::error::Geheimnis UPDATE_SIGNING_KEY fehlt (Umgebung android-production)"; exit 1; }
+          test -n "$HOCHLADESCHLUESSEL" || { echo "::error::Geheimnis UPDATE_UPLOAD_KEY fehlt (Umgebung android-production)"; exit 1; }
+          GITHUB_SHA=$(git rev-parse HEAD) node tools/native/update-feed-android.mjs "$H/Private-Brain-Pro-$F.apk" "$H/aktuell-android.json"
+          umask 077; printf '%s\n' "$SIGNIERSCHLUESSEL" > "$RUNNER_TEMP/sig.pem"
+          openssl pkeyutl -sign -rawin -inkey "$RUNNER_TEMP/sig.pem" -in "$H/aktuell-android.json" -out "$RUNNER_TEMP/sig.bin"
+          base64 -w0 "$RUNNER_TEMP/sig.bin" > "$H/aktuell-android.json.sig"; echo >> "$H/aktuell-android.json.sig"
+          rm -f "$RUNNER_TEMP/sig.pem"
+          { echo '-----BEGIN PUBLIC KEY-----'; echo "$PUB"; echo '-----END PUBLIC KEY-----'; } > "$RUNNER_TEMP/pub.pem"
+          openssl pkeyutl -verify -rawin -pubin -inkey "$RUNNER_TEMP/pub.pem" -in "$H/aktuell-android.json" -sigfile "$RUNNER_TEMP/sig.bin"
+          mkdir -p ~/.ssh; printf '%s\n' "$HOCHLADESCHLUESSEL" > ~/.ssh/upload
+          echo '167.233.204.72 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIhzSmN0kY2Vk2oem2u6dH8rq04A8UXVZyay2WWRjOmR' > ~/.ssh/known_hosts
+          rsync -rt --delete-after --delay-updates --include='aktuell-android.json' --include='aktuell-android.json.sig' --include='Private-Brain-Pro-*.apk' --exclude='*' \
+            -e "ssh -i ~/.ssh/upload -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes" "$H/" root@167.233.204.72:privat-brain-pro/
+          rm -f ~/.ssh/upload
+          B=https://family-projekt.de/updates/privat-brain-pro
+          curl -fsS "$B/aktuell-android.json" | cmp - "$H/aktuell-android.json"
+          curl -fsS "$B/aktuell-android.json.sig" | cmp - "$H/aktuell-android.json.sig"
+          curl -fsS "$B/Private-Brain-Pro-$F.apk" | sha256sum | grep -q "$(sha256sum "$H/Private-Brain-Pro-$F.apk" | cut -d' ' -f1)"
+          echo "Auf dem Update-Server: $B/Private-Brain-Pro-$F.apk" | tee -a "$GITHUB_STEP_SUMMARY"
+          cat "$H/aktuell-android.json" >> "$GITHUB_STEP_SUMMARY"

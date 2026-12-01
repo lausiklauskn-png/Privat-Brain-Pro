@@ -1,6 +1,6 @@
 {
  "quelle": "lausiklauskn-png/Meine-Familienakte lib/claudekern/",
- "commit": "7943a91",
+ "commit": "292dda6",
  "werkzeug": "tools/claudekern-nachziehen.mjs",
  "hinweis": "Nie von Hand ändern. In der Familienakte pflegen, dann hier nachziehen.",
  "dateien": {
