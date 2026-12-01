@@ -99,7 +99,7 @@ try{
   ok('Only the saved accounts were read for that: no account dialog, the first account\'s folders and inbox are shown',await page.evaluate(()=>window.mailCalls.some(c=>c.method==='accounts')&&!window.mailCalls.some(c=>c.method==='addAccount')&&window.mailCalls.some(c=>c.method==='folders'&&c.args.account==='11111111-1111-4111-8111-111111111111')));
   const allAccountsEntry=mail.locator('.live-mail .mail-folders > :first-child');
   await allAccountsEntry.locator('svg.native-folder-icon[data-icon-key="accounts"]').waitFor();
-  ok('"Alle Konten" is the first named folder entry with the shared accounts symbol',await allAccountsEntry.evaluate(button=>button.dataset.mailAll==='open'&&button.querySelector('.native-mail-all-label')?.innerText.trim()==='Alle Konten'&&Boolean(button.querySelector('svg.native-folder-icon[data-icon-key="accounts"][aria-hidden="true"]'))&&button.getBoundingClientRect().height>0));
+  ok('"Alle Konten" is the first named folder entry with the shared accounts symbol',await allAccountsEntry.evaluate(button=>button.dataset.mailAll==='open'&&button.querySelector('.native-mail-all-label')?.innerText.trim()==='Alle Postfächer'&&Boolean(button.querySelector('svg.native-folder-icon[data-icon-key="accounts"][aria-hidden="true"]'))&&button.getBoundingClientRect().height>0));
   // Klaus 22.11.2026: mit zwei Konten schaltet „Alle Konten“ das Postfach selbst um (Probe test-mail-alle-konten.mjs).
   // Diese Probe prüft weiter den Index und seine Werkzeuge auf der eigenen Seite, wie sie bei nur einem Konto erscheint.
   await page.evaluate(()=>PBMailIndex.show(true));
@@ -111,12 +111,12 @@ try{
   const firstHead=await page.evaluate(()=>{const h=document.querySelector('#pb-mail-all .mail-all-head'),t=h.querySelector('h2'),b=h.querySelector('.mail-primary'),box=e=>{const r=e.getBoundingClientRect();return {left:Math.round(r.left),right:Math.round(r.right),top:Math.round(r.top),width:Math.round(r.width),height:Math.round(r.height)};};
     const lines=e=>{const w=document.createTreeWalker(e,NodeFilter.SHOW_TEXT),tops=new Set();for(let n;n=w.nextNode();){if(!n.nodeValue.trim())continue;const r=document.createRange();r.selectNodeContents(n);for(const c of r.getClientRects())if(c.width>0)tops.add(Math.round(c.top));}return tops.size;};
     return {title:box(t),titleLines:lines(t),titleText:t.textContent,button:box(b),buttonLines:lines(b),buttonCut:b.scrollWidth>b.clientWidth+1,head:box(h),back:box(h.querySelector('.mail-back')),more:box(h.querySelector('details')),width:innerWidth,scroll:document.documentElement.scrollWidth};});
-  ok('Phone, before the first fetch: the heading "Alle Konten" stands in one line, not letter by letter',firstHead.titleText==='Alle Konten'&&firstHead.titleLines===1&&firstHead.title.height<=32&&firstHead.title.width>=80,firstHead);
+  ok('Phone, before the first fetch: the heading "Alle Konten" stands in one line, not letter by letter',firstHead.titleText==='Alle Postfächer'&&firstHead.titleLines===1&&firstHead.title.height<=32&&firstHead.title.width>=80,firstHead);
   ok('Phone, before the first fetch: the blue fetch button has its own row below, in full width, with its whole text in one line',firstHead.button.top>=firstHead.title.top+firstHead.title.height&&firstHead.button.width>=300&&firstHead.buttonLines===1&&!firstHead.buttonCut&&firstHead.button.right<=firstHead.width&&firstHead.button.height<=36,firstHead);
   ok('Phone, before the first fetch: back, heading and the menu share the first row and nothing leaves the screen',Math.abs(firstHead.back.top-firstHead.more.top)<=8&&firstHead.more.right<=firstHead.width&&firstHead.scroll<=firstHead.width&&firstHead.head.height<=90,firstHead);
   await page.setViewportSize({width:1280,height:900});
   ok('Wide screen, before the first fetch: everything stays in one row as before',await page.evaluate(()=>{const h=document.querySelector('#pb-mail-all .mail-all-head');return new Set([...h.children].map(c=>Math.round(c.getBoundingClientRect().top/20))).size===1;}));
-  await panel.getByRole('button',{name:'Alle Konten abrufen und einordnen'}).click();
+  await panel.getByRole('button',{name:'Alle Postfächer abrufen und einordnen'}).click();
   await page.waitForFunction(()=>!PBMailIndex.running()&&localStorage.getItem('pb_mail_index_last'));
   const calls=await page.evaluate(()=>window.mailCalls);
   const indexed=calls.filter(c=>c.method==='index');
@@ -190,6 +190,20 @@ try{
   const again=await page.evaluate(()=>{const r=CATALOG.find(x=>x.mailMessageId==='<aldi42@aldi.invalid>');return{total:CATALOG.filter(x=>x.mailIndex).length,star:r.mailStar,tags:r.tags,flagged:r.mailFlagged,seen:r.mailSeen};});
   ok('Fetching again creates no second version',again.total===total);
   ok('Own marks stay, server flags are overwritten',again.star===true&&again.tags[0]==='behalten'&&again.flagged&&again.seen);
+  // Klaus 01.12.2026: „wenn ich sie gelöscht habe, sind sie auch da weg“ – a mail the provider no longer has leaves the index.
+  const weg=await page.evaluate(async()=>{const A='11111111-1111-4111-8111-111111111111',inbox=window.server[A].INBOX;
+    const x=inbox.find(y=>y.uid===2000);inbox.splice(inbox.indexOf(x),1);
+    const vorher=CATALOG.filter(r=>r.mailIndex).length,hatte=CATALOG.some(r=>r.mailMessageId===x.messageId);
+    // the weekly full read is due: pretend the last one was eight days ago
+    const st=JSON.parse(localStorage.getItem('pb_mail_index_state')||'{}');for(const k in st)if(st[k].full)st[k].full-=8*864e5;localStorage.setItem('pb_mail_index_state',JSON.stringify(st));
+    await PBMailIndex.sync();
+    const nachher=CATALOG.filter(r=>r.mailIndex).length,noch=CATALOG.some(r=>r.mailMessageId===x.messageId),db=(await idbGetAll('catalog')).some(r=>r.mailMessageId===x.messageId);
+    inbox.push(x);return{vorher,nachher,hatte,noch,db};});
+  ok('A mail deleted at the provider leaves the index at the weekly full read (list and storage)',weg.hatte&&!weg.noch&&!weg.db&&weg.nachher===weg.vorher-1,weg);
+  const geloescht=await page.evaluate(async()=>{const r=CATALOG.find(x=>x.mailIndex&&x.mailRemotes?.length===1),l=r.mailRemotes[0];
+    await PBMailIndex.forget([{account:l.account,folder:l.folder,uid:l.uid}],true);return{weg:!CATALOG.includes(r)&&!(await idbGetAll('catalog')).some(x=>x.hash===r.hash)};});
+  ok('Deleting in the app removes a mail without any other place from the index',geloescht.weg);
+  await page.evaluate(()=>{localStorage.removeItem('pb_mail_index_state');return PBMailIndex.sync();});
   ok('A complete folder only needs its newest page next time',await page.evaluate(async()=>{const n=window.mailCalls.length;await PBMailIndex.sync();return window.mailCalls.slice(n).filter(c=>c.method==='index'&&c.args.before>0).length===0;}));
   // A check applies to the text and reconstructed headers that were actually checked.
   // An equal-length subject edit must invalidate the current check and rebuild searchable text.
@@ -422,7 +436,7 @@ try{
   await page.evaluate(()=>PBMailIndex.show(true));
   await panel.locator('[data-mail-all=list]').click();
   const head=await page.evaluate(()=>{const h=document.querySelector('#pb-mail-all .mail-all-head'),kids=[...h.children].filter(x=>!x.hidden);const children=kids.map(x=>{const r=x.getBoundingClientRect(),s=getComputedStyle(x);return {tag:x.tagName,class:x.className,top:r.top,height:r.height,width:r.width,display:s.display,transform:s.transform,open:x.open};});const mids=children.map(r=>r.top+r.height/2);return {rows:Math.max(...mids)-Math.min(...mids)<6?1:2,back:h.querySelector('.mail-back').textContent,refresh:h.querySelector('[data-mail-all=refresh]')?.textContent.trim(),label:h.querySelector('[data-mail-all=refresh]')?.getAttribute('aria-label'),options:[...h.querySelector('[data-mail-all=account]').options].map(o=>o.textContent),viewport:{width:innerWidth,height:innerHeight},fontStatus:document.fonts.status,running:PBMailIndex.running(),children};});
-  ok('Header is one row: "← Zurück", account choice, refresh symbol without text',head.rows===1&&head.back==='← Zurück'&&head.refresh===''&&head.label==='Jetzt aktualisieren'&&JSON.stringify(head.options)===JSON.stringify(['Alle Konten','klaus@example.invalid','zweit@example.invalid']),head);
+  ok('Header is one row: "← Zurück", account choice, refresh symbol without text',head.rows===1&&head.back==='← Zurück'&&head.refresh===''&&head.label==='Jetzt aktualisieren'&&JSON.stringify(head.options)===JSON.stringify(['Alle Postfächer','klaus@example.invalid','zweit@example.invalid']),head);
   await panel.locator('[data-mail-all=account]').selectOption('22222222-2222-4222-8222-222222222222');
   const only=await page.evaluate(()=>[...document.querySelectorAll('#pb-mail-all [data-mail-all-id]')].map(b=>CATALOG.find(r=>r.hash===b.dataset.mailAllId)).every(r=>r.mailRemotes.some(l=>l.account==='22222222-2222-4222-8222-222222222222'))&&document.querySelectorAll('#pb-mail-all [data-mail-all-id]').length>0);
   ok('Choosing one account shows only its mails, the header names it',only&&await panel.locator('[data-mail-all=account] option:checked').textContent()==='zweit@example.invalid');
@@ -440,11 +454,11 @@ try{
   // Languages and phone width
   await page.evaluate(()=>PBMailIndex.show(true));
   await page.evaluate(()=>{document.documentElement.lang='en';});
-  await page.waitForFunction(()=>document.querySelector('#pb-mail-all h2')?.textContent==='All accounts');
+  await page.waitForFunction(()=>document.querySelector('#pb-mail-all h2')?.textContent==='All mailboxes');
   ok('Switches to English without reload',(await panel.textContent()).includes('Senders')&&(await panel.textContent()).includes('Clean up'));
   await panel.locator('.mail-all-head>.mail-back').click();
-  await page.waitForFunction(()=>{const entry=document.querySelector('.live-mail [data-mail-all=open]');return !document.querySelector('.live-mail').hidden&&entry?.querySelector('.native-mail-all-label')?.innerText.trim()==='All accounts';});
-  ok('The existing all-accounts folder label also follows the locale without losing its SVG',await mail.locator('.live-mail [data-mail-all=open]').evaluate(button=>button.querySelector('.native-mail-all-label')?.innerText.trim()==='All accounts'&&button.querySelectorAll('svg.native-folder-icon[data-icon-key=accounts]').length===1));
+  await page.waitForFunction(()=>{const entry=document.querySelector('.live-mail [data-mail-all=open]');return !document.querySelector('.live-mail').hidden&&entry?.querySelector('.native-mail-all-label')?.innerText.trim()==='All mailboxes';});
+  ok('The existing all-accounts folder label also follows the locale without losing its SVG',await mail.locator('.live-mail [data-mail-all=open]').evaluate(button=>button.querySelector('.native-mail-all-label')?.innerText.trim()==='All mailboxes'&&button.querySelectorAll('svg.native-folder-icon[data-icon-key=accounts]').length===1));
   await page.evaluate(()=>PBMailIndex.show(true));
   await page.evaluate(()=>{document.documentElement.lang='de';});
   await page.setViewportSize({width:360,height:740});

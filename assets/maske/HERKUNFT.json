@@ -1,0 +1,16 @@
+{
+ "quelle": "lausiklauskn-png/Meine-Familienakte lib/ (über Datei-Organizer lib/maske/)",
+ "commit": "3e0944d",
+ "werkzeug": "tools/maskekern-nachziehen.mjs",
+ "hinweis": "Nie von Hand ändern. In der Familienakte pflegen, im Datei-Organizer nachziehen, dann hier.",
+ "dateien": {
+  "maske.ts": "63be1ea622b8af42b62c51ea8b26bb588966bbe1c94141e3665d41721bf20d59",
+  "ki-auftrag.ts": "7f4098aa230402f78b6897bc6b3e5d3851d7053edfe937b4ea5a95376117d4c3",
+  "namensmuster.ts": "44cb72d14bf96dc525af48c75d2d3d7fa35c16bc7a6a8925a2c5661e61175502"
+ },
+ "js": {
+  "maske.js": "4d45cf2ffc082563bd32a6fcd5f0707bfaa42126a21ce50b9e62986e0271f080",
+  "ki-auftrag.js": "ac3ab8aee5b85d732fdd15a8d58e4ce68918c8769c4c2ddb0735fa793e35c7d3",
+  "namensmuster.js": "fc6923de1003d2a91756daef01fcaef5a4532a00803b808d9ef69fc64418e36c"
+ }
+}
