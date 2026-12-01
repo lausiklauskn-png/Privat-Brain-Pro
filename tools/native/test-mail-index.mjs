@@ -116,7 +116,7 @@ try{
   ok('Phone, before the first fetch: back, heading and the menu share the first row and nothing leaves the screen',Math.abs(firstHead.back.top-firstHead.more.top)<=8&&firstHead.more.right<=firstHead.width&&firstHead.scroll<=firstHead.width&&firstHead.head.height<=90,firstHead);
   await page.setViewportSize({width:1280,height:900});
   ok('Wide screen, before the first fetch: everything stays in one row as before',await page.evaluate(()=>{const h=document.querySelector('#pb-mail-all .mail-all-head');return new Set([...h.children].map(c=>Math.round(c.getBoundingClientRect().top/20))).size===1;}));
-  await panel.getByRole('button',{name:'Alle Postfächer abrufen und einordnen'}).click();
+  await panel.getByRole('button',{name:'Postfächer abrufen und einordnen'}).click();
   await page.waitForFunction(()=>!PBMailIndex.running()&&localStorage.getItem('pb_mail_index_last'));
   const calls=await page.evaluate(()=>window.mailCalls);
   const indexed=calls.filter(c=>c.method==='index');
