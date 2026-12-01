@@ -18,6 +18,6 @@ Beide Downloads ohne Anmeldung geladen, SHA-256 gleich `SHA256SUMS` und `SHA256S
 Kanal `stable`; veröffentlicht wird über `public`. Auf dem Server lag keine Liste, und die App fiel nicht auf GitHub zurück.
 (Der Satz im Nachweis 1.0.63 „das Fähnchen nimmt weiter den GitHub-Weg“ war falsch.) Behoben im Folge-PR: der Schritt läuft auch bei
 `public`; `update-feed.yml` legt die Liste für eine schon veröffentlichte Fassung nach; die App fällt künftig auf GitHub zurück, wenn der
-Server nicht antwortet (kommt mit 1.0.65). Bis die Liste liegt: 1.0.64 über den Link oben installieren.
+Server nicht antwortet (kommt mit 1.0.65). **Nachgeliefert 01.12., 20:13 UTC:** Lauf 46734371342 (`update-feed.yml`, Fassung 1.0.64, von main `4194c94`) hat die Liste und die APK auf `family-projekt.de/updates/privat-brain-pro/` gelegt und von außen gegen die eigenen Dateien geprüft. Ob 1.0.63 das Update damit über die Versionsnummer lädt, bestätigt Klaus am Tablet.
 
 Nicht erneut ausgeben; nächste 1.0.65. Der ✦-Knopf ist am Gerät noch nicht bestätigt.
