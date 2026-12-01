@@ -80,13 +80,12 @@ try{
   ok('No emoji on the writing-help button',!/\p{Extended_Pictographic}/u.test(await open.textContent()));
   ok('Names from An and from the quote line, the address, IBAN and phone are masked; the subject goes too',
     ['Max Muster','max.muster@example.org','Erika Beispiel','erika@example.org','DE89370400440532013000','0171 1234567'].every(v=>!seen.includes(v))&&seen.includes('BETREFF: ')&&seen.includes('⟦'));
-  ok('Without a fixed pattern a street and a town stay visible until Klaus defines them',seen.includes('Bahnhofstraße 5')&&seen.includes('Kiel'));
-  const chip=page.locator('.mail-ai-chip',{hasText:'Kowalski'});
-  ok('A name after "Frau" is offered as a suggestion',await chip.count()===1&&seen.includes('Kowalski'));
-  await chip.click();seen=await preview.textContent();
-  ok('Tapping the suggestion masks it',!seen.includes('Kowalski'));
+  // Klaus 01.12.2026 (Gesamtplan 3.1): the mask of Familienakte hides streets too; a town without a fixed pattern stays.
+  ok('The street is masked by the new mask, the town stays visible until Klaus defines it',!seen.includes('Bahnhofstraße 5')&&seen.includes('Kiel'),{seen});
+  // The new mask finds a name after „Frau“ itself (before 01.12. it was only offered as a suggestion to tap).
+  ok('A name after "Frau" is masked without a tap and not offered again',!seen.includes('Kowalski')&&await page.locator('.mail-ai-chip',{hasText:'Kowalski'}).count()===0,{seen,chips:await page.locator('.mail-ai-chip').allTextContents()});
   const list=page.locator('#pb-mail-ai-names');await list.fill((await list.inputValue())+'\nKiel');seen=await preview.textContent();
-  ok('An own word from the list is masked, the tapped suggestion stays masked',!seen.includes('Kiel')&&!seen.includes('Kowalski'));
+  ok('An own word from the list is masked, the name stays masked',!seen.includes('Kiel')&&!seen.includes('Kowalski'));
   ok('What the preview shows is what goes out: every real detail is gone from it',REAL.filter(v=>v!=='Bahnhofstraße 5').every(v=>!seen.includes(v)));
   await page.evaluate(()=>{const b=document.getElementById('pb-live-text'),i=b.value.indexOf('Bahnhofstraße 5');b.focus();b.setSelectionRange(i,i+'Bahnhofstraße 5'.length);});
   await page.locator('[data-mail-ai="mark"]').click();seen=await preview.textContent();

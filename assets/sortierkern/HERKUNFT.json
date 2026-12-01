@@ -1,6 +1,6 @@
 {
  "quelle": "lausiklauskn-png/Datei-Organizer kern-js/",
- "commit": "ca18c9fabf64b850611993f5e2a8cc7d8f649ee7",
+ "commit": "963e354bff3401f1ecac7601a67379ff0a0080b9",
  "werkzeug": "tools/sortierkern-nachziehen.mjs",
  "hinweis": "Nie von Hand ändern. Kern im Datei-Organizer pflegen, dann neu ziehen.",
  "dateien": {
@@ -14,7 +14,7 @@
   "fristwahl.js": "55aa84799f47c305d290fef88205b0fc6fabcd90b9deea800a596cf020f2f967",
   "gehalt.js": "559a1644a2a82dc266fd1a586a7128232de67a7af3d5296fa2d7c187f6502b8b",
   "kategorien.js": "0f22e721b36a3241e49ce485a0d639e1ac72159e449f7b0fed3d7d0dc983efd1",
-  "ki-sortieren.js": "29b2a701e2d10b117decc657d9ad67cfd07736ada1cd327cff57f6491ebb97c9",
+  "ki-sortieren.js": "838bf41e471ab9661f20e50e30f64eeebbb07cc847d239f6365e56be1bb6f076",
   "lehrmodell.js": "8f384a49586cd8aae41210a446502b58e57cb70bbb405fc2c11033122f0aa808",
   "lernen.js": "d15e9fddb48c2ec67f13d96177a5e94ae82206f790069b39ac6a98106dbb0767",
   "siebe.js": "0df5c094da66167dc3a189e83ec3225e8cdd199270c8bc009e4d6f48765cc99a",

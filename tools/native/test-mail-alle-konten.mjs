@@ -82,7 +82,7 @@ try{
   const idle=()=>page.waitForFunction(()=>!document.querySelector('.live-mail').hasAttribute('aria-busy')&&!PBMailIndex.running());
   await live.locator('[data-live-uid]').first().waitFor();await idle();
   const options=await pick.evaluate(s=>[...s.options].map(o=>[o.value,o.textContent]));
-  ok('The account choice has "Alle Konten" first, then every account',JSON.stringify(options)===JSON.stringify([['*','Alle Konten'],[A,'klaus@example.invalid'],[B,'zweit@example.invalid']]),options);
+  ok('The account choice has "Alle Konten" first, then every account',JSON.stringify(options)===JSON.stringify([['*','Alle Postfächer'],[A,'klaus@example.invalid'],[B,'zweit@example.invalid']]),options);
   ok('Without an earlier choice a single account opens as before',await pick.inputValue()===A);
   // The entry in the folder bar of a single account switches the whole mailbox – no own page any more.
   await live.locator('.mail-folders [data-mail-all=open]').click();
