@@ -157,6 +157,38 @@ try{
   await pick.selectOption(A);await idle();
   ok('Choosing one account shows only its own mails again, with the "Alle Konten" entry in its folder bar',await rows.locator('.mail-account-tag').count()===0&&await live.locator('.mail-folders [data-mail-all=open]').count()===1);
   // Prefetch: the mails of the shown page are fetched with their attachments in the background, nothing marked as read.
+  // Klaus 01.12.2026: markierte Mails an die Familienakte – auch in „Alle Postfächer“, wo jede Mail ihr eigenes Konto trägt
+  // (bis 1.0.64 tat der Knopf dort ohne Meldung nichts), und mit Namen unter „Weitere Aktionen“. Der Pro-Tresor ist gestellt.
+  await page.evaluate(()=>{window.famCalls=[];window.famVault=true;window.PBProVerbund={
+    familienakteTresor:async()=>({vorhanden:window.famVault,offen:true}),familienakteOeffnen:async()=>true,
+    mailAnFamilienakte:async(args,meta)=>{if(meta.pruefen)await meta.pruefen();window.famCalls.push({args,name:meta.name});return window.famPlan?.[args.uid]||{ergebnis:'uebergeben',begleit:'ja'};}};});
+  await pick.selectOption('*');await idle();
+  await page.waitForTimeout(2100); // die Liste fragt den Tresor höchstens alle zwei Sekunden
+  await folderRow('inbox').click();await live.locator('.mail-list [data-live-uid="300"]').waitFor();await idle();
+  const famBar=live.locator('[data-native-selection=familienakte]'),famNote=()=>live.locator(':scope > .mail-notice').textContent();
+  const tickUid=uid=>live.locator(`.mail-list .mail-item:has([data-live-uid="${uid}"]) input[type=checkbox]`).check();
+  const famSend=async()=>{await mail.locator('.mail-account-tools>summary').first().click();await mail.locator('[data-mail-familienakte-send]').click();await idle();};
+  const selCount=()=>live.locator('.mail-count').textContent();
+  await page.waitForFunction(()=>document.querySelector('.live-mail [data-native-selection=familienakte]')?.hidden===false);
+  await tickUid(300);await tickUid(101);
+  await famBar.click();await idle();
+  let fam=await page.evaluate(()=>window.famCalls.map(c=>[c.args.account,c.args.folder,c.args.validity,c.args.uid,c.name]));
+  ok('"Alle Postfächer": the marked mails of two accounts go to Familienakte, each from its own account and folder',fam.length===2&&fam.some(c=>c[0]===A&&c[1]==='INBOX'&&c[2]==='7'&&c[3]===101&&c[4]==='Notiz A1.eml')&&fam.some(c=>c[0]===B&&c[1]==='INBOX'&&c[2]==='7'&&c[3]===300&&c[4]==='Sonntag.eml'),fam);
+  ok('… one sentence gives the numbers, and the mails that went are unticked',(await famNote()).startsWith('An die Familienakte übergeben: 2 von 2.')&&await selCount()==='0 ausgewählt',[await famNote(),await selCount()]);
+  ok('"Weitere Aktionen" carries "An Familienakte senden" by name',(await mail.locator('[data-mail-familienakte-send]').evaluate(b=>(b.getAttribute('aria-label')||'')+'|'+b.textContent)).includes('An Familienakte senden'));
+  await page.evaluate(()=>{window.famCalls=[];});await famSend();
+  ok('Nothing marked: the entry says to mark mails first and hands over nothing',await famNote()==='Erst Mails in der Liste markieren, dann „An Familienakte senden“.'&&await page.evaluate(()=>window.famCalls.length===0),await famNote());
+  await tickUid(102);await famSend();
+  fam=await page.evaluate(()=>window.famCalls.map(c=>[c.args.account,c.args.uid]));
+  ok('With a marked mail the entry hands over exactly this one, like the button in the selection bar',JSON.stringify(fam)===JSON.stringify([[A,102]])&&(await famNote()).startsWith('An die Familienakte übergeben: 1 von 1.')&&await selCount()==='0 ausgewählt',[fam,await famNote()]);
+  await page.evaluate(()=>{window.famCalls=[];window.famPlan={104:{ergebnis:'fehler',grund:'zuGross'}};});await tickUid(103);await tickUid(104);await famBar.click();await idle();
+  const left=await live.locator('.mail-list .mail-item:has(input[type=checkbox]:checked) [data-live-uid]').evaluateAll(n=>n.map(b=>b.dataset.liveUid));
+  ok('A mail that did not go stays marked – only this one, also in "Alle Postfächer"',JSON.stringify(left)==='["104"]'&&await selCount()==='1 ausgewählt'&&(await famNote())==='An die Familienakte übergeben: 1 von 2. Nicht übergeben: 1 (1 größer als 20 MiB).',[left,await famNote()]);
+  await live.locator('.mail-list .mail-item:has([data-live-uid="104"]) input[type=checkbox]').uncheck();
+  await page.evaluate(()=>{window.famPlan={};});
+  await page.evaluate(()=>{window.famCalls=[];window.famVault=false;});await tickUid(300);await famSend();
+  ok('Without a connected Pro vault the entry says where to connect it; nothing goes out and the mark stays',(await famNote()).startsWith('Nichts übergeben: Der Pro-Tresor ist nicht verbunden.')&&await page.evaluate(()=>window.famCalls.length===0)&&await selCount()==='1 ausgewählt',[await famNote(),await selCount()]);
+  await page.evaluate(()=>{delete window.PBProVerbund;});
   const page2=await context.newPage();
   page2.on('pageerror',e=>errors.push(e.message));
   await page2.addInitScript(fixture(true),{prefetch:true,A,B});
