@@ -69,6 +69,12 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
+        <!-- Update-Fähnchen über family-projekt.de (Klaus 01.12.2026, DoUpdates aus dem Datei-Organizer). Ohne Schlüssel: nicht eingerichtet,
+             dann gilt weiter der GitHub-Weg (ProUpdates). Den öffentlichen Schlüssel trägt Klaus ein. -->
+        <meta-data android:name="de.familyprojekt.update.basis" android:value="https://family-projekt.de/updates/privat-brain-pro/" />
+        <meta-data android:name="de.familyprojekt.update.schluessel" android:value="" />
+        <meta-data android:name="de.familyprojekt.update.app" android:value="privat-brain-pro" />
+        <meta-data android:name="de.familyprojekt.update.datei" android:value="Private-Brain-Pro" />
     </application>
 
 
