@@ -1,6 +1,6 @@
 /* Private Brain — Service Worker (offline App-Schale, cache-first).
    Fremde Origins werden durchgereicht (z. B. bewusst freigeschaltete EU-KI). */
-const CACHE = "private-brain-v105";
+const CACHE = "private-brain-v106";
 
 /* ⚠ NUR EIGENE VORRAETE AUFRAEUMEN — `caches` gehoert dem URSPRUNG, nicht dem
  * Pfad. Auf lausiklauskn-png.github.io liegen rund zwanzig Apps; ein Filter,
@@ -19,6 +19,19 @@ const SHELL = [
   "./assets/eigene-kategorien.js",
   "./assets/familienakte-begleitung.js",
   "./assets/einstellungen-themen.js",
+  "./assets/claude-direkt.js",
+  "./assets/claude-direkt.css",
+  "./assets/claudekern/HERKUNFT.json",
+  "./assets/claudekern/kosten.js",
+  "./assets/claudekern/werkzeuge.js",
+  "./assets/claudekern/lauf.js",
+  "./assets/claudekern/schluessel.js",
+  "./assets/maske/maske.js",
+  "./assets/maske/namensmuster.js",
+  "./assets/maske/ki-auftrag.js",
+  "./assets/pseudokern/rueckweg.js",
+  "./assets/pseudokern/zeichen.js",
+  "./vendor/anthropic-sdk/anthropic-sdk.mjs",
   "./assets/sortierkern/HERKUNFT.json",
   "./assets/sortierkern/absenderwahl-daten.js",
   "./assets/sortierkern/absenderwahl.js",
@@ -30,6 +43,8 @@ const SHELL = [
   "./assets/sortierkern/fristwahl.js",
   "./assets/sortierkern/gehalt.js",
   "./assets/sortierkern/kategorien.js",
+  "./assets/sortierkern/ki-sortieren.js",
+  "./assets/sortierkern/lehrmodell.js",
   "./assets/sortierkern/lernen.js",
   "./assets/sortierkern/siebe.js",
   "./assets/sortierkern/wortmodell-daten.js",

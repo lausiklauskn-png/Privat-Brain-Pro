@@ -405,6 +405,20 @@ try {
     path: "/tmp/private-brain-live-mail-tablet.png",
     fullPage: true,
   });
+  // „Direkt mit Claude“ (assets/claude-direkt.js): der Haken öffnet das Schreibfenster mit einem Entwurf. Gesendet wird dabei nichts.
+  {
+    const offen = await page.evaluate(() => window.PBLiveMail.entwurf({ to: "verwaltung@example.test", subject: "Entwurf von Claude", text: "Guten Tag,\n\nein Entwurf.\n" }));
+    await settled();
+    ok(
+      "Der Haken für „Direkt mit Claude“ öffnet das Schreibfenster mit dem Entwurf",
+      offen === true &&
+        (await page.locator("#pb-live-to").inputValue()) === "verwaltung@example.test" &&
+        (await page.locator("#pb-live-subject").inputValue()) === "Entwurf von Claude" &&
+        /ein Entwurf/.test(await page.locator("#pb-live-text").inputValue()),
+    );
+    await page.locator('.mail-reader [data-live-text="back"]').first().click();
+    await settled();
+  }
   await page
     .getByRole("button", { name: "Dienst trennen", exact: true })
     .click();
@@ -421,6 +435,10 @@ try {
     await page
       .getByRole("button", { name: "Mailkonto verbinden", exact: true })
       .isVisible(),
+  );
+  ok(
+    "Ohne verbundenes Konto öffnet der Haken nichts",
+    (await page.evaluate(() => window.PBLiveMail.entwurf({ to: "x@example.test", subject: "S", text: "T" }))) === false,
   );
   for (const width of [320, 768]) {
     await page.setViewportSize({ width, height: 900 });

@@ -1,0 +1,77 @@
+/* „Direkt mit Claude“ (assets/claude-direkt.js): schwebendes Fenster ohne Schleier, die Seite dahinter bleibt bedienbar.
+   Zwei Wege wie in der Familienakte („Kopieren und einfügen“ · „✦ Direkt mit Claude“), gefüllter runder ✦-Knopf.
+   Ebene: über den schwebenden Teilen der Web-Fassung (Siegel-Leiste, Pinnwand: 2147483000 …), unter dem Mycel-Fenster.
+   Flach wie der Rest der App; Farben nur aus den Variablen des Themas. */
+.pb-claude-knopf{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(max(14px,env(safe-area-inset-bottom)) + 56px);z-index:2147483100;
+  width:46px;height:46px;min-width:0!important;min-height:0!important;padding:0!important;border-radius:50%!important;border:1px solid transparent;background:var(--grad,var(--acc));color:#fff!important;
+  display:grid;place-items:center;font-size:1.3rem;line-height:1;box-shadow:0 4px 14px rgba(0,0,0,.28)!important;cursor:pointer;touch-action:none}
+/* In der App schwebt unten rechts sonst nichts: der Knopf sitzt wie in der Familienakte in der Ecke. */
+html[data-pb-theme] .pb-claude-knopf{right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));background:var(--acc)}
+.pb-claude-knopf[hidden],.pb-claude[hidden]{display:none!important}
+/* Die App-Fassung hebt gedrückte Knöpfe an (z-index 3, größer): der schwebende Knopf bleibt, wo er ist. */
+button.pb-claude-knopf:not(:disabled):active{z-index:2147483100;transform:none}
+.pb-claude{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));z-index:2147483200;
+  width:min(440px,calc(100vw - 24px));height:min(620px,calc(100dvh - 24px - env(safe-area-inset-top)));min-width:280px;min-height:160px;
+  display:flex;flex-direction:column;gap:8px;padding:10px 12px 12px;color:var(--ink);background:var(--card);border:1px solid var(--line);
+  border-radius:14px;box-shadow:0 12px 34px rgba(0,0,0,.28);font-size:.92rem;overflow:hidden}
+@media (min-width:900px){.pb-claude[data-stufe="normal"]{resize:both}}
+.pb-claude[data-stufe="klein"]{height:auto;min-height:0;width:min(380px,calc(100vw - 24px))}
+.pb-claude[data-stufe="voll"]{inset:env(safe-area-inset-top) 0 0 0;width:auto;height:auto;border-radius:0;border-width:0}
+.pb-claude-kopf{display:flex;align-items:center;gap:6px;cursor:move;touch-action:none;user-select:none;margin:-2px -4px 0}
+.pb-claude[data-stufe="voll"] .pb-claude-kopf{cursor:default}
+.pb-claude-kopf strong{white-space:nowrap;flex:0 0 auto;font-size:1rem}
+.pb-claude-wegzeile{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.pb-claude-wegzeile select{min-height:28px;height:28px;padding:0 6px;font-size:.8rem;flex:0 1 190px;min-width:0;width:auto}
+/* Umschalter der zwei Wege: eine Pille mit zwei Hälften, wie in der Familienakte. */
+.pb-claude-weg{display:flex;flex:1 1 240px;min-width:0;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.pb-claude-weg .pb-claude-wegknopf{flex:1 1 50%;min-width:0;min-height:30px!important;margin:0;padding:4px 8px!important;border:0!important;border-radius:0!important;background:transparent;color:var(--ink);
+  box-shadow:none!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(.72rem,3.2vw,.84rem);transform:none!important}
+.pb-claude-weg .pb-claude-wegknopf[aria-pressed="true"]{background:var(--grad,var(--acc));color:#fff;font-weight:700}
+html[data-pb-theme] .pb-claude-weg .pb-claude-wegknopf[aria-pressed="true"]{background:var(--acc)}
+.pb-claude-luft{flex:1 1 auto}
+.pb-claude-kopfknopf{min-height:28px;height:28px;min-width:28px;padding:0 6px;font-size:.9rem;line-height:1}
+.pb-claude-kopfknopf[aria-pressed="true"]{border-color:var(--acc);color:var(--acc2,var(--ink))}
+.pb-claude-verlauf{flex:1 1 auto;min-height:60px;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:2px}
+.pb-claude-du{align-self:flex-end;max-width:88%;padding:7px 10px;border-radius:12px 12px 2px 12px;background:var(--card2,var(--bg2));white-space:pre-wrap;overflow-wrap:anywhere}
+.pb-claude-antwort{align-self:flex-start;max-width:96%;padding:8px 10px;border:1px solid var(--line);border-radius:12px 12px 12px 2px;background:var(--field,var(--bg))}
+.pb-claude-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.pb-claude-mut{color:var(--mut);font-size:.82rem;margin:0}
+.pb-claude-halt{color:var(--warn,#a0522d);font-size:.84rem;margin:0}
+.pb-claude-meldung{margin:0;padding:7px 10px;border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:8px;font-size:.86rem;background:var(--field,var(--bg))}
+.pb-claude-stand{margin:0;color:var(--mut);font-size:.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pb-claude-karte{border:1px solid var(--acc);border-radius:12px;padding:9px 10px;display:flex;flex-direction:column;gap:5px;background:var(--card)}
+.pb-claude-entwurf{margin:0;padding:8px;max-height:220px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:.84rem;background:var(--field,var(--bg));border:1px solid var(--line);border-radius:8px}
+.pb-claude-reihe{display:flex;flex-wrap:wrap;gap:8px}
+.pb-claude-reihe button,.pb-claude-eingabe button{min-height:32px;padding:4px 12px}
+.pb-claude-klein{min-height:24px!important;padding:0 8px!important;font-size:.8rem}
+.pb-claude-rueckfrage{border:1px solid var(--acc);border-radius:10px;padding:8px 10px;background:var(--card2,var(--bg2))}
+.pb-claude-rueckfrage p{margin:0 0 8px}
+.pb-claude-eingabe{display:flex;gap:8px;align-items:flex-end}
+.pb-claude-eingabe textarea{flex:1 1 auto;min-width:0;min-height:34px;max-height:140px;resize:none;padding:6px 8px;font:inherit}
+.pb-claude-eingabe>.pb-dictate-wrap,.pb-claude-eingabe>.pb-claude-mikrowrap{flex:1 1 auto;min-width:0;width:auto;display:flex;align-items:flex-end;gap:6px}
+.pb-claude-mikro{flex:none;width:34px;min-width:34px;min-height:34px;height:34px;padding:0;display:grid;place-items:center;border-radius:8px}
+.pb-claude-mikro[aria-pressed="true"]{border-color:var(--acc);color:var(--acc)}
+.pb-claude-kopierweg>input[type=search],.pb-claude-kopierweg>.pb-dictate-wrap,.pb-claude-kopierweg>textarea{width:100%;min-width:0}
+.pb-claude-kopierweg>textarea{min-height:64px;padding:6px 8px;font:inherit;resize:vertical}
+.pb-claude-kopierweg input[type=search]{min-height:34px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:var(--field,var(--bg));color:var(--ink);font:inherit}
+.pb-claude-eingabe button{white-space:nowrap}
+.pb-claude-treffer{display:flex;flex-wrap:wrap;gap:6px}
+.pb-claude-treffer:empty{display:none}
+.pb-claude-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 4px 2px 10px;border:1px solid var(--line);border-radius:999px;background:var(--field,var(--bg));font-size:.82rem}
+.pb-claude-zwischen{margin:6px 0 0;font-size:.92rem}
+.pb-claude-wer{margin:6px 0;padding-left:18px;font-size:.84rem}
+.pb-claude[data-stufe="klein"] .pb-claude-eingabe textarea{white-space:nowrap;overflow:hidden}
+.pb-claude-fuss{display:flex;flex-direction:column;gap:4px}
+.pb-claude-haken{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:.82rem}
+.pb-claude-haken input{width:auto;min-height:0;margin:0}
+.pb-claude-hinaus summary,.pb-claude-hinweise summary{cursor:pointer;color:var(--mut);font-size:.82rem}
+.pb-claude-hinaus pre{margin-top:6px;max-height:160px}
+.pb-claude-schluessel{display:flex;flex-direction:column;gap:6px;overflow:auto}
+.pb-claude-schluessel h4{margin:2px 0 0;font-size:1rem}
+.pb-claude-schluessel p{margin:0}
+.pb-claude-feld{display:block}
+.pb-claude-feld span{display:block;color:var(--mut);font-size:.8rem;margin-bottom:4px}
+.pb-claude-feld input{width:100%}
+@media (prefers-reduced-motion:no-preference){.pb-claude-laeuft{animation:pb-claude-puls 1.4s ease-in-out infinite}}
+@keyframes pb-claude-puls{50%{opacity:.45}}
+@media print{.pb-claude,.pb-claude-knopf{display:none!important}}
