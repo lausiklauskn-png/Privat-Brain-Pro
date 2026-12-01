@@ -34,7 +34,7 @@
       schluesselH: 'Eigener Schlüssel für Claude', schluesselP: 'Claude arbeitet über deinen eigenen Schlüssel von Anthropic. Er bleibt auf diesem Gerät.',
       schluesselFeld: 'API-Schlüssel (beginnt mit sk-ant-)', schluesselHolen: 'Schlüssel bei Anthropic holen ↗', speichern: 'Übernehmen',
       merken: 'auf diesem Gerät merken', nurSitzung: 'Im Browser bleibt der Schlüssel nur, bis die Seite geschlossen wird.',
-      schluesselDa: 'Schlüssel', aendern: 'ändern', entfernen: 'entfernen',
+      schluesselDa: 'Schlüssel', aendern: 'ändern', entfernen: 'entfernen', abbrechen: 'Abbrechen',
       eu: '„Nur EU-Anbieter zulassen“ ist an. Anthropic ist kein EU-Anbieter – solange der Schalter an ist, geht nichts an Claude.', euOeffnen: 'Zu den Einstellungen',
       netzAus: 'Das Internet für die App ist aus. Oben am Schalter einschalten, dann noch einmal senden.',
       maskeFehlt: 'Der Baustein zum Unkenntlichmachen ist nicht geladen. Ohne ihn geht nichts hinaus.',
@@ -58,7 +58,7 @@
       schluesselH: 'Your own key for Claude', schluesselP: 'Claude works with your own Anthropic key. It stays on this device.',
       schluesselFeld: 'API key (starts with sk-ant-)', schluesselHolen: 'Get a key from Anthropic ↗', speichern: 'Apply',
       merken: 'remember on this device', nurSitzung: 'In the browser the key is kept only until the page is closed.',
-      schluesselDa: 'Key', aendern: 'change', entfernen: 'remove',
+      schluesselDa: 'Key', aendern: 'change', entfernen: 'remove', abbrechen: 'Cancel',
       eu: '“Allow EU providers only” is on. Anthropic is not an EU provider – while the switch is on, nothing goes to Claude.', euOeffnen: 'Open settings',
       netzAus: 'Internet for the app is off. Switch it on at the top, then send again.',
       maskeFehlt: 'The masking module is not loaded. Without it nothing is sent.',
@@ -363,7 +363,8 @@
       el('label', { class: 'pb-claude-feld' }, el('span', { text: t('schluesselFeld') }), feld),
       el('p', {}, el('a', { href: 'https://console.anthropic.com/settings/keys', target: '_blank', rel: 'noopener noreferrer', text: t('schluesselHolen'), 'data-pb-claude-link': true })),
       merken ? el('label', { class: 'pb-claude-haken' }, merken, ' ' + t('merken')) : el('p', { class: 'pb-claude-mut', text: t('nurSitzung') }),
-      el('div', { class: 'pb-claude-reihe' }, el('button', { type: 'button', class: 'primary', text: t('speichern'), onclick: () => void nimm(), 'data-pb-claude-schluessel-ja': true })),
+      el('div', { class: 'pb-claude-reihe' }, el('button', { type: 'button', class: 'primary', text: t('speichern'), onclick: () => void nimm(), 'data-pb-claude-schluessel-ja': true }),
+        Z.schluessel ? el('button', { type: 'button', class: 'ghost', text: t('abbrechen'), 'data-pb-claude-schluessel-nein': true, onclick: () => { Z.schluesselOffen = false; zeichnen(); } }) : null),
       meldung);
   }
   function beitragTeil(b) {

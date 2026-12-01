@@ -146,7 +146,8 @@ try {
   ok('Das Fenster sagt, was nicht hinausging', (await beitraege('halt')).some((h) => /Notiz_KI/.test(h)));
 
   // ---------- Gesundheit: erst nach Ja, je Auftrag ----------
-  const gesundheit = async (ja) => {
+  const rueckfrage = () => fenster.locator('[data-pb-claude-rueckfrage]').waitFor({ timeout: 8000 }).then(() => true, () => false);
+  const gesundheit = async (ja, wann) => {
     vor = buch.anfragen.length; gesehen = [];
     buch.drehbuch = (body) => {
       const e = letztes(body); gesehen.push(e);
@@ -155,16 +156,19 @@ try {
       return antwort([text('Fertig.')]);
     };
     await frage('Was steht im Arztbrief?');
-    await fenster.locator('[data-pb-claude-rueckfrage]').waitFor({ timeout: 15000 });
-    await fenster.locator(ja ? '[data-pb-claude-ja]' : '[data-pb-claude-nein]').click(); await fertig();
+    // Gemeldet statt gestolpert: bleibt die Rückfrage aus, steht das als rote Zeile da, und der Rest wird weiter gemessen.
+    const da = await rueckfrage();
+    ok(`Gesundheit: vor dem Lesen fragt die App (${wann})`, da);
+    if (da) await fenster.locator(ja ? '[data-pb-claude-ja]' : '[data-pb-claude-nein]').click();
+    await fertig();
     return gesehen.join('\n');
   };
-  const nein = await gesundheit(false);
+  const nein = await gesundheit(false, 'erster Auftrag');
   ok('Gesundheit: der Treffer kommt nur als gesperrt, nicht mit Auszug', /gesperrt/.test(gesehen[1]) && !/Bluthochdruck/.test(gesehen[1]), gesehen[1].slice(0, 200));
   ok('Gesundheit: ohne Ja geht der Inhalt nicht hinaus', !/Bluthochdruck|Diagnose: /.test(nein) && !/Bluthochdruck/.test(hinaus()) && /nicht freigegeben/.test(gesehen[2]), gesehen[2].slice(0, 200));
-  const ja = await gesundheit(true);
+  const ja = await gesundheit(true, 'zweiter Auftrag');
   ok('Gesundheit: nach dem Ja geht der Text hinaus, mit Maske', /Bluthochdruck/.test(ja) && !/Mustermann/.test(ja));
-  const wieder = await gesundheit(false);
+  const wieder = await gesundheit(false, 'nach einem Ja im Auftrag davor');
   ok('Das Ja galt für einen Auftrag: beim nächsten wird wieder gefragt, und ohne Ja kommt nichts Neues', !/Bluthochdruck/.test(wieder) && /nicht freigegeben/.test(gesehen[2]));
 
   // ---------- E-Mail vorschlagen: Karte, erst der Tipp öffnet ----------
@@ -214,10 +218,10 @@ try {
   vor = buch.anfragen.length; gesehen = [];
   buch.drehbuch = () => (gesehen.push(1) < 4 ? antwort([ruf('uebersicht', {})], { input_tokens: 400000, output_tokens: 20000 }) : antwort([text('Fertig.')]));
   await frage('Gib mir einen Überblick.');
-  await fenster.locator('[data-pb-claude-rueckfrage]').waitFor({ timeout: 15000 });
-  const gefragtNach = buch.anfragen.length - vor;
-  await fenster.locator('[data-pb-claude-nein]').click(); await fertig();
-  ok('An der Grenze je Auftrag fragt die App, und ohne Ja geht nichts weiter hinaus', gefragtNach >= 1 && buch.anfragen.length - vor === gefragtNach, `${gefragtNach} / ${buch.anfragen.length - vor}`);
+  const grenzeDa = await rueckfrage(), gefragtNach = buch.anfragen.length - vor;
+  if (grenzeDa) await fenster.locator('[data-pb-claude-nein]').click();
+  await fertig();
+  ok('An der Grenze je Auftrag fragt die App, und ohne Ja geht nichts weiter hinaus', grenzeDa && gefragtNach >= 1 && buch.anfragen.length - vor === gefragtNach, `${grenzeDa} · ${gefragtNach} / ${buch.anfragen.length - vor}`);
 
   // ---------- abgelehnter Schlüssel ----------
   buch.drehbuch = () => ({ status: 401, body: { type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } } });

@@ -50,16 +50,18 @@ Klaus 01.12.2026: „Danach bitte auch Private Brain Pro nachziehen“ – dasse
 
 ## Proben
 
-- `node tools/e2e-claude.mjs` (in `npm test`): 52 Prüfungen im echten Chromium, Anthropic gestellt, erfundene Dateien, erfundener Schlüssel.
+- `node tools/e2e-claude.mjs` (in `npm test`): 55 Prüfungen im echten Chromium, Anthropic gestellt, erfundene Dateien, erfundener Schlüssel.
+- `node tools/native/test-claude.mjs` (in `npm run test:native-web`): 26 Prüfungen an der App-Seite (`www/`, Capacitor nachgestellt), Handy und Tablet: Knopf und Fenster in der Pro-Oberfläche, Internetschalter der App, „auf diesem Gerät merken“. Mit `BILDER=<Ordner>` nimmt sie die Bilder unter `docs/design/direkt-mit-claude/` auf.
 - `tools/e2e-live-mail.mjs`: 2 neue Prüfungen zum Haken (40).
 - `node tools/claudekern-nachziehen.mjs --pruefen` (in `npm test`).
-- Gegenproben von Hand an einer Kopie: siehe PR.
+- Gegenproben von Hand an einer Kopie (je ein eingebauter Fehler, die Probe muss rot werden): 13 von 13 gefangen – EU-Schalter übergangen · Maske fehlt · Prüfliste prüft nichts · Gesundheit gilt nie · Schlüssel im Browser abgelegt · Karte öffnet sich von selbst · Zuschnitt fehlt · „ohne Maske“ bleibt stehen · Freigabe gilt für immer · Grenze fragt nicht · Firmen mitverdeckt · Verwerfen öffnet doch · ein Byte im Kern geändert.
 
 ## Benannte Grenzen
 
 - Nie gegen die echte Schnittstelle und nie am Gerät gelaufen (kein Schlüssel in der Sitzung); Kosten nicht gemessen.
-- App-Paket (Android, Windows): die Dateien reisen über `assets/` und `vendor/` mit; der Bau des Pakets und die
-  `test:native-web`-Proben sind in dieser Sitzung nicht gelaufen. Wie der ✦-Knopf über der App-Oberfläche sitzt, ist ungeprüft.
+- App-Paket (Android, Windows): die Dateien reisen über `assets/` und `vendor/` mit. Hier lief die App-Seite nur als
+  Vorschau-Bau (ohne Modell, Texterkennung und Film, die in der Sitzung nicht ladbar sind) mit `test-claude`; die ganze
+  `test:native-web`-Kette und Gradle laufen erst in der CI. Am Gerät ungeprüft (auch: ✦-Knopf neben Androids Randgesten).
 - „Nur EU-Anbieter zulassen“ ist ab Werk an: wer Claude nutzen will, muss den Schalter ausschalten. Das Thema der
   Einstellungen heißt weiter „KI-Schlüssel (EU)“, obwohl dort jetzt auch der Kasten für Claude steht (Klaus' Entscheidung offen).
 - Gelesen wird der Text, den die App für die KI bereitstellt (`getTextForKI`: höchstens 8000 Zeichen, bei PDFs ohne

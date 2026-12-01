@@ -1,12 +1,13 @@
 /* „Direkt mit Claude“ (assets/claude-direkt.js): schwebendes Fenster ohne Schleier, die Seite dahinter bleibt bedienbar.
+   Ebene: über den schwebenden Teilen der Web-Fassung (Siegel-Leiste, Pinnwand: 2147483000 …), unter dem Mycel-Fenster.
    Flach wie der Rest der App; Farben nur aus den Variablen des Themas. */
-.pb-claude-knopf{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(max(14px,env(safe-area-inset-bottom)) + 56px);z-index:57;
-  width:40px;height:40px;min-height:0;padding:0;border-radius:50%;border:1px solid var(--acc);background:var(--card);color:var(--acc2,var(--ink));
-  font-size:1.15rem;line-height:1;box-shadow:0 4px 14px rgba(0,0,0,.18);cursor:pointer;touch-action:none}
+.pb-claude-knopf{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(max(14px,env(safe-area-inset-bottom)) + 56px);z-index:2147483100;
+  width:40px;height:40px;min-width:0!important;min-height:0!important;padding:0!important;border-radius:50%!important;border:1px solid var(--acc);background:var(--card);color:var(--acc2,var(--ink));
+  display:grid;place-items:center;font-size:1.15rem;line-height:1;box-shadow:0 4px 14px rgba(0,0,0,.18)!important;cursor:pointer;touch-action:none}
 .pb-claude-knopf[hidden],.pb-claude[hidden]{display:none!important}
 /* Die App-Fassung hebt gedrückte Knöpfe an (z-index 3, größer): der schwebende Knopf bleibt, wo er ist. */
-button.pb-claude-knopf:not(:disabled):active{z-index:57;transform:none}
-.pb-claude{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));z-index:58;
+button.pb-claude-knopf:not(:disabled):active{z-index:2147483100;transform:none}
+.pb-claude{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));z-index:2147483200;
   width:min(440px,calc(100vw - 24px));height:min(620px,calc(100dvh - 24px - env(safe-area-inset-top)));min-width:280px;min-height:160px;
   display:flex;flex-direction:column;gap:8px;padding:10px 12px 12px;color:var(--ink);background:var(--card);border:1px solid var(--line);
   border-radius:14px;box-shadow:0 12px 34px rgba(0,0,0,.28);font-size:.92rem;overflow:hidden}
@@ -15,7 +16,8 @@ button.pb-claude-knopf:not(:disabled):active{z-index:57;transform:none}
 .pb-claude[data-stufe="voll"]{inset:env(safe-area-inset-top) 0 0 0;width:auto;height:auto;border-radius:0;border-width:0}
 .pb-claude-kopf{display:flex;align-items:center;gap:6px;cursor:move;touch-action:none;user-select:none;margin:-2px -4px 0}
 .pb-claude[data-stufe="voll"] .pb-claude-kopf{cursor:default}
-.pb-claude-kopf select{min-height:28px;height:28px;padding:0 6px;font-size:.8rem;max-width:44%}
+.pb-claude-kopf strong{white-space:nowrap;flex:0 0 auto}
+.pb-claude-kopf select{min-height:28px;height:28px;padding:0 6px;font-size:.8rem;flex:0 1 190px;min-width:0;width:auto}
 .pb-claude-luft{flex:1 1 auto}
 .pb-claude-kopfknopf{min-height:28px;height:28px;min-width:28px;padding:0 6px;font-size:.9rem;line-height:1}
 .pb-claude-kopfknopf[aria-pressed="true"]{border-color:var(--acc);color:var(--acc2,var(--ink))}
@@ -36,6 +38,7 @@ button.pb-claude-knopf:not(:disabled):active{z-index:57;transform:none}
 .pb-claude-rueckfrage p{margin:0 0 8px}
 .pb-claude-eingabe{display:flex;gap:8px;align-items:flex-end}
 .pb-claude-eingabe textarea{flex:1 1 auto;min-width:0;min-height:34px;max-height:140px;resize:none;padding:6px 8px;font:inherit}
+.pb-claude[data-stufe="klein"] .pb-claude-eingabe textarea{white-space:nowrap;overflow:hidden}
 .pb-claude-fuss{display:flex;flex-direction:column;gap:4px}
 .pb-claude-haken{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:.82rem}
 .pb-claude-haken input{width:auto;min-height:0;margin:0}
