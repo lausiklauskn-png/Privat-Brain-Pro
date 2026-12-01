@@ -48,7 +48,7 @@ try {
       // Weg über family-projekt.de (Klaus 01.12.2026): DoUpdates gestellt; 'leer' = kein Schlüssel im Manifest
       window.serverCalls = 0; window.serverInstall = 0;
       if (server) window.Capacitor.Plugins.DoUpdates = {
-        async pruefen() { window.serverCalls++; if (server === 'leer') { const e = new Error('UPDATE_NICHT_EINGERICHTET'); e.code = 'UPDATE_NICHT_EINGERICHTET'; throw e; } return { neu: '1.0.70', installiert: '1.0.49' }; },
+        async pruefen() { window.serverCalls++; if (server === 'leer') { const e = new Error('UPDATE_NICHT_EINGERICHTET'); e.code = 'UPDATE_NICHT_EINGERICHTET'; throw e; } if (server === 'stumm') { const e = new Error('UPDATE_NETZ'); e.code = 'UPDATE_NETZ'; throw e; } return { neu: '1.0.70', installiert: '1.0.49' }; },
         async installieren() { window.serverInstall++; return {}; }
       };
     }, [mode, offline, version, lang, server]);
@@ -167,6 +167,17 @@ try {
   page = await open({ mode: 'available', server: 'leer' });
   await page.waitForFunction(() => document.getElementById('pbUpdateFahne'));
   ok('no key: falls back to GitHub', (await flag(page)).text.includes('1.0.50') && await page.evaluate(() => window.serverCalls === 1));
+  await page.context().close();
+  // 8 · Schlüssel im Manifest, aber der Server antwortet nicht (keine Liste dort): GitHub übernimmt – Fähnchen und Laden (Klaus 01.12., 1.0.63)
+  page = await open({ mode: 'available', server: 'stumm' });
+  await page.waitForFunction(() => document.getElementById('pbUpdateFahne'));
+  ok('server silent: the flag comes from GitHub', (await flag(page)).text.includes('1.0.50') && await page.evaluate(() => window.serverCalls >= 1 && window.updateCalls >= 1));
+  await page.click('#pbUpdateFahne'); await page.waitForFunction(() => window.installCalls === 1);
+  ok('server silent: a tap installs over ProUpdates, not DoUpdates', await page.evaluate(() => window.serverInstall === 0));
+  await page.context().close();
+  page = await open({ mode: 'current', server: 'stumm' });
+  await page.click('#pbVersion'); await page.waitForFunction(() => window.updateCalls >= 1);
+  ok('server silent, nothing new: a tap on the version says "current", no error', await page.evaluate(async () => { await new Promise(r => setTimeout(r, 300)); const t = document.body.innerText; return /Aktuelle Version/.test(t) && !/ließ sich nicht laden/.test(t); }));
   await page.context().close();
   ok('No runtime errors' + (errors.length ? ': ' + errors.join(' | ') : ''), errors.length === 0);
 } finally { await browser?.close(); await new Promise(r => server.close(r)); }

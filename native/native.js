@@ -155,10 +155,15 @@
   // anderen App (Private Akte) gehört DoUpdates jener App. Der Knopf „Auf Updates prüfen“ in den Einstellungen bleibt beim GitHub-Weg.
   const serverUpd = window.top === window ? window.Capacitor?.Plugins?.DoUpdates : null;
   let serverWeg = !!serverUpd;
+  // serverJetzt: welcher Weg die letzte Prüfung beantwortet hat. Antwortet der Server nicht (keine Liste dort, Störung), gilt für
+  // diese Prüfung und ihr Laden der GitHub-Weg (Klaus 01.12.2026, Tablet 1.0.63: „Update ließ sich nicht laden“ – im Manifest stand
+  // der Schlüssel, auf dem Server lag noch keine Liste, und die App fiel nicht zurück).
+  let serverJetzt = serverWeg;
   async function updPruefen() {
+    serverJetzt = serverWeg;
     if (serverWeg) {
       try { const r = await serverUpd.pruefen(); return r?.neu ? { status: 'available', version: r.neu } : { status: 'current' }; }
-      catch (e) { if (String(e?.code || e?.message || e) === 'UPDATE_NICHT_EINGERICHTET') serverWeg = false; else throw e; }
+      catch (e) { if (String(e?.code || e?.message || e) === 'UPDATE_NICHT_EINGERICHTET') serverWeg = false; serverJetzt = false; }
     }
     return updates.check();
   }
@@ -215,10 +220,10 @@
         fahneNext = Date.now() + FAHNE_STUNDE; renderFahne();
         if (!fahneVersion) { melden(0, window.PBVersionShown || ''); return; }
       }
-      const weg = serverWeg ? serverUpd : updates;
-      if (!serverWeg && typeof updates.install !== 'function') { await updates.openDownload(); return; }
+      const weg = serverJetzt ? serverUpd : updates;
+      if (!serverJetzt && typeof updates.install !== 'function') { await updates.openDownload(); return; }
       const hoerer = await weg.addListener?.('stand', e => { const t = direktWort[document.documentElement.lang] || direktWort.de; if (fahne && e?.groesse) fahne.textContent = t[1].replace('{p}', String(Math.min(99, Math.floor(e.geladen * 100 / e.groesse)))); });
-      try { const aus = serverWeg ? await serverUpd.installieren() : await updates.install(); if (aus?.erlaubnis) melden(2); }
+      try { const aus = serverJetzt ? await serverUpd.installieren() : await updates.install(); if (aus?.erlaubnis) melden(2); }
       finally { try { await hoerer?.remove?.(); } catch { /* egal */ } renderFahne(); }
     } catch (error) { melden(error?.code === 'APP_OFFLINE' ? 4 : 3); }
     finally { direktBusy = false; }

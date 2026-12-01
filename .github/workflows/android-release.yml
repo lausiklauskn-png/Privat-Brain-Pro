@@ -387,15 +387,17 @@ jobs:
             sha256sum "public-download/$name" >> "$GITHUB_STEP_SUMMARY"
           done
       - name: Quelle für den Update-Server (Manifest, Feed-Skript)
-        if: needs.build.outputs.channel == 'stable'
+        if: needs.build.outputs.channel == 'stable' || needs.build.outputs.channel == 'public'
         uses: actions/checkout@v7.0.1
         with:
           ref: ${{ needs.build.outputs.sha }}
           path: quelle
           persist-credentials: false
       - name: Update-Server (Fähnchen) – Feed bauen, unterschreiben, prüfen, hochladen, von außen prüfen
-        # Klaus 01.12.2026: nur stabile Veröffentlichungen; ohne öffentlichen Schlüssel im Manifest übersprungen (dann bleibt der GitHub-Weg).
-        if: needs.build.outputs.channel == 'stable'
+        # Klaus 01.12.2026: nur stabile Veröffentlichungen (nicht „test“); ohne öffentlichen Schlüssel im Manifest übersprungen.
+        # „public“ ist das stabile Update der vorhandenen App und gehört dazu: bis 1.0.64 lief der Schritt nur bei „stable“, die App fragte
+        # aber schon den Server (Schlüssel im Manifest seit 1.0.63) und fand dort keine Liste – „Update ließ sich nicht laden“.
+        if: needs.build.outputs.channel == 'stable' || needs.build.outputs.channel == 'public'
         env:
           SIGNIERSCHLUESSEL: ${{ secrets.UPDATE_SIGNING_KEY }}
           HOCHLADESCHLUESSEL: ${{ secrets.UPDATE_UPLOAD_KEY }}
