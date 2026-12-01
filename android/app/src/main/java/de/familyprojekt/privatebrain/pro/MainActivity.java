@@ -29,6 +29,15 @@ public class MainActivity extends BridgeActivity {
         // Gemeinsame Ablage der Modelle (Whisper, Bedeutungsmodell), nur wenn die Klasse in der App steckt (ModellAblageZugang).
         Class<? extends com.getcapacitor.Plugin> ablage = ModellAblageZugang.plugin();
         if (ablage != null) registerPlugin(ablage);
+        // Update-Fähnchen über family-projekt.de (DoUpdates, byte-gleich aus dem Datei-Organizer). Nur in Private Brain Pro selbst:
+        // Familienakte und Private Akte erben diese Klasse und bringen ihren eigenen Update-Teil mit (Private Akte meldet DoUpdates selbst an).
+        if (getClass() == MainActivity.class) {
+            try {
+                @SuppressWarnings("unchecked") Class<? extends com.getcapacitor.Plugin> upd =
+                    (Class<? extends com.getcapacitor.Plugin>) Class.forName("de.familyprojekt.dateiorganizer.DoUpdatesPlugin");
+                registerPlugin(upd);
+            } catch (Throwable e) { /* ohne den Update-Teil bleibt der GitHub-Weg */ }
+        }
         super.onCreate(state);
         google = new GmailAuthorization(this);
         // Leitfaden § 1.8 (Klaus 2026-10-29, wie BookLedgerPro): die WebView übernimmt sonst Androids Systemschrift (textZoom) und

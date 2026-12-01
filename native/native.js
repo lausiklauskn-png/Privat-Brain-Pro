@@ -149,6 +149,19 @@
   const FAHNE_STUNDE = 60 * 60 * 1000, FAHNE_NACH_FEHLER = 5 * 60 * 1000;
   const fahneWort = { de: ['Update', 'Update verfügbar: Version {v} – antippen'], en: ['Update', 'Update available: version {v} – tap to open'], ru: ['Обновление', 'Доступно обновление: версия {v} – нажмите'], pl: ['Aktualizacja', 'Dostępna aktualizacja: wersja {v} – dotknij'] };
   const shownVersion = value => typeof value === 'string' ? (/^(\d+)\.(\d+)\.\d+-preview\.(\d+)$/.test(value) && !value.startsWith('0.') ? 'v' + value.replace(/^(\d+)\.(\d+)\.\d+-preview\.(\d+)$/, '$1.$2.$3') : value) : '';
+  // Weg über family-projekt.de (Klaus 01.12.2026, Muster Private Akte): DoUpdates aus dem Datei-Organizer fragt
+  // family-projekt.de/updates/privat-brain-pro/ (Unterschrift, Größe, SHA-256, Paket, Zertifikat, versionCode). Solange im Manifest kein
+  // öffentlicher Schlüssel steht (UPDATE_NICHT_EINGERICHTET), bleibt der GitHub-Weg (ProUpdates). Nur im eigenen Fenster: im Rahmen einer
+  // anderen App (Private Akte) gehört DoUpdates jener App. Der Knopf „Auf Updates prüfen“ in den Einstellungen bleibt beim GitHub-Weg.
+  const serverUpd = window.top === window ? window.Capacitor?.Plugins?.DoUpdates : null;
+  let serverWeg = !!serverUpd;
+  async function updPruefen() {
+    if (serverWeg) {
+      try { const r = await serverUpd.pruefen(); return r?.neu ? { status: 'available', version: r.neu } : { status: 'current' }; }
+      catch (e) { if (String(e?.code || e?.message || e) === 'UPDATE_NICHT_EINGERICHTET') serverWeg = false; else throw e; }
+    }
+    return updates.check();
+  }
   let fahne = null, fahneVersion = '', fahneNext = 0, fahneBusy = false;
   function renderFahne() {
     const badge = document.getElementById('pbVersion');
@@ -174,7 +187,7 @@
       else if (window.Capacitor?.isNativePlatform?.()) return;
       if (navigator.onLine === false) return;
       fahneNext = now + FAHNE_NACH_FEHLER;
-      const result = await updates.check();
+      const result = await updPruefen();
       fahneNext = now + FAHNE_STUNDE;
       fahneVersion = result?.status === 'available' ? shownVersion(result.version) : '';
       renderFahne();
@@ -197,14 +210,15 @@
     direktBusy = true;
     try {
       if (!fahneVersion) {
-        const result = await updates.check();
+        const result = await updPruefen();
         fahneVersion = result?.status === 'available' ? shownVersion(result.version) : '';
         fahneNext = Date.now() + FAHNE_STUNDE; renderFahne();
         if (!fahneVersion) { melden(0, window.PBVersionShown || ''); return; }
       }
-      if (typeof updates.install !== 'function') { await updates.openDownload(); return; }
-      const hoerer = await updates.addListener?.('stand', e => { const t = direktWort[document.documentElement.lang] || direktWort.de; if (fahne && e?.groesse) fahne.textContent = t[1].replace('{p}', String(Math.min(99, Math.floor(e.geladen * 100 / e.groesse)))); });
-      try { const aus = await updates.install(); if (aus?.erlaubnis) melden(2); }
+      const weg = serverWeg ? serverUpd : updates;
+      if (!serverWeg && typeof updates.install !== 'function') { await updates.openDownload(); return; }
+      const hoerer = await weg.addListener?.('stand', e => { const t = direktWort[document.documentElement.lang] || direktWort.de; if (fahne && e?.groesse) fahne.textContent = t[1].replace('{p}', String(Math.min(99, Math.floor(e.geladen * 100 / e.groesse)))); });
+      try { const aus = serverWeg ? await serverUpd.installieren() : await updates.install(); if (aus?.erlaubnis) melden(2); }
       finally { try { await hoerer?.remove?.(); } catch { /* egal */ } renderFahne(); }
     } catch (error) { melden(error?.code === 'APP_OFFLINE' ? 4 : 3); }
     finally { direktBusy = false; }

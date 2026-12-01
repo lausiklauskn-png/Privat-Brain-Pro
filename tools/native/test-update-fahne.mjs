@@ -23,12 +23,12 @@ try {
   const url = `http://127.0.0.1:${server.address().port}/`;
   const errors = [];
   // mode: what the native check answers; offline: the app's internet switch; width: viewport.
-  async function open({ mode = 'current', offline = false, version = '1.0.50', width = 1000, lang = '' } = {}) {
+  async function open({ mode = 'current', offline = false, version = '1.0.50', width = 1000, lang = '', server = '' } = {}) {
     const context = await browser.newContext({ viewport: { width, height: 760 } });
     const page = await context.newPage();
     page.on('pageerror', e => errors.push(e.message));
     await page.route('**/*', r => r.request().url().startsWith(url) ? r.continue() : r.abort());
-    await page.addInitScript(([mode, offline, version, lang]) => {
+    await page.addInitScript(([mode, offline, version, lang, server]) => {
       if (lang) try { localStorage.setItem('pb_lang', lang); } catch { /* default language */ }
       window.updateCalls = 0; window.downloadCalls = 0; window.installCalls = 0; window.updateMode = mode; window.netOffline = offline;
       window.Capacitor = { Plugins: {
@@ -45,7 +45,13 @@ try {
           async install() { window.installCalls++; return window.installAnswer || { gestartet: true }; }
         }
       } };
-    }, [mode, offline, version, lang]);
+      // Weg über family-projekt.de (Klaus 01.12.2026): DoUpdates gestellt; 'leer' = kein Schlüssel im Manifest
+      window.serverCalls = 0; window.serverInstall = 0;
+      if (server) window.Capacitor.Plugins.DoUpdates = {
+        async pruefen() { window.serverCalls++; if (server === 'leer') { const e = new Error('UPDATE_NICHT_EINGERICHTET'); e.code = 'UPDATE_NICHT_EINGERICHTET'; throw e; } return { neu: '1.0.70', installiert: '1.0.49' }; },
+        async installieren() { window.serverInstall++; return {}; }
+      };
+    }, [mode, offline, version, lang, server]);
     await page.goto(url);
     await page.waitForSelector('#native-update-check', { state: 'attached' });
     await page.waitForFunction(() => window.PBUpdateFahne && document.getElementById('pbVersion'));
@@ -148,6 +154,19 @@ try {
     ok(`${lang}: the flag is translated`, (await flag(page)).title.includes('1.0.50'));
   }
   ok('320px: name, version and flag stay inside the window', await page.evaluate(() => { const r = document.getElementById('pbUpdateFahne').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth; }));
+  await page.context().close();
+
+  // 7 · family-projekt.de: mit Schlüssel geht das Fähnchen über DoUpdates, ohne Schlüssel bleibt der GitHub-Weg
+  page = await open({ mode: 'current', server: 'neu' });
+  await page.waitForFunction(() => document.getElementById('pbUpdateFahne'));
+  ok('server: the flag shows the version from family-projekt.de', (await flag(page)).text.includes('1.0.70'));
+  ok('server: GitHub is not asked', await calls(page) === 0);
+  await page.click('#pbUpdateFahne'); await page.waitForFunction(() => window.serverInstall === 1);
+  ok('server: a tap installs over DoUpdates, not ProUpdates', await page.evaluate(() => window.installCalls === 0));
+  await page.context().close();
+  page = await open({ mode: 'available', server: 'leer' });
+  await page.waitForFunction(() => document.getElementById('pbUpdateFahne'));
+  ok('no key: falls back to GitHub', (await flag(page)).text.includes('1.0.50') && await page.evaluate(() => window.serverCalls === 1));
   await page.context().close();
   ok('No runtime errors' + (errors.length ? ': ' + errors.join(' | ') : ''), errors.length === 0);
 } finally { await browser?.close(); await new Promise(r => server.close(r)); }
