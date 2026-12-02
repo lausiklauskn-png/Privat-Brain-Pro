@@ -112,9 +112,10 @@ try{
  await page.setViewportSize({width:1280,height:720});
  await page.locator('.live-mail [data-live-text=compose]').click();
  await page.locator('#pb-live-to').fill('recipient@example.invalid');await page.locator('#pb-live-subject').fill('DeX resize draft');await page.locator('#pb-live-text').fill('Entwurf bleibt beim Drehen und Vergrößern erhalten.');
- await page.waitForFunction(()=>document.getElementById('pb-live-text')?.closest('.pb-dictate-wrap')?.querySelector('.pb-dictate'));
+ // Klaus 02.12.2026: beim Mail-Schreiben EIN Mikrofon oben in der Leiste (pb-dictate-oben), nicht mehr am Textfeld.
+ await page.waitForFunction(()=>document.querySelector('.live-mail .mail-compose-actions .pb-dictate-oben'));
  check('Composer text fields have explicit input language and spelling enabled',await page.locator('#pb-live-subject,#pb-live-text').evaluateAll(fields=>fields.length===2&&fields.every(field=>field.lang==='de'&&field.spellcheck===true)));
- check('Composer text and explorer filter receive their own named microphone controls; To and Subject none (Klaus 2026-10-28)',await page.evaluate(()=>['pb-live-to','pb-live-subject'].every(id=>!document.getElementById(id)?.closest('.pb-dictate-wrap'))&&['pb-live-text','explorerFilter'].every(id=>{const field=document.getElementById(id),mic=field?.closest('.pb-dictate-wrap')?.querySelector('.pb-dictate');return mic?.getAttribute('aria-label')?.startsWith('Diktieren')&&mic.querySelector('svg.pb-speech-icon');})));
+ check('Composer text has one named microphone at the top of the composer bar, explorer filter its own; To, Subject and the text field itself none (Klaus 2026-10-28, 2026-12-02)',await page.evaluate(()=>{const named=mic=>mic?.getAttribute('aria-label')?.startsWith('Diktieren')&&mic.querySelector('svg.pb-speech-icon');const oben=document.querySelectorAll('.live-mail .mail-compose-actions .pb-dictate-oben');return ['pb-live-to','pb-live-subject','pb-live-text'].every(id=>!document.getElementById(id)?.closest('.pb-dictate-wrap'))&&oben.length===1&&named(oben[0])&&named(document.getElementById('explorerFilter')?.closest('.pb-dictate-wrap')?.querySelector('.pb-dictate'));}));
  await page.locator('.live-mail .mail-copy-fields>summary').focus();await page.keyboard.press('Enter');
  await page.locator('#pb-live-cc').fill('copy@example.invalid');await page.locator('#pb-live-bcc').fill('blind@example.invalid');
  await page.locator('#pb-live-to').focus();
