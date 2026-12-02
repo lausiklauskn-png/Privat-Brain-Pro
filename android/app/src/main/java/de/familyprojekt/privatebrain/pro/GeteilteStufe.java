@@ -5,8 +5,8 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
 import java.security.MessageDigest;
 import java.util.List;
 
@@ -63,10 +63,13 @@ final class GeteilteStufe {
             File quelle = von.file(e.path); if (quelle == null) throw new IOException("MODEL_NOT_INSTALLED");
             File ziel = new File(nach.dir(), e.path);
             if (!ziel.getParentFile().isDirectory() && !ziel.getParentFile().mkdirs()) throw new IOException("MODEL_STORAGE");
-            Files.copy(quelle.toPath(), ziel.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            // Ohne java.nio.file: Android ab 7 (API 24), java.nio.file gibt es erst ab API 26.
+            try (InputStream in = new FileInputStream(quelle); OutputStream out = new FileOutputStream(ziel)) {
+                byte[] b = new byte[1 << 16]; for (int n; (n = in.read(b)) > 0; ) out.write(b, 0, n);
+            }
             if (!e.sha256.equals(sha(ziel))) { ziel.delete(); throw new IOException("MODEL_CHECKSUM"); }
         }
-        Files.write(new File(nach.dir(), SemanticModel.MARKER).toPath(), nach.expectedMarker().getBytes(StandardCharsets.UTF_8));
+        try (OutputStream out = new FileOutputStream(new File(nach.dir(), SemanticModel.MARKER))) { out.write(nach.expectedMarker().getBytes(StandardCharsets.UTF_8)); }
         if (!nach.installed()) throw new IOException("MODEL_STORAGE");
     }
 
