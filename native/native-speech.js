@@ -6,10 +6,10 @@
   if (typeof plugin?.listen !== 'function') return;
   const LANG = { de: 'de-DE', en: 'en-US', ru: 'ru-RU', pl: 'pl-PL' };
   const WORDS = {
-    de: ['Sprechen Sie jetzt', 'Auf diesem Gerät ist keine Spracherkennung eingerichtet. Tippen geht immer.', 'Spracheingabe hat nicht geklappt.', 'Diktieren', 'Zuhören …', 'Das gewählte Mikrofon ist nicht verbunden: {name}. Bitte anschließen oder in den Einstellungen ein anderes wählen.'],
-    en: ['Speak now', 'No speech recognition is set up on this device. Typing always works.', 'Voice input did not work.', 'Dictate', 'Listening …', 'The chosen microphone is not connected: {name}. Plug it in or choose another one in the settings.'],
-    ru: ['Говорите', 'На этом устройстве не настроено распознавание речи. Ввод текста работает всегда.', 'Голосовой ввод не удался.', 'Диктовать', 'Слушаю …', 'Выбранный микрофон не подключён: {name}. Подключите его или выберите другой в настройках.'],
-    pl: ['Mów teraz', 'Na tym urządzeniu nie skonfigurowano rozpoznawania mowy. Pisanie zawsze działa.', 'Wprowadzanie głosowe nie powiodło się.', 'Dyktuj', 'Słucham …', 'Wybrany mikrofon nie jest podłączony: {name}. Podłącz go lub wybierz inny w ustawieniach.']
+    de: ['Sprechen Sie jetzt', 'Auf diesem Gerät ist keine Spracherkennung eingerichtet. Tippen geht immer.', 'Spracheingabe hat nicht geklappt.', 'Diktieren', 'Zuhören …', 'Das gewählte Mikrofon ist nicht verbunden: {name}. Bitte anschließen oder in den Einstellungen ein anderes wählen.', 'Auf dem Gerät dauert es zu lange – bitte noch einmal sprechen, das System hört zu.'],
+    en: ['Speak now', 'No speech recognition is set up on this device. Typing always works.', 'Voice input did not work.', 'Dictate', 'Listening …', 'The chosen microphone is not connected: {name}. Plug it in or choose another one in the settings.', 'On the device it takes too long – please speak again, the system is listening.'],
+    ru: ['Говорите', 'На этом устройстве не настроено распознавание речи. Ввод текста работает всегда.', 'Голосовой ввод не удался.', 'Диктовать', 'Слушаю …', 'Выбранный микрофон не подключён: {name}. Подключите его или выберите другой в настройках.', 'На устройстве слишком долго – скажите ещё раз, слушает система.'],
+    pl: ['Mów teraz', 'Na tym urządzeniu nie skonfigurowano rozpoznawania mowy. Pisanie zawsze działa.', 'Wprowadzanie głosowe nie powiodło się.', 'Dyktuj', 'Słucham …', 'Wybrany mikrofon nie jest podłączony: {name}. Podłącz go lub wybierz inny w ustawieniach.', 'Na urządzeniu trwa to za długo – powiedz jeszcze raz, słucha system.']
   };
   const lang = () => Object.hasOwn(LANG, document.documentElement.lang) ? document.documentElement.lang : 'de';
   const say = i => WORDS[lang()][i];
@@ -117,6 +117,7 @@
           return;
         } catch (error) {
           if (String(error?.code || '') === 'not-allowed') { note(say(2)); return; }
+          if (String(error?.code || '') === 'zu-lange') note(say(6));
           console.warn('Whisper ging nicht, das System hört:', error?.message || error);
         }
       }

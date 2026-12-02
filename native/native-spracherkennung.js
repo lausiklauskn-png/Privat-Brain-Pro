@@ -68,6 +68,7 @@
 
   /* ---------- Diktat: Wahl und Erkennung ---------- */
   let lauf = null;
+  const ERKENNT_GRENZE = () => { try { const n = +localStorage.getItem('pb_sr_grenze_ms'); if (n > 0) return n; } catch { /* ohne Speicher */ } return 120000; };
   /** Gilt „Auf dem Gerät“ für diese Sprache? (synchron, für native-speech.js) */
   function wahl(sprache) {
     if (!K || !bereitGeprueft || E.weg !== 'geraet') return false;
@@ -78,12 +79,19 @@
     const { SE, MA } = K;
     if (!(await MA.mikroErlaubnis({ wo: 'diktat', schluessel: WEITER, vorher: SE.freigeben }))) throw Object.assign(new Error('not-allowed'), { code: 'not-allowed' });
     const phase = { hoert: L('Hört zu …', 'Listening …'), laedt: L('Modell lädt …', 'Model is loading …'), erkennt: L('Modell erkennt …', 'Model is recognising …') };
-    const Klasse = SE.geraetErkennung({ stufe: E.stufe, beiPhase: (p) => denkt(anker, phase[p] || '') });
+    /* Klaus 02.12.2026 (Gerätetest Private Akte: „Modell erkennt … 485 s“): der Kern kehrt beim Erkennen manchmal nicht zurück und lässt
+       sich dort nicht anhalten. Nach GRENZE löst sich das Diktat vom Kern (späte Antworten zählen nicht), die Anzeige geht weg, und
+       native-speech.js lässt das System zuhören. Laden hat keine Grenze (der erste Download darf dauern). */
+    let los = false, grenze = null, ende = null;
+    const Klasse = SE.geraetErkennung({ stufe: E.stufe, beiPhase: (p) => { if (los) return; denkt(anker, phase[p] || '');
+      if (p === 'erkennt') { clearTimeout(grenze); grenze = setTimeout(() => ende && ende(), ERKENNT_GRENZE()); } } });
     return await new Promise((gut, schlecht) => {
       const r = new Klasse(); r.lang = language; let text = '', fehler = null;
-      r.onresult = (ev) => { text = String(ev.results[0][0].transcript || ''); };
-      r.onerror = (ev) => { if (ev.error !== 'no-speech') fehler = Object.assign(new Error(ev.message || ev.error), { code: ev.error }); };
-      r.onend = () => { lauf = null; denkt(anker, ''); if (fehler) schlecht(fehler); else gut(text); };
+      ende = () => { if (los) return; los = true; clearTimeout(grenze); if (lauf === r) lauf = null; denkt(anker, ''); try { r.abort(); } catch { /* hängt im Kern */ }
+        schlecht(Object.assign(new Error('zu-lange'), { code: 'zu-lange' })); };
+      r.onresult = (ev) => { if (!los) text = String(ev.results[0][0].transcript || ''); };
+      r.onerror = (ev) => { if (!los && ev.error !== 'no-speech') fehler = Object.assign(new Error(ev.message || ev.error), { code: ev.error }); };
+      r.onend = () => { if (los) return; los = true; clearTimeout(grenze); lauf = null; denkt(anker, ''); if (fehler) schlecht(fehler); else gut(text); };
       lauf = r; r.start();
     });
   }

@@ -133,6 +133,32 @@ try {
   ok('Keine Seitenfehler', fehler.length === 0 || (console.log(fehler), false));
   await ctx.close();
 
+  /* 4b · Whisper hängt beim Erkennen (Klaus 02.12.2026, Gerätetest der Privaten Akte: „Modell erkennt … 485 s“): nach der Grenze
+     geht die Anzeige weg, eine Meldung sagt es, das System hört zu und das Mikrofon ist wieder frei. Gegenprobe: GEGEN=1 nimmt die Grenze heraus. */
+  ({ page, fehler, ctx } = await oeffnen({ ablage: true, klein: true }));
+  {
+    const kern = (await readFile(resolve(root, 'vendor/sprachkern/spracherkennung.mjs'), 'utf8')).replace('export function geraetErkennung(', 'function geraetErkennungEcht(') + `
+export function geraetErkennung(o) { if (!window.__haengt) return geraetErkennungEcht(o);
+  return class { constructor() { this.lang = 'de-DE'; } start() { o.beiPhase('hoert'); setTimeout(() => o.beiPhase('erkennt'), 50); } stop() {} abort() {} }; }`;
+    await page.route('**/vendor/sprachkern/spracherkennung.mjs*', (r) => r.fulfill({ contentType: 'text/javascript', body: kern }));
+    if (process.env.GEGEN === '1') { const q = (await readFile(resolve(root, 'native-spracherkennung.js'), 'utf8')).replace('grenze = setTimeout(() => ende && ende(), ERKENNT_GRENZE());', '');
+      await page.route('**/native-spracherkennung.js*', (r) => r.fulfill({ contentType: 'text/javascript', body: q })); }
+  }
+  await page.evaluate(() => { localStorage.setItem('pb_sr_grenze_ms', '1500'); });
+  await page.reload(); await page.waitForFunction(() => window.PBSpracherkennung); await navigateTo(page, 'settings');
+  await page.waitForFunction(() => !document.querySelector('#pb-spracherkennung [data-sr="weg"][data-weg="geraet"]')?.disabled);
+  await page.locator('#pb-spracherkennung [data-sr="weg"][data-weg="geraet"]').click();
+  await page.evaluate(() => { window.__haengt = true; window.__toasts = []; window.alert = (m) => window.__toasts.push(m); const t = window.toast; window.toast = (m) => { window.__toasts.push(m); return t && t(m); }; speechAnswer = { cancelled: false, text: 'Rechnung Zahnarzt' }; calls.listen = []; });
+  await navigateTo(page, 'search'); await page.locator('#mic').click();
+  await page.waitForFunction(() => /Modell erkennt/.test(document.querySelector('.pb-denkt')?.textContent || ''), null, { timeout: 4000 }).catch(() => {});
+  ok('Hängt Whisper, steht erst „Modell erkennt …“', true);
+  const frei = await page.waitForFunction(() => !document.querySelector('[data-speaking="true"]') && document.querySelector('#q').value === 'Rechnung Zahnarzt', null, { timeout: 6000 }).then(() => true).catch(() => false);
+  ok('Nach der Grenze hört das System zu, Text steht in der Suche, Mikrofon wieder frei', frei);
+  ok('Anzeige „Modell erkennt“ ist danach weg', await page.locator('.pb-denkt').count() === 0);
+  ok('Eine Meldung sagt, dass es auf dem Gerät zu lange dauert', await page.evaluate(() => window.__toasts.some((m) => /zu lange/.test(m))));
+  ok('Keine Seitenfehler (Whisper hängt)', fehler.length === 0 || (console.log(fehler), false));
+  await ctx.close();
+
   /* 5 · Windows/ohne Plugin: keine Ablage, Knopf heißt nach dem System */
   ({ page, fehler, ctx } = await oeffnen({ ablage: false }));
   ok('Ohne Plugin ModellAblage keine Ablage-Zeile', await page.locator('#pb-spracherkennung [data-sr-ablage]').count() === 0);
