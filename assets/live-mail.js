@@ -255,6 +255,20 @@
       "Не более 20 писем за раз в Familienakte – выбрано {n}. Выберите меньше.",
       "Najwyżej 20 wiadomości naraz do Familienakte – zaznaczono {n}. Zaznacz mniej.",
     ],
+    // Klaus 01.12.2026: derselbe Weg steht mit Namen unter „Weitere Aktionen“; er sagt auch, was fehlt.
+    familienakteSend: ["An Familienakte senden", "Send to Familienakte", "Отправить в Familienakte", "Wyślij do Familienakte"],
+    famPick: [
+      "Erst Mails in der Liste markieren, dann „An Familienakte senden“.",
+      "First select emails in the list, then “Send to Familienakte”.",
+      "Сначала отметьте письма в списке, затем «Отправить в Familienakte».",
+      "Najpierw zaznacz wiadomości na liście, potem „Wyślij do Familienakte”.",
+    ],
+    famNoVault: [
+      "Nichts übergeben: Der Pro-Tresor ist nicht verbunden. Einstellungen › „Zusammenarbeit mit Pro-Apps“ › „Pro-Tresor verbinden …“.",
+      "Nothing passed on: the Pro vault is not connected. Settings › “Work with Pro apps” › “Connect Pro vault …”.",
+      "Ничего не передано: сейф Pro не подключён. Настройки › «Совместная работа Pro-приложений» › «Подключить Pro-сейф …».",
+      "Nic nie przekazano: sejf Pro nie jest połączony. Ustawienia › „Współpraca aplikacji Pro” › „Połącz sejf Pro …”.",
+    ],
     famProgress: [
       "Mail {i} von {n} an die Familienakte …",
       "Email {i} of {n} to Familienakte …",
@@ -440,7 +454,9 @@
     tools.append(summary, menu);
     for (const key of ["account", "saved", "renewPassword", "disconnect", "removeAccount"].filter(k => accountTools.querySelector('[data-live-text="' + k + '"]')))
       menu.append(accountTools.querySelector('[data-live-text="' + key + '"]'));
-    menu.append(localButton);
+    const famSend = btn("familienakteSend", sendFamilienakte);
+    famSend.dataset.mailFamilienakteSend = "";
+    menu.append(famSend, localButton);
     menu.addEventListener("click", event => { if (event.target.closest("button")) tools.open = false; });
     accountTools.append(tools);
     document.addEventListener("click", event => { if (!tools.contains(event.target)) tools.open = false; });
@@ -1324,17 +1340,33 @@
     ].filter(Boolean).join(" ");
     return sum;
   }
+  // In „Alle Postfächer“ trägt jede Mail ihr eigenes Konto und ihren Ordner; die Auswahl merkt dort keyOf(item), nicht die uid
+  // (bis 1.0.64 fand dieser Weg dort deshalb keine markierte Mail und tat ohne Meldung nichts).
+  const famChosen = () => items.filter((item) => !item.local && selected.has(keyOf(item)));
+  const famRef = (item) => allMode
+    ? { account: item.account, folder: item.folder, validity: item.validity, uid: item.uid, messageId: item.messageId || "", date: item.date }
+    : { account, folder, validity, uid: item.uid, date: item.date };
+  const famKey = (ref) => allMode ? ref.account + "\n" + ref.folder + "\n" + ref.uid : ref.uid;
+  /** „Weitere Aktionen“ › „An Familienakte senden“: derselbe Weg wie der Knopf in der Auswahl-Leiste, mit einem Satz, wenn etwas fehlt. */
+  async function sendFamilienakte() {
+    const say = (key) => { notice.textContent = T(key); notice.dataset.mailResult = "offen"; notice.scrollIntoView?.({ block: "nearest" }); };
+    if (!famChosen().length) return say("famPick");
+    let z = null;
+    try { z = await native.familienakteTresor?.(); } catch { z = null; }
+    if (z?.vorhanden !== true) return say("famNoVault");
+    return batchFamilienakte();
+  }
   async function batchFamilienakte() {
-    const chosen = items.filter((item) => !item.local && selected.has(item.uid));
+    const chosen = famChosen();
     if (!chosen.length) return;
-    const sum = await handToFamilienakte(chosen.map((item) => ({ account, folder, validity, uid: item.uid, date: item.date })));
+    const sum = await handToFamilienakte(chosen.map(famRef));
     // Generalprüfung 16.11.2026: das Ergebnis steht einmal da (Hinweiszeile über der Liste, nicht zusätzlich als Fenster zum
     // Wegtippen). Was nicht übergeben wurde, bleibt markiert – ein zweiter Tipp auf „An Familienakte“ genügt.
     notice.textContent = sum.text;
     notice.dataset.mailResult = sum.fehler || sum.zuViele || sum.geschlossen ? "offen" : "fertig";
     if (!sum.zuViele && !sum.geschlossen) {
-      const open = new Set(sum.offen.map((ref) => ref.uid));
-      for (const uid of [...selected]) if (!open.has(uid)) selected.delete(uid);
+      const open = new Set(sum.offen.map(famKey));
+      for (const key of [...selected]) if (!open.has(key)) selected.delete(key);
       drawNativeList();
     }
     notice.scrollIntoView?.({ block: "nearest" });

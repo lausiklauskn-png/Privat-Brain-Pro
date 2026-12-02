@@ -408,6 +408,17 @@ try{
   ok('"Weitere laden" shows the rest without asking the server again',await mail.locator('.live-mail [data-live-uid]').count()===21&&await mail.locator('.live-mail .mail-list>[data-live-text=more]').count()===0);
   await mail.locator('.live-mail [data-native-selection=all]').click();await fam.click();await famSettled();
   ok('More than 20 marked mails: nothing starts, the limit is named',/^Höchstens 20 Mails auf einmal an die Familienakte – markiert sind 21\./.test(await famNote())&&(await messagesFetched()).length===0&&await page.evaluate(()=>window.famOpens===0&&window.famCalls.length===0),await famNote());
+  // Klaus 01.12.2026: derselbe Weg mit Namen unter „Weitere Aktionen“ › „An Familienakte senden“.
+  const famMenu=async()=>{await mail.locator('.mail-account-tools>summary').first().click();await mail.locator('[data-mail-familienakte-send]').click();await famSettled();};
+  ok('"Weitere Aktionen" carries "An Familienakte senden" by name, before the local mailbox',await mail.locator('.mail-account-menu').first().evaluate(m=>{const b=m.querySelector('[data-mail-familienakte-send]');return Boolean(b)&&((b.getAttribute('aria-label')||'')+'|'+b.textContent).includes('An Familienakte senden')&&Boolean(b.nextElementSibling);}));
+  await mail.locator('.live-mail [data-native-selection=all]').click();
+  await page.evaluate(()=>{window.famCalls=[];window.famOpens=0;});await famMenu();
+  ok('Nothing marked: the entry asks to mark mails first; the vault is not asked and nothing is fetched',await famNote()==='Erst Mails in der Liste markieren, dann „An Familienakte senden“.'&&await page.evaluate(()=>window.famOpens===0&&window.famCalls.length===0)&&(await messagesFetched()).length===0,await famNote());
+  await mail.locator('.live-mail .mail-item:has([data-live-uid="100"]) input[type=checkbox]').check();await famMenu();
+  ok('One marked mail: the entry hands over exactly this one from its account and folder',await page.evaluate(()=>window.famCalls.length===1&&window.famCalls[0].args.uid===100&&window.famCalls[0].args.folder==='INBOX'&&window.famCalls[0].args.account==='11111111-1111-4111-8111-111111111111')&&(await famNote()).startsWith('An die Familienakte übergeben: 1 von 1.')&&(await ticked()).length===0,await famNote());
+  await page.evaluate(()=>{window.famCalls=[];window.famVault=false;window.mailCalls=window.mailCalls.filter(c=>c.method!=='message');});
+  await mail.locator('.live-mail .mail-item:has([data-live-uid="101"]) input[type=checkbox]').check();await famMenu();
+  ok('Without a connected Pro vault the entry says where to connect it; nothing is fetched, the mark stays',(await famNote()).startsWith('Nichts übergeben: Der Pro-Tresor ist nicht verbunden.')&&await page.evaluate(()=>window.famCalls.length===0)&&(await messagesFetched()).length===0&&JSON.stringify(await ticked())==='[101]',await famNote());
   await page.evaluate(()=>{window.famVault=false;window.inboxItems=null;});
   await mail.locator('.live-mail [data-mail-folder=inbox]').click();await mail.locator('[data-live-uid="7"]').waitFor();
   await page.waitForFunction(()=>document.querySelector('.live-mail [data-native-selection=familienakte]')?.hidden===true);
