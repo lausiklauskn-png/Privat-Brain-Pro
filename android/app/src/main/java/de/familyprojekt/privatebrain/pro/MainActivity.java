@@ -20,6 +20,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ProLinksPlugin.class);
         registerPlugin(ProDuplicatesPlugin.class);
         registerPlugin(ProSpeechPlugin.class);
+        // Klaus 02.12.2026: Spracheingabe „Android“ ohne Fenster, byte-gleich aus dem Familienbüro (tools/native/diktat-nachziehen.mjs).
+        registerPlugin(AndroidDiktatPlugin.class);
         registerPlugin(ProSharePlugin.class);
         registerPlugin(ProSemanticPlugin.class);
         registerPlugin(ProCaptionPlugin.class);

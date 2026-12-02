@@ -100,14 +100,49 @@
     field.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: text }));
     field.dispatchEvent(new Event('change', { bubbles: true }));
   }
+  /* Klaus 02.12.2026 (Muster Familienbüro): „Android“ hört ohne Fenster, bis zum zweiten Tipp (Plugin AndroidDiktat, byte-gleich
+     aus dem Familienbüro, native/pb-android-diktat.js). Das Mikrofon aus den Einstellungen (native-microphone.js) wird weitergereicht:
+     gesucht wird dasselbe Gerät (Art und Name) in der Liste des Plugins. Ein gewähltes, aber nicht verbundenes Mikrofon wird gemeldet,
+     nie still ersetzt (wie beim Diktat mit Fenster). */
+  let android = null;
+  const ART = { bluetooth: 'bluetooth', usb: 'usb', wired: 'kabel' };
+  async function androidMikrofon() {
+    const wahl = window.PBMicrophone?.choice?.() || {}, id = String(wahl.input || '');
+    if (!id || id === 'builtin') return 0;
+    const art = ART[id.split(':')[0]];
+    const liste = (await window.PBAndroidDiktat.androidDiktat()?.mikrofone?.().catch(() => null))?.mikrofone || [];
+    const treffer = liste.filter((m) => m.art === art && (!wahl.inputName || m.name === wahl.inputName));
+    if (treffer.length === 1) return Number(treffer[0].id) || 0;
+    throw Object.assign(new Error('Chosen microphone missing'), { code: 'MICROPHONE_MISSING' });
+  }
+  function androidHoeren(field, saved, language, mikrofon) {
+    let stelle = saved;
+    return new Promise((fertig) => {
+      android = window.PBAndroidDiktat.androidHoeren(language, {
+        beiText(text) { if (!eligible(field)) return; insert(field, text.slice(0, 2000), stelle); stelle = snapshot(field); },
+        beiEnde(fehler) {
+          android = null;
+          if (fehler === 'not-allowed') note(say(2));
+          else if (fehler === 'nicht-da') note(say(1));
+          else if (fehler && fehler !== 'no-speech') note(say(2));
+          fertig();
+        },
+      }, window, mikrofon);
+    });
+  }
   async function dictate(mic, field) {
     // Nachtsitzung 01.12.2026: ein zweiter Tipp beendet das Zuhören von Whisper (native-spracherkennung.js).
+    if (android) { android.stopp(); return; }
     if (busy) { window.PBSpracherkennung?.stopp?.(); return; }
     if (!eligible(field)) return;
     const saved = snapshot(field);
     busy = true; mic.dataset.speaking = 'true'; mic.setAttribute('aria-busy', 'true'); paint(mic, field);
     try {
       const language = window.PBInputLanguage?.locale?.(field) || LANG[lang()];
+      if (window.PBSpracherkennung?.android?.() && window.PBAndroidDiktat?.androidMoeglich?.()) {
+        await androidHoeren(field, saved, language, await androidMikrofon());
+        return;
+      }
       // „Auf dem Gerät“ gewählt: Whisper hört; geht dabei etwas schief, hört wieder das System (fail-soft).
       const geraet = window.PBSpracherkennung;
       if (geraet?.wahl?.(language)) {
@@ -158,14 +193,14 @@
   }
   function equip() {
     for (const [field, { mic, wrap }] of controls) {
-      if (!eligible(field)) {
+      if (!eligible(field) || field.hasAttribute('data-diktat-leiste')) {
         if (wrap.isConnected && field.parentElement === wrap) { wrap.before(field); wrap.remove(); }
         else { mic.remove(); if (wrap.isConnected && !wrap.childNodes.length) wrap.remove(); }
         delete field.dataset.pbDictate; controls.delete(field);
       } else paint(mic, field);
     }
     for (const field of document.querySelectorAll(candidates)) {
-      if (field.id === 'q' || controls.has(field)) continue;
+      if (field.id === 'q' || controls.has(field) || field.hasAttribute('data-diktat-leiste')) continue;
       if (!eligible(field)) { if (textLike(field)) window.PBInputLanguage?.applyField?.(field); continue; }
       add(field);
     }
@@ -174,7 +209,7 @@
   }
   let pending = false;
   const refresh = () => { if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; equip(); }); } };
-  new MutationObserver(refresh).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['lang', 'disabled', 'readonly', 'type', 'contenteditable', 'data-no-dictate'] });
+  new MutationObserver(refresh).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['lang', 'disabled', 'readonly', 'type', 'contenteditable', 'data-no-dictate', 'data-diktat-leiste'] });
   window.addEventListener('pb-input-language-change', refresh);
   document.addEventListener('selectionchange', () => {
     const field = document.activeElement;
@@ -190,5 +225,18 @@
     event.preventDefault(); event.stopImmediatePropagation();
     const field = document.getElementById('q'); if (field) void dictate(mic, field);
   }, true);
+  /* Klaus 02.12.2026: beim Schreiben einer Mail EIN Mikrofon in der Leiste des Schreibbereichs statt am Feld. Das Feld trägt
+     data-diktat-leiste (dann bekommt es kein eigenes Mikrofon); der Knopf geht durch dieselbe Weiche wie jedes andere Mikrofon. */
+  function knopf(field) {
+    field.setAttribute('data-diktat-leiste', '');
+    const mic = document.createElement('button'); mic.type = 'button'; mic.className = 'ghost compact-tool pb-dictate pb-dictate-leiste';
+    mic.dataset.diktatLeiste = '';
+    mic.addEventListener('pointerdown', () => snapshot(field));
+    mic.addEventListener('click', (event) => { event.preventDefault(); event.stopPropagation(); void dictate(mic, field); });
+    paint(mic, field);
+    new MutationObserver(() => paint(mic, field)).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+    return mic;
+  }
+  window.PBDiktat = Object.freeze({ knopf });
   equip();
 })();

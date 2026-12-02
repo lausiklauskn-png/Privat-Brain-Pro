@@ -57,7 +57,7 @@
       offenPostfach: 'Im Schreibfenster geöffnet. Gesendet wird erst mit deinem Tipp dort.', offenMailapp: 'An die Mail-App des Geräts übergeben. Gesendet wird erst dort, von dir.',
       verworfen: 'Verworfen', fehler: (m) => `Das ging nicht: ${m}`,
       einstH: 'KI-Schlüssel für Claude (Mit KI arbeiten)', einstP: 'Der ✦-Knopf öffnet „Mit KI arbeiten“: einen Auftrag unkenntlich gemacht in jede KI kopieren – oder direkt mit Claude sprechen, über deinen eigenen Schlüssel von Anthropic. Claude liest nur, was du fragst.',
-      knopfZeigen: '✦-Knopf zeigen', einstOeffnen: '✦ Mit KI arbeiten',
+      knopfZeigen: '✦-Knopf zeigen', einstOeffnen: '✦ Mit KI arbeiten', spracheWahl: 'Spracherkennung und Mikrofon ›',
       helfen: 'Claude sucht und liest in deiner Sammlung und schlägt E-Mails vor. Ändern, löschen oder senden kann Claude nichts.',
       kAuftrag: 'Was soll die KI tun?', kSuche: 'Datei oder Mail dazulegen …', kDazu: 'Dazugelegt', kWeg: 'herausnehmen', kRuck: 'KI fragt erst nach',
       kKopieren: 'Auftrag kopieren', kDatei: 'Als Datei', kSieht: 'Was sieht die KI?', kWer: (n) => `Wer ist wer? (${n})`, kNurHier: 'Diese Liste bleibt auf dem Gerät.',
@@ -89,7 +89,7 @@
       offenPostfach: 'Opened in the composer. It is sent only with your own tap there.', offenMailapp: 'Handed to the device mail app. It is sent only there, by you.',
       verworfen: 'Discarded', fehler: (m) => `That did not work: ${m}`,
       einstH: 'AI key for Claude (Work with AI)', einstP: 'The ✦ button opens “Work with AI”: copy a masked request into any AI – or talk to Claude directly with your own Anthropic key. Claude reads only what you ask for.',
-      knopfZeigen: 'show ✦ button', einstOeffnen: '✦ Work with AI',
+      knopfZeigen: 'show ✦ button', einstOeffnen: '✦ Work with AI', spracheWahl: 'Speech recognition and microphone ›',
       helfen: 'Claude searches and reads your collection and suggests emails. Claude cannot change, delete or send anything.',
       kAuftrag: 'What should the AI do?', kSuche: 'Add a file or email …', kDazu: 'Added', kWeg: 'remove', kRuck: 'AI asks first',
       kKopieren: 'Copy request', kDatei: 'As a file', kSieht: 'What does the AI see?', kWer: (n) => `Who is who? (${n})`, kNurHier: 'This list stays on the device.',
@@ -597,7 +597,7 @@
 
     const teile = [kopf];
     const wegKnopf = (w, name) => el('button', { type: 'button', class: 'pb-claude-wegknopf', 'aria-pressed': String(Z.weg === w), 'data-pb-ki-weg': w, text: name, disabled: Z.laeuft || Z.k.laeuft, onclick: () => { Z.weg = w; schreib(WEG, w); zeichnen(); } });
-    if (Z.stufe !== 'klein') teile.push(el('div', { class: 'pb-claude-wegzeile' }, el('div', { class: 'pb-claude-weg', role: 'group', 'data-pb-ki-wege': true }, wegKnopf('kopieren', t('wegKopieren')), wegKnopf('direkt', t('wegDirekt'))), direkt ? wahl : null));
+    if (Z.stufe !== 'klein') teile.push(el('div', { class: 'pb-claude-wegzeile' }, el('div', { class: 'pb-claude-weg', role: 'group', 'data-pb-ki-wege': true }, wegKnopf('kopieren', t('wegKopieren')), wegKnopf('direkt', t('wegDirekt'))), direkt ? wahl : null, spracheKnopf()));
     if (!direkt) { fertigZeichnen(teile.concat(kopierTeil().filter(Boolean))); return; }
     const letzte = [...Z.beitraege].reverse().find((b) => b.art === 'claude' || b.art === 'meldung');
     const offeneKarten = Z.beitraege.filter((b) => b.art === 'vorschlag' && b.stand === 'offen').length;
@@ -672,6 +672,15 @@
     griff.addEventListener('dblclick', (ev) => { if (nichtAuf && ev.target.closest(nichtAuf)) return; setz(null); ortAnwenden(ziel, null); fertig(); });
   }
   const merkeFenster = () => schreib(FENSTER, JSON.stringify({ ort: Z.ort, stufe: Z.stufe }));
+  /* Klaus 02.12.2026 (Muster Familienbüro): die Wahl der Spracherkennung läuft über den Co-Piloten; sie gilt für alle Mikrofone der App.
+     Der Knopf führt zur einen Stelle in den Einstellungen (native-spracherkennung.js). */
+  const zurSprache = () => {
+    const tab = document.querySelector('.tab[data-tab="settings"]'); if (tab) tab.click();
+    const k = document.getElementById('pb-spracherkennung'); if (!k) return;
+    const zu = k.closest('details:not([open])'); if (zu) zu.open = true;
+    k.scrollIntoView({ block: 'start' });
+  };
+  const spracheKnopf = () => (window.PBSpracherkennung ? el('button', { type: 'button', class: 'ghost pb-claude-klein', 'data-pb-claude-sprache': true, text: t('spracheWahl'), onclick: zurSprache }) : null);
   const zuDenEinstellungen = () => { const tab = document.querySelector('.tab[data-tab="settings"]'); if (tab) tab.click(); const k = document.getElementById('pbClaudeBox'); if (k) k.scrollIntoView({ block: 'center' }); };
 
   function oeffnen() {
@@ -728,7 +737,7 @@
       euNur() ? el('p', { class: 'pb-claude-halt', text: t('eu') }) : null,
       el('p', { class: 'pb-claude-mut', text: Z.schluessel ? `${t('schluesselDa')} … ${Z.schluessel.slice(-4)}` : (nativ() ? '' : t('nurSitzung')) }),
       el('div', { class: 'switch' }, haken, el('label', { for: 'pbClaudeKnopfAn', style: 'color:var(--mut);font-size:.84rem', text: t('knopfZeigen') })),
-      el('div', { class: 'btnrow', style: 'justify-content:flex-start;margin-top:10px' }, el('button', { type: 'button', class: 'primary', id: 'pbClaudeOpen', text: t('einstOeffnen'), onclick: oeffnen })));
+      el('div', { class: 'btnrow', style: 'justify-content:flex-start;margin-top:10px' }, el('button', { type: 'button', class: 'primary', id: 'pbClaudeOpen', text: t('einstOeffnen'), onclick: oeffnen }), spracheKnopf()));
   }
 
   function start() {
