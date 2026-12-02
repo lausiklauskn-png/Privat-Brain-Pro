@@ -18,7 +18,10 @@ ok('Kein getLong für Zahlen der Seite', !/call\.getLong/.test(plugin));
 ok('MainActivity kennt die Klasse nur über Reflexion', !/de\.familyprojekt\.modellablage/.test(main) && /Class\.forName\(KLASSE\)/.test(zugang) && /"de\.familyprojekt\.modellablage\.ModellAblagePlugin"/.test(zugang));
 ok('MainActivity meldet das Plugin an und liest /_modellablage/ im vorhandenen Abfänger', /ModellAblageZugang\.plugin\(\)/.test(main) && /ModellAblageZugang\.antwort\(this, request\.getUrl\(\)\)/.test(main));
 ok('COOP/COEP nur, wenn die Seite es eingeschaltet hat', /ModellAblageZugang\.isolation\(MainActivity\.this\)/.test(main) && /credentialless/.test(main));
-ok('Bedeutungsmodell: erst in der Ablage nachsehen, dann laden', /ModellAblageZugang\.bedeutungDa\(getContext\(\)\)\) \{ running\.set\(false\); call\.resolve/.test(sem));
+// Nachgezogen 02.12.2026 (benannt): der Ablage-Zweig lädt jetzt die Bibliothek nach, wenn sie fehlt – sonst konnte Modul 03 nicht starten.
+ok('Bedeutungsmodell: erst in der Ablage nachsehen, dann laden (höchstens die Bibliothek)', /ModellAblageZugang\.bedeutungDa\(getContext\(\)\)\) \{\s*if \(bibliothekDa\(getContext\(\)\)\) \{ running\.set\(false\); call\.resolve/.test(sem) && /job = ProMeaningPlugin\.lib\(getContext\(\)\)/.test(sem));
+const mean = lies('android/app/src/main/java/de/familyprojekt/privatebrain/pro/ProMeaningPlugin.java');
+ok('Mittel/Groß: erst in der Ablage nachsehen (nur die Bibliothek laden), Seite liest die Stufe aus der Ablage', /"ja"\.equals\(inAblage\(getContext\(\), stage\)\) \? lib\(getContext\(\)\) : m/.test(mean) && /ProMeaningPlugin\.ueberAblage\(this, meaning\)/.test(main));
 ok('Prüfsumme des Bedeutungsmodells wie BEDEUTUNG in modellablage.mjs', plugin.includes(/f80102d3f2a1229f387d3c81909990d8945513e347b0eab049f7de3c6f98c193/.exec(lies('vendor/sprachkern/modellablage.mjs'))[0]));
 ok('CSP erlaubt transformers.js 4.3.2 und onnxruntime-web', /@huggingface\/transformers@4\.3\.2\//.test(prep) && /onnxruntime-web@/.test(prep));
 console.log(`${n} grün · ${rot} ROT`); process.exitCode = rot ? 1 : 0;

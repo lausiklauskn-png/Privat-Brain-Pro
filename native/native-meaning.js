@@ -36,6 +36,8 @@
       load: 'Modell laden', cancel: 'Abbrechen', remove: 'Modell entfernen', retry: 'Erneut starten', einordnen: 'Einordnen ({n})', stop: 'Einordnen anhalten',
       offline: 'Die App ist vom Internet getrennt. Zum Laden die Lampe oben auf Grün stellen.', space: 'Zu wenig freier Speicher auf dem Gerät.',
       busy: 'Es lädt gerade ein anderes Modell. Bitte warten.', failed: 'Laden hat nicht geklappt: {why}. Nochmal „Modell laden“ tippen, es geht dort weiter.',
+      ortAblage: 'Liegt in der gemeinsamen Ablage (KI-Modelle › Bedeutungsmodelle), andere Pro-Apps nutzen es mit.', ortApp: 'Liegt nur in dieser App.', ortFalsch: 'In der gemeinsamen Ablage liegt diese Stufe, aber eine Datei trägt nicht den festen Fingerabdruck. Sie wird nicht benutzt.',
+      ablage: 'In die gemeinsame Ablage legen', umgezogen: 'Das Modell liegt jetzt in der gemeinsamen Ablage; der Speicher dieser App ist geräumt.', confirmAblage: 'Das Modell liegt in der gemeinsamen Ablage und wird auch von {apps} benutzt. Trotzdem löschen?', confirmAblageAllein: 'Das Modell aus der gemeinsamen Ablage löschen?',
       confirmRemove: 'Größeres Modell und seine eingeordneten Werte vom Gerät entfernen? Die Suche nutzt dann das kleine Modell.' },
     en: { title: 'Larger model for the search in the app', aus: 'Off', mittel: 'Medium', gross: 'Large', empfohlen: 'recommended',
       passt: 'fits', knapp: 'tight', nein: 'not recommended',
@@ -53,6 +55,8 @@
       load: 'Load model', cancel: 'Cancel', remove: 'Remove model', retry: 'Start again', einordnen: 'Index ({n})', stop: 'Pause indexing',
       offline: 'The app is cut off from the internet. Turn the lamp at the top green to load.', space: 'Not enough free storage on the device.',
       busy: 'Another model is loading. Please wait.', failed: 'Loading failed: {why}. Tap “Load model” again, it continues there.',
+      ortAblage: 'Stored in the shared folder (KI-Modelle › Bedeutungsmodelle), other Pro apps use it too.', ortApp: 'Stored only in this app.', ortFalsch: 'This level is in the shared folder, but a file does not carry the fixed fingerprint. It is not used.',
+      ablage: 'Put into the shared folder', umgezogen: 'The model is now in the shared folder; this app’s storage has been cleared.', confirmAblage: 'The model is in the shared folder and is also used by {apps}. Delete anyway?', confirmAblageAllein: 'Delete the model from the shared folder?',
       confirmRemove: 'Remove the larger model and its indexed values from the device? Search goes back to the small model.' },
     ru: { title: 'Большая модель для поиска в приложении', aus: 'Выкл.', mittel: 'Средняя', gross: 'Большая', empfohlen: 'рекомендуется',
       passt: 'подходит', knapp: 'на пределе', nein: 'не рекомендуется',
@@ -70,6 +74,8 @@
       load: 'Загрузить модель', cancel: 'Отмена', remove: 'Удалить модель', retry: 'Запустить снова', einordnen: 'Индексировать ({n})', stop: 'Приостановить',
       offline: 'Приложение отключено от интернета. Для загрузки переключите лампу вверху на зелёный.', space: 'Недостаточно свободной памяти.',
       busy: 'Сейчас загружается другая модель. Подождите.', failed: 'Загрузка не удалась: {why}. Нажмите «Загрузить модель» ещё раз.',
+      ortAblage: 'Хранится в общей папке (KI-Modelle › Bedeutungsmodelle), другие Pro-приложения тоже её используют.', ortApp: 'Хранится только в этом приложении.', ortFalsch: 'Этот уровень есть в общей папке, но файл не совпадает с отпечатком. Он не используется.',
+      ablage: 'Переместить в общую папку', umgezogen: 'Модель теперь в общей папке; память приложения освобождена.', confirmAblage: 'Модель в общей папке используется также {apps}. Всё равно удалить?', confirmAblageAllein: 'Удалить модель из общей папки?',
       confirmRemove: 'Удалить большую модель и её значения с устройства? Поиск вернётся к малой модели.' },
     pl: { title: 'Większy model do wyszukiwania w aplikacji', aus: 'Wył.', mittel: 'Średni', gross: 'Duży', empfohlen: 'zalecane',
       passt: 'pasuje', knapp: 'na granicy', nein: 'niezalecane',
@@ -87,6 +93,8 @@
       load: 'Pobierz model', cancel: 'Anuluj', remove: 'Usuń model', retry: 'Uruchom ponownie', einordnen: 'Indeksuj ({n})', stop: 'Wstrzymaj',
       offline: 'Aplikacja jest odłączona od internetu. Aby pobrać, przełącz lampkę u góry na zielono.', space: 'Za mało wolnego miejsca.',
       busy: 'Pobierany jest inny model. Proszę czekać.', failed: 'Pobieranie nie powiodło się: {why}. Stuknij „Pobierz model” ponownie.',
+      ortAblage: 'Zapisany we wspólnym folderze (KI-Modelle › Bedeutungsmodelle), inne aplikacje Pro też z niego korzystają.', ortApp: 'Zapisany tylko w tej aplikacji.', ortFalsch: 'Ten poziom jest we wspólnym folderze, ale plik nie ma stałego odcisku. Nie jest używany.',
+      ablage: 'Przenieś do wspólnego folderu', umgezogen: 'Model jest teraz we wspólnym folderze; pamięć aplikacji zwolniona.', confirmAblage: 'Model we wspólnym folderze używa też {apps}. Usunąć mimo to?', confirmAblageAllein: 'Usunąć model ze wspólnego folderu?',
       confirmRemove: 'Usunąć większy model i jego wartości z urządzenia? Wyszukiwanie wróci do małego modelu.' }
   };
   const t = (k, v = {}) => String(((W[document.documentElement.lang] || W.de)[k]) ?? W.de[k] ?? k).replace(/\{(\w+)\}/g, (_, n) => v[n] ?? '');
@@ -264,8 +272,22 @@
     }
     render();
   }
+  // Gemeinsame Ablage (Brief 02.12.2026): Umzug und Löschen dort über PBSpracherkennung.ablage (Sprach-Kern, LIESMICH).
+  const AB = () => window.PBSpracherkennung?.ablage;
+  async function inAblage() {
+    const stage = wahl; if (!stage || !AB()) return;
+    message = ''; live = { stage, done: 0, total: totalOf(stage), source: '' }; render();
+    try { const r = await AB().bedeutungUmziehen(stage); message = r === 'nichts' ? '' : t('umgezogen'); }
+    catch (error) { message = t('failed', { why: error?.message || error?.code || '?' }); }
+    live = null; await refresh();
+  }
   async function entfernen() {
-    const stage = wahl; if (!stage || !confirm(t('confirmRemove'))) return;
+    const stage = wahl; if (!stage) return;
+    if (st(stage).ort === 'ablage' && AB()) {
+      const andere = await AB().bedeutungAndere().catch(() => []);
+      if (!confirm(andere.length ? t('confirmAblage', { apps: andere.join(', ') }) : t('confirmAblageAllein'))) return;
+      try { await AB().bedeutungLoeschen(stage); } catch { /* Zustand neu lesen */ }
+    } else if (!confirm(t('confirmRemove'))) return;
     if (job?.stage === stage) job.abort.abort();
     if (workerStage === stage) stopWorker();
     message = '';
@@ -303,8 +325,9 @@
     const text = el('p'); text.dataset.m = 'text'; text.setAttribute('role', 'status');
     const actions = el('div', 'pb-semantic-actions');
     actions.append(knopf('load', laden), knopf('cancel', () => plugin.cancel({ stage: wahl }).catch(() => {})), knopf('einordnen', einordnen),
-      knopf('stop', () => job?.abort.abort()), knopf('retry', nochmal), knopf('remove', entfernen));
-    box.append(kopf, infoBox, wahlZeile, geraetZeile, bar, text, actions);
+      knopf('stop', () => job?.abort.abort()), knopf('retry', nochmal), knopf('ablage', inAblage), knopf('remove', entfernen));
+    const ort = el('p', 'pb-semantic-geraet'); ort.dataset.m = 'ort';
+    box.append(kopf, infoBox, wahlZeile, geraetZeile, bar, text, ort, actions);
     anchor.after(box);
     // The catalogue changes elsewhere (new files, changed texts): count again whenever the box comes into view.
     try { new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) render(); }).observe(box); } catch { /* ohne Beobachter */ }
@@ -350,6 +373,8 @@
     }
     if (s && message && (running || job)) text = message + ' ' + text;
     q('[data-m="text"]').textContent = text;
+    const ort = q('[data-m="ort"]'); ort.textContent = !s ? '' : z.ablage === 'falsch' ? t('ortFalsch') : z.ort === 'ablage' ? t('ortAblage') : z.ort === 'app' && AB() ? t('ortApp') : '';
+    ort.hidden = !ort.textContent; ort.dataset.ort = s ? (z.ort || '') : '';
     // Bar: download (MB) or indexing (files).
     const bar = q('.pb-semantic-bar'); let frac = -1;
     if (running) frac = total ? (live?.done ?? z.present) / total : 0;
@@ -365,8 +390,9 @@
       else if (z.installed) { const x = stand(); if (!x.komplett && x.m > 0) { visible.add('einordnen'); next = 'einordnen'; btn('einordnen').textContent = t('einordnen', { n: x.m - x.n }); } }
       else { visible.add('load'); next = 'load'; }
       if (!running && !job && (z.installed || z.present > 0)) visible.add('remove');
+      if (!running && !job && z.ort === 'app' && AB()?.gewaehlt()) visible.add('ablage');
     }
-    for (const n of ['load', 'cancel', 'einordnen', 'stop', 'retry', 'remove']) {
+    for (const n of ['load', 'cancel', 'einordnen', 'stop', 'retry', 'ablage', 'remove']) {
       const k = btn(n); if (n !== 'einordnen') k.textContent = t(n);
       k.hidden = !visible.has(n);
       if (n === next) k.dataset.proHaupt = ''; else delete k.dataset.proHaupt;
