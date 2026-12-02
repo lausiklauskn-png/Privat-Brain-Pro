@@ -112,9 +112,10 @@ try{
  await page.setViewportSize({width:1280,height:720});
  await page.locator('.live-mail [data-live-text=compose]').click();
  await page.locator('#pb-live-to').fill('recipient@example.invalid');await page.locator('#pb-live-subject').fill('DeX resize draft');await page.locator('#pb-live-text').fill('Entwurf bleibt beim Drehen und Vergrößern erhalten.');
- await page.waitForFunction(()=>document.getElementById('pb-live-text')?.closest('.pb-dictate-wrap')?.querySelector('.pb-dictate'));
+ await page.waitForFunction(()=>document.querySelector('.mail-compose-actions .pb-dictate-leiste'));
  check('Composer text fields have explicit input language and spelling enabled',await page.locator('#pb-live-subject,#pb-live-text').evaluateAll(fields=>fields.length===2&&fields.every(field=>field.lang==='de'&&field.spellcheck===true)));
- check('Composer text and explorer filter receive their own named microphone controls; To and Subject none (Klaus 2026-10-28)',await page.evaluate(()=>['pb-live-to','pb-live-subject'].every(id=>!document.getElementById(id)?.closest('.pb-dictate-wrap'))&&['pb-live-text','explorerFilter'].every(id=>{const field=document.getElementById(id),mic=field?.closest('.pb-dictate-wrap')?.querySelector('.pb-dictate');return mic?.getAttribute('aria-label')?.startsWith('Diktieren')&&mic.querySelector('svg.pb-speech-icon');})));
+ // Klaus 02.12.2026 (ersetzt 2026-10-28 für den Mailtext): der Mailtext hat EIN Mikrofon in der Leiste des Schreibbereichs, nicht am Feld.
+ check('Composer has one named microphone in its action bar for the text, explorer filter its own; To, Subject and the text field itself none',await page.evaluate(()=>['pb-live-to','pb-live-subject','pb-live-text'].every(id=>!document.getElementById(id)?.closest('.pb-dictate-wrap'))&&document.querySelectorAll('.mail-compose-actions .pb-dictate').length===1&&(()=>{const mic=document.querySelector('.mail-compose-actions .pb-dictate-leiste');return mic?.getAttribute('aria-label')?.startsWith('Diktieren')&&mic.querySelector('svg.pb-speech-icon');})()&&(()=>{const field=document.getElementById('explorerFilter'),mic=field?.closest('.pb-dictate-wrap')?.querySelector('.pb-dictate');return mic?.getAttribute('aria-label')?.startsWith('Diktieren')&&mic.querySelector('svg.pb-speech-icon');})()));
  await page.locator('.live-mail .mail-copy-fields>summary').focus();await page.keyboard.press('Enter');
  await page.locator('#pb-live-cc').fill('copy@example.invalid');await page.locator('#pb-live-bcc').fill('blind@example.invalid');
  await page.locator('#pb-live-to').focus();

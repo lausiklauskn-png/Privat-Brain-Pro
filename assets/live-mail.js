@@ -1943,8 +1943,12 @@
     const sendButton = actions.querySelector('[data-live-text="send"]');
     sendButton.classList.add("mail-primary");
     const attachButton = btn("attach", () => attach.click());
+    // Klaus 02.12.2026: EIN Mikrofon in der Leiste des Schreibbereichs (nur in der App, native-speech.js); es schreibt in den Mailtext
+    // an die Cursorstelle. Gibt es keinen Weg (Browser), erscheint kein Knopf.
+    const body = reader.querySelector("#pb-live-text"), mic = body && window.PBDiktat?.knopf?.(body);
     actions.prepend(sendButton, attachButton);
-    for (const button of actions.children) button.dataset.mailCaption = "true";
+    if (mic) attachButton.after(mic);
+    for (const button of actions.children) if (button !== mic) button.dataset.mailCaption = "true";
     const backButton = reader.querySelector(":scope > .mail-back");
     if (backButton) actions.prepend(backButton);
     reader.prepend(actions);
