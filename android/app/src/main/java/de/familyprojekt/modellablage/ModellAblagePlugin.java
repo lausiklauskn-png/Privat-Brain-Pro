@@ -6,6 +6,7 @@ package de.familyprojekt.modellablage;
 //  · eigenes Paket, damit Apps, die das Paket privatebrain/pro übernehmen, diese Klasse (und androidx.webkit) nicht brauchen.
 //  · COOP/COEP nur, wenn die Seite es einschaltet (isolation, nur bei Wahl „Auf dem Gerät“).
 //  · bedeutungDa()/bedeutung(): das Bedeutungsmodell der App (e5-small) kann direkt aus dem Ordner gelesen werden.
+//  · groesse()/sha256()/oeffne(): Lesezugang für Mittel/Groß der Bedeutungssuche (GeteilteStufe, Brief 02.12.2026); nur lesen.
 // Gemeinsame Ablage der Sprachmodelle (Bauregel Sage docs/BAUREGEL_WHISPER_ABLAGE.md, gebaut 01.12.2026 in Mein Mixarium).
 // Baustein für jede Pro-App: wortgleich übernehmen, nur {appId} wird ersetzt (paket/android/nachbessern.mjs).
 //  · wahl         Ordnerwahl von Android (ACTION_OPEN_DOCUMENT_TREE), dauerhafte Erlaubnis, keine Sonderrechte.
@@ -191,6 +192,21 @@ public class ModellAblagePlugin extends Plugin {
         StringBuilder s = new StringBuilder(); for (byte x : md.digest()) s.append(String.format("%02x", x));
         prefs(c).edit().putString(schl, s.toString()).apply();
         return s.toString();
+    }
+
+    /** Größe einer Datei im gewählten Ordner, -1 wenn sie fehlt (für GeteilteStufe über ModellAblageZugang). */
+    public static long groesse(Context c, String pfad) {
+        try { Uri b = baum(c); String[] k = b == null || pfad.contains("..") ? null : finde(c.getContentResolver(), b, pfad);
+            return k == null || Document.MIME_TYPE_DIR.equals(k[1]) ? -1 : Long.parseLong(k[2]); } catch (Exception e) { return -1; }
+    }
+    /** SHA-256 einer Datei im gewählten Ordner (gemerkt nach Größe und Datum), "" wenn sie fehlt. */
+    public static String sha256(Context c, String pfad) {
+        try { Uri b = baum(c); String[] k = b == null || pfad.contains("..") ? null : finde(c.getContentResolver(), b, pfad);
+            return k == null ? "" : sha(c, b, pfad, k); } catch (Exception e) { return ""; }
+    }
+    public static InputStream oeffne(Context c, String pfad) {
+        try { Uri b = baum(c); String[] k = b == null || pfad.contains("..") ? null : finde(c.getContentResolver(), b, pfad);
+            return k == null ? null : c.getContentResolver().openInputStream(DocumentsContract.buildDocumentUriUsingTree(b, k[0])); } catch (Exception e) { return null; }
     }
 
     @PluginMethod

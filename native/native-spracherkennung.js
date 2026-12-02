@@ -250,6 +250,8 @@
       if (s?.installed && !s.ablage) { const e = await MA.holen(nativ, p, { app: APP, quelle: (d) => fetch(bedeutungUrl(d), { cache: 'no-store' }) });
         if ((await MA.vorhanden(nativ, p)) === 'ja') { await P.remove(); um++; } } }
     catch { /* bleibt im App-Speicher */ }
+    /* Mittel/Groß der Bedeutungssuche (ProMeaning) ziehen genauso um (Brief 02.12.2026). */
+    for (const x of ['mittel', 'gross']) { try { if ((await bedeutungUmziehen(x)) !== 'nichts') um++; } catch { /* bleibt im App-Speicher */ } }
     SE.freigeben(); await stand(); zeichne();
     note(um ? F(L('Ablage gewählt. {0} Modell(e) liegen jetzt dort.', 'Place chosen. {0} model(s) are there now.'), um) : L('Ablage gewählt. Was du ab jetzt herunterlädst, kommt in den Ordner.', 'Place chosen. What you download from now on goes into the folder.'));
   }
@@ -304,7 +306,25 @@
   }
   function wechsel(ev) { if (ev.target.matches('[data-sr="test-sprache"]')) { T.sprache = ev.target.value; T.nr = 0; T.zeilen = []; T.offen = true; zeichne(); } }
 
-  window.PBSpracherkennung = Object.freeze({ wahl, erkennen, stopp, laeuft: () => !!lauf, stand: () => ({ ...E, da: { ...da } }), denkt });
+  /* ---------- Bedeutungsmodelle Mittel/Groß in der gemeinsamen Ablage (Brief Familienakte 02.12.2026) ---------- */
+  const meaningUrl = (x, d) => new URL('models/Xenova/multilingual-e5-' + (x === 'gross' ? 'large' : 'base') + '/' + d, location.href).href;
+  /** Kopiert die Stufe aus dem App-Speicher in den Ordner (Sprach-Kern prüft die Prüfsumme), danach räumt ProMeaning.nurAblage den
+   *  App-Speicher – es prüft selbst noch einmal alle Dateien und behält die Bibliothek. Kein Download. */
+  async function bedeutungUmziehen(x) {
+    if (!K || !nativ || !ab.gewaehlt) return 'nichts';
+    const P = window.Capacitor?.Plugins?.ProMeaning, s = (await P?.getState?.())?.stages?.[x];
+    if (!s || s.ort !== 'app' || !P.nurAblage) return 'nichts';
+    const r = await K.MA.holen(nativ, K.MA.paket('bedeutung-' + x), { app: APP, quelle: (d) => fetch(meaningUrl(x, d), { cache: 'no-store' }) });
+    await P.nurAblage({ stage: x });
+    return r === 'geladen' ? 'umgezogen' : 'vorhanden';
+  }
+  const ablageApi = Object.freeze({
+    gewaehlt: () => !!(nativ && ab.gewaehlt),
+    bedeutungUmziehen,
+    bedeutungAndere: async () => (K && nativ ? K.MA.andereApps(nativ, K.MA.BEDEUTUNG_ORDNER, APP) : []),
+    bedeutungLoeschen: async (x) => { if (K && nativ) await K.MA.entfernen(nativ, K.MA.paket('bedeutung-' + x), APP); },
+  });
+  window.PBSpracherkennung = Object.freeze({ wahl, erkennen, stopp, laeuft: () => !!lauf, stand: () => ({ ...E, da: { ...da } }), denkt, ablage: ablageApi });
 
   /* ---------- Start ---------- */
   laden().then(async (k) => {
