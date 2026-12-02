@@ -200,7 +200,8 @@
       } else paint(mic, field);
     }
     for (const field of document.querySelectorAll(candidates)) {
-      if (field.id === 'q' || controls.has(field) || field.hasAttribute('data-diktat-leiste')) continue;
+      if (field.id === 'q' || controls.has(field)) continue;
+      if (field.hasAttribute('data-diktat-leiste')) { window.PBInputLanguage?.applyField?.(field); continue; }   // Mikrofon in der Leiste; Sprache und Rechtschreibung bleiben
       if (!eligible(field)) { if (textLike(field)) window.PBInputLanguage?.applyField?.(field); continue; }
       add(field);
     }
