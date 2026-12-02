@@ -27,8 +27,14 @@
   const MODELL = { klein: 'Whisper base', mittel: 'Whisper small', gross: 'Whisper large-v3-turbo' };
   const FOLGE = ['klein', 'mittel', 'gross'];
 
-  let E = { weg: 'system', stufe: 'mittel', jeSprache: {} };
+  /* Klaus 02.12.2026 (wie im Familienbüro): dritte Wahl „Android“ = Androids Erkennung ohne Fenster (Plugin AndroidDiktat), nur in der
+     App; dort ab Werk, solange nichts gewählt ist. Andere Apps mit demselben Schlüssel (Private Akte) kennen „android“ nicht und
+     nehmen dann ihr System – darum bleibt der Wert auch ohne Plugin gespeichert und gilt hier dann als System. */
+  const ANDROID = () => typeof window.Capacitor?.Plugins?.AndroidDiktat?.start === 'function';
+  let E = { weg: ANDROID() ? 'android' : 'system', stufe: 'mittel', jeSprache: {} };
   try { const v = JSON.parse(localStorage.getItem(MERK) || 'null'); if (v && typeof v === 'object') E = { ...E, ...v, jeSprache: v.jeSprache || {} }; } catch { /* privat */ }
+  const istAndroid = () => E.weg === 'android' && ANDROID();
+  const istSystem = () => E.weg !== 'geraet' && !istAndroid();
   const sichern = () => { try { localStorage.setItem(MERK, JSON.stringify(E)); } catch { /* nur Komfort */ } };
   const da = { klein: false, mittel: false, gross: false }, platz = {}, ab = { gewaehlt: false, ort: '', von: {}, bedeutung: '' };
   let nativ = null, laedt = null, bereitGeprueft = false;
@@ -142,7 +148,8 @@
     const geladen = FOLGE.filter((x) => da[x]);
     const karte = (z) => `<div class="pb-sr-karte" data-sr-karte="${z.weg}"><strong>${esc(z.name)}</strong>${z.text != null
       ? `<p dir="auto">${esc(z.text || '—')}</p><div class="pb-sr-zahlen"><span>${L('Dauer', 'Time')}: ${(z.ms / 1000).toFixed(1)} s</span><span>${L('Trefferquote', 'Match rate')}: ${Math.round(z.quote * 100)} %</span>${z.kerne ? `<span>${L('Kerne', 'Cores')}: ${z.kerne}</span>` : ''}${z.platz ? `<span>${L('Platz', 'Storage')}: ${z.platz} MB</span>` : ''}</div>`
-        + (z.weg !== 'system' ? `<button type="button" class="pro-knopf" data-sr="test-nehmen" data-st="${z.weg}">${L('Diese Stufe nehmen', 'Use this level')}</button>` : '')
+        + (z.weg === 'android' ? `<button type="button" class="pro-knopf" data-sr="weg" data-weg="android">${L('Android nehmen', 'Use Android')}</button>`
+          : z.weg !== 'system' ? `<button type="button" class="pro-knopf" data-sr="test-nehmen" data-st="${z.weg}">${L('Diese Stufe nehmen', 'Use this level')}</button>` : '')
       : `<p class="pb-sr-hin">${esc(z.hinweis || '')}</p>`}</div>`;
     const sprachen = ['de', 'en', 'ru', 'pl', 'fr', 'es', 'it', 'pt', 'tr', 'uk'];
     return `<details class="pb-sr-test" ${T.offen ? 'open' : ''} data-sr-test><summary>${L('Testfeld', 'Test field')}</summary>
@@ -150,9 +157,9 @@
         <button type="button" class="pro-knopf" data-sr="satz" data-w="anders">${L('Anderer Satz', 'Other sentence')}</button>
         <button type="button" class="pro-knopf" data-sr="satz" data-w="eigen" aria-pressed="${T.eigen != null}">${L('Eigener Satz', 'Own sentence')}</button></div>
       ${T.eigen != null ? `<textarea rows="2" dir="auto" data-sr-eigen data-no-dictate aria-label="${esc(L('Eigener Satz', 'Own sentence'))}">${esc(T.eigen)}</textarea>` : `<p class="pb-sr-satz" dir="auto">„${esc(satz)}“</p>`}
-      <div class="pb-sr-wahl" data-sr-los>${T.laeuft === 'whisper-hoert' ? `<button type="button" class="pro-knopf" data-pro-haupt data-sr="test-fertig">${L('Fertig', 'Done')}</button><span>${L('Whisper hört zu …', 'Whisper is listening …')}</span>`
+      <div class="pb-sr-wahl" data-sr-los>${T.laeuft === 'whisper-hoert' || T.laeuft === 'android-hoert' ? `<button type="button" class="pro-knopf" data-pro-haupt data-sr="test-fertig">${L('Fertig', 'Done')}</button><span>${T.laeuft === 'android-hoert' ? L('Android hört zu …', 'Android is listening …') : L('Whisper hört zu …', 'Whisper is listening …')}</span>`
         : T.laeuft ? `<span>${T.laeuft === 'system' ? F(L('{0} hört zu …', '{0} is listening …'), SYSTEM) : L('Rechnet …', 'Computing …')}</span>`
-        : `<button type="button" class="pro-knopf" data-sr="test-los" data-weg="system" ${plugin ? '' : 'disabled'}>${SYSTEM}</button><button type="button" class="pro-knopf" data-sr="test-los" data-weg="whisper" ${geladen.length ? '' : 'disabled'}>Whisper</button>`}</div>
+        : `<button type="button" class="pro-knopf" data-sr="test-los" data-weg="system" ${plugin ? '' : 'disabled'}>${SYSTEM}</button>${ANDROID() ? '<button type="button" class="pro-knopf" data-sr="test-los" data-weg="android">Android</button>' : ''}<button type="button" class="pro-knopf" data-sr="test-los" data-weg="whisper" ${geladen.length ? '' : 'disabled'}>Whisper</button>`}</div>
       <p class="pb-sr-hin">${esc(F(L('Tippe auf „{0}“ und sprich den Satz. Danach „Whisper“: sprechen, dann „Fertig“. Nichts läuft gleichzeitig. Nur gemessene Werte; {0}: Dauer vom Tipp bis zum Text mit Sprechen, Whisper: Rechenzeit.', 'Tap “{0}” and say the sentence. Then “Whisper”: speak, then “Done”. Nothing runs at the same time. Only measured values; {0}: time from tap to text including speaking, Whisper: computing time.'), SYSTEM))}</p>
       <div class="pb-sr-karten">${T.zeilen.map(karte).join('')}</div></details>`;
   }
@@ -160,10 +167,10 @@
     if (!rumpf || !K) return;
     const { SE } = K, f = rumpf.querySelector('[data-sr-eigen]'); if (f) T.eigen = f.value;
     const t = rumpf.querySelector('[data-sr-test]'); if (t) T.offen = t.open;
-    const sys = E.weg !== 'geraet';
     rumpf.innerHTML = `<div class="pb-sr-wahl" role="radiogroup" aria-label="${esc(L('Spracherkennung', 'Speech recognition'))}">
-        <button type="button" class="pro-knopf" role="radio" aria-checked="${sys}" data-sr="weg" data-weg="system">${SYSTEM}</button>
-        <button type="button" class="pro-knopf" role="radio" aria-checked="${!sys}" data-sr="weg" data-weg="geraet" ${irgendeine() ? '' : 'disabled'}>${L('Auf dem Gerät', 'On the device')}</button>
+        <button type="button" class="pro-knopf" role="radio" aria-checked="${istSystem()}" data-sr="weg" data-weg="system">${SYSTEM}</button>
+        ${ANDROID() ? `<button type="button" class="pro-knopf" role="radio" aria-checked="${istAndroid()}" data-sr="weg" data-weg="android" title="${esc(L('Ohne Fenster, hört bis zum zweiten Tipp, Pausen erlaubt', 'No window, listens until the second tap, pauses allowed'))}">Android</button>` : ''}
+        <button type="button" class="pro-knopf" role="radio" aria-checked="${E.weg === 'geraet'}" data-sr="weg" data-weg="geraet" ${irgendeine() ? '' : 'disabled'}>${L('Auf dem Gerät', 'On the device')}</button>
         ${irgendeine() ? '' : `<small>${L('„Auf dem Gerät“ wird wählbar, sobald eine Stufe da ist.', '“On the device” becomes available once a level is there.')}</small>`}</div>
       <div class="pb-sr-zeile" data-sr-geraet><span>${L('Dieses Gerät', 'This device')}<small>${esc(SE.urteilText(SE.speicherUrteil(E.stufe, gb()), gb(), spr()))}</small></span></div>
       ${FOLGE.map(stufeZeile).join('')}${ablageTeil()}${testfeld()}`;
@@ -172,8 +179,8 @@
     const panel = document.getElementById('panel-settings');
     if (!panel || document.getElementById('pb-spracherkennung')) return !!panel;
     if (!document.getElementById('pb-sr-stil')) { const s = document.createElement('style'); s.id = 'pb-sr-stil'; s.textContent = stil; document.head.append(s); }
-    const hilfe = L('Welche Erkennung schreibt, was du ins Mikrofon sprichst. System: das Sprachfenster des Geräts (unter Android Google, braucht Netz). Auf dem Gerät: ein Whisper-Modell rechnet hier, ohne Netz; es wird einmal geladen. Mittel ist ein guter Mittelweg; Groß ist genauer, aber deutlich langsamer. Stille geht nie an das Modell. Fehlt etwas, hört wieder das System.',
-      'Which recognition writes what you say into the microphone. System: the device’s speech window (Google on Android, needs a network). On the device: a Whisper model computes here, without a network; it is loaded once. Medium is a good middle way; Large is more accurate but much slower. Silence never goes to the model. If something is missing, the system listens again.');
+    const hilfe = L('Welche Erkennung schreibt, was du ins Mikrofon sprichst. System: das Sprachfenster des Geräts (unter Android Google, braucht Netz). Android: die Erkennung des Geräts ohne Fenster, wie die Spracheingabe der Tastatur – sie hört, bis du noch einmal tippst, Pausen sind erlaubt (nur in der Android-App). Auf dem Gerät: ein Whisper-Modell rechnet hier, ohne Netz; es wird einmal geladen. Mittel ist ein guter Mittelweg; Groß ist genauer, aber deutlich langsamer. Stille geht nie an das Modell. Fehlt etwas, hört wieder das System.',
+      'Which recognition writes what you say into the microphone. System: the device’s speech window (Google on Android, needs a network). Android: the device’s recognition without a window, like the keyboard’s voice input – it listens until you tap again, pauses are allowed (Android app only). On the device: a Whisper model computes here, without a network; it is loaded once. Medium is a good middle way; Large is more accurate but much slower. Silence never goes to the model. If something is missing, the system listens again.');
     const B = window.ProBedienung;
     if (B?.kasten) { const k = B.kasten('spracherkennung', L('Spracherkennung', 'Speech recognition'), { erklaerung: hilfe }); box = k.element; rumpf = k.rumpf; }
     else { box = document.createElement('section'); const h = document.createElement('h3'); h.textContent = L('Spracherkennung', 'Speech recognition'); rumpf = document.createElement('div'); box.append(h, rumpf); }
@@ -185,7 +192,7 @@
   }
 
   /* ---------- Testfeld ---------- */
-  let aufn = null;
+  let aufn = null, androidTestStopp = null;
   async function testLos(weg) {
     const { SE, MA } = K; if (T.laeuft) return;
     const f = rumpf.querySelector('[data-sr-eigen]'); if (f) T.eigen = f.value;
@@ -201,6 +208,21 @@
         r = a?.cancelled ? { hinweis: L('Abgebrochen', 'Cancelled') } : { text: String(a?.text || '').trim(), ms: Date.now() - t0 }; if (!r.text && !r.hinweis) r.hinweis = F(L('{0} hat nichts erkannt', '{0} recognised nothing'), SYSTEM); }
       catch (e) { r = { hinweis: String(e?.message || e).slice(0, 80) }; }
       setzen(zeile('system', SYSTEM, r)); T.laeuft = ''; zeichne(); return;
+    }
+    if (weg === 'android') {   /* derselbe Weg wie das Diktat der App (AndroidDiktat), hört bis „Fertig“ */
+      const P = window.Capacitor.Plugins.AndroidDiktat, teile = [], abos = [], t0 = Date.now();
+      T.laeuft = 'android-hoert'; T.offen = true; zeichne();
+      const mikrofon = (await window.PBDiktatAndroid?.mikrofon?.().catch?.(() => 0)) || 0;
+      const fehler = await new Promise((fertig) => {
+        abos.push(P.addListener('teil', (d) => { const t = String(d?.text || '').trim(); if (t && d.fertig) teile.push(t); }),
+          P.addListener('ende', (d) => fertig(String(d?.fehler || ''))));
+        androidTestStopp = () => { void Promise.resolve(P.stop()).catch(() => fertig('')); };
+        Promise.resolve(P.start({ language: locale, ...(mikrofon > 0 ? { mikrofon } : {}) })).catch((f) => fertig(String(f?.code || f?.message || 'Fehler')));
+      });
+      androidTestStopp = null; for (const a of abos) void Promise.resolve(a).then((x) => x?.remove?.()).catch(() => {});
+      const text = teile.join(' ');
+      setzen(zeile('android', 'Android', text ? { text, ms: Date.now() - t0 } : { hinweis: fehler ? String(fehler).slice(0, 80) : L('Android hat nichts erkannt', 'Android recognised nothing') }));
+      T.laeuft = ''; zeichne(); return;
     }
     const stufen = FOLGE.filter((y) => da[y]); if (!stufen.length) return;
     if (!(await MA.mikroErlaubnis({ wo: 'testfeld', schluessel: WEITER, vorher: SE.freigeben }))) { note(L('Ohne Mikrofon-Erlaubnis geht es nicht.', 'It does not work without microphone permission.')); return; }
@@ -277,7 +299,7 @@
   }
   function wegSetzen(weg, stufe) {
     if (weg === 'geraet') { if (!irgendeine()) return; E.weg = 'geraet'; if (stufe) E.stufe = stufe; if (!da[E.stufe]) E.stufe = FOLGE.find((x) => da[x]); }
-    else E.weg = 'system';
+    else E.weg = weg === 'android' && ANDROID() ? 'android' : 'system';
     sichern(); isolation(E.weg === 'geraet'); zeichne();
   }
   function klick(ev) {
@@ -292,11 +314,11 @@
       if (b.dataset.w === 'anders') { T.eigen = null; T.nr++; } else T.eigen = T.eigen == null ? '' : null;
       T.zeilen = []; T.offen = true; zeichne(); if (T.eigen != null) rumpf.querySelector('[data-sr-eigen]')?.focus(); }
     else if (w === 'test-los') void testLos(b.dataset.weg);
-    else if (w === 'test-fertig') { if (aufn) aufn.stopp(); }
+    else if (w === 'test-fertig') { if (androidTestStopp) androidTestStopp(); else if (aufn) aufn.stopp(); }
   }
   function wechsel(ev) { if (ev.target.matches('[data-sr="test-sprache"]')) { T.sprache = ev.target.value; T.nr = 0; T.zeilen = []; T.offen = true; zeichne(); } }
 
-  window.PBSpracherkennung = Object.freeze({ wahl, erkennen, stopp, laeuft: () => !!lauf, stand: () => ({ ...E, da: { ...da } }), denkt });
+  window.PBSpracherkennung = Object.freeze({ wahl, android: istAndroid, erkennen, stopp, laeuft: () => !!lauf, stand: () => ({ ...E, da: { ...da } }), denkt });
 
   /* ---------- Start ---------- */
   laden().then(async (k) => {

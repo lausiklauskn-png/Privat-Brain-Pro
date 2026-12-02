@@ -16,7 +16,44 @@
   const note = message => (typeof window.toast === 'function' ? window.toast(message) : alert(message));
   const candidates = 'input,textarea,[contenteditable="true"],[contenteditable="plaintext-only"],[contenteditable=""]';
   const controls = new Map(), remembered = new WeakMap();
-  let busy = false;
+  let busy = false, androidStopp = null;
+  /* Klaus 02.12.2026 (wie im Familienbüro): dritte Erkennung „Android“ – Androids Erkennung OHNE Fenster (Plugin
+     AndroidDiktat, Vorlage tools/native/vorlagen/). Sie hört, bis noch einmal getippt wird; Pausen sind erlaubt, jeder fertige
+     Abschnitt kommt sofort an die Cursorstelle. Gewählt in Einstellungen › Spracherkennung (pb_sprache_v1, weg „android“). */
+  const AD = () => { const p = window.Capacitor?.Plugins?.AndroidDiktat; return typeof p?.start === 'function' ? p : null; };
+  const androidGewaehlt = () => !!AD() && window.PBSpracherkennung?.android?.() === true;
+  const ART = { bluetooth: 'bluetooth', usb: 'usb', wired: 'kabel' };
+  /* Die eine Mikrofon-Wahl der App (native-microphone.js) gilt auch hier: dasselbe Gerät über Name, sonst über die Art. */
+  async function androidMikrofon() {
+    const c = window.PBMicrophone?.choice?.() || {}, kind = String(c.input || '').split(':')[0];
+    if (!c.input || kind === 'builtin' || typeof AD()?.mikrofone !== 'function') return 0;
+    try {
+      const liste = (await AD().mikrofone())?.mikrofone || [], name = String(c.inputName || '').trim();
+      const gleich = liste.filter((m) => m.art === (ART[kind] || kind));
+      return (liste.find((m) => name && String(m.name || '').trim() === name) || (gleich.length === 1 ? gleich[0] : null))?.id || 0;
+    } catch { return 0; }
+  }
+  window.PBDiktatAndroid = Object.freeze({ mikrofon: androidMikrofon });   /* fürs Testfeld (native-spracherkennung.js) */
+  /* Löst auf, wenn das Zuhören endet; wirft den Fehlernamen des Plugins (DIKTAT_UNAVAILABLE, not-allowed …). */
+  async function androidHoeren(field, saved, language) {
+    const P = AD(), mikrofon = await androidMikrofon();
+    let stand = saved, etwas = false;
+    await new Promise((fertig, fehler) => {
+      const abos = []; let zu = false;
+      const ende = (f) => {
+        if (zu) return; zu = true; androidStopp = null;
+        for (const a of abos) void Promise.resolve(a).then((x) => x?.remove?.()).catch(() => {});
+        if (f) fehler(Object.assign(new Error(f), { code: f, etwas })); else fertig();
+      };
+      abos.push(P.addListener('teil', (d) => {
+        const t = String(d?.text || '').trim().slice(0, 2000);
+        if (!t || zu || !d.fertig || !eligible(field)) return;
+        insert(field, t, stand); stand = snapshot(field); etwas = true;
+      }), P.addListener('ende', (d) => ende(String(d?.fehler || ''))));
+      androidStopp = () => { void Promise.resolve(P.stop()).catch(() => ende('')); };
+      Promise.resolve(P.start({ language, ...(mikrofon > 0 ? { mikrofon } : {}) })).catch((f) => ende(String(f?.code || f?.message || 'DIKTAT_UNAVAILABLE')));
+    });
+  }
 
   function eligible(field) {
     if (!field.isConnected || field.matches(':disabled,[readonly]') || field.closest('[data-no-dictate],[data-secret],[data-pb-private]')) return false;
@@ -102,7 +139,7 @@
   }
   async function dictate(mic, field) {
     // Nachtsitzung 01.12.2026: ein zweiter Tipp beendet das Zuhören von Whisper (native-spracherkennung.js).
-    if (busy) { window.PBSpracherkennung?.stopp?.(); return; }
+    if (busy) { if (androidStopp) androidStopp(); else window.PBSpracherkennung?.stopp?.(); return; }
     if (!eligible(field)) return;
     const saved = snapshot(field);
     busy = true; mic.dataset.speaking = 'true'; mic.setAttribute('aria-busy', 'true'); paint(mic, field);
@@ -120,6 +157,15 @@
           console.warn('Whisper ging nicht, das System hört:', error?.message || error);
         }
       }
+      // „Android“ gewählt (nur App): ohne Fenster bis zum zweiten Tipp. Gibt es keinen Erkennungsdienst, hört das Sprachfenster.
+      if (androidGewaehlt()) {
+        try { await androidHoeren(field, saved, language); return; }
+        catch (error) {
+          const code = String(error?.code || '');
+          if (error?.etwas || !/UNAVAILABLE|nicht-da/i.test(code)) { note(say(2)); return; }
+          console.warn('Android-Erkennung nicht da, das Sprachfenster hört:', code);
+        }
+      }
       // Windows: a microphone chosen in the settings (native-microphone.js); empty = system default.
       const result = await plugin.listen({ language, prompt: say(0), ...(window.PBMicrophone?.choice?.() || {}) });
       const text = typeof result?.text === 'string' ? result.text.trim().slice(0, 2000) : '';
@@ -130,7 +176,26 @@
       else note(say(code.includes('UNAVAILABLE') ? 1 : 2));
     } finally { busy = false; delete mic.dataset.speaking; mic.removeAttribute('aria-busy'); paint(mic, field); }
   }
+  /* Klaus 02.12.2026: beim Mail-Schreiben EIN Mikrofon oben in der Leiste neben „Senden“ (dort sieht man es sofort), nicht am Feld.
+     Es spricht in das eine Textfeld der Mail. */
+  function composeBar(field) {
+    if (field.id !== 'pb-live-text') return null;
+    for (let at = field.parentElement; at; at = at.parentElement) { const bar = at.querySelector(':scope > .mail-compose-actions'); if (bar) return bar; }
+    return null;
+  }
   function add(field) {
+    const bar = composeBar(field);
+    if (bar) {
+      const mic = document.createElement('button'); mic.type = 'button'; mic.className = 'ghost compact-tool pb-dictate pb-dictate-oben';
+      mic.dataset.mailCaption = 'true';
+      const nach = bar.querySelector('[data-live-text="attach"]') || bar.querySelector('[data-live-text="send"]');
+      if (nach) nach.after(mic); else bar.prepend(mic);
+      field.dataset.pbDictate = '1';
+      mic.addEventListener('pointerdown', () => snapshot(field));
+      mic.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); void dictate(mic, field); });
+      controls.set(field, { mic, wrap: null }); paint(mic, field); window.PBInputLanguage?.applyField?.(field);
+      return;
+    }
     const focused = document.activeElement === field, saved = focused ? snapshot(field) : null;
     const path = node => { const out = []; for (let at = node; at && at !== field; at = at.parentNode) out.unshift([...at.parentNode.childNodes].indexOf(at)); return out; };
     const richSelection = saved?.range && field.contains(saved.range.commonAncestorContainer) ? {
@@ -158,8 +223,8 @@
   function equip() {
     for (const [field, { mic, wrap }] of controls) {
       if (!eligible(field)) {
-        if (wrap.isConnected && field.parentElement === wrap) { wrap.before(field); wrap.remove(); }
-        else { mic.remove(); if (wrap.isConnected && !wrap.childNodes.length) wrap.remove(); }
+        if (wrap && wrap.isConnected && field.parentElement === wrap) { wrap.before(field); wrap.remove(); }
+        else { mic.remove(); if (wrap?.isConnected && !wrap.childNodes.length) wrap.remove(); }
         delete field.dataset.pbDictate; controls.delete(field);
       } else paint(mic, field);
     }

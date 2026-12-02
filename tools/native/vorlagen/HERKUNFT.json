@@ -1,0 +1,9 @@
+{
+  "_zweck": "Vorlagen byte-gleich aus anderen Repos. Nie von Hand ändern; Verbesserungen in der Quelle, dann neu kopieren (Klaus 02.12.2026: Quelle künftig die Familienakte).",
+  "AndroidDiktatPlugin.java.vorlage": {
+    "quelle": "lausiklauskn-png/Familienbuero-Pro handy/vorlagen/AndroidDiktatPlugin.java.vorlage",
+    "stand": "Zweig ccr-f2dcc058-8ae9ms @ 87fc620 (PR #41, Fassung 0.1.7)",
+    "sha256": "9a3d4b275e280c983fabc958aa188166b896b5208e77725f44ec02f374328253",
+    "ziel": "android/app/src/main/java/de/familyprojekt/privatebrain/pro/AndroidDiktatPlugin.java ({appId} = de.familyprojekt.privatebrain.pro)"
+  }
+}

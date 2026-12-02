@@ -58,6 +58,7 @@
       verworfen: 'Verworfen', fehler: (m) => `Das ging nicht: ${m}`,
       einstH: 'KI-Schlüssel für Claude (Mit KI arbeiten)', einstP: 'Der ✦-Knopf öffnet „Mit KI arbeiten“: einen Auftrag unkenntlich gemacht in jede KI kopieren – oder direkt mit Claude sprechen, über deinen eigenen Schlüssel von Anthropic. Claude liest nur, was du fragst.',
       knopfZeigen: '✦-Knopf zeigen', einstOeffnen: '✦ Mit KI arbeiten',
+      sprache: 'Spracherkennung und Mikrofon', spracheP: 'Gilt für jedes Mikrofon der App: Suche, Mail schreiben, dieses Fenster.',
       helfen: 'Claude sucht und liest in deiner Sammlung und schlägt E-Mails vor. Ändern, löschen oder senden kann Claude nichts.',
       kAuftrag: 'Was soll die KI tun?', kSuche: 'Datei oder Mail dazulegen …', kDazu: 'Dazugelegt', kWeg: 'herausnehmen', kRuck: 'KI fragt erst nach',
       kKopieren: 'Auftrag kopieren', kDatei: 'Als Datei', kSieht: 'Was sieht die KI?', kWer: (n) => `Wer ist wer? (${n})`, kNurHier: 'Diese Liste bleibt auf dem Gerät.',
@@ -90,6 +91,7 @@
       verworfen: 'Discarded', fehler: (m) => `That did not work: ${m}`,
       einstH: 'AI key for Claude (Work with AI)', einstP: 'The ✦ button opens “Work with AI”: copy a masked request into any AI – or talk to Claude directly with your own Anthropic key. Claude reads only what you ask for.',
       knopfZeigen: 'show ✦ button', einstOeffnen: '✦ Work with AI',
+      sprache: 'Speech recognition and microphone', spracheP: 'Applies to every microphone in the app: search, writing mail, this window.',
       helfen: 'Claude searches and reads your collection and suggests emails. Claude cannot change, delete or send anything.',
       kAuftrag: 'What should the AI do?', kSuche: 'Add a file or email …', kDazu: 'Added', kWeg: 'remove', kRuck: 'AI asks first',
       kKopieren: 'Copy request', kDatei: 'As a file', kSieht: 'What does the AI see?', kWer: (n) => `Who is who? (${n})`, kNurHier: 'This list stays on the device.',
@@ -633,7 +635,8 @@
           el('p', { class: 'pb-claude-mut' }, `${t('schluesselDa')} … ${Z.schluessel.slice(-4)} · `,
             el('button', { type: 'button', class: 'ghost pb-claude-klein', text: t('aendern'), 'data-pb-claude-schluessel-aendern': true, disabled: Z.laeuft, onclick: () => { Z.schluesselOffen = true; zeichnen(); } }), ' ',
             el('button', { type: 'button', class: 'ghost pb-claude-klein', text: t('entfernen'), 'data-pb-claude-schluessel-weg': true, disabled: Z.laeuft, onclick: () => { Z.schluessel = ''; schreib(SCHLUESSEL, null); neuesGespraech(); zeichnen(); kastenZeichnen(); } }), ' ',
-            el('button', { type: 'button', class: 'ghost pb-claude-klein', text: t('neu'), 'data-pb-claude-neu': true, disabled: Z.laeuft, onclick: () => { neuesGespraech(); zeichnen(); } }))));
+            el('button', { type: 'button', class: 'ghost pb-claude-klein', text: t('neu'), 'data-pb-claude-neu': true, disabled: Z.laeuft, onclick: () => { neuesGespraech(); zeichnen(); } }), ' ',
+            spracheKnopf())));
       }
     }
     fertigZeichnen(teile);
@@ -672,6 +675,11 @@
     griff.addEventListener('dblclick', (ev) => { if (nichtAuf && ev.target.closest(nichtAuf)) return; setz(null); ortAnwenden(ziel, null); fertig(); });
   }
   const merkeFenster = () => schreib(FENSTER, JSON.stringify({ ort: Z.ort, stufe: Z.stufe }));
+  /* Klaus 02.12.2026: die Spracherkennung (Google · Android · Auf dem Gerät) und das Mikrofon werden über den Co-Piloten gewählt,
+     und die Wahl gilt für alle Mikrofone der App. Gewählt wird an einer Stelle: Einstellungen › Spracherkennung (native-spracherkennung.js). */
+  const zurSprache = () => { const tab = document.querySelector('.tab[data-tab="settings"]'); if (tab) tab.click();
+    const k = document.getElementById('pb-spracherkennung'); if (k) { if (k.tagName === 'DETAILS') k.open = true; k.scrollIntoView({ block: 'center' }); } };
+  const spracheKnopf = () => el('button', { type: 'button', class: 'ghost pb-claude-klein', text: t('sprache'), title: t('spracheP'), 'data-pb-claude-sprache': true, onclick: zurSprache });
   const zuDenEinstellungen = () => { const tab = document.querySelector('.tab[data-tab="settings"]'); if (tab) tab.click(); const k = document.getElementById('pbClaudeBox'); if (k) k.scrollIntoView({ block: 'center' }); };
 
   function oeffnen() {
@@ -728,7 +736,8 @@
       euNur() ? el('p', { class: 'pb-claude-halt', text: t('eu') }) : null,
       el('p', { class: 'pb-claude-mut', text: Z.schluessel ? `${t('schluesselDa')} … ${Z.schluessel.slice(-4)}` : (nativ() ? '' : t('nurSitzung')) }),
       el('div', { class: 'switch' }, haken, el('label', { for: 'pbClaudeKnopfAn', style: 'color:var(--mut);font-size:.84rem', text: t('knopfZeigen') })),
-      el('div', { class: 'btnrow', style: 'justify-content:flex-start;margin-top:10px' }, el('button', { type: 'button', class: 'primary', id: 'pbClaudeOpen', text: t('einstOeffnen'), onclick: oeffnen })));
+      el('div', { class: 'btnrow', style: 'justify-content:flex-start;margin-top:10px' }, el('button', { type: 'button', class: 'primary', id: 'pbClaudeOpen', text: t('einstOeffnen'), onclick: oeffnen }), spracheKnopf()),
+      el('p', { class: 'pb-claude-mut', text: t('spracheP') }));
   }
 
   function start() {

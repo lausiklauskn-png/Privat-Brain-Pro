@@ -20,6 +20,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ProLinksPlugin.class);
         registerPlugin(ProDuplicatesPlugin.class);
         registerPlugin(ProSpeechPlugin.class);
+        registerPlugin(AndroidDiktatPlugin.class); // Klaus 02.12.2026: Android-Spracheingabe ohne Fenster
         registerPlugin(ProSharePlugin.class);
         registerPlugin(ProSemanticPlugin.class);
         registerPlugin(ProCaptionPlugin.class);

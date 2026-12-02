@@ -17,6 +17,8 @@
     <!-- Only this companion app is visible for the explicit tool-menu launch. -->
     <queries>
         <package android:name="de.familyprojekt.workflowpdf.pro" />
+        <!-- Android-Spracheingabe ohne Fenster (AndroidDiktatPlugin): ab Android 11 sieht die App den Erkennungsdienst nur so. -->
+        <intent><action android:name="android.speech.RecognitionService" /></intent>
     </queries>
 
     <application
