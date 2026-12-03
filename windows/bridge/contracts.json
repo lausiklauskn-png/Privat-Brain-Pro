@@ -134,5 +134,19 @@
     "tresorVerzeichnis",
     "tresorFach",
     "tresorUebergabe"
+  ],
+  "ProSicherung": [
+    "zustand",
+    "waehlen",
+    "vergessen",
+    "liste",
+    "ordner",
+    "beginn",
+    "teil",
+    "ende",
+    "abbruch",
+    "lesen",
+    "groesse",
+    "entfernen"
   ]
 }

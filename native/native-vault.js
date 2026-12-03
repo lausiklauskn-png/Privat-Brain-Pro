@@ -273,7 +273,10 @@
     if (!info.exists) return 0;
     const parts = [];
     for (let offset = 0; offset < info.size; offset += 262144) parts.push(unb64((await api.catalogRead({ version: info.version, offset })).data));
-    const data = JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer()));
+    return mergeData(JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer())));
+  }
+  // Also used by „Backup einlesen“ (native-sicherung.js): same checks, same merge.
+  async function mergeData(data) {
     if (data?.app !== 'private-brain-pro' || !Array.isArray(data.catalog)) throw new Error('VAULT_DAMAGED');
     if (data.proUebergaben !== undefined && !Array.isArray(data.proUebergaben)) throw new Error('VAULT_DAMAGED');
     if (data.proUebergaben?.length) {
@@ -420,7 +423,13 @@
     },
     unlock,
     refresh,
-    backup: () => backup(true)
+    backup: () => backup(true),
+    // Backup an einen gewählten Ordner (native-sicherung.js, Klaus 03.12.2026): Katalog-Stand und Einlesen, Anhänge im Ordner.
+    zustand: () => ({ configured: Boolean(state.configured), unlocked: Boolean(state.unlocked) }),
+    snapshot,
+    mergeSnapshot: mergeData,
+    async anhaenge() { if (!state.configured || !state.unlocked) return []; return (await api.attachments()).items || []; },
+    async anhangTeil(id, offset) { return unb64((await api.readAttachment({ id, offset })).data); }
   };
   new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
   render();
