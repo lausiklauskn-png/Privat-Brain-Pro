@@ -24,6 +24,14 @@ persönliche Termine.)
   Notizen bzw. der ältere bleibt).
 - Probe: dasselbe Backup zweimal einlesen → Anzahl bleibt gleich; Gegenprobe ohne die Prüfung → rot.
 
+## 3. Farben der Termine gehen beim Backup verloren
+
+- Klaus (Nachtrag 22:19): „Und die Farbzuordnung wurde auch nicht gespeichert beim Backup.“ Im Kalender (2 Wochen) stehen nach
+  dem Einlesen alle Termine einheitlich rot (dazu jeder doppelt, siehe Punkt 2) – vorher hatten sie ihre Farben.
+- Soll: die Farbe je Termin bzw. je Kategorie/Kalender gehört in die Vollsicherung und kommt beim Einlesen mit zurück
+  (auch die Zuordnung Kategorie → Farbe, falls sie getrennt gespeichert ist, z. B. in den Einstellungen statt am Termin).
+- Probe: Termine mit verschiedenen Farben sichern, in eine leere Akte einlesen → gleiche Farben; Gegenprobe ohne die Farbe → rot.
+
 ## Wo
 
 Einlesen der Vollsicherung in der Familienakte (`app/local-vault.ts`, Gegenstück zu `writeFullFamilyBackup`); die Private Akte
