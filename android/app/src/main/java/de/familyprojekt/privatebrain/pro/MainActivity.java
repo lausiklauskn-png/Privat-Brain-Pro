@@ -16,6 +16,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ProFilesPlugin.class);
         registerPlugin(ProFoldersPlugin.class);
         registerPlugin(ProVaultPlugin.class);
+        registerPlugin(ProSicherungPlugin.class);
         registerPlugin(ProProtectPlugin.class);
         registerPlugin(ProLinksPlugin.class);
         registerPlugin(ProDuplicatesPlugin.class);

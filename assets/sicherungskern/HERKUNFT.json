@@ -1,0 +1,16 @@
+{
+ "quelle": "lausiklauskn-png/Meine-Familienakte lib/",
+ "commit": "e64dba18c646fc38f78f9d1b7c5851d2497c78c9",
+ "werkzeug": "tools/sicherungskern-nachziehen.mjs",
+ "hinweis": "Nie von Hand ändern. In der Familienakte pflegen, dann hier nachziehen.",
+ "dateien": {
+  "sicherung-krypto.ts": "dbbff4d8fd7d684dc6bcfd861171cae3caa29efeea1ff68b09703ed4bf4f6c0e",
+  "zweiter-ort.ts": "dd8752ceedeb56f5015280330a362cc2a36069538e1e2aa9f87bab612d1264e2",
+  "einrichten.ts": "943183e05b01cb80d1734c13f7b37b55e9bcabc0f416b9b4cf9a7cf869ceeb97"
+ },
+ "js": {
+  "sicherung-krypto.js": "5a8b292a1504fd6f5587561a7d9bb82b451fbf826de9e91ed5b032ec9b0b71ae",
+  "zweiter-ort.js": "c5fe900e662dc72595ee6a6bbce90f2cfd8f89b89e1856acb5105d6895ed87af",
+  "einrichten.js": "db421cae7c885f932d8aaf693d758c76eb8279588f62967cd840ca4a4b37652d"
+ }
+}
