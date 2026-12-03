@@ -127,7 +127,10 @@
     const s = [];
     if (b.fall === 'erlaubnis') s.push({ thema: 'tresor', ziel: '#vault-openExisting', text: t('s1erlaubnis', { pfad: b.pfad }) });
     else if (b.fall !== 'ok') s.push({ thema: 'tresor', ziel: '#vault-choose', text: t('s1') });
-    if (b.tresor === false || b.einBaum === false || b.fall !== 'ok') s.push({ thema: 'tresor', ziel: () => [...document.querySelectorAll('#pro-verbund button')].find((x) => /Anderen Ordner|Other folder|Pro-Tresor verbinden/i.test(x.textContent)), text: t('s2') });
+    // Klaus 03.12.2026: nur wenn der gemeinsame Tresor selbst nicht erreichbar ist. Vorher führte die Hilfe auch bei
+    // „zwei Ordner“ zu „Anderen Ordner wählen“ am verbundenen Tresor – dort wurde der Arbeitsordner gewählt, abgewiesen,
+    // und Android verlor die Freigabe der Ablage (Java behebt das jetzt mit freigabeInGebrauch).
+    if (b.tresor === false) s.push({ thema: 'tresor', ziel: () => [...document.querySelectorAll('#pro-verbund button')].find((x) => /Anderen Ordner|Other folder|Pro-Tresor verbinden/i.test(x.textContent)), text: t('s2') });
     return s;
   }
   let fuehrung = null;
@@ -142,7 +145,12 @@
       ziel.classList.add('pb-tresor-leucht'); try { ziel.scrollIntoView({ block: 'center' }); } catch {}
       const blase = make('div', 'pb-tresor-blase'); blase.setAttribute('role', 'status');
       blase.append(make('small', null, t('schritt', { n: n + 1, m: schritte.length })), make('p', null, s.text), knopf(t('ende'), () => fuehrung?.ende()));
-      ziel.after(blase);
+      // Klaus 03.12.2026: die Blase stand mitten in der Knopfreihe, die Reihe wuchs auf ihre Höhe und zog jeden Knopf
+      // darin mit („Riesencontainer“). Jetzt steht sie unter der ganzen Reihe, mit Spitze zum leuchtenden Knopf.
+      let anker = ziel;
+      while (anker.parentElement && /flex|grid/.test(getComputedStyle(anker.parentElement).display) && !anker.parentElement.matches('section,form,dialog,#panel-settings')) anker = anker.parentElement;
+      anker.after(blase);
+      try { const links = ziel.getBoundingClientRect().left - blase.getBoundingClientRect().left + Math.min(ziel.offsetWidth / 2, 40); blase.style.setProperty('--spitze', Math.max(12, Math.round(links)) + 'px'); } catch {}
       const weiter = () => { fuehrung?.ende(); setTimeout(() => fuehren(schritte, n + 1), 400); };
       ziel.addEventListener('click', weiter, { once: true });
       fuehrung = { ende() { ziel.classList.remove('pb-tresor-leucht'); ziel.removeEventListener('click', weiter); blase.remove(); fuehrung = null; } };

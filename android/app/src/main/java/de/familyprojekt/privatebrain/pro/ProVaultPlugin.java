@@ -158,9 +158,20 @@ public class ProVaultPlugin extends Plugin {
         int i = Math.max(id.lastIndexOf('/'), id.indexOf(':'));
         return i >= 0 ? id.substring(i + 1) : id;
     }
-    /** Eine abgelehnte Wahl behält keine Android-Freigabe, außer es ist der gerade benutzte Ordner. */
+    /** Orte, deren Android-Freigabe die App dauerhaft braucht: Ablage, Pro-Tresor, Backup, Auto-Backup, Modellablage.
+        Klaus 03.12.2026 (Tablet 1.0.67): bei „Anderen Ordner wählen“ des Pro-Tresors wurde der Arbeitsordner der Ablage
+        gewählt, als falsch abgewiesen – und seine Freigabe zurückgegeben. Eine Freigabe gilt für den Ordner, nicht für den
+        Teil der App; die Ablage verlor damit ihren Zugang („Android hat den Zugriff … zurückgenommen“). */
+    private static final String[][] FREIGABEN = {{"vault-v1", "tree"}, {"pb-tresorordner-v1", "baum"},
+        {"pb_sicherung", "backup_uri"}, {"pb_sicherung", "zweit_uri"}, {"modellablage", "baum"}};
+    static boolean freigabeInGebrauch(Context context, Uri tree) {
+        String s = tree.toString();
+        for (String[] o : FREIGABEN) if (s.equals(context.getSharedPreferences(o[0], Context.MODE_PRIVATE).getString(o[1], ""))) return true;
+        return false;
+    }
+    /** Eine abgelehnte Wahl behält keine Android-Freigabe, außer ein Teil der App benutzt den Ordner schon. */
     private void freigabeZurueck(Uri tree, String prefs, String key) {
-        if (tree.toString().equals(getContext().getSharedPreferences(prefs, Context.MODE_PRIVATE).getString(key, ""))) return;
+        if (freigabeInGebrauch(getContext(), tree)) return;
         try { getContext().getContentResolver().releasePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION); } catch (Exception ignored) { }
     }
     @PluginMethod public void unlock(PluginCall call) { getActivity().runOnUiThread(() -> passwordDialog(call, MODE_UNLOCK, null)); }
@@ -308,7 +319,7 @@ public class ProVaultPlugin extends Plugin {
             wipe.run();
             if (finished.compareAndSet(false, true)) {
                 // A folder chosen and then abandoned keeps no access grant, unless it is the active one.
-                if (tree != null && !tree.toString().equals(getContext().getSharedPreferences("vault-v1", Context.MODE_PRIVATE).getString("tree", "")))
+                if (tree != null && !freigabeInGebrauch(getContext(), tree))
                     try { getContext().getContentResolver().releasePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION); } catch (Exception ignored) { }
                 call.resolve(new JSObject().put("cancelled", true));
             }
@@ -589,8 +600,7 @@ public class ProVaultPlugin extends Plugin {
     }
     /** Abgebrochen oder abgewiesen: die neue Freigabe nicht behalten, außer Ablage oder Tresor benutzen sie schon. */
     private void einrichtenEnde(PluginCall call, Uri tree, String code) {
-        if (tree != null && !tree.toString().equals(getContext().getSharedPreferences("vault-v1", Context.MODE_PRIVATE).getString("tree", "")))
-            freigabeZurueck(tree, "pb-tresorordner-v1", "baum");
+        if (tree != null) freigabeZurueck(tree, "pb-tresorordner-v1", "baum");
         tresorBusy.set(false);
         if (code == null) call.resolve(new JSObject().put("abgebrochen", true)); else call.reject(code, code);
     }

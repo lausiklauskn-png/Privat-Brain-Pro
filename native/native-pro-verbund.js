@@ -34,7 +34,9 @@ const ein=k=>(EIN[document.documentElement.lang]||EIN.de)[k];
 const t=i=>(W[document.documentElement.lang]||W.de)[i],hash=async bytes=>sha256(bytes),textHash=value=>hash(new TextEncoder().encode(JSON.stringify(value)));
 const make=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 const options=()=>({language:document.documentElement.lang,dark:document.documentElement.dataset.theme==='dunkel'});
-let busy=false,panel,note='',renderGeneration=0;
+let busy=false,panel,note='',renderGeneration=0,infoOffen=false;
+// „Mehr“ ist ein kleines Klappmenü: ein Tipp daneben schließt es.
+document.addEventListener('click',e=>{const m=document.querySelector('#pro-verbund .pv-mehr[open]');if(m&&!m.contains(e.target))m.open=false;});
 function contract(value,target){
  if(!value||value.vertrag!=='familienakte-uebergabe/1'||!APPS.includes(value.quelle)||!APPS.includes(value.ziel)||value.ziel!==target||
  !/^[A-Za-z0-9_.-]{1,160}$/.test(value.id||'')||['.','..'].includes(value.id)||!/^[A-Za-z0-9_.:-]{1,200}$/.test(value.dokumentId||'')||
@@ -104,11 +106,16 @@ async function render(){
  if(generation!==renderGeneration)return;
  if(!panel){panel=make('section');panel.id='pro-verbund';panel.className='note';host.append(panel);}
  // Klaus 15.11.2026 (Punkt B): eine Reihe – Zustand, Knöpfe, seltene Knöpfe hinter „Mehr“, die Erklärung hinter dem i.
- panel.replaceChildren(make('h4',t(0)));
+ // Klaus 03.12.2026: kein Kasten im Kasten – Überschrift mit ⓘ (Kreis) rechts, die Erklärung klappt darunter auf.
+ const kopf=make('div');kopf.className='pv-kopf';const titel=make('h4',t(0));kopf.append(titel);panel.replaceChildren(kopf);
  const status=make('span',z.erreichbar===false?t(9)+(z.ordner||''):z.offen?t(7)+(z.ordner||''):z.gewaehlt?t(8)+(z.ordner||''):t(6));status.setAttribute('role','status');status.className='pv-zustand';
- const zeile=make('div');zeile.className='pv-zeile';const row=make('div');row.className='btnrow';zeile.append(status,row);panel.append(zeile);
+ const zeile=make('div');zeile.className='pv-zeile';const row=make('div');row.className='btnrow';zeile.append(status,row);
  const mehr=make('details');mehr.className='pv-mehr';const mehrKopf=make('summary',({de:'Mehr',en:'More',ru:'Ещё',pl:'Więcej'})[document.documentElement.lang]||'Mehr');const mehrRow=make('div');mehrRow.className='btnrow';mehr.append(mehrKopf,mehrRow);
- const info=make('details');info.className='pv-info';const infoKopf=make('summary','i');infoKopf.setAttribute('aria-label',t(0)+': '+(({de:'Erklärung',en:'Explanation',ru:'Пояснение',pl:'Wyjaśnienie'})[document.documentElement.lang]||'Erklärung'));info.append(infoKopf,make('p',t(1)+(window.PBOrdnerHinweis?' '+PBOrdnerHinweis.hinweis():'')));
+ const infoText=make('p',t(1)+(window.PBOrdnerHinweis?' '+PBOrdnerHinweis.hinweis():''));infoText.className='pv-info-text';infoText.hidden=!infoOffen;
+ const info=make('button');info.type='button';info.className='pb-help-toggle pv-info';info.setAttribute('aria-expanded',String(infoOffen));info.setAttribute('aria-label',t(0)+': '+(({de:'Erklärung',en:'Explanation',ru:'Пояснение',pl:'Wyjaśnienie'})[document.documentElement.lang]||'Erklärung'));
+ info.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 10v7m0-10v.01"/></svg>';
+ info.onclick=()=>{infoOffen=infoText.hidden;infoText.hidden=!infoOffen;info.setAttribute('aria-expanded',String(infoOffen));};
+ kopf.append(info);panel.append(infoText);
  const connect=async other=>{
   // Gemeinsamer Tresor-Plan (Klaus 2026-11-03): falsch gewählter Ordner → klare Meldung statt Code.
   try{const r=await api.tresorEinziehen({...options(),nurVerbinden:true,...(other?{neuWaehlen:true}:{})});if(!r?.abgebrochen)note='';}
@@ -126,8 +133,8 @@ async function render(){
  if(z.gewaehlt)button(row,t(3),()=>connect(true));
  if(z.offen){button(row,t(5),()=>api.tresorSperren({}));button(row,t(10),receive);button(mehrRow,t(11),confirm);
  if(own.unlocked&&z.pruefung==='PASST'&&!z.eingezogen)button(mehrRow,t(26),async()=>{await api.tresorEinziehen(options());await window.PBTresorordner?.aktualisieren(true);});}
- if(mehrRow.childElementCount)row.append(mehr);row.append(info);
- const notice=make('p',note);notice.setAttribute('role','status');panel.append(notice);
+ if(mehrRow.childElementCount)row.append(mehr);panel.append(zeile);
+ const notice=make('p',note);notice.className='pv-meldung';notice.setAttribute('role','status');panel.append(notice);
  const out=all.filter(r=>r.kind==='ausgang'&&r.vaultId===z.kennung);
  // Generalprüfung 16.11.2026: die Begleitdatei der Vorsortierung („familienakte-uebergabe.json“) ist Technik und steht nicht
  // mehr als eigene Zeile da. Sie gehört zu ihrer Mail („mit Vorsortierung“); „Erneut weitergeben“ der Mail schickt beide.
