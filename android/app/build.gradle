@@ -71,6 +71,8 @@ dependencies {
     implementation 'com.sun.mail:android-activation:1.6.8'
     implementation 'com.google.android.gms:play-services-auth:22.0.0'
     testImplementation "junit:junit:$junitVersion"
+    // SicherungsZielTest: echtes org.json statt der Platzhalter aus android.jar (gleiche Fassung wie die Windows-Engine)
+    testImplementation "org.json:json:20250517"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
     implementation project(':capacitor-cordova-android-plugins')
