@@ -85,3 +85,29 @@ Gestell (Tresor öffnen, Register lesen, Ansichten hinstellen), gebaut mit esbui
 ## Entscheidungen
 
 - Stimmungs-Gesichter im Tagebuch (Emojis der FA) trotz „keine Emojis“ in Pro: _offen, Klaus fragen_.
+
+---
+
+# Teil 2: Dateien in Private Brain bearbeiten und entfernen (Klaus 04.12.2026)
+
+Klaus: „in Private Brain … Dateien, die ich nur öffnen kann. Ich kann sie in Kategorien ablegen, ja, aber ich kann sie nicht löschen …
+die Bearbeitungsmöglichkeiten, die ich in Privatakte habe, die habe ich nicht. Mit Stift, mit Löschen, mit Abhaken“. Betrifft Private
+Brain Pro und seinen Klon in der Privaten Akte (dort v0.9.34, Band „Private Brain – Mails und Dateien – die eigene App“).
+
+**Vorbild (Bild von Klaus):** Private Akte › Privater Aktenschrank › „Unterlagen“: Liste „Alle Unterlagen (14)“, je Zeile PDF-Symbol,
+Dateiname fett, darunter „Bereich · Datum · Dateiname“, rechts **Auge · Stift · Mülleimer**; links „Alle Kategorien“, oben „Sortieren
+Bereich ↑“. Genau diese Zeile und diese drei Knöpfe gehören in Private Brain › Dateien (Explorer), statt nur „Öffnen“ + „+ Kategorie“.
+
+**Vorschlag (an Klaus, Antworten unten eintragen):** Private Brain = **Arbeitstisch**, Familienakte = **Archiv** – das Alter spielt keine
+Rolle, nur „fertig oder nicht“.
+1. Alles kommt hier an (Mail-Anhänge, Scans, Fotos, Geteiltes).
+2. Hier wird es sauber gemacht: **Stift** (Name, Kategorie, Datum, Absender, Notiz, erkannten Text berichtigen), **Bearbeiten** (Scan
+   drehen/zuschneiden, PDF zusammenfügen/teilen – Workflow PDF Pro anschließen), **Mülleimer** (Papierkorb mit Wiederherstellen; die Mail
+   beim Anbieter bleibt, außer ausdrücklich gewählt), **Haken** (erledigt), **Auge** (ansehen); Sammelaktionen für Markierte.
+3. Fertig → „An Familienakte“ (gibt es für Mails schon) → Zeile zeigt „in der Akte abgelegt“.
+4. Abgelegtes verschwindet nach einer Frist aus der Arbeitsfläche; der Sucheintrag bleibt, damit „Überall suchen“ es findet.
+
+**Offene Entscheidungen Klaus:**
+- Rolle „Arbeitstisch / Archiv, unabhängig vom Alter“: _offen_
+- Nach Übergabe an die Akte: selbst aufräumen nach Frist (welche?) oder nur markieren: _offen_
+- Löschen einer Mail-Datei: nur aus Private Brain oder auf Wunsch auch beim Anbieter: _offen_
