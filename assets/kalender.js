@@ -76,7 +76,8 @@
     zurueck: '<path d="M4 9h11a5 5 0 0 1 0 10H8"/><path d="m8 5-4 4 4 4"/>', doppelt: '<rect x="4" y="4" width="11" height="11" rx="1.5"/><rect x="9" y="9" width="11" height="11" rx="1.5"/>',
   };
   const icon = (name, size = 18) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${SVG[name]}</svg>`;
-  const symKnopf = (name, label, fn, cls = 'ghost compact-tool pb-kal-sym') => { const b = knopf('', cls, fn, { title: label, 'aria-label': label }); b.innerHTML = icon(name); return b; };
+  // Ohne „compact-tool“: das zwingt in der App jeden Knopf auf 36 px Breite – Knöpfe mit Wort liefen ineinander (Tablet 1.0.69, Klaus 04.12.2026).
+  const symKnopf = (name, label, fn, cls = 'ghost pb-kal-sym') => { const b = knopf('', cls, fn, { title: label, 'aria-label': label }); b.innerHTML = icon(name); return b; };
 
   /* ---------- Kern ---------- */
   let K = null, kernFehler = null;

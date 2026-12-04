@@ -4,7 +4,8 @@
 .pb-kal-titel { margin: 0; font-size: 1.15rem; }
 .pb-kal-eingaben, .pb-kal-werkzeuge, .pb-kal-nav, .pb-kal-ansichten { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .pb-kal-werkzeuge { margin-left: auto; }
-.pb-kal button.pb-kal-sym, .pb-kal-fenster button.pb-kal-sym { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 32px; min-height: 32px; padding: 3px 7px; box-shadow: none; }
+.pb-kal button.pb-kal-sym, .pb-kal-fenster button.pb-kal-sym { display: inline-flex; align-items: center; justify-content: center; gap: 5px; width: auto; min-width: 32px; min-height: 32px; padding: 3px 8px; box-shadow: none; white-space: nowrap; flex: none; }
+.pb-kal button.pb-kal-sym svg, .pb-kal-fenster button.pb-kal-sym svg { flex: none; display: block; }
 .pb-kal-mitwort span { font-size: .86rem; }
 .pb-kal-i { width: 28px; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
 .pb-kal-i svg { width: 18px; height: 18px; }
