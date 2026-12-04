@@ -164,4 +164,13 @@ Familienakte zu.“ Dazu: „ich habe noch gar nichts gefunden, wo man das ableg
    jede Pro-App gleich in die Akte gibt. Änderungen an Private Akte und Familienakte gehören in deren Repos (eigene Sitzung bzw. Brief an die
    Hauptsitzung); hier nur der PB-Teil und der Brief.
 
+**Fehler (Klaus 04.12.):** „Nur ist an Familienakte falsch, weil es an Privatakte geht. In dem Fall hier. Weil es ist ja die App von
+Privatakte.“ Im Private Brain der Privaten Akte heißt der Knopf (Mail, Auswahl-Leiste, „Weitere Aktionen“, Datei-Fenster „An Pro-App …“)
+**„An Familienakte“** und geht über den Pro-Tresor an die Familienakte – falsches Ziel. Regel: **Name und Ziel folgen der Akte, in der
+Private Brain läuft** – in der Privaten Akte „An Private Akte“ (Nachricht an die Akte darüber, Muster `pa-wfpdf-ablegen`), in der
+Familienakte „An Familienakte“, allein: die Akte, die im Tresor verbunden ist (beide da → einmal fragen, merken). Die Akte meldet sich beim
+Öffnen des Rahmens (`akte-hallo` mit Name und Bereichen), sonst gilt „allein“. Alle Stellen in `assets/live-mail.js`
+(`sendFamilienakte`, `data-mail-familienakte-send`, Texte DE/EN/RU/PL), `native-pro-verbund.js`, `assets/familienakte-begleitung.js`.
+Probe: im Rahmen einer gestellten Privaten Akte heißt nirgends ein Knopf „Familienakte“, und die Übergabe landet bei ihr.
+
 **Entscheidung Klaus:** Vorschlag so: _offen_ · Familienakte: Dateien-Ansicht von PB zulassen oder nur Mail-Anhänge: _offen_
