@@ -174,3 +174,31 @@ Familienakte „An Familienakte“, allein: die Akte, die im Tresor verbunden is
 Probe: im Rahmen einer gestellten Privaten Akte heißt nirgends ein Knopf „Familienakte“, und die Übergabe landet bei ihr.
 
 **Entscheidung Klaus:** Vorschlag so: _offen_ · Familienakte: Dateien-Ansicht von PB zulassen oder nur Mail-Anhänge: _offen_
+
+---
+
+# Teil 4: Mail mit Anhängen in die Akte – Anhänge als eigene Unterlagen, Mail als Rückweg (Klaus 04.12.2026)
+
+Klaus (Idee, „mach bitte bessere Vorschläge“): Anhänge (PDFs) getrennt als Dateien, „klick, klick, klick und dann rüberschicken zur
+Privatakte … getrennt von den E-Mails. Oder die E-Mails als Link mitgeschickt, der wieder zurückführt zu Private Brain Pro und zwar genau zu
+der E-Mail … Kopie bleibt hier … Wenn die E-Mail dann nicht mehr existiert, dann haben wir zumindest noch die Unterlagen.“ Dazu die Idee
+eines Ordners/einer Kategorie „gesendet an …“.
+
+**Vorschlag:**
+1. **Ein Fenster „In die Akte“ an der geöffneten Mail** (und für markierte Mails): oben die Mail (Absender, Betreff, Datum), darunter **jeder
+   Anhang als eigene Zeile mit Haken** – PDFs und Dokumente ab Werk an, Logos/Signaturbildchen/Kalender-Einladungen ab Werk aus. Je Zeile
+   Bereich (Vorschlag des Sortier-Kerns), Titel und Datum, mit dem Stift änderbar. Unten: „Mail selbst als Unterlage“ (aus; an, wenn die Mail
+   das Schriftstück ist und kein Anhang da ist – dann als PDF bzw. .eml). Ein Knopf: „N Unterlagen an <Akte>“.
+2. **In der Akte** wird jeder Anhang eine **eigene Unterlage** im gewählten Bereich. Jede trägt die Herkunft: „aus Mail von X, 12.11.2026 ·
+   **Mail öffnen ›**“ – der Rückweg führt zu genau dieser Mail in Private Brain (Konto + Ordner + Message-ID; in der Akte als Rahmen geöffnet,
+   allein über die App). Der Mailtext liegt in der Akte nur als kurzer Auszug für die Suche.
+3. **Sicherheit, wenn die Mail weg ist:** die Unterlagen liegen ohnehin in der Akte. Zusätzlich behält Private Brain von übergebenen Mails die
+   Original-.eml verschlüsselt im Tresor (gibt es für geöffnete Mails schon). „Mail öffnen ›“ zeigt dann: „Liegt nicht mehr im Postfach –
+   Kopie in Private Brain öffnen“.
+4. **Kein Ordner „gesendet an“, sondern ein Zeichen und eine Ansicht:** Mail-Liste und Dateien zeigen klein „in der Akte · <Bereich>“.
+   Unter Dateien eine Ansicht/Filter **„An die Akte gegeben“** (Datum, Akte, Bereich) – Kategorien bleiben die Bereiche der Akte (Teil 3).
+   Andere Empfänger (Workflow PDF, BookLedgerPro …) erscheinen in derselben Ansicht mit ihrem Namen.
+5. **Nichts doppelt:** derselbe Anhang (SHA-256) aus mehreren Mails kommt einmal in die Akte, mit Rückweg zu allen Mails; schon Abgegebenes
+   ist im Fenster als „schon in der Akte“ markiert und ab Werk aus.
+
+**Entscheidung Klaus:** Vorschlag so: _offen_
