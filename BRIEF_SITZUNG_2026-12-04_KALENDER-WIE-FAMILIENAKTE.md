@@ -130,3 +130,38 @@ zeigen, bevor ausgegeben wird.
 **Noch offene Entscheidungen Klaus:**
 - Nach Übergabe an die Akte: selbst aufräumen nach Frist (welche?) oder nur markieren: _offen_
 - Löschen einer Mail-Datei: nur aus Private Brain oder auf Wunsch auch beim Anbieter: _offen_
+
+---
+
+# Teil 3: Dateien aus Private Brain in die Akte – auch wenn Private Brain IN der Akte läuft (Klaus 04.12.2026)
+
+Klaus: „Ich meine auch für Private Brain, das innerhalb der Privatakte ist, wie wir da die Daten rüberbekommen. Dasselbe trifft ja auf
+Familienakte zu.“ Dazu: „ich habe noch gar nichts gefunden, wo man das ablegen kann, in die Kategorie.“
+
+**Ist-Stand (gelesen 04.12.):**
+- **Private Akte** zeigt Private Brain als Rahmen (`app.js` `RAHMEN.brain`, Klon `klone/privat-brain-pro`) – mit **eigenem** Katalog. Die Akte
+  nimmt aus Rahmen schon an: `pa-wfpdf-ablegen` (Workflow PDF → `T().ablegen(datei,{bereich:'Sonstiges',…})`, immer „Sonstiges“) und
+  `pa-organizer-uebergabe` (Datei-Organizer → Auswahl). **Für Private Brain gibt es keinen Weg** – Dateien bleiben im Katalog von PB.
+- **Familienakte** zeigt nur die Mail-Technik von PB (`public/apps/pb-mail`, `fa-pbmail-bruecke.js`: kein Katalog, „An Familienakte“ →
+  `fa-pbmail-eingang` → Eingang der Akte, Akte schlägt vor). Dateien-Ansicht gibt es dort nicht.
+- **Private Brain Pro allein** (eigene App): „An Familienakte“ für Mails über den Pro-Tresor (Fach `eingang-familienakte`, Begleitdatei mit
+  Vorsortierung). Für Dateien und für die Private Akte: nichts. Ein Fach „Eingang-Private-Akte“ gibt es im Tresor-Paket nicht.
+
+**Vorschlag (eine Bedienung, drei Wege dahinter):**
+1. **Kategorie = Bereich der Akte.** Läuft PB in einer Akte, meldet die Akte beim Öffnen ihre Bereiche (`akte-bereiche`, Nachricht an den
+   Rahmen, nur gleiche Adresse); PB zeigt dann **diese** Bereiche als Kategorien (eine Liste, nicht zwei). Allein: die Bereiche der zuletzt
+   gewählten Akte (aus dem Tresor) bzw. die gemeinsamen Hauptbereiche. Vorschlag je Datei vom Sortier-Kern, Bestätigen oder Stift.
+2. **Knopf „In die Akte“** je Zeile (neben Auge · Stift · Mülleimer) und für Markierte. Er schickt Datei + Bereich + Datum + Titel + Absender +
+   erkannten Text:
+   - **in der Privaten Akte**: Nachricht `akte-ablegen` an das Fenster darüber → die Akte legt mit `T().ablegen(datei,{bereich,…})` **direkt in
+     den Bereich** (nicht mehr „Sonstiges“) und antwortet `akte-abgelegt` (ok/Text) – Muster `pa-wfpdf-ablegen`;
+   - **in der Familienakte**: dieselbe Nachricht; FA legt ab bzw. in den Eingang mit Vorschlag (Muster `fa-pbmail-eingang`) – dort erst die
+     Dateien-Ansicht von PB zulassen oder nur Mail-Anhänge übergeben (mit Klaus klären);
+   - **PB als eigene App**: über den Pro-Tresor wie „An Familienakte“ heute (Begleitdatei trägt den Bereich); für die Private Akte ein Fach
+     „Eingang-Private-Akte“ im Tresor-Paket – Quelle des Pakets ist Workflow PDF Pro (dort ergänzen, hier nachziehen, nie von Hand).
+3. **Danach** zeigt die Zeile klein „in der Akte · <Bereich>“ (Rückmeldung der Akte), Weiteres nach Teil 2 (Frist/markieren).
+4. **Gleiches Protokoll für alle Rahmen**: `akte-ablegen`/`akte-abgelegt` auch für Workflow PDF und Datei-Organizer nutzbar machen, damit
+   jede Pro-App gleich in die Akte gibt. Änderungen an Private Akte und Familienakte gehören in deren Repos (eigene Sitzung bzw. Brief an die
+   Hauptsitzung); hier nur der PB-Teil und der Brief.
+
+**Entscheidung Klaus:** Vorschlag so: _offen_ · Familienakte: Dateien-Ansicht von PB zulassen oder nur Mail-Anhänge: _offen_
