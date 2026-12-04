@@ -151,6 +151,18 @@ Daraus folgt für Teil 3/4:
   Speicher (wie heute) – keine stille Zusammenführung. Der Rückweg „Mail öffnen ›“ öffnet die Mail dort, wo sie liegt (Rahmen in der Akte oder
   die eigenständige App); fehlt sie, die Kopie im Tresor.
 
+## Festgelegt (Klaus 04.12.2026 – gilt, nicht Klaus fragen; eingetragen von der Hauptsitzung)
+
+- Stimmungs-Gesichter im Kalender: **wie Familienakte** (im Kalender benannte Ausnahme von „keine Emojis“).
+- Nach „In die Akte“: Datei in Private Brain **nur markieren** („in der Akte · Bereich“), nichts verschwindet von selbst.
+- Löschen: Mülleimer nimmt die Datei/Mail aus Private Brain; **dazu ein eigener Klick „Auch beim Anbieter löschen“** (wie in jedem Postfach,
+  mit Rückfrage, geht in den Papierkorb des Anbieters). Auch für mehrere markierte Mails.
+- **Familienakte nimmt an wie die Private Akte:** Mails mit Anhängen **und** Dateien, die in Private Brain hinzugefügt wurden (aus der eigenen
+  App über den Pro-Tresor; im Rahmen der Familienakte gibt es weiter nur das Postfach). Dort separat sortieren und ablegen, wenn man will.
+- Vorschläge in Teil 3/4 der Briefe: so umsetzen.
+- Fassungen vergibt die Hauptsitzung (wer zuerst grün zusammengeführt wird: 1.0.70, die andere danach main hereinholen: 1.0.71).
+  Ausgeben macht die Hauptsitzung.
+
 ## Danach: Private Akte zieht nach (Klaus 04.12.2026)
 
 Private Brain Pro (dieses Repo) ist das **Original**; die Private Akte trägt einen **Klon** davon (`klone/privat-brain-pro`, Pin
