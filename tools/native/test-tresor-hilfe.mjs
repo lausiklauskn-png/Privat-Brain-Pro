@@ -38,7 +38,9 @@ try{
       async volumes(){return{items:[]};},async attachments(){return{items:[]};},async choose(){return{cancelled:true};},
       async tresorZustand(){return{uebergaben:true,gewaehlt:true,offen:window.fall==='ok',erreichbar:window.fall==='ok',pfad:window.tresorPfad,ordner:'Family_Projekt_de'};},
       async tresorEinrichten(a){window.einrichtenArgs=a;window.fall='ok';return{hauptordner:'Family_Projekt_de',offen:true};},
-      async tresorEinziehen(){return{abgebrochen:true};},async tresorSperren(){return{};},async tresorUebergabe(){return{items:[]};}
+      async tresorEinziehen(){return{abgebrochen:true};},
+      async ablageUmziehen(){window.umzugAufrufe=(window.umzugAufrufe||0)+1;window.tresorPfad='Family_Projekt_de';return{dateien:7,kopiert:7,bytes:1234,alt:'Privat Brain Pro Arbeitsordner/Private Brain',pfad:'Family_Projekt_de/Private Brain',eingezogen:true};},
+      async addListener(){return{remove(){}};},async tresorSperren(){return{};},async tresorUebergabe(){return{items:[]};}
     }}};
   });
   await page.route('**/*',r=>r.request().url().startsWith(url)?r.continue():r.abort());
@@ -55,10 +57,21 @@ try{
   ok('Reparatur in einem Zug: „Tresor einrichten“ mit reparatur und der SD-Karte als Startort',await page.evaluate(()=>einrichtenArgs.reparatur===true&&einrichtenArgs.volume==='3039-3234'));
   await page.waitForFunction(()=>PBTresorHilfe.befund.ok);
   ok('Danach Gegenprobe grün, der Satz oben verschwindet',!await band.isVisible());
-  // Zwei Bäume
+  // Ablage außerhalb des Tresors (Plan „Ein Arbeitsplatz, zwei Fragen“, Klaus 03.12.2026): ruhiger Hinweis statt roter Leiste
   await page.evaluate(async()=>{window.tresorPfad='Anderer_Ordner';await PBTresorHilfe.gegenprobe();});
-  ok('Gegenprobe meldet zwei getrennte Bäume',/zwei verschiedenen Ordnern/.test(await band.innerText()));
-  await page.evaluate(async()=>{window.tresorPfad='Family_Projekt_de';await PBTresorHilfe.gegenprobe();});
+  ok('Ablage außerhalb: ruhiger Hinweis (kein Alarm, nicht rot), kein „Beheben“',await band.isVisible()&&/außerhalb des Pro-Tresors/.test(await band.innerText())&&await band.evaluate(b=>b.classList.contains('ruhig')&&b.getAttribute('role')==='status'&&!/rgb\(198, 40, 40\)/.test(getComputedStyle(b).borderLeftColor))&&await band.locator('button',{hasText:'Beheben'}).count()===0);
+  ok('Ablage außerhalb gilt nicht als Fehler (befund.ok), Umzug angeboten',await page.evaluate(()=>PBTresorHilfe.befund.ok&&PBTresorHilfe.befund.umziehen));
+  ok('Erklärung erst hinter ⓘ (i im Kreis), kein Kasten im Kasten',await band.locator('.pb-tresor-i circle').count()===1&&await band.locator('.pb-tresor-mehrtext').isHidden()&&await band.locator('.note,.pb-tresor-dialog,details').count()===0);
+  await band.locator('.pb-tresor-i').click();
+  ok('ⓘ öffnet die Erklärung (Plan „Ein Arbeitsplatz“)',await band.locator('.pb-tresor-mehrtext').isVisible()&&/Ein Arbeitsplatz/.test(await band.innerText()));
+  await band.locator('button',{hasText:'Ablage in den Tresor umziehen'}).click();
+  const um=page.locator('dialog[data-tresor-umzug]');
+  ok('Umzug fragt erst: kopieren, prüfen, erst dann umstellen; alter Ordner bleibt',/kopiert die Ablage nach „Anderer_Ordner\/Private Brain“, prüft jede Datei und stellt erst dann um/.test(await um.innerText())&&/bleibt, bis du ihn selbst löschst/.test(await um.innerText())&&await page.evaluate(()=>!window.umzugAufrufe));
+  await um.locator('button',{hasText:'Umziehen'}).click();
+  await page.waitForFunction(()=>/Umgezogen/.test(document.querySelector('dialog[data-tresor-umzug] .pb-tresor-status')?.textContent||''));
+  ok('Umgezogen: Meldung mit neuem Ort und dem alten Ordner, einmal aufgerufen',/7 Dateien geprüft.*Family_Projekt_de\/Private Brain.*Privat Brain Pro Arbeitsordner/.test(await um.locator('.pb-tresor-status').innerText())&&await page.evaluate(()=>window.umzugAufrufe===1));
+  ok('Danach liegt die Ablage im Tresor: der Hinweis verschwindet',!await band.isVisible()&&await page.evaluate(()=>!PBTresorHilfe.befund.umziehen));
+  await um.locator('button',{hasText:'Schließen'}).click();
   // Knopf Tresor-Hilfe
   await page.evaluate(()=>PBWorkspace.navigate('settings'));await page.click('#pbThemen [data-thema="tresor"]');
   await page.waitForSelector('#pbTresorHilfeKnopf',{state:'visible'});

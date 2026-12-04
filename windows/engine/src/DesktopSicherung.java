@@ -27,8 +27,16 @@ final class DesktopSicherung {
     private JSONObject eintrag(String rolle) {
         String p = prefs().getString(rolle + "_pfad", "");
         JSONObject e = new JSONObject().put("gewaehlt", !p.isEmpty()).put("name", p.isEmpty() ? "" : new File(p).getName());
-        if (!p.isEmpty()) e.put("erreichbar", new File(p).isDirectory());
+        if (!p.isEmpty()) e.put("erreichbar", new File(p).isDirectory()).put("fest", SicherungsOrt.ORDNER.equals(new File(p).getName())).put("gleicherDatentraeger", gleicherDatentraeger(new File(p)));
         return e;
+    }
+
+    /** Gleiches Laufwerk wie der gemeinsame Pro-Tresor? Dann schützt das Backup nicht vor dem Verlust des Laufwerks. */
+    private boolean gleicherDatentraeger(File ziel) {
+        String t = device.getSharedPreferences("pb-tresorordner-v1", 0).getString("baum", "");
+        if (t == null || t.isEmpty()) return false;
+        java.nio.file.Path a = ziel.toPath().toAbsolutePath().getRoot(), b = new File(t).toPath().toAbsolutePath().getRoot();
+        return a != null && b != null && a.toString().equalsIgnoreCase(b.toString());
     }
 
     JSONObject call(String method, JSONObject o) throws Exception {
@@ -42,8 +50,12 @@ final class DesktopSicherung {
                     JSONObject chosen = host.call("folder", new JSONObject()); if (chosen.optBoolean("cancelled")) yield chosen;
                     File f = new File(chosen.getString("path")).getAbsoluteFile();
                     if (!f.isDirectory()) throw new IOException("SICHERUNG_NICHT_ERREICHBAR");
-                    if (ein) einlesen = f; else prefs().edit().putString(rolle + "_pfad", f.getPath()).commit();
-                    yield new JSONObject().put("name", f.getName());
+                    if (ein) { einlesen = f; yield new JSONObject().put("name", f.getName()); }
+                    // Nur den Speicher wählen, die App legt den festen Ordner an (Klaus 03.12.2026, SicherungsOrt wie Android).
+                    String unter = SicherungsOrt.festerOrdner(new DateiAblage(f), f.getName());
+                    File ziel = unter.isEmpty() ? f : new File(f, unter);
+                    prefs().edit().putString(rolle + "_pfad", ziel.getPath()).commit();
+                    yield new JSONObject().put("name", ziel.getName()).put("fest", !unter.isEmpty()).put("gleicherDatentraeger", gleicherDatentraeger(ziel));
                 }
                 case "vergessen" -> { if (ein) throw new IOException("SICHERUNG_PFAD"); prefs().edit().remove(rolle + "_pfad").commit(); yield new JSONObject().put("ok", true); }
                 case "liste" -> ein ? new JSONObject().put("dateien", ziel.dateien(ablage(rolle))) : new JSONObject().put("ordner", ziel.liste(ablage(rolle)));
