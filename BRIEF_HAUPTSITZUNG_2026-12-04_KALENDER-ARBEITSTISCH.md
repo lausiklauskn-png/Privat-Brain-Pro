@@ -30,7 +30,7 @@ kein Freibrief überspringen – dann einmal an Klaus melden, was genau fehlt. V
    was hängt, und es Klaus kurz melden – nicht still weiterwarten). Erst danach starten.
 1. **N1 und N2 parallel starten** (`create_session`, Repo Privat-Brain-Pro, `source_revision` = `claude/umzug-beiseite`), Titel „PB Kalender
    wie FA“ / „PB Arbeitstisch“. Startauftrag je: „Lies CLAUDE.md. Lies auf dem Zweig `claude/umzug-beiseite` den Brief <Datei> und setze ihn
-   um, auf eigenem Zweig davon. Entscheidungen stehen im Brief unter ‚Festgelegt für den Test‘ – nicht Klaus fragen. Melde dich bei der
+   um, auf eigenem Zweig davon. Entscheidungen stehen im Brief unter ‚Festgelegt‘ – nicht Klaus fragen. Melde dich bei der
    Hauptsitzung (<deine session_id>) mit kurzen Nachrichten: Start, PR-Nummer, CI grün, Fertig. Ausgeben macht die Hauptsitzung.“
 2. **Fassungen:** wer zuerst grün ist, wird als **1.0.70** zusammengeführt, die andere holt danach main herein und wird **1.0.71** (sag es ihr).
    Zusammenführen machst du (Squash), wenn: CI des PR grün, Probe + Gegenprobe im PR beschrieben, kein Konflikt. Rot → die Nebensitzung
