@@ -109,6 +109,14 @@ try {
   ok('Leiste unter der Suche: Tresor offen → grün', p.tresor === 'gruen' && await page.$eval('.pb-einr', (e) => e.previousElementSibling.classList.contains('searchbox')));
   ok('Leiste: noch kein Backup → Backup rot, Auto-Backup rot, KI rot, Spracherkennung grün', p.backup === 'rot' && p.auto === 'rot' && p.ki === 'rot' && p.sprache === 'gruen' && !('geraete' in p));
   ok('Kasten „Backup des Tresors“ steht unter Tresor & Ablage', await page.$eval('#pbSicherung', (e) => e.previousElementSibling.id === 'vaultPlace'));
+  // Klaus 03.12.2026: „die Erklärungen alle in den Info-Button. I, Kreis drum, fertig.“
+  ok('Erklärungen (Backup und Auto-Backup) erst hinter ⓘ, Zustand bleibt sichtbar', await page.$eval('#pbSicherung', (e) => { const i = e.querySelector('.pb-sicherung-info'), t = e.innerText; return i.hidden && !/Höchstens einmal am Tag|Eine verschlüsselte Vollsicherung/.test(t) && /Noch kein Backup/.test(t) && !!e.querySelector('.pb-sicherung-kopf .pb-sicherung-i circle'); }));
+  if (process.env.BILDER) await page.locator('#pbSicherung').screenshot({ path: process.env.BILDER + '/4-backup.png' });
+  await page.click('#pbSicherung .pb-sicherung-i');
+  ok('ⓘ öffnet beide Erklärungen, zweiter Tipp schließt', await page.$eval('#pbSicherung', (e) => /Höchstens einmal am Tag/.test(e.innerText) && /Eine verschlüsselte Vollsicherung/.test(e.innerText)));
+  if (process.env.BILDER) await page.locator('#pbSicherung').screenshot({ path: process.env.BILDER + '/5-backup-info.png' });
+  await page.click('#pbSicherung .pb-sicherung-i');
+  ok('… und wieder zu', await page.$eval('#pbSicherung .pb-sicherung-info', (i) => i.hidden));
 
   // Backup an einen gewählten Ordner: Ordner wählen, Passwort, Notfallblatt, schreiben, prüfen
   await page.evaluate(() => { FS.wahl.backup = neuerOrt('Backup'); FS.wahl.backup.files.set('Urlaub.jpg', new Uint8Array([1])); });

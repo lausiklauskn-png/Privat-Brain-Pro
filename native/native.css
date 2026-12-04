@@ -757,6 +757,14 @@ button.pb-leiste-pfeil:not(:disabled):active { transform:none; z-index:30; }
 .pb-einr-k[data-stand="gelb"] { border-color: color-mix(in srgb, #a15c00 55%, transparent); color: color-mix(in srgb, #8a4b00 80%, var(--ink)); background: color-mix(in srgb, #e9a100 14%, var(--card)); }
 .pb-einr-bereit { display: inline-flex; padding: 4px 12px; border-radius: 999px; font-weight: 700; font-size: .8rem; color: color-mix(in srgb, #1f7a4d 80%, var(--ink)); background: color-mix(in srgb, #1f7a4d 10%, var(--card)); }
 .pb-sicherung h4 { margin: 14px 0 4px; }
+.pb-sicherung-kopf { display: flex; align-items: center; gap: 6px; }
+.pb-sicherung-kopf > h3 { margin: 0; }
+.pb-sicherung-i { display: inline-grid; place-items: center; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--mut, inherit); cursor: pointer; }
+.pb-sicherung-i svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.pb-sicherung-info { margin: 6px 0 4px; font-size: .88rem; }
+.pb-sicherung-info[hidden] { display: none; }
+.pb-sicherung-info > p { margin: 0 0 6px; }
+.pb-sicherung-info > b { display: block; margin: 6px 0 2px; font-weight: 600; }
 .pb-sicherung-stand { margin: 4px 0; }
 .pb-sicherung-meldung:empty { display: none; }
 .pb-sicherung-dialog { max-width: min(560px, calc(100vw - 32px)); border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); }

@@ -312,7 +312,15 @@
   const kReihe = make('div', null, 'btnrow'), aTitel = make('h4'), aHilfe = make('p', null, 'hint'), aStand = make('p', null, 'pb-sicherung-stand'), aReihe = make('div', null, 'btnrow');
   const kMeldung = make('p', null, 'pb-sicherung-meldung'); kMeldung.setAttribute('role', 'status');
   kReihe.style.justifyContent = aReihe.style.justifyContent = 'flex-start';
-  karte.append(kTitel, kHilfe, kStand, kSchluessel, kReihe, aTitel, aHilfe, aStand, aReihe, kMeldung);
+  // Klaus 03.12.2026: „die Erklärungen alle in den Info-Button. I, Kreis drum, fertig.“ Sichtbar bleiben Zustand und Knöpfe;
+  // beide Erklärungen (Backup und Auto-Backup) klappen unter der Überschrift auf.
+  const kKopf = make('div', null, 'pb-sicherung-kopf'), kInfo = make('div', null, 'pb-sicherung-info');
+  const kInfoKnopf = make('button', null, 'pb-help-toggle pb-sicherung-i'); kInfoKnopf.type = 'button'; kInfoKnopf.setAttribute('aria-expanded', 'false');
+  kInfoKnopf.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 10v7m0-10v.01"/></svg>';
+  kInfo.hidden = true; kInfoKnopf.onclick = () => { kInfo.hidden = !kInfo.hidden; kInfoKnopf.setAttribute('aria-expanded', String(!kInfo.hidden)); };
+  const aInfoTitel = make('b');
+  kKopf.append(kTitel, kInfoKnopf); kInfo.append(kHilfe, aInfoTitel, aHilfe);
+  karte.append(kKopf, kInfo, kStand, kSchluessel, kReihe, aTitel, aStand, aReihe, kMeldung);
   const einsetzenKarte = () => { const v = document.getElementById('vaultPlace'), s = document.getElementById('panel-settings'); if (!s || karte.isConnected) return; if (v) v.after(karte); else s.prepend(karte); };
   let meldung = '', zustandZiel = { backup: {}, zweit: {} };
   const tun = (fn) => async () => { try { meldung = ''; await fn(); } catch (e) { meldung = fehlerText(e); } zeichnen(); melden(); };
@@ -330,7 +338,8 @@
       knopf(t('einlesen'), 'ghost', tun(async () => { const r = await einlesen(); if (r) meldung = r; })),
       ...(m.kopf ? [knopf(t('schluesselNeu'), 'ghost', tun(async () => { await schluesselEinrichten(); }))] : []),
       knopf(t('zeigen'), 'ghost', () => { const e = lies(EINR) || {}; delete e.fertig; schreib(EINR, e); try { sessionStorage.removeItem(NEIN); } catch { /* egal */ } melden(); }));
-    aTitel.textContent = t('autoTitel'); aHilfe.textContent = t('autoHilfe');
+    aTitel.textContent = aInfoTitel.textContent = t('autoTitel'); aHilfe.textContent = t('autoHilfe');
+    kInfoKnopf.setAttribute('aria-label', t('titel') + ': ' + (({ en: 'Explanation', ru: 'Пояснение', pl: 'Wyjaśnienie' })[(document.documentElement.lang || 'de').slice(0, 2)] || 'Erklärung'));
     aStand.textContent = !z.gewaehlt ? t('autoKein') : (z.erreichbar === false ? t('autoFehlt') + ' ' : '') + (K ? K.zo.zustandSatz({ eingerichtet: true, name: z.name, letzte: m.zweit?.letzte || null, letzteGelungen: m.zweit?.gelungen || null, jetzt: Date.now() }) : '„' + z.name + '“');
     aReihe.replaceChildren(
       knopf(t('autoWaehlen'), z.gewaehlt ? 'ghost' : 'primary', tun(async () => { const r = await api.waehlen({ rolle: 'zweit' }); await zielHolen(); if (r && !r.cancelled && !merk().kopf) await schluesselEinrichten(); planen(3000); })),

@@ -21,6 +21,9 @@ const ok=(name,value)=>{assert.ok(value,name);console.log('✓ '+name);count++;}
 const plug=readFileSync('android/app/src/main/java/de/familyprojekt/privatebrain/pro/ProVaultPlugin.java','utf8');
 const diag=plug.slice(plug.indexOf('private JSONObject diagnoseAblage'),plug.indexOf('@PluginMethod public void volumes'));
 ok('Java: Gegenprobe nur lesend (keine Schreib-, Lösch- oder Freigabe-Aufrufe)',diag.length>200&&!/createDocument|deleteDocument|takePersistable|releasePersistable|openOutputStream|edit\(\)/.test(diag));
+// Klaus 03.12.2026 (Tablet 1.0.67): ein beim Pro-Tresor abgewiesener Ordner darf die Freigabe der Ablage (und von Backup, Auto-Backup, Modellablage) nicht zurückgeben.
+const frei=plug.slice(plug.indexOf('FREIGABEN ='),plug.indexOf('@PluginMethod public void unlock'));
+ok('Java: Freigabe nur zurück, wenn kein Teil der App den Ordner benutzt',['"vault-v1", "tree"','"pb-tresorordner-v1", "baum"','"pb_sicherung", "backup_uri"','"pb_sicherung", "zweit_uri"','"modellablage", "baum"'].every(x=>frei.includes(x))&&/if \(freigabeInGebrauch\(getContext\(\), tree\)\) return;/.test(frei)&&(plug.match(/releasePersistableUriPermission/g)||[]).length===2&&/!freigabeInGebrauch\(getContext\(\), tree\)\)\s*try \{ getContext\(\)\.getContentResolver\(\)\.releasePersistableUriPermission/.test(plug));
 ok('Java: drei Fälle in fester Reihenfolge – Karte, Erlaubnis, Ordner',diag.indexOf('"karte"')<diag.indexOf('"erlaubnis"')&&diag.indexOf('"erlaubnis"')<diag.indexOf('"ordner"'));
 ok('Java: Reparatur nur, wenn die Gegenprobe den Ordner wirklich vermisst',/reparatur = call\.getBoolean\("reparatur", false\) && vault\.configured\(\) && "ordner"\.equals\(diagnoseAblage\(\)\.optString\("fall"\)\)/.test(plug));
 try{
