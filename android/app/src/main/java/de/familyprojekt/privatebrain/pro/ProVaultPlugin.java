@@ -202,7 +202,8 @@ public class ProVaultPlugin extends Plugin {
                 JSONObject e = all.getJSONObject(i);
                 items.put(new JSONObject().put("id", e.getString("id")).put("name", e.getString("name")).put("type", e.optString("type"))
                     .put("size", e.getLong("size")).put("sha256", e.optString("sha256")).put("from", e.optString("from")).put("subject", e.optString("subject"))
-                    .put("date", e.optString("date")).put("account", e.optString("account")).put("stored", e.optLong("stored")));
+                    .put("date", e.optString("date")).put("account", e.optString("account")).put("stored", e.optLong("stored"))
+                    .put("mail", e.optString("mail")).put("part", e.optInt("part", -1)));
             }
             return new JSONObject().put("items", items);
         });
@@ -225,6 +226,20 @@ public class ProVaultPlugin extends Plugin {
             } catch (Exception error) { String code = vaultCode(error); call.reject(code, code); }
         });
     }
+    // „Backup einlesen“: Mail-Anhänge zurücklegen (stückweise wie der Katalog; ticket null = schon da, nichts geschrieben).
+    @PluginMethod public void anhangZurueckBeginn(PluginCall call) {
+        work(reader, call, () -> { String t = vault.attachmentRestoreBegin(call.getData()); return t == null ? new JSONObject().put("da", true) : new JSONObject().put("ticket", t); });
+    }
+    @PluginMethod public void anhangZurueckTeil(PluginCall call) {
+        work(reader, call, () -> {
+            String data = call.getString("data");
+            if (data == null || data.length() > 349528) throw new VaultCrypto.Failure("INVALID_INPUT");
+            vault.attachmentRestoreAppend(call.getString("ticket", ""), call.getData().optLong("offset", -1), Base64.decode(data, Base64.NO_WRAP));
+            return new JSONObject().put("ok", true);
+        });
+    }
+    @PluginMethod public void anhangZurueckEnde(PluginCall call) { work(reader, call, () -> vault.attachmentRestoreFinish(call.getString("ticket", ""))); }
+    @PluginMethod public void anhangZurueckAbbruch(PluginCall call) { work(reader, call, () -> { vault.attachmentRestoreAbort(call.getString("ticket", "")); return new JSONObject().put("ok", true); }); }
     @PluginMethod public void catalogBegin(PluginCall call) { work(reader, call, () -> new JSONObject().put("ticket", vault.catalogBegin())); }
     @PluginMethod public void catalogAppend(PluginCall call) {
         work(reader, call, () -> {
@@ -434,6 +449,53 @@ public class ProVaultPlugin extends Plugin {
     }
     /** „Überall suchen“: Inhaltsverzeichnis eines Fachs im Tresorordner (alle Pro-Apps) lesen. Nichts wird geschrieben. */
     @PluginMethod public void tresorFach(PluginCall call) { tresorWork(call, () -> tresor().fachLesen(call.getString("fach"))); }
+    /**
+     * „Ablage in den Tresor umziehen“ (Klaus 03.12.2026, Plan „Ein Arbeitsplatz, zwei Fragen“): die Ablage liegt außerhalb des
+     * gemeinsamen Tresors. Kopieren nach „Family_Projekt_de/Private Brain/“, jede Datei per SHA-256 prüfen ({@link AblageUmzug}),
+     * erst dann umstellen. Der alte Ordner bleibt, bis der Nutzer ihn selbst löscht; seine Freigabe gibt die App nicht zurück.
+     */
+    @PluginMethod public void ablageUmziehen(PluginCall call) {
+        if (!tresorBusy.compareAndSet(false, true)) { call.reject("VAULT_BUSY", "VAULT_BUSY"); return; }
+        try {
+            worker.execute(() -> {
+                try { call.resolve(JSObject.fromJSONObject(ablageUmzug())); }
+                catch (Exception error) { String code = umzugCode(error); call.reject(code, code); }
+                finally { tresorBusy.set(false); }
+            });
+        } catch (java.util.concurrent.RejectedExecutionException closed) { tresorBusy.set(false); call.reject("NATIVE_ACTIVITY_CLOSED", "NATIVE_ACTIVITY_CLOSED"); }
+    }
+    static String umzugCode(Exception error) {
+        String m = error.getMessage();
+        if (m != null && m.matches("ABLAGE_UMZUG_[A-Z_]+")) return m;
+        return tresorCode(error);
+    }
+    private JSONObject ablageUmzug() throws Exception {
+        if (!vault.configured()) throw new java.io.IOException("VAULT_NOT_CONFIGURED");
+        Uri tresorBaum = tresor().baumUri();
+        if (tresorBaum == null) throw new java.io.IOException("ABLAGE_UMZUG_KEIN_TRESOR");
+        de.familyprojekt.tresor.SafAblage haupt = tresor().hauptAblage();
+        if (!de.familyprojekt.tresor.TresorOrdner.vorhanden(haupt)) throw new java.io.IOException("ABLAGE_UMZUG_KEIN_TRESOR");
+        String[] alt = vault.ordnerAdresse();
+        String ziel = haupt.kennung(AblageUmzug.ORDNER);
+        if (ziel != null && ziel.equals(alt[1])) return new JSONObject().put("schon", true);
+        haupt.ordner(AblageUmzug.ORDNER);
+        ziel = haupt.kennung(AblageUmzug.ORDNER);
+        if (ziel == null) throw new java.io.IOException("ABLAGE_UMZUG_UNBESTAETIGT");
+        android.content.ContentResolver cr = getContext().getContentResolver();
+        de.familyprojekt.tresor.SafAblage von = new de.familyprojekt.tresor.SafAblage(cr, Uri.parse(alt[0]), alt[1]);
+        de.familyprojekt.tresor.SafAblage nach = new de.familyprojekt.tresor.SafAblage(cr, tresorBaum, ziel);
+        AblageUmzug.Bericht b = AblageUmzug.kopieren(von, nach, vault.tresorId(), (fertig, gesamt) -> {
+            notifyListeners("ablageUmzug", new JSObject().put("fertig", fertig).put("gesamt", gesamt));
+            return false;
+        });
+        String vorher = vault.pfad();
+        vault.umstellen(tresorBaum, ziel);
+        // Ist der gemeinsame Tresor offen, gleich einziehen (wiederholt ist kein Fehler); sonst später über den Pro-Tresor-Kasten.
+        boolean eingezogen = false;
+        try { if (tresor().istOffen() && vault.unlocked()) { tresor().einziehen(vault); eingezogen = true; } } catch (Exception spaeter) { }
+        return new JSONObject().put("dateien", b.dateien).put("kopiert", b.kopiert).put("bytes", b.bytes)
+            .put("alt", vorher).put("pfad", vault.pfad()).put("eingezogen", eingezogen);
+    }
     @PluginMethod public void tresorEinziehen(PluginCall call) {
         if (!tresorBusy.compareAndSet(false, true)) { call.reject("VAULT_BUSY", "VAULT_BUSY"); return; }
         worker.execute(() -> {

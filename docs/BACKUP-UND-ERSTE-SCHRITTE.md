@@ -10,7 +10,9 @@ prüfe, ob ich ein Backup gemacht habe, und das Auto-Backup, ob das funktioniert
   Laufwerk steckt gerade nicht. Tipp auf eine Pille springt an ihre Stelle (Tresor gesperrt → entsperren). Alles grün: „✓ Alles bereit“,
   dann verschwindet die Leiste; zurück kommt nur, was als Pflicht wieder fehlt (Backup älter als 30 Tage und seitdem geändert).
   „Geräte abgleichen“ der Familienakte gibt es hier nicht.
-- **Einstellungen › Tresor & Ablage › „Backup des Tresors“**: Backup-Ordner wählen (Android-Ordnerauswahl, auch USB-SSD; Windows-Dialog),
+- **Einstellungen › Tresor & Ablage › „Backup des Tresors“**: „Speicher fürs Backup wählen“ (Android-Ordnerauswahl, auch USB-SSD; Windows-Dialog) –
+  seit 04.12.2026 nur den Speicher: die App legt darin `Private-Brain-Pro-Backup/` an (Plan „Ein Arbeitsplatz, zwei Fragen“, `SicherungsOrt.java`),
+  weist den Arbeitsplatz ab und sagt es ruhig, wenn das Ziel auf demselben Datenträger liegt; „Backup einlesen“ legt auch Mail-Anhänge zurück,
   „Backup jetzt“, „Backup einlesen“, „Neues Passwort und Notfallblatt“, „Erste Schritte wieder zeigen“.
 - **Auto-Backup (zweiter Ort)**: Ort wählen, danach höchstens einmal am Tag und nur nach einer Änderung von selbst; am Ort bleibt nur
   das neueste eigene Auto-Backup. Steckt das Laufwerk nicht, wird still übersprungen (Pille gelb mit Hinweis) und beim nächsten

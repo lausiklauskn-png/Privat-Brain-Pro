@@ -36,11 +36,27 @@ Der Nutzer beantwortet nur zwei Fragen und wählt dabei nur den **Speicher**, ni
 
 1. Erledigt (PR #194): ein beim Pro-Tresor abgewiesener Ordner nimmt der Ablage nicht mehr die Android-Freigabe; die Hilfe führt
    nicht mehr zu „Anderen Ordner wählen“ am verbundenen Tresor.
-2. Offen: Liegt die Ablage außerhalb des Tresors, ruhiger Hinweis statt roter Leiste, mit **„Ablage in den Tresor umziehen“**
-   (kopieren, prüfen, erst dann umstellen; alter Ordner bleibt, bis der Nutzer ihn löscht).
-3. Offen: Backup nur mit Speicherwahl; die App legt einen festen Backup-Ordner an.
-4. Offen: Einlesen legt auch Mail-Anhänge zurück.
+2. Erledigt (Sitzung Welle B, 04.12.2026): Liegt die Ablage außerhalb des Tresors, steht oben ein ruhiger Hinweis (grau, `role=status`,
+   kein „Beheben“) mit **„Ablage in den Tresor umziehen“** und ⓘ; auch in der Tresor-Hilfe als graue Zeile mit Knopf. Umzug
+   (`ProVault.ablageUmziehen`, `AblageUmzug.java`): kopiert nach `<Tresor>/Private Brain/`, prüft jede Datei per SHA-256, Kopf
+   `tresor.json` zuletzt, nie überschreiben (gleiche Datei = Fortsetzen), erst dann `Vault.umstellen` (Kennung und gemerkter Schlüssel
+   bleiben); ist der Pro-Tresor offen, wird gleich eingezogen. Der alte Ordner bleibt, seine Freigabe wird nicht zurückgegeben.
+3. Erledigt: „Speicher fürs Backup wählen“ / „Speicher fürs Auto-Backup wählen“ – in der Wahl legt die App `Private-Brain-Pro-Backup/` an
+   (`SicherungsOrt.java`, Android und Windows). Wurde der Ordner selbst gewählt oder liegen dort schon Sicherungen aus 1.0.67, bleibt es
+   bei der Wahl (nichts wird verschoben). Arbeitsplatz (`tresorordner.json`, `tresor.json`, `Family_Projekt_de`, `Private Brain`) wird
+   abgewiesen. Gleicher Datenträger wie Ablage oder Tresor → ruhiger Hinweis „anderen nehmen“.
+4. Erledigt: „Backup einlesen“ legt Mail-Anhänge zurück (`ProVault.anhangZurueck*`, `Vault.attachmentRestore*`): feste Kennung
+   SHA-256, dazu Mail + Teil, wenn die Sicherung sie trägt (seit dieser Fassung im Inhaltsverzeichnis); schon da → übersprungen,
+   Fingerabdruck nach dem Schreiben geprüft. Ältere Sicherungen ohne Mail-Angabe: Anhang kommt unter `backup/<sha256>` zurück.
 5. Für die anderen Pro-Apps dieselbe Regel; Kalender-Kennungen in der Privaten Akte.
+6. Erledigt: zweite ungeprüfte Freigabe-Rückgabe gefunden – die Modellablage (Vorlage Mein-Mixarium) gab die alte Freigabe ohne
+   Prüfung zurück, auch wenn die neue Wahl abgewiesen wurde. Jetzt erst prüfen, dann umstellen, Rückgabe nur ungebraucht
+   (`ModellAblagePlugin.freigabeInGebrauch`, gleiche Liste wie `ProVaultPlugin.FREIGABEN`). Probe `test-ein-arbeitsplatz` prüft jede
+   `releasePersistableUriPermission` im Android-Code.
+
+Bedarf an Quell-Repos (hier nicht geändert): Tresor-Paket (Workflow-PDF-Pro) `Hauptordner.suchen` sieht ein `Family_Projekt_de` ohne
+`tresorordner.json` als ANLEGEN_DARIN, Vorschlag heißt `Family-Projekt`; App-Unterordner sind dort keine Fächer. Modellablage-Vorlage
+(Mein-Mixarium) braucht eine Stelle für die Freigabe-Prüfung. Sicherungskern (Familienakte): kein Bedarf.
 
 Ältere Pläne mit dem Tresor im Mittelpunkt (`docs/TRESORORDNER.md`, Tresor-Hilfe 15.11.) bleiben gültig; dieser Plan legt fest,
 dass die Ablage **im** Tresor liegt und der Nutzer nur Speicher wählt.

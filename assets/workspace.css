@@ -118,6 +118,14 @@ header .tools{max-width:100%;min-width:0}
 /* Tresor-Hilfe (Klaus 15.11.2026) */
 .pb-tresor-band{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:8px 0;padding:10px 12px;border-radius:10px;border-left:4px solid #c62828;background:color-mix(in srgb,#c62828 10%,var(--card,#fff))}
 .pb-tresor-band[hidden]{display:none}
+/* Plan „Ein Arbeitsplatz, zwei Fragen“ (Klaus 03.12.2026): Ablage außerhalb des Tresors ist ein ruhiger Hinweis, kein Fehler */
+.pb-tresor-band.ruhig{border-left-color:var(--line,#999);background:color-mix(in srgb,var(--mut,#888) 6%,var(--card,#fff))}
+.pb-tresor-i{display:inline-grid;place-items:center;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--mut,inherit);cursor:pointer;padding:2px}
+.pb-tresor-i svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.pb-tresor-mehrtext{flex:1 1 100%;margin:0;font-size:.88rem;color:var(--mut,inherit)}
+.pb-tresor-mehrtext[hidden]{display:none}
+.pb-tresor-kopf{display:flex;align-items:center;gap:8px}
+.pb-tresor-kopf h2{margin:0}
 .pb-tresor-satz{flex:1 1 260px;min-width:0}
 .pb-tresor-code>summary,.pb-tresor-mehr>summary{cursor:pointer;list-style:none;display:inline-grid;place-items:center;width:24px;height:24px;border:1px solid var(--line);border-radius:50%;font-size:.8rem}
 .pb-tresor-code>summary::-webkit-details-marker,.pb-tresor-mehr>summary::-webkit-details-marker{display:none}

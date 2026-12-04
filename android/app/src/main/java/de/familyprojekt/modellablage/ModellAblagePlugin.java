@@ -227,6 +227,18 @@ public class ModellAblagePlugin extends Plugin {
         call.resolve(r);
     }
 
+    /** Orte, deren Freigabe die App dauerhaft braucht (gleich ProVaultPlugin.FREIGABEN; hier ohne Abhängigkeit vom App-Paket). */
+    static final String[][] FREIGABEN = {{"vault-v1", "tree"}, {"pb-tresorordner-v1", "baum"}, {"pb_sicherung", "backup_uri"}, {"pb_sicherung", "zweit_uri"}, {"modellablage", "baum"}};
+    static boolean freigabeInGebrauch(Context c, Uri u) {
+        String s = u.toString();
+        for (String[] o : FREIGABEN) if (s.equals(c.getSharedPreferences(o[0], Activity.MODE_PRIVATE).getString(o[1], ""))) return true;
+        return false;
+    }
+    static void freigabeZurueck(Context c, Uri u) {
+        if (freigabeInGebrauch(c, u)) return;
+        try { c.getContentResolver().releasePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION); } catch (Exception e) { }
+    }
+
     @PluginMethod
     public void wahl(PluginCall call) {
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
@@ -243,11 +255,17 @@ public class ModellAblagePlugin extends Plugin {
         try {
             cr().takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
             String alt = prefs().getString("baum", null);
-            if (alt != null && !alt.equals(u.toString())) try { cr().releasePersistableUriPermission(Uri.parse(alt), Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION); } catch (Exception e) { }
             String ort = "";
             try (Cursor c = cr().query(DocumentsContract.buildDocumentUriUsingTree(u, wurzelId(u)), new String[] { Document.COLUMN_DISPLAY_NAME }, null, null, null)) { if (c != null && c.moveToFirst()) ort = c.getString(0); }
-            if ("Whisper-Sprachmodelle".equals(ort) || "Bedeutungsmodelle".equals(ort)) { call.reject("Bitte den Ort darüber wählen, nicht den Ordner „" + ort + "“ selbst."); return; }
+            // Abweichung von der Vorlage (Mein-Mixarium), Plan „Ein Arbeitsplatz“ 03.12.2026, Lehre Private Brain Pro 1.0.67: erst prüfen,
+            // dann umstellen; eine Freigabe geht nur zurück, wenn kein anderer Teil der App (Ablage, Tresor, Backup, Auto-Backup) den
+            // Ordner benutzt. Vorher gab die Vorlage die alte Freigabe ungeprüft zurück – auch dann, wenn die neue Wahl abgewiesen wurde.
+            if ("Whisper-Sprachmodelle".equals(ort) || "Bedeutungsmodelle".equals(ort)) {
+                if (!u.toString().equals(alt)) freigabeZurueck(getContext(), u);
+                call.reject("Bitte den Ort darüber wählen, nicht den Ordner „" + ort + "“ selbst."); return;
+            }
             prefs().edit().putString("baum", u.toString()).putString("ort", ort).apply();
+            if (alt != null && !alt.equals(u.toString())) freigabeZurueck(getContext(), Uri.parse(alt));
             JSObject r = new JSObject(); r.put("ort", ort); call.resolve(r);
         } catch (Exception e) { call.reject(String.valueOf(e.getMessage())); }
     }

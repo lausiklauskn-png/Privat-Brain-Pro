@@ -21,6 +21,9 @@ import org.json.JSONObject;
  * „zweit“ (Zweiter Ort, selbsttätig); dazu „einlesen“ (ein Sicherungsordner, nur lesen, nur für diesen Gang).
  * Die Freigabe wird mit takePersistableUriPermission gehalten und von dieser App nie zurückgegeben – auch nicht beim
  * Wechsel des Ziels (Lehre Datei-Organizer 03.12.: eine Merkliste gab Freigaben zurück, danach war das Ziel weg).
+ * Einzige Ausnahme: eine Wahl im Arbeitsplatz wird abgewiesen ({@link SicherungsOrt}); deren gerade genommene Freigabe geht
+ * zurück, außer ein Teil der App benutzt den Ordner ({@code ProVaultPlugin.freigabeInGebrauch}, Lehre 1.0.67).
+ * „Nur Speicher wählen“ (Klaus 03.12.2026): in der Wahl entsteht der feste Ordner {@code Private-Brain-Pro-Backup}.
  * Ein USB-Laufwerk, das nicht steckt, meldet „nicht erreichbar“; die Seite überspringt dann still.
  */
 @CapacitorPlugin(name = "ProSicherung")
@@ -48,7 +51,31 @@ public class ProSicherungPlugin extends Plugin {
         String s = prefs().getString(rolle + "_uri", ""); if (s.isEmpty()) throw new Exception("SICHERUNG_KEIN_ZIEL");
         return Uri.parse(s);
     }
-    private Ablage ablage(String rolle) throws Exception { return new SafAblage(getContext().getContentResolver(), uri(rolle)); }
+    /** Fester Backup-Ordner in der Wahl (Plan „Ein Arbeitsplatz, zwei Fragen“): gemerkt als Dokumentkennung; ältere Wahl: die Freigabe selbst. */
+    private Ablage ablage(String rolle) throws Exception {
+        Uri u = uri(rolle);
+        String w = "einlesen".equals(rolle) ? "" : prefs().getString(rolle + "_wurzel", "");
+        return w.isEmpty() ? new SafAblage(getContext().getContentResolver(), u) : new SafAblage(getContext().getContentResolver(), u, w);
+    }
+    /** Liegt das Ziel auf demselben Datenträger wie Ablage oder Pro-Tresor? Dann schützt das Backup nicht vor Verlust. */
+    private boolean gleicherDatentraeger(Uri ziel) {
+        if (!"com.android.externalstorage.documents".equals(ziel.getAuthority())) return false;
+        String v = SicherungsOrt.datentraeger(DocumentsContract.getTreeDocumentId(ziel));
+        if (v.isEmpty()) return false;
+        for (String[] o : new String[][] {{"vault-v1", "tree"}, {"pb-tresorordner-v1", "baum"}}) {
+            String s = getContext().getSharedPreferences(o[0], Context.MODE_PRIVATE).getString(o[1], "");
+            try { if (!s.isEmpty() && v.equals(SicherungsOrt.datentraeger(DocumentsContract.getTreeDocumentId(Uri.parse(s))))) return true; } catch (Exception ignored) { }
+        }
+        return false;
+    }
+    private String anzeigeName(Uri baum) {
+        String id = DocumentsContract.getTreeDocumentId(baum);
+        try (android.database.Cursor c = getContext().getContentResolver().query(DocumentsContract.buildDocumentUriUsingTree(baum, id),
+                new String[] {DocumentsContract.Document.COLUMN_DISPLAY_NAME}, null, null, null)) {
+            if (c != null && c.moveToFirst() && c.getString(0) != null) return c.getString(0);
+        } catch (Exception ignored) { }
+        return "";
+    }
     private boolean einlesenRolle(PluginCall c) { return "einlesen".equals(c.getString("rolle")); }
 
     private JSONObject eintrag(String rolle) {
@@ -56,7 +83,10 @@ public class ProSicherungPlugin extends Plugin {
         JSONObject e = new JSONObject();
         try {
             e.put("gewaehlt", !s.isEmpty()).put("name", prefs().getString(rolle + "_name", ""));
-            if (!s.isEmpty()) { boolean da; try { new SafAblage(getContext().getContentResolver(), Uri.parse(s)).liste(""); da = true; } catch (Exception x) { da = false; } e.put("erreichbar", da); }
+            if (!s.isEmpty()) {
+                boolean da; try { ablage(rolle).liste(""); da = true; } catch (Exception x) { da = false; }
+                e.put("erreichbar", da).put("fest", !prefs().getString(rolle + "_wurzel", "").isEmpty()).put("gleicherDatentraeger", gleicherDatentraeger(Uri.parse(s)));
+            }
         } catch (Exception ignored) { }
         return e;
     }
@@ -85,14 +115,28 @@ public class ProSicherungPlugin extends Plugin {
             if (kurz.isEmpty()) kurz = name;
             if (!schreiben) { einlesen = baum; return new JSONObject().put("name", kurz); }
             getContext().getContentResolver().takePersistableUriPermission(baum, noetig);
-            new SafAblage(getContext().getContentResolver(), baum).liste("");
-            prefs().edit().putString(rolle + "_uri", baum.toString()).putString(rolle + "_name", kurz).apply();
-            return new JSONObject().put("name", kurz);
+            SafAblage gewaehlt = new SafAblage(getContext().getContentResolver(), baum);
+            gewaehlt.liste("");
+            // Nur den Speicher wählen, die App legt den festen Ordner an (Klaus 03.12.2026). Im Arbeitsplatz abgewiesen: Freigabe
+            // nur zurückgeben, wenn kein Teil der App den Ordner benutzt (Lehre 1.0.67, freigabeInGebrauch).
+            String unter;
+            try { unter = SicherungsOrt.festerOrdner(gewaehlt, anzeigeName(baum)); }
+            catch (Exception abgewiesen) {
+                if (!ProVaultPlugin.freigabeInGebrauch(getContext(), baum))
+                    try { getContext().getContentResolver().releasePersistableUriPermission(baum, noetig); } catch (Exception ignored) { }
+                throw abgewiesen;
+            }
+            String wurzel = unter.isEmpty() ? "" : gewaehlt.kennung(unter);
+            if (wurzel == null) throw new Exception("SICHERUNG_NICHT_ERREICHBAR");
+            String oben = kurz.equals(name) ? anzeigeName(baum) : kurz; // oberste Ebene eines Speichers: sein Name (z. B. „USB-Laufwerk“)
+            String anzeige = unter.isEmpty() ? kurz : (oben.isEmpty() ? unter : oben + "/" + unter);
+            prefs().edit().putString(rolle + "_uri", baum.toString()).putString(rolle + "_name", anzeige).putString(rolle + "_wurzel", wurzel).apply();
+            return new JSONObject().put("name", anzeige).put("fest", !unter.isEmpty()).put("gleicherDatentraeger", gleicherDatentraeger(baum));
         });
     }
     @PluginMethod public void vergessen(PluginCall call) {
         String rolle = call.getString("rolle", "");
-        work(call, () -> { if (!rolle.equals("zweit") && !rolle.equals("backup")) throw new Exception("SICHERUNG_PFAD"); prefs().edit().remove(rolle + "_uri").remove(rolle + "_name").apply(); return new JSONObject().put("ok", true); });
+        work(call, () -> { if (!rolle.equals("zweit") && !rolle.equals("backup")) throw new Exception("SICHERUNG_PFAD"); prefs().edit().remove(rolle + "_uri").remove(rolle + "_name").remove(rolle + "_wurzel").apply(); return new JSONObject().put("ok", true); });
     }
     @PluginMethod public void liste(PluginCall call) { work(call, () -> einlesenRolle(call) ? new JSONObject().put("dateien", ziel.dateien(ablage("einlesen"))) : new JSONObject().put("ordner", ziel.liste(ablage(call.getString("rolle"))))); }
     @PluginMethod public void ordner(PluginCall call) { work(call, () -> { if (einlesenRolle(call)) throw new Exception("SICHERUNG_PFAD"); ziel.ordner(ablage(call.getString("rolle")), call.getString("name")); return new JSONObject().put("ok", true); }); }
