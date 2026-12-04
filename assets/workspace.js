@@ -158,6 +158,8 @@
     for (const r of CATALOG) {
       // Mails from "Alle Konten" have their own view; thousands of them would swamp the explorer.
       if (r.mailIndex && !r.mailLegacy) continue;
+      // Arbeitstisch (04.12.2026): Papierkorb und „An die Akte gegeben“ sind eigene Ansichten.
+      if (window.PBArbeitstisch && !PBArbeitstisch.passt(r)) continue;
       const locs = r.localSource ? [r.localSource] : [{path:r.path || r.name,dirId:r.dirId},...(r.dupes||[])];
       for (const loc of locs) out.push({r,path:loc.path||r.name,dirId:loc.dirId});
     }
@@ -473,7 +475,18 @@
     // Einordnung des Sortier-Kerns (Klaus 15.11.2026): Art · Absender · Bereich, eigene Kategorie zuerst
     const k=e.r.kern,art=window.PBSuchFrage?PBSuchFrage.artVon(e.r):'';
     if(k||e.r.eigeneKategorie){const kz=document.createElement('div');kz.className='explorer-kern';kz.textContent=[e.r.eigeneKategorie,art&&art!=='Unklar'?art.replace('/Werbung',''):'',kind==='mail'?'':k?.absender,k?.bereich].filter(Boolean).join(' · ');if(kz.textContent)info.append(kz);}
-    info.prepend(name,meta);row.append(info,button(text('open'),()=>openEntry(e)));if(view&&!view.category)row.append(window.PBExplorerTopics.rowTool(e.r,view.key));
+    info.prepend(name,meta);
+    // Arbeitstisch (Klaus 04.12.2026): eine Zeile wie in der Privaten Akte – Auge · Stift · In die Akte · Mülleimer. Was bisher hier
+    // stand (Prüfstand, Herkunft, Kategorie, Vorschlag), hängt weiter an derselben Zeile und steht unter dem Stift.
+    if(window.PBArbeitstisch){
+      const extra=[...info.childNodes].filter(n=>n!==name&&n!==meta);
+      const at=window.PBArbeitstisch.zeile(e,{kind,name:e.dirId && !e.r.mail?e.path.split('/').pop():e.r.name,oeffnen:()=>openEntry(e),extra});
+      const mitte=at.querySelector('.at-mitte');
+      if(view&&!view.category)mitte.append(window.PBExplorerTopics.rowTool(e.r,view.key));
+      window.PBEigeneKategorien?.zeile?.(mitte,e.r);
+      return at;
+    }
+    row.append(info,button(text('open'),()=>openEntry(e)));if(view&&!view.category)row.append(window.PBExplorerTopics.rowTool(e.r,view.key));
     window.PBEigeneKategorien?.zeile?.(row,e.r);
     return row;
   }
@@ -524,7 +537,7 @@
   function renderExplorer() {
     if(folderPath.startsWith('category:')){setChip(categoryChip(folderPath,folderPath));folderPath='';}
     const all=entries(), tree=el('explorerTree'), files=el('explorerFiles');
-    tree.replaceChildren(); files.replaceChildren();
+    tree.replaceChildren(); files.replaceChildren(); window.PBArbeitstisch?.kopf(files);
     const nodes=buildModel(all);lastModel=nodes;
     const topics=window.PBExplorerTopics, views=topics?.views()||[], categories=categoryViews(all);
     const view=folderPath===PDF_VIEW.key?PDF_VIEW:folderPath.startsWith('topic:')?views.find(v=>'topic:'+v.key===folderPath):null;currentView=view||null;

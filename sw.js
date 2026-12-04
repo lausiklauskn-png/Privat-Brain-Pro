@@ -1,6 +1,6 @@
 /* Private Brain — Service Worker (offline App-Schale, cache-first).
    Fremde Origins werden durchgereicht (z. B. bewusst freigeschaltete EU-KI). */
-const CACHE = "private-brain-v112";
+const CACHE = "private-brain-v113";
 
 /* ⚠ NUR EIGENE VORRAETE AUFRAEUMEN — `caches` gehoert dem URSPRUNG, nicht dem
  * Pfad. Auf lausiklauskn-png.github.io liegen rund zwanzig Apps; ein Filter,
@@ -14,6 +14,9 @@ const SHELL = [
   "./",
   "./index.html",
   "./assets/workspace.js",
+  "./assets/akte.js",
+  "./assets/arbeitstisch.js",
+  "./assets/arbeitstisch.css",
   "./assets/sortierkern-anschluss.js",
   "./assets/such-frage.js",
   "./assets/eigene-kategorien.js",
