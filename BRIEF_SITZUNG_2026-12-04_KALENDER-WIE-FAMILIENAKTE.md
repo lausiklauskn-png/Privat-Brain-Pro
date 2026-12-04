@@ -81,6 +81,8 @@ Gemeldet: in Private Brain Pro (eigene App, 1.0.69) laufen oben „In den Gerät
 - **Ursache gefunden und auf diesem Zweig behoben** (`6f56a0a`): die Knöpfe trugen `compact-tool`, das in der App jeden Knopf auf 36 px Breite
   zwingt; ohne die Klasse, Breite nach Inhalt, `white-space: nowrap`, Symbol sichtbar. Probe `tools/native/test-kalender-app.mjs` (gebautes
   www/, 1100/1280/412 px) 6 grün, alter Stand 3 rot.
+- **Eigentliche Ursache (Klaus):** „weil die Private Brain Pro Sitzung abgewichen ist von dem Original Familienakte … der Bau nicht gleich ist.“ Der
+  Knopf-Fix behebt nur das Zeichen; behoben ist es erst mit dem Umbau auf die Original-Ansichten der Familienakte (oben). Kein eigener Nachbau mehr.
 - **Bleibt als Anforderung für den Umbau (Schritt 6):** die neue Kalender-Seite (Original-Ansichten der FA) bekommt dieselbe Probe – keine
   Beschriftung in Kopf und Leisten überschneidet sich oder ist abgeschnitten (`scrollWidth <= clientWidth`), bei **360, 700, 1024, 1440 px**,
   auch geteilter Bildschirm, in **allen vier Sprachen** (RU-Wörter länger); lieber umbrechen/seitlich schieben oder kürzer als eine zusätzliche
