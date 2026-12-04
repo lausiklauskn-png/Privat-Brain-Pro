@@ -378,6 +378,7 @@
 <link rel="stylesheet" href="assets/workspace.css">
 <link rel="stylesheet" href="assets/mail-workspace.css">
 <link rel="stylesheet" href="assets/claude-direkt.css">
+<link rel="stylesheet" href="assets/kalender.css">
 </head>
 <body>
 <div class="wrap">
@@ -485,6 +486,7 @@
 
   </section>
   <section class="panel" id="panel-mail"><div id="mailWorkspace"></div></section>
+  <section class="panel" id="panel-kalender" data-pb-seite="kalender" aria-label="Kalender"></section>
   <section class="panel" id="panel-explorer">
     <h2 data-ws="explorer">Explorer</h2>
     <div class="explorer-toolbar"><button id="explorerUp" class="ghost" data-ws="up">↑ Übergeordneter Ordner</button><button id="explorerHome" class="ghost" data-ws="all">Alle Dateien</button><input id="explorerFilter" type="search" aria-label="Dateiliste filtern" placeholder="Dateiliste filtern"><select id="explorerSort" aria-label="Dateien sortieren"><option value="name" data-ws="byName">Name A–Z</option><option value="date" data-ws="byDate">Neueste zuerst</option><option value="size" data-ws="bySize">Größe</option></select></div>
@@ -3933,6 +3935,7 @@ boot();
 <script src="assets/mail-workspace.js"></script>
 <script src="assets/live-mail.js"></script>
 <script src="assets/claude-direkt.js"></script>
+<script src="assets/kalender.js"></script>
 <script src="assets/einstellungen-themen.js"></script>
 </body>
 </html>

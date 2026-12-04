@@ -60,6 +60,7 @@
     gelungen: ['Backup geschrieben und geprüft: ', 'Backup written and checked: '],
     eingelesen: ['Eingelesen: ', 'Restored: '], eintraege: [' Einträge ergänzt, ', ' entries added, '], originale: [' Originale zurückgelegt', ' originals restored'],
     anhaengeZurueck: [', %d Mail-Anhänge zurückgelegt', ', %d mail attachments restored'],
+    kalenderZurueck: [', %d Kalendereinträge', ', %d calendar entries'],
     anhaengeNicht: ['. %d Mail-Anhänge konnten nicht zurückgelegt werden (Tresor entsperrt? Sonst beim Anbieter neu laden).', '. %d mail attachments could not be put back (vault unlocked? Otherwise reload them from the provider).'],
     keineSicherung: ['In diesem Ordner liegt keine Sicherung von Private Brain Pro. Bitte den Ordner „PrivateBrainPro_Vollsicherung_…“ selbst wählen.', 'This folder holds no Private Brain Pro backup. Please choose the folder “PrivateBrainPro_Vollsicherung_…” itself.'],
     falsch: ['Passwort oder Notfallschlüssel passt nicht.', 'Password or emergency key does not match.'],
@@ -97,6 +98,7 @@
     if (typeof original !== 'function') continue;
     window[name] = function (store, ...rest) { const r = original.call(this, store, ...rest); if (store === 'catalog' || store === 'proUebergaben') Promise.resolve(r).then(geaendert, () => {}); return r; };
   }
+  addEventListener('pb:kalender-geaendert', geaendert);   // Kalender (assets/kalender.js) zählt wie eine Katalogänderung
 
   /* ---------- Dialoge ---------- */
   function dialog(titel, hilfe, inhalt, knoepfe) {
@@ -186,7 +188,7 @@
   function sichern(rolle, auto = false) { if (laeuft) return laeuft; laeuft = sichernLauf(rolle, auto).finally(() => { laeuft = null; melden(); }); return laeuft; }
   async function sichernLauf(rolle, auto) {
     const { kr, zo } = await kern();
-    if (!katalog().length) return { ok: false, grund: t('leer') };
+    if (!katalog().length && !window.PBKalender?.anzahl?.()) return { ok: false, grund: t('leer') };
     let m = merk();
     if (!m.kopf || !m.schluessel) { if (auto || !(await schluesselEinrichten())) return { ok: false, grund: t('schluesselFehlt') }; m = merk(); }
     const ziel = (await api.zustand())[rolle];
@@ -208,6 +210,8 @@
       const liste = [];
       const snap = vault?.snapshot ? await vault.snapshot() : JSON.stringify({ app: 'private-brain-pro', v: 1, created: Date.now(), catalog: katalog().map(({ evec, ...r }) => r) });
       liste.push({ art: 'katalog', q: textQuelle(snap), size: snap.length });
+      // Kalender (Termine, Erinnerungen, Tagebuch, Notizen; assets/kalender.js) als eigene Datei der Sicherung.
+      if (window.PBKalender?.anzahl?.()) { const kal = window.PBKalender.snapshot(); liste.push({ art: 'kalender', q: textQuelle(kal), size: new TextEncoder().encode(kal).length }); }
       if (files?.listOriginals) for (const hash of (await files.listOriginals()).items || []) {
         const info = await files.originalInfo({ hash }).catch(() => null); if (!info || info.missing) continue;
         liste.push({ art: 'original', hash, name: info.name, type: info.type || '', size: Number(info.size),
@@ -312,11 +316,12 @@
       const text = async (datei) => kr.textEntschluesseln(daten, zurueckLesen('einlesen', datei, groesse[datei]));
       const verzeichnis = JSON.parse(await text('00000.fav'));
       if (verzeichnis?.app !== 'private-brain-pro' || !Array.isArray(verzeichnis.dateien)) throw new Error(t('keineSicherung'));
-      let eintraege = 0, originale = 0, anhaenge = 0, anhaengeZurueck = 0;
+      let eintraege = 0, originale = 0, anhaenge = 0, anhaengeZurueck = 0, kalender = 0;
       for (const [i, x] of verzeichnis.dateien.entries()) {
         fortschritt?.update({ percent: Math.round(i / verzeichnis.dateien.length * 100) });
         if (!groesse[x.datei]) continue;
-        if (x.art === 'katalog') { if (!window.PBVault?.mergeSnapshot) throw new Error('VAULT_DAMAGED'); eintraege += await window.PBVault.mergeSnapshot(JSON.parse(await text(x.datei))); }
+        if (x.art === 'kalender') { if (window.PBKalender?.mergeSnapshot) kalender += window.PBKalender.mergeSnapshot(await text(x.datei)); }
+        else if (x.art === 'katalog') { if (!window.PBVault?.mergeSnapshot) throw new Error('VAULT_DAMAGED'); eintraege += await window.PBVault.mergeSnapshot(JSON.parse(await text(x.datei))); }
         else if (x.art === 'original' && files?.beginImport && /^[a-f0-9]{64}$/.test(x.hash)) {
           const da = await files.originalInfo({ hash: x.hash }).catch(() => ({ missing: true })); if (da && !da.missing) continue;
           const teile = []; await kr.dateiEntschluesseln(daten, zurueckLesen('einlesen', x.datei, groesse[x.datei]), async (u) => { teile.push(u); });
@@ -331,7 +336,7 @@
           else anhaenge++;
         }
       }
-      return t('eingelesen') + eintraege + t('eintraege') + originale + t('originale') + (anhaengeZurueck ? t('anhaengeZurueck').replace('%d', anhaengeZurueck) : '')
+      return t('eingelesen') + eintraege + t('eintraege') + originale + t('originale') + (kalender ? t('kalenderZurueck').replace('%d', kalender) : '') + (anhaengeZurueck ? t('anhaengeZurueck').replace('%d', anhaengeZurueck) : '')
         + (anhaenge ? t('anhaengeNicht').replace('%d', anhaenge) : '.');
     } finally { fortschritt?.finish(); }
   }
