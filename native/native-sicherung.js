@@ -28,18 +28,20 @@
     langDruck: ['Lange drücken: „nicht nötig“ (grau) oder wieder rot', 'Long press: “not needed” (grey) or red again'],
     autoFehlt: ['Laufwerk nicht angeschlossen – das Auto-Backup sichert, sobald es wieder steckt.', 'Drive not connected – auto backup runs once it is plugged in again.'],
     titel: ['Backup des Tresors', 'Vault backup'],
-    hilfe: ['Eine verschlüsselte Vollsicherung (Katalog, Originale, Mail-Anhänge aus dem Speicherort) in einen Ordner deiner Wahl, zum Beispiel auf die externe SSD. Öffnen lässt sie sich mit deinem Passwort oder mit dem Notfallschlüssel vom Notfallblatt.',
-      'An encrypted full backup (catalog, originals, mail attachments from the storage location) into a folder of your choice, for example on an external SSD. It opens with your password or with the emergency key from the emergency sheet.'],
+    hilfe: ['Eine verschlüsselte Vollsicherung (Katalog, Originale, Mail-Anhänge aus dem Speicherort). Du wählst nur den Speicher, zum Beispiel die externe SSD; die App legt darin den Ordner „Private-Brain-Pro-Backup“ an. Nimm einen anderen Datenträger als den, auf dem du arbeitest – nur dann schützt das Backup vor Verlust. Öffnen lässt es sich mit deinem Passwort oder mit dem Notfallschlüssel vom Notfallblatt; „Backup einlesen“ ergänzt nur, doppelt wird nichts.',
+      'An encrypted full backup (catalog, originals, mail attachments from the storage location). You only choose the storage, for example an external SSD; the app creates the folder “Private-Brain-Pro-Backup” there. Use a different drive than the one you work on – only then does the backup protect against loss. It opens with your password or with the emergency key from the emergency sheet; “Restore backup” only adds, nothing is duplicated.'],
     keinBackup: ['Noch kein Backup.', 'No backup yet.'], letztes: ['Letztes Backup: ', 'Last backup: '],
     schluesselDa: ['Passwort und Notfallblatt sind eingerichtet.', 'Password and emergency sheet are set up.'],
     schluesselFehlt: ['Noch kein Sicherungs-Passwort. Es wird beim ersten Backup festgelegt.', 'No backup password yet. It is set with the first backup.'],
     schluesselNeu: ['Neues Passwort und Notfallblatt', 'New password and emergency sheet'],
-    ordnerWaehlen: ['Backup-Ordner wählen', 'Choose backup folder'], ordnerAnders: ['Anderen Backup-Ordner wählen', 'Choose another backup folder'],
+    ordnerWaehlen: ['Speicher fürs Backup wählen', 'Choose storage for backup'], ordnerAnders: ['Anderen Speicher wählen', 'Choose other storage'],
+    gleicherTraeger: ['Das Backup liegt auf demselben Datenträger wie dein Arbeitsplatz. Nimm besser einen anderen (SSD, Festplatte, andere Karte).', 'The backup is on the same drive as your workplace. Better use a different one (SSD, hard disk, other card).'],
+    imTresor: ['Das ist dein Arbeitsplatz (Pro-Tresor). Bitte einen anderen Speicher wählen, am besten einen anderen Datenträger.', 'That is your workplace (Pro vault). Please choose other storage, ideally a different drive.'],
     backupJetzt: ['Backup jetzt', 'Back up now'], einlesen: ['Backup einlesen', 'Restore backup'],
     autoTitel: ['Auto-Backup (zweiter Ort)', 'Auto backup (second place)'],
     autoHilfe: ['Höchstens einmal am Tag und nur nach einer Änderung sichert die App von selbst an diesen Ort. Dort bleibt nur das neueste Auto-Backup; ältere eigene werden erst nach dem geprüften neuen entfernt. Fremde Ordner und Dateien bleibt unberührt. Steckt das Laufwerk nicht, wird still übersprungen.',
       'At most once a day and only after a change, the app backs up to this place by itself. Only the newest auto backup stays there; older own ones are removed only after the new one is checked. Other folders and files stay untouched. If the drive is not plugged in, it is skipped quietly.'],
-    autoWaehlen: ['Ort fürs Auto-Backup wählen', 'Choose place for auto backup'], autoJetzt: ['Jetzt sichern', 'Back up now'],
+    autoWaehlen: ['Speicher fürs Auto-Backup wählen', 'Choose storage for auto backup'], autoJetzt: ['Jetzt sichern', 'Back up now'],
     autoAus: ['Auto-Backup ausschalten', 'Turn off auto backup'], autoKein: ['Auto-Backup ist aus.', 'Auto backup is off.'],
     zeigen: ['„Erste Schritte“ wieder zeigen', 'Show “First steps” again'],
     pwTitel: ['Passwort für die Sicherung', 'Password for the backup'],
@@ -57,7 +59,8 @@
     laeuft: ['Backup wird geschrieben …', 'Writing backup …'], prueft: ['Backup wird geprüft …', 'Checking backup …'], liest: ['Backup wird eingelesen …', 'Restoring backup …'],
     gelungen: ['Backup geschrieben und geprüft: ', 'Backup written and checked: '],
     eingelesen: ['Eingelesen: ', 'Restored: '], eintraege: [' Einträge ergänzt, ', ' entries added, '], originale: [' Originale zurückgelegt', ' originals restored'],
-    anhaengeNicht: ['. Mail-Anhänge aus der Sicherung werden nicht zurückgelegt (beim Anbieter neu laden).', '. Mail attachments from the backup are not put back (reload them from the provider).'],
+    anhaengeZurueck: [', %d Mail-Anhänge zurückgelegt', ', %d mail attachments restored'],
+    anhaengeNicht: ['. %d Mail-Anhänge konnten nicht zurückgelegt werden (Tresor entsperrt? Sonst beim Anbieter neu laden).', '. %d mail attachments could not be put back (vault unlocked? Otherwise reload them from the provider).'],
     keineSicherung: ['In diesem Ordner liegt keine Sicherung von Private Brain Pro. Bitte den Ordner „PrivateBrainPro_Vollsicherung_…“ selbst wählen.', 'This folder holds no Private Brain Pro backup. Please choose the folder “PrivateBrainPro_Vollsicherung_…” itself.'],
     falsch: ['Passwort oder Notfallschlüssel passt nicht.', 'Password or emergency key does not match.'],
     nichtErreichbar: ['Ordner nicht erreichbar. Ist das Laufwerk angeschlossen?', 'Folder not reachable. Is the drive connected?'],
@@ -83,7 +86,7 @@
     .then(([kr, zo, ei]) => ({ kr, zo, ei })));
   let version = '';
   const appVersion = async () => { if (!version) try { version = (await window.Capacitor.Plugins.ProDevice.getInfo()).versionName || ''; } catch { version = ''; } return version || 'unbekannt'; };
-  const fehlerText = (e) => { const c = String(e?.code || e?.message || e); return /PASSWORT_FALSCH/.test(c) ? t('falsch') : /NICHT_ERREICHBAR/.test(c) ? t('nichtErreichbar') : /KEIN_ZIEL/.test(c) ? t('keinZiel') : c; };
+  const fehlerText = (e) => { const c = String(e?.code || e?.message || e); return /PASSWORT_FALSCH/.test(c) ? t('falsch') : /NICHT_ERREICHBAR/.test(c) ? t('nichtErreichbar') : /KEIN_ZIEL/.test(c) ? t('keinZiel') : /IM_TRESOR/.test(c) ? t('imTresor') : c; };
   const wann = (iso) => { const tage = Math.floor((Date.now() - Date.parse(iso)) / 864e5); return tage <= 0 ? t('heute') : tage === 1 ? t('gestern') : t('vorTagen').replace('%d', tage); };
 
   /* ---------- „seit dem Backup geändert“: jede Katalogänderung merkt die Zeit ---------- */
@@ -212,7 +215,9 @@
       }
       if (vault?.anhaenge) for (const a of await vault.anhaenge().catch(() => [])) {
         if (!a.id || !Number.isFinite(Number(a.size))) continue;
-        liste.push({ art: 'anhang', id: a.id, name: a.name, type: a.type || '', size: Number(a.size), sha256: a.sha256 || '', q: quelle(Number(a.size), (offset) => vault.anhangTeil(a.id, offset), 256 * 1024) });
+        // Mail und Teil, Absender, Betreff, Datum: damit „Backup einlesen“ den Anhang wieder seiner Mail zuordnet (feste Kennung = SHA-256).
+        const zu = {}; for (const k of ['mail', 'part', 'account', 'from', 'subject', 'date']) if (a[k] != null && a[k] !== '') zu[k] = a[k];
+        liste.push({ art: 'anhang', id: a.id, name: a.name, type: a.type || '', size: Number(a.size), sha256: a.sha256 || '', ...zu, q: quelle(Number(a.size), (offset) => vault.anhangTeil(a.id, offset), 256 * 1024) });
       }
       const gesamt = liste.reduce((n, x) => n + x.size, 0) || 1; let fertig = 0;
       const inhalt = []; const groessen = {};
@@ -270,6 +275,26 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') planen(15000); });
 
   /* ---------- Einlesen ---------- */
+  /** Einen Mail-Anhang aus der Sicherung zurück in den Speicherort legen. true = zurückgelegt oder schon da; false = ging nicht. */
+  async function anhangZurueck(x, entschluesseln) {
+    const pv = window.Capacitor?.Plugins?.ProVault;
+    if (typeof pv?.anhangZurueckBeginn !== 'function' || !/^[a-f0-9]{64}$/i.test(String(x.sha256 || ''))) return false;
+    if (window.PBVault?.zustand && !window.PBVault.zustand()?.unlocked) return false;
+    const meta = { sha256: x.sha256, name: x.name || 'Anhang', type: x.type || '' };
+    for (const k of ['mail', 'part', 'account', 'from', 'subject', 'date']) if (x[k] != null) meta[k] = x[k];
+    let ticket = null;
+    try {
+      const b = await pv.anhangZurueckBeginn(meta);
+      if (b?.da) return true;
+      ticket = b?.ticket; if (!ticket) return false;
+      let offset = 0;
+      await entschluesseln(async (u) => {
+        for (let o = 0; o < u.length; o += 256 * 1024) { const s = u.subarray(o, o + 256 * 1024); await pv.anhangZurueckTeil({ ticket, offset, data: b64(s) }); offset += s.length; }
+      });
+      await pv.anhangZurueckEnde({ ticket }); ticket = null;
+      return true;
+    } catch { if (ticket) await pv.anhangZurueckAbbruch({ ticket }).catch(() => {}); return false; }
+  }
   async function einlesen() {
     const { kr } = await kern();
     const wahl = await api.waehlen({ rolle: 'einlesen' }); if (!wahl || wahl.cancelled) return null;
@@ -287,7 +312,7 @@
       const text = async (datei) => kr.textEntschluesseln(daten, zurueckLesen('einlesen', datei, groesse[datei]));
       const verzeichnis = JSON.parse(await text('00000.fav'));
       if (verzeichnis?.app !== 'private-brain-pro' || !Array.isArray(verzeichnis.dateien)) throw new Error(t('keineSicherung'));
-      let eintraege = 0, originale = 0, anhaenge = 0;
+      let eintraege = 0, originale = 0, anhaenge = 0, anhaengeZurueck = 0;
       for (const [i, x] of verzeichnis.dateien.entries()) {
         fortschritt?.update({ percent: Math.round(i / verzeichnis.dateien.length * 100) });
         if (!groesse[x.datei]) continue;
@@ -300,9 +325,14 @@
           if (start.stored) continue;
           for (let o = 0; o < bytes.length; o += 256 * 1024) await files.appendImport({ ticket: start.ticket, offset: o, data: b64(bytes.subarray(o, o + 256 * 1024)) });
           await files.finishImport({ ticket: start.ticket }); originale++;
-        } else if (x.art === 'anhang') anhaenge++;
+        } else if (x.art === 'anhang') {
+          // Plan „Ein Arbeitsplatz, zwei Fragen“, Schritt 4: Anhänge zurück in den Speicherort; schon da (gleicher Fingerabdruck) → übersprungen.
+          if (await anhangZurueck(x, (fn) => kr.dateiEntschluesseln(daten, zurueckLesen('einlesen', x.datei, groesse[x.datei]), fn))) anhaengeZurueck++;
+          else anhaenge++;
+        }
       }
-      return t('eingelesen') + eintraege + t('eintraege') + originale + t('originale') + (anhaenge ? t('anhaengeNicht') : '.');
+      return t('eingelesen') + eintraege + t('eintraege') + originale + t('originale') + (anhaengeZurueck ? t('anhaengeZurueck').replace('%d', anhaengeZurueck) : '')
+        + (anhaenge ? t('anhaengeNicht').replace('%d', anhaenge) : '.');
     } finally { fortschritt?.finish(); }
   }
 
@@ -311,8 +341,17 @@
   const kTitel = make('h3'), kHilfe = make('p', null, 'hint'), kStand = make('p', null, 'pb-sicherung-stand'), kSchluessel = make('p', null, 'hint');
   const kReihe = make('div', null, 'btnrow'), aTitel = make('h4'), aHilfe = make('p', null, 'hint'), aStand = make('p', null, 'pb-sicherung-stand'), aReihe = make('div', null, 'btnrow');
   const kMeldung = make('p', null, 'pb-sicherung-meldung'); kMeldung.setAttribute('role', 'status');
+  const kTraeger = make('p', null, 'hint pb-sicherung-traeger'); kTraeger.hidden = true; kTraeger.dataset.gleicherTraeger = '';
   kReihe.style.justifyContent = aReihe.style.justifyContent = 'flex-start';
-  karte.append(kTitel, kHilfe, kStand, kSchluessel, kReihe, aTitel, aHilfe, aStand, aReihe, kMeldung);
+  // Klaus 03.12.2026: „die Erklärungen alle in den Info-Button. I, Kreis drum, fertig.“ Sichtbar bleiben Zustand und Knöpfe;
+  // beide Erklärungen (Backup und Auto-Backup) klappen unter der Überschrift auf.
+  const kKopf = make('div', null, 'pb-sicherung-kopf'), kInfo = make('div', null, 'pb-sicherung-info');
+  const kInfoKnopf = make('button', null, 'pb-help-toggle pb-sicherung-i'); kInfoKnopf.type = 'button'; kInfoKnopf.setAttribute('aria-expanded', 'false');
+  kInfoKnopf.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 10v7m0-10v.01"/></svg>';
+  kInfo.hidden = true; kInfoKnopf.onclick = () => { kInfo.hidden = !kInfo.hidden; kInfoKnopf.setAttribute('aria-expanded', String(!kInfo.hidden)); };
+  const aInfoTitel = make('b');
+  kKopf.append(kTitel, kInfoKnopf); kInfo.append(kHilfe, aInfoTitel, aHilfe);
+  karte.append(kKopf, kInfo, kStand, kTraeger, kSchluessel, kReihe, aTitel, aStand, aReihe, kMeldung);
   const einsetzenKarte = () => { const v = document.getElementById('vaultPlace'), s = document.getElementById('panel-settings'); if (!s || karte.isConnected) return; if (v) v.after(karte); else s.prepend(karte); };
   let meldung = '', zustandZiel = { backup: {}, zweit: {} };
   const tun = (fn) => async () => { try { meldung = ''; await fn(); } catch (e) { meldung = fehlerText(e); } zeichnen(); melden(); };
@@ -324,13 +363,15 @@
     const g = [m.backup?.gelungen, m.zweit?.gelungen].filter(Boolean).sort((x, y) => String(y.zeit).localeCompare(String(x.zeit)))[0];
     kStand.textContent = (g ? t('letztes') + wann(g.zeit) + ' · ' + g.ordner : t('keinBackup')) + (m.backup?.letzte && !m.backup.letzte.ok ? ' · ' + t('fehler') + m.backup.letzte.grund : '');
     kSchluessel.textContent = m.kopf ? t('schluesselDa') : t('schluesselFehlt');
+    kTraeger.textContent = b.gleicherDatentraeger || z.gleicherDatentraeger ? t('gleicherTraeger') : ''; kTraeger.hidden = !kTraeger.textContent;
     kReihe.replaceChildren(
       knopf(b.gewaehlt ? t('ordnerAnders') : t('ordnerWaehlen'), b.gewaehlt ? 'ghost' : 'primary', tun(async () => { await api.waehlen({ rolle: 'backup' }); await zielHolen(); })),
       ...(b.gewaehlt ? [knopf(t('backupJetzt') + ' → „' + b.name + '“', 'primary', tun(async () => { const r = await sichern('backup'); await ergebnisMerken('backup', r); meldung = r.ok ? t('gelungen') + r.ordner : t('fehler') + r.grund; }))] : []),
       knopf(t('einlesen'), 'ghost', tun(async () => { const r = await einlesen(); if (r) meldung = r; })),
       ...(m.kopf ? [knopf(t('schluesselNeu'), 'ghost', tun(async () => { await schluesselEinrichten(); }))] : []),
       knopf(t('zeigen'), 'ghost', () => { const e = lies(EINR) || {}; delete e.fertig; schreib(EINR, e); try { sessionStorage.removeItem(NEIN); } catch { /* egal */ } melden(); }));
-    aTitel.textContent = t('autoTitel'); aHilfe.textContent = t('autoHilfe');
+    aTitel.textContent = aInfoTitel.textContent = t('autoTitel'); aHilfe.textContent = t('autoHilfe');
+    kInfoKnopf.setAttribute('aria-label', t('titel') + ': ' + (({ en: 'Explanation', ru: 'Пояснение', pl: 'Wyjaśnienie' })[(document.documentElement.lang || 'de').slice(0, 2)] || 'Erklärung'));
     aStand.textContent = !z.gewaehlt ? t('autoKein') : (z.erreichbar === false ? t('autoFehlt') + ' ' : '') + (K ? K.zo.zustandSatz({ eingerichtet: true, name: z.name, letzte: m.zweit?.letzte || null, letzteGelungen: m.zweit?.gelungen || null, jetzt: Date.now() }) : '„' + z.name + '“');
     aReihe.replaceChildren(
       knopf(t('autoWaehlen'), z.gewaehlt ? 'ghost' : 'primary', tun(async () => { const r = await api.waehlen({ rolle: 'zweit' }); await zielHolen(); if (r && !r.cancelled && !merk().kopf) await schluesselEinrichten(); planen(3000); })),

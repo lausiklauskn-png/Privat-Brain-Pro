@@ -278,6 +278,10 @@ final class DesktopService {
             case "catalogFinish" -> {vault.catalogFinish(required(o,"ticket"));yield yes();}
             case "catalogAbort" -> {vault.catalogAbort(required(o,"ticket"));yield yes();}
             case "catalogInfo" -> vault.catalogInfo();
+            case "anhangZurueckBeginn" -> {String ticket=vault.attachmentRestoreBegin(o);yield ticket==null?new JSONObject().put("da",true):new JSONObject().put("ticket",ticket);}
+            case "anhangZurueckTeil" -> {vault.attachmentRestoreAppend(required(o,"ticket"),o.optLong("offset",-1),block(o));yield yes();}
+            case "anhangZurueckEnde" -> vault.attachmentRestoreFinish(required(o,"ticket"));
+            case "anhangZurueckAbbruch" -> {vault.attachmentRestoreAbort(required(o,"ticket"));yield yes();}
             case "catalogRead" -> bytes(vault.catalogRead(o.optLong("version",-1),o.optLong("offset",-1)));
             default -> throw new MailFailure("INVALID_INPUT");
         };

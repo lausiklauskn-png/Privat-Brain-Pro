@@ -112,8 +112,8 @@ try{
 
  // ---------- 4. Pro-Tresor verbinden: falscher Ordner → klare Meldung ----------
  await page.waitForSelector('#pro-verbund button');
- // Klaus 15.11.2026 (Punkt B): der Hinweissatz steht hinter dem i der Zeile, nicht mehr offen im Kasten.
- ok('Zusammenarbeit mit Pro-Apps nennt den Hinweissatz hinter dem i',/Wähle den Ordner, in dem „tresorordner.json“ liegt\./.test(await page.locator('#pro-verbund .pv-info').textContent())&&!/tresorordner\.json/.test(await page.locator('#pro-verbund').innerText()));
+ // Klaus 15.11.2026 (Punkt B): der Hinweissatz steht hinter dem i, nicht offen im Kasten (03.12.2026: ⓘ neben der Überschrift, Text darunter zugeklappt).
+ ok('Zusammenarbeit mit Pro-Apps nennt den Hinweissatz hinter dem i',/Wähle den Ordner, in dem „tresorordner.json“ liegt\./.test(await page.locator('#pro-verbund .pv-info-text').textContent())&&await page.locator('#pro-verbund .pv-info-text').isHidden()&&!/tresorordner\.json/.test(await page.locator('#pro-verbund').innerText()));
  await page.evaluate(()=>{window.einziehenError='TRESOR_ORDNER_VERWALTUNG';});
  await page.locator('#pro-verbund button',{hasText:'Pro-Tresor verbinden'}).click();
  await page.waitForFunction(()=>/Verwaltungsordner/.test(document.querySelector('#pro-verbund')?.textContent||''));

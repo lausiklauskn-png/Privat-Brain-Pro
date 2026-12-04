@@ -50,7 +50,7 @@ window.MERGED = [];
 window.PBVault = { zustand: () => ({ configured: true, unlocked: window.VAULT_OFFEN !== false }), unlock: async () => true,
   snapshot: async () => JSON.stringify({ app: 'private-brain-pro', v: 1, created: 1, catalog: CATALOG, saved: null, proUebergaben: [] }),
   mergeSnapshot: async (d) => { if (d.app !== 'private-brain-pro') throw new Error('VAULT_DAMAGED'); let n = 0; for (const r of d.catalog) if (!CATALOG.some((c) => c.hash === r.hash)) { CATALOG.push(r); n++; } MERGED.push(d); return n; },
-  anhaenge: async () => [{ id: 'att1', name: 'Anhang.txt', type: 'text/plain', size: 11, sha256: 'x' }],
+  anhaenge: async () => [{ id: 'att1', name: 'Anhang.txt', type: 'text/plain', size: 11, sha256: 'c'.repeat(64), mail: 'konto|INBOX|42', part: 1, from: 'Zahnarzt', subject: 'Rechnung' }],
   anhangTeil: async (id, offset) => enc.encode('Anhang Kiwi').subarray(offset) };
 // ProSicherung: Ordner im Speicher, Regeln wie SicherungsZiel.java
 const ORDNER = /^PrivateBrainPro_Vollsicherung_[0-9TZ_-]{10,40}(_verschluesselt)?(_[0-9]{1,3})?$/, DATEI = /^([0-9]{5}\\.fav|Vollsicherung_Verschluesselt\\.json|Zweiter_Ort\\.json)$/;
@@ -62,9 +62,16 @@ const datei = (o, [d, n], neu) => { const dir = d === null ? o.files : o.dirs.ge
 const tickets = new Map(); let tn = 0;
 window.Capacitor = { Plugins: {
   ProDevice: { getInfo: async () => ({ versionName: '1.0.67' }) }, ProSpeech: {},
+  // Anhänge zurücklegen (Plan „Ein Arbeitsplatz“, Schritt 4): Regeln wie Vault.attachmentRestore* – feste Kennung = SHA-256, nie doppelt.
+  ProVault: {
+    anhangZurueckBeginn: async (m) => { window.ANH = window.ANH || new Map(); if (ANH.has(m.sha256) || [...ANH.values()].some((a) => a.mail && a.mail === m.mail && a.part === m.part)) return { da: true }; const t = 'a' + (++tn); tickets.set(t, { m, teile: [] }); return { ticket: t }; },
+    anhangZurueckTeil: async ({ ticket, offset, data }) => { const t = tickets.get(ticket); const b = unb64(data); if (offset !== t.teile.reduce((n, x) => n + x.length, 0)) throw err('INVALID_INPUT'); t.teile.push(b); return { ok: true }; },
+    anhangZurueckEnde: async ({ ticket }) => { const t = tickets.get(ticket); tickets.delete(ticket); ANH.set(t.m.sha256, { ...t.m, bytes: new Uint8Array(await new Blob(t.teile).arrayBuffer()) }); return { ok: true }; },
+    anhangZurueckAbbruch: async ({ ticket }) => { tickets.delete(ticket); return { ok: true }; },
+  },
   ProSicherung: {
-    zustand: async () => { const e = (r) => FS[r] ? { gewaehlt: true, name: FS[r].name, erreichbar: !FS[r].weg } : { gewaehlt: false, name: '' }; return { backup: e('backup'), zweit: e('zweit') }; },
-    waehlen: async ({ rolle }) => { const o = FS.wahl[rolle]; if (!o) return { cancelled: true }; FS[rolle] = o; return { name: o.name }; },
+    zustand: async () => { const e = (r) => FS[r] ? { gewaehlt: true, name: FS[r].name, erreichbar: !FS[r].weg, gleicherDatentraeger: !!FS[r].gleich } : { gewaehlt: false, name: '' }; return { backup: e('backup'), zweit: e('zweit') }; },
+    waehlen: async ({ rolle }) => { const o = FS.wahl[rolle]; if (!o) return { cancelled: true }; if (o.imTresor) throw err('SICHERUNG_IM_TRESOR'); FS[rolle] = o; return { name: o.name }; },
     vergessen: async ({ rolle }) => { FS[rolle] = null; return { ok: true }; },
     liste: async ({ rolle }) => { const o = ort(rolle); if (rolle === 'einlesen') return { dateien: [...o.files].filter(([n]) => DATEI.test(n)).map(([name, b]) => ({ name, groesse: b.length })) };
       return { ordner: [...o.dirs].filter(([n]) => ORDNER.test(n)).map(([name, d]) => ({ name, marke: d.has('Zweiter_Ort.json') ? new TextDecoder().decode(d.get('Zweiter_Ort.json')) : undefined, vollstaendig: d.has('Vollsicherung_Verschluesselt.json') })) }; },
@@ -109,10 +116,24 @@ try {
   ok('Leiste unter der Suche: Tresor offen → grün', p.tresor === 'gruen' && await page.$eval('.pb-einr', (e) => e.previousElementSibling.classList.contains('searchbox')));
   ok('Leiste: noch kein Backup → Backup rot, Auto-Backup rot, KI rot, Spracherkennung grün', p.backup === 'rot' && p.auto === 'rot' && p.ki === 'rot' && p.sprache === 'gruen' && !('geraete' in p));
   ok('Kasten „Backup des Tresors“ steht unter Tresor & Ablage', await page.$eval('#pbSicherung', (e) => e.previousElementSibling.id === 'vaultPlace'));
+  // Klaus 03.12.2026: „die Erklärungen alle in den Info-Button. I, Kreis drum, fertig.“
+  ok('Erklärungen (Backup und Auto-Backup) erst hinter ⓘ, Zustand bleibt sichtbar', await page.$eval('#pbSicherung', (e) => { const i = e.querySelector('.pb-sicherung-info'), t = e.innerText; return i.hidden && !/Höchstens einmal am Tag|Eine verschlüsselte Vollsicherung/.test(t) && /Noch kein Backup/.test(t) && !!e.querySelector('.pb-sicherung-kopf .pb-sicherung-i circle'); }));
+  if (process.env.BILDER) await page.locator('#pbSicherung').screenshot({ path: process.env.BILDER + '/4-backup.png' });
+  await page.click('#pbSicherung .pb-sicherung-i');
+  ok('ⓘ öffnet beide Erklärungen, zweiter Tipp schließt', await page.$eval('#pbSicherung', (e) => /Höchstens einmal am Tag/.test(e.innerText) && /Eine verschlüsselte Vollsicherung/.test(e.innerText)));
+  if (process.env.BILDER) await page.locator('#pbSicherung').screenshot({ path: process.env.BILDER + '/5-backup-info.png' });
+  await page.click('#pbSicherung .pb-sicherung-i');
+  ok('… und wieder zu', await page.$eval('#pbSicherung .pb-sicherung-info', (i) => i.hidden));
 
   // Backup an einen gewählten Ordner: Ordner wählen, Passwort, Notfallblatt, schreiben, prüfen
   await page.evaluate(() => { FS.wahl.backup = neuerOrt('Backup'); FS.wahl.backup.files.set('Urlaub.jpg', new Uint8Array([1])); });
-  await page.click('#pbSicherung button:has-text("Backup-Ordner wählen")');
+  // Plan „Ein Arbeitsplatz, zwei Fragen“: nur Speicher wählen; der Arbeitsplatz selbst wird abgewiesen
+  await page.evaluate(() => { FS.wahl.backupEcht = FS.wahl.backup; FS.wahl.backup = { ...neuerOrt('Family_Projekt_de'), imTresor: true }; });
+  await page.click('#pbSicherung button:has-text("Speicher fürs Backup wählen")');
+  await page.waitForFunction(() => /Arbeitsplatz \(Pro-Tresor\)/.test(document.querySelector('#pbSicherung .pb-sicherung-meldung').textContent));
+  ok('Wahl im Arbeitsplatz (Pro-Tresor) abgewiesen, mit verständlichem Satz statt Code', await page.evaluate(() => !FS.backup && !/SICHERUNG_/.test(document.querySelector('#pbSicherung').innerText)));
+  await page.evaluate(() => { FS.wahl.backup = FS.wahl.backupEcht; });
+  await page.click('#pbSicherung button:has-text("Speicher fürs Backup wählen")');
   await page.click('#pbSicherung button:has-text("Backup jetzt")');
   await page.fill('dialog input >> nth=0', 'kurz'); await page.fill('dialog input >> nth=1', 'kurz'); await page.click('dialog button:has-text("Weiter")');
   ok('Passwort unter 10 Zeichen wird abgelehnt', /mindestens 10/.test(await page.textContent('dialog .pb-sicherung-fehler')));
@@ -134,6 +155,12 @@ try {
   await page.evaluate(() => window.dispatchEvent(new Event('pb-einrichten-neu'))); await page.waitForTimeout(200);
   p = await pillen();
   ok('Nach dem Backup: Pille Backup grün', p.backup === 'gruen');
+  ok('Gleicher Datenträger: kein Hinweis, solange das Backup woanders liegt', await page.$eval('#pbSicherung .pb-sicherung-traeger', (e) => e.hidden));
+  await page.evaluate(() => { FS.backup.gleich = true; window.dispatchEvent(new Event('focus')); });
+  await page.waitForFunction(() => !document.querySelector('#pbSicherung .pb-sicherung-traeger').hidden);
+  ok('Backup auf demselben Datenträger wie der Arbeitsplatz: ruhiger Hinweis „anderen nehmen“', /demselben Datenträger wie dein Arbeitsplatz/.test(await page.textContent('#pbSicherung .pb-sicherung-traeger')));
+  await page.evaluate(() => { FS.backup.gleich = false; window.dispatchEvent(new Event('focus')); });
+  await page.waitForFunction(() => document.querySelector('#pbSicherung .pb-sicherung-traeger').hidden);
 
   // Ein Bit kippt beim Schreiben (Laufwerk kaputt): die Prüfung fängt es, der Kopf wird nicht geschrieben
   const kaputt = await page.evaluate(async () => { FS.kaputt = true; const r = await PBSicherung.sichern('backup'); FS.kaputt = false; return { r, kopf: FS.backup.dirs.get(r.ordner)?.has('Vollsicherung_Verschluesselt.json') }; });
@@ -154,7 +181,12 @@ try {
   const nachher = await page.evaluate(() => ({ katalog: JSON.stringify(CATALOG), b: Array.from(ORIG.get('b'.repeat(64)).bytes.subarray(4194300, 4194320)), n: ORIG.get('b'.repeat(64)).bytes.length, a: new TextDecoder().decode(ORIG.get('a'.repeat(64)).bytes) }));
   ok('Einlesen mit Notfallschlüssel (klein, O statt 0): Katalog gleich', nachher.katalog === vorher.katalog && /2 Einträge ergänzt, 2 Originale/.test(satz));
   ok('Einlesen: Originale bytegleich (auch über 4 MiB)', nachher.n === vorher.n && JSON.stringify(nachher.b) === JSON.stringify(vorher.b) && /Kiwi/.test(nachher.a));
-  ok('Einlesen sagt, dass Mail-Anhänge nicht zurückgelegt werden', /Mail-Anhänge/.test(satz));
+  const anh = await page.evaluate(() => { const a = window.ANH?.get('c'.repeat(64)); return a && { t: new TextDecoder().decode(a.bytes), mail: a.mail, part: a.part, von: a.from }; });
+  ok('Einlesen legt den Mail-Anhang zurück: bytegleich, mit Mail, Teil und Absender', anh?.t === 'Anhang Kiwi' && anh.mail === 'konto|INBOX|42' && anh.part === 1 && anh.von === 'Zahnarzt' && /1 Mail-Anhänge zurückgelegt\./.test(satz));
+  r = page.evaluate(() => PBSicherung.einlesen());
+  await page.waitForSelector('dialog input'); await page.fill('dialog input >> nth=0', 'Sommer-Garten-42'); await page.click('dialog button:has-text("Weiter")');
+  const satz2 = await r;
+  ok('Zweites Einlesen ergänzt nichts doppelt: 0 Einträge, 0 Originale, Anhang schon da', /0 Einträge ergänzt, 0 Originale/.test(satz2) && await page.evaluate(() => ANH.size === 1 && CATALOG.length === 2 && ORIG.size === 2));
 
   // Auto-Backup: zweiter Ort mit fremden Ordnern und alten Sicherungen
   const kennung = await page.evaluate(() => JSON.parse(localStorage.getItem('pb_sicherung_v1')).kennung);
@@ -166,7 +198,7 @@ try {
     o.dirs.set('PrivateBrainPro_Vollsicherung_2026-11-04T10-00-00Z_verschluesselt', new Map());
     o.files.set('Urlaub.jpg', new Uint8Array([1])); FS.wahl.zweit = o;
   }, kennung);
-  await page.click('#pbSicherung button:has-text("Ort fürs Auto-Backup wählen")');
+  await page.click('#pbSicherung button:has-text("Speicher fürs Auto-Backup wählen")');
   const auto = await page.evaluate(() => PBSicherung.sichern('zweit'));
   const namen = await page.evaluate(() => [...FS.zweit.dirs.keys()].sort());
   ok('Auto-Backup geschrieben und geprüft, mit Kennungsdatei', auto.ok && namen.includes(auto.ordner) && await page.evaluate((n) => FS.zweit.dirs.get(n).has('Zweiter_Ort.json'), auto.ordner));
