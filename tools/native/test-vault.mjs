@@ -188,5 +188,30 @@ try{
   await B.page.evaluate(()=>{document.documentElement.lang='en';});
   ok('Card follows the language switch',await B.page.locator('#vaultPlace h3').textContent()==='Vault & storage');
   ok('No page errors on device B',B.errors.length===0);
+  // ---------- device D: doppelte Mails nach dem Einlesen eines Backups (Klaus 03.12.2026) ----------
+  // Gegenprobe von Hand: in native-vault.js `sameMail` auf `() => null` → erste Prüfung rot (3 statt 1 neu).
+  const D=await device('D');
+  const merge=await D.page.evaluate(async()=>{
+    const t=Date.UTC(2026,11,1,9,0);
+    const da={hash:'mail-hier',name:'Rechnung Dezember',mailIndex:1,mailMessageId:'<r12@stadtwerke.invalid>',mail:{from:'Stadtwerke <r@stadtwerke.invalid>',subject:'Rechnung Dezember'},date:t,tags:[],dupes:[],tf:{},vector:[],mailRemotes:[{account:'a',folder:'INBOX',uid:1}]};
+    const ohne={hash:'mail-ohne',name:'Treffen',mailIndex:1,mailMessageId:'',mail:{from:'Verein <v@verein.invalid>',subject:'Treffen'},date:t,tags:[],dupes:[],tf:{},vector:[]};
+    for(const r of [da,ohne]){await idbPut('catalog',r);CATALOG.push(r);HASHSET.add(r.hash);}
+    const snap={app:'private-brain-pro',v:1,catalog:[
+      {...da,hash:'mail-backup-1',mailRemotes:[{account:'b',folder:'INBOX',uid:7}]},
+      {...ohne,hash:'mail-backup-2',date:t+60000},
+      {hash:'mail-neu',name:'Neu',mailIndex:1,mailMessageId:'<neu@x.invalid>',mail:{from:'x@x.invalid',subject:'Neu'},date:t}]};
+    const added=await window.PBVault.mergeSnapshot(snap);
+    return{added,n:CATALOG.filter(r=>r.mailIndex).length,orte:CATALOG.find(r=>r.hash==='mail-hier').mailRemotes.length};
+  });
+  ok('Backup einlesen: dieselbe Mail (gleiche Kennung, ohne Kennung gleicher Absender/Betreff/Zeit) kommt nicht doppelt; nur die neue kommt dazu, Orte ergänzt',merge.added===1&&merge.n===3&&merge.orte===2);
+  // Schon doppelt im Katalog (alter Fehler): die Karte zeigt sie und legt sie auf Bestätigung zusammen.
+  await D.page.evaluate(async()=>{const a=CATALOG.find(r=>r.hash==='mail-hier');const b={...a,hash:'mail-alt-doppelt',mailRemotes:[{account:'c',folder:'INBOX',uid:3}],date:a.date};await idbPut('catalog',b);CATALOG.push(b);HASHSET.add(b.hash);document.documentElement.lang='en';document.documentElement.lang='de';});
+  await D.page.waitForFunction(()=>document.querySelector('#pb-mail-dupes [data-mail-merge-all]'));
+  const knopf=await D.page.locator('#pb-mail-dupes [data-mail-merge-all]').getAttribute('data-mail-merge-all');
+  await D.page.evaluate(()=>document.querySelector('#pb-mail-dupes [data-mail-merge-all]').click());
+  await D.page.waitForFunction(()=>!document.querySelector('#pb-mail-dupes [data-mail-merge-all]'));
+  const nach=await D.page.evaluate(()=>({n:CATALOG.filter(r=>r.mailMessageId==='<r12@stadtwerke.invalid>').length,orte:CATALOG.find(r=>r.hash==='mail-hier').mailRemotes.length}));
+  ok('Doppelte Mails mit gleicher Kennung: „Alle gleichen zusammenlegen (1)“ fragt und legt zusammen, der ältere bleibt mit allen Orten',knopf==='1'&&D.dialogs.some(d=>d.includes('zusammenlegen'))&&nach.n===1&&nach.orte===3);
+  ok('No page errors on device D',D.errors.length===0);
   console.log(`${count} vault simulation checks passed (browser, Android plugins stubbed).`);
 }finally{await browser?.close();}

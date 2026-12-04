@@ -284,13 +284,31 @@
       await PBProVerbund.restore(data.proUebergaben);
     }
     let added = 0;
+    // Klaus 03.12.2026 (doppelte Mails nach dem Einlesen eines Backups): dieselbe Mail liegt hier oft unter anderer Kennung
+    // (früher ohne Mail-Kennung abgelegt, anderer Text beim Ablegen). Sie zählt als vorhanden, wenn die Mail-Kennung gleich ist –
+    // ohne Kennung bei gleichem Absender, Betreff und Zeit (±2 Minuten). Der vorhandene Eintrag bekommt nur die fehlenden Orte.
+    const idOf = (r) => (r && r.mailIndex && typeof r.mailMessageId === 'string' && r.mailMessageId) || '';
+    const plain = (v) => String(v || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const twinOf = (r) => r && r.mailIndex && r.mail ? plain(r.mail.from) + '\n' + plain(r.mail.subject || r.name) : '';
+    const byId = new Map(), byTwin = new Map();
+    const remember = (r) => { const id = idOf(r); if (id && !byId.has(id)) byId.set(id, r); const k = twinOf(r); if (k) { const l = byTwin.get(k) || []; l.push(r); byTwin.set(k, l); } };
+    for (const r of CATALOG) remember(r);
+    const sameMail = (r) => { const id = idOf(r); if (id) return byId.get(id) || null; const k = twinOf(r); if (!k) return null;
+      return (byTwin.get(k) || []).find((x) => !idOf(x) && Math.abs((Number(x.date) || 0) - (Number(r.date) || 0)) <= 120000) || null; };
     // Merge only: entries already on this device are never replaced.
     for (const record of data.catalog) {
       if (!record || typeof record.hash !== 'string' || HASHSET.has(record.hash)) continue;
+      const da = sameMail(record);
+      if (da) {
+        const seen = new Set((da.mailRemotes || []).map((l) => JSON.stringify(l)));
+        const neu = (record.mailRemotes || []).filter((l) => !seen.has(JSON.stringify(l)));
+        if (neu.length) { da.mailRemotes = [...(da.mailRemotes || []), ...neu]; await idbPut('catalog', da); }
+        continue;
+      }
       record.tags = record.tags || []; record.dupes = record.dupes || [];
       if (!record.tf) record.tf = termFreq(tokens((record.name || '') + ' ' + (record.snippet || '')));
       if (!record.vector) record.vector = buildVector(tokens((record.name || '') + ' ' + (record.snippet || '')));
-      await idbPut('catalog', record); CATALOG.push(record); HASHSET.add(record.hash); added++;
+      await idbPut('catalog', record); CATALOG.push(record); HASHSET.add(record.hash); remember(record); added++;
     }
     try { if (data.saved && !localStorage.getItem('cb_saved')) localStorage.setItem('cb_saved', data.saved); } catch { /* optional */ }
     rebuildIndex(); populateFilterSelects(); refreshAll();
