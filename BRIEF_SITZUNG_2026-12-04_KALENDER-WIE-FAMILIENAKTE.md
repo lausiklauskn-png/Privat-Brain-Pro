@@ -107,7 +107,26 @@ Rolle, nur „fertig oder nicht“.
 3. Fertig → „An Familienakte“ (gibt es für Mails schon) → Zeile zeigt „in der Akte abgelegt“.
 4. Abgelegtes verschwindet nach einer Frist aus der Arbeitsfläche; der Sucheintrag bleibt, damit „Überall suchen“ es findet.
 
-**Offene Entscheidungen Klaus:**
-- Rolle „Arbeitstisch / Archiv, unabhängig vom Alter“: _offen_
+**Klaus' Entscheidung (04.12.2026), wörtlich im Kern:** „Private Brain ist der Arbeitstisch, wo E-Mails hereinkommen, ich bearbeite,
+beantworte, wieder zurückschicke, wieder kommen, Datei abspeichern und dann geht es in den Aktenordner. Das Büro ist, wo ich Word-Dateien
+bearbeiten kann und ähnliche Sachen … geht auch wieder zurück in die Akte. Und Datei-Organizer ist dafür da, alte Dateien … aus meinen
+Rümpelordnern, aus dem Rechner oder vom Tablet … sortieren und in Private Brain rein.“ Also:
+
+| App | Rolle |
+|---|---|
+| **Private Brain Pro** | Arbeitstisch: Mails rein/raus, bearbeiten, beantworten, Dateien ablegen → fertig in die Familienakte |
+| **Familienbüro** | Büro: Word-Dateien und Ähnliches bearbeiten → zurück in die Akte |
+| **Datei-Organizer** | Rümpelordner (Rechner, Tablet, überall) sortieren → in Private Brain |
+| **Familienakte / Private Akte** | Aktenordner (Archiv) |
+
+**Ansicht – verbindlich (Klaus):** „Ansicht … genau wie bei Privatakte … es darf auf gar keinen Fall anders sein, also nicht abweichen …
+auch vom Platz, da darf es nicht größer werden.“ Heute braucht eine Mail im Explorer 4–5 Zeilen (Betreff, von/Größe/Datum, „Mailtext geprüft ·
+kein Fund · Mailquelle verknüpft“, Kategorien, „+ Kategorie“, „Öffnen“) – bei 10 Mails 50 Zeilen, „das ist zu viel“. Ziel: **eine Zeile wie in
+der Privaten Akte** (Symbol, Name fett, darunter eine graue Zeile „Bereich · Datum · Name“, rechts Auge · Stift · Mülleimer); Prüfstand,
+Kategorie und „Mailquelle verknüpft“ nur noch als kleines Zeichen bzw. hinter dem Stift. Die Aufteilung (Baum links, Liste rechts) bleibt.
+Mail schreiben bleibt, wie es ist („funktioniert alles, das ist gut“). Bild der neuen Liste neben das Bild der Privaten Akte legen und Klaus
+zeigen, bevor ausgegeben wird.
+
+**Noch offene Entscheidungen Klaus:**
 - Nach Übergabe an die Akte: selbst aufräumen nach Frist (welche?) oder nur markieren: _offen_
 - Löschen einer Mail-Datei: nur aus Private Brain oder auf Wunsch auch beim Anbieter: _offen_
