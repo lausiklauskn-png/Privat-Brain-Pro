@@ -72,6 +72,9 @@ ok('Umzug: erst kopieren und prüfen, dann umstellen; am alten Ort nichts gelös
 ok('Backup: fester Ordner wird vor dem Merken angelegt, Sicherung schreibt in ihn', r.backupFest);
 ok('Anhänge zurück: schon da (gleicher Fingerabdruck oder Mail+Teil) → nichts geschrieben; Fingerabdruck geprüft', r.anhangKennung);
 ok('Windows gleich: fester Backup-Ordner, Anhänge zurück im Vertrag und im Dienst', r.windows);
+{ const ps = readFileSync(join(repo, 'android/app/src/main/java/de/familyprojekt/privatebrain/pro/ProSicherungPlugin.java'), 'utf8');
+  const w = ps.slice(ps.indexOf('private void work('), ps.indexOf('private Uri uri('));
+  ok('ProSicherung: Aufruf nach dem Beenden (handleOnDestroy) wird abgelehnt statt die App abstürzen zu lassen', /catch \(RejectedExecutionException closed\) \{ call\.reject\("NATIVE_ACTIVITY_CLOSED"/.test(w) && /worker\.shutdown\(\)/.test(ps)); }
 
 // ---------- Gegenprobe ----------
 if (!process.env.GEGEN) {

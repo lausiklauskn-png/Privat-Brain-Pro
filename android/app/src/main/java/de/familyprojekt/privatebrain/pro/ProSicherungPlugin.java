@@ -36,14 +36,19 @@ public class ProSicherungPlugin extends Plugin {
     private SharedPreferences prefs() { return getContext().getSharedPreferences("pb_sicherung", Context.MODE_PRIVATE); }
     private interface Arbeit { JSONObject run() throws Exception; }
     private void work(PluginCall call, Arbeit a) {
-        worker.execute(() -> {
-            try { call.resolve(JSObject.fromJSONObject(a.run())); }
-            catch (Exception e) {
-                String m = String.valueOf(e.getMessage());
-                String code = m.startsWith("SICHERUNG_") ? m : m.startsWith("TRESOR_DATEI_DA") ? "SICHERUNG_DA" : "SICHERUNG_NICHT_ERREICHBAR";
-                call.reject(code, code);
-            }
-        });
+        // Nach handleOnDestroy ist der Arbeits-Thread zu; ein später Aufruf über die Brücke (z. B. zustand beim Verlassen der
+        // App) darf die App nicht abstürzen lassen (CI 04.12.2026, native-smoke: RejectedExecutionException; gleiches Muster wie
+        // ProVaultPlugin.tresorWork, CI 2026-10-28).
+        try {
+            worker.execute(() -> {
+                try { call.resolve(JSObject.fromJSONObject(a.run())); }
+                catch (Exception e) {
+                    String m = String.valueOf(e.getMessage());
+                    String code = m.startsWith("SICHERUNG_") ? m : m.startsWith("TRESOR_DATEI_DA") ? "SICHERUNG_DA" : "SICHERUNG_NICHT_ERREICHBAR";
+                    call.reject(code, code);
+                }
+            });
+        } catch (RejectedExecutionException closed) { call.reject("NATIVE_ACTIVITY_CLOSED", "NATIVE_ACTIVITY_CLOSED"); }
     }
     private Uri uri(String rolle) throws Exception {
         if ("einlesen".equals(rolle)) { if (einlesen == null) throw new Exception("SICHERUNG_KEIN_ZIEL"); return einlesen; }
