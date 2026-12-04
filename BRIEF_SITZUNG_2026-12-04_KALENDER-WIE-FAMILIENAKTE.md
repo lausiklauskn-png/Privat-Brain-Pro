@@ -1,5 +1,9 @@
 # Auftrag: Kalender in Private Brain Pro genau wie in der Familienakte (Fassung 1.0.70)
 
+Erste von zwei Sitzungen (die zweite: `BRIEF_SITZUNG_2026-12-04_ARBEITSTISCH-DATEIEN-IN-DIE-AKTE.md`). Beide gehen vom Zweig
+`claude/umzug-beiseite` aus, jede auf eigenem Zweig; wer zuerst zusammenführt, nimmt 1.0.70, die andere 1.0.71. Quelle: Familienakte main
+ab 2.28.100 (`f65c3f2`, Kalender-Fixes; die Private Akte 0.9.35 pinnt denselben Stand) – vorher `git fetch` und den neuesten main nehmen.
+
 Klaus 04.12.2026, nach dem Blick auf 1.0.69 am Tablet: „Du hast nicht ganz alles richtig rüber kopiert. Schau dir mal den Unterschied an.
 Allein Notizen, Tagebuch, App-Glocke und das Ganze sieht völlig anders aus.“ Dazu zwei Bilder der Familienakte 2.28.99, Seite
 „Termine & Aufgaben › Fristen und Aufgaben › Mein Kalender“. Vorgabe seit dem Auftrag: Kalender in allen Apps „immer gleich, gepinnt“.
@@ -64,7 +68,7 @@ Gestell (Tresor öffnen, Register lesen, Ansichten hinstellen), gebaut mit esbui
 6. **Proben**: `tools/test-kalender.mjs` neu (Rahmen lädt, Knöpfe Notizen/Tagebuch/App-Glocke, + Termin, Eintrag anlegen → im Raster und
    in „In diesem Zeitraum“, Papierkorb, Backup-Schnappschuss, keine Seitenfehler, 360 px), `tools/native/test-kalender-app.mjs` (gebautes
    www/), Gegenprobe (Bündel ein Byte anders → Pin rot; Rahmen fehlt → rot). Bild der Seite neben das FA-Bild legen (`docs/design/`).
-7. **Version 1.0.70** (Code 70): `android/app/build.gradle`, `windows/package.json`, `package-lock.json` (2 Stellen), `src-tauri/Cargo.toml`,
+7. **Version 1.0.70** (Code 70; ist die andere Sitzung schon drin, 1.0.71): `android/app/build.gradle`, `windows/package.json`, `package-lock.json` (2 Stellen), `src-tauri/Cargo.toml`,
    `Cargo.lock`, `tauri.conf.json`, `windows/pruefung/upgrade.mjs` (Version **und** `expectedCode`), `upgrade.ps1` (2 Stellen); `sw.js`
    Cache v113 und Vorrat um die Rahmen-Dateien. CLAUDE.md-Eintrag, `docs/KALENDER.md` neu schreiben.
 
@@ -103,140 +107,4 @@ Gemeldet: in Private Brain Pro (eigene App, 1.0.69) laufen oben „In den Gerät
 
 - Stimmungs-Gesichter im Tagebuch (Emojis der FA) trotz „keine Emojis“ in Pro: _offen, Klaus fragen_.
 
----
-
-# Teil 2: Dateien in Private Brain bearbeiten und entfernen (Klaus 04.12.2026)
-
-Klaus: „in Private Brain … Dateien, die ich nur öffnen kann. Ich kann sie in Kategorien ablegen, ja, aber ich kann sie nicht löschen …
-die Bearbeitungsmöglichkeiten, die ich in Privatakte habe, die habe ich nicht. Mit Stift, mit Löschen, mit Abhaken“. Betrifft Private
-Brain Pro und seinen Klon in der Privaten Akte (dort v0.9.34, Band „Private Brain – Mails und Dateien – die eigene App“).
-
-**Vorbild (Bild von Klaus):** Private Akte › Privater Aktenschrank › „Unterlagen“: Liste „Alle Unterlagen (14)“, je Zeile PDF-Symbol,
-Dateiname fett, darunter „Bereich · Datum · Dateiname“, rechts **Auge · Stift · Mülleimer**; links „Alle Kategorien“, oben „Sortieren
-Bereich ↑“. Genau diese Zeile und diese drei Knöpfe gehören in Private Brain › Dateien (Explorer), statt nur „Öffnen“ + „+ Kategorie“.
-
-**Vorschlag (an Klaus, Antworten unten eintragen):** Private Brain = **Arbeitstisch**, Familienakte = **Archiv** – das Alter spielt keine
-Rolle, nur „fertig oder nicht“.
-1. Alles kommt hier an (Mail-Anhänge, Scans, Fotos, Geteiltes).
-2. Hier wird es sauber gemacht: **Stift** (Name, Kategorie, Datum, Absender, Notiz, erkannten Text berichtigen), **Bearbeiten** (Scan
-   drehen/zuschneiden, PDF zusammenfügen/teilen – Workflow PDF Pro anschließen), **Mülleimer** (Papierkorb mit Wiederherstellen; die Mail
-   beim Anbieter bleibt, außer ausdrücklich gewählt), **Haken** (erledigt), **Auge** (ansehen); Sammelaktionen für Markierte.
-3. Fertig → „An Familienakte“ (gibt es für Mails schon) → Zeile zeigt „in der Akte abgelegt“.
-4. Abgelegtes verschwindet nach einer Frist aus der Arbeitsfläche; der Sucheintrag bleibt, damit „Überall suchen“ es findet.
-
-**Klaus' Entscheidung (04.12.2026), wörtlich im Kern:** „Private Brain ist der Arbeitstisch, wo E-Mails hereinkommen, ich bearbeite,
-beantworte, wieder zurückschicke, wieder kommen, Datei abspeichern und dann geht es in den Aktenordner. Das Büro ist, wo ich Word-Dateien
-bearbeiten kann und ähnliche Sachen … geht auch wieder zurück in die Akte. Und Datei-Organizer ist dafür da, alte Dateien … aus meinen
-Rümpelordnern, aus dem Rechner oder vom Tablet … sortieren und in Private Brain rein.“ Also:
-
-| App | Rolle |
-|---|---|
-| **Private Brain Pro** | Arbeitstisch: Mails rein/raus, bearbeiten, beantworten, Dateien ablegen → fertig in die Familienakte |
-| **Familienbüro** | Büro: Word-Dateien und Ähnliches bearbeiten → zurück in die Akte |
-| **Datei-Organizer** | Rümpelordner (Rechner, Tablet, überall) sortieren → in Private Brain |
-| **Familienakte / Private Akte** | Aktenordner (Archiv) |
-
-**Ansicht – verbindlich (Klaus):** „Ansicht … genau wie bei Privatakte … es darf auf gar keinen Fall anders sein, also nicht abweichen …
-auch vom Platz, da darf es nicht größer werden.“ Heute braucht eine Mail im Explorer 4–5 Zeilen (Betreff, von/Größe/Datum, „Mailtext geprüft ·
-kein Fund · Mailquelle verknüpft“, Kategorien, „+ Kategorie“, „Öffnen“) – bei 10 Mails 50 Zeilen, „das ist zu viel“. Ziel: **eine Zeile wie in
-der Privaten Akte** (Symbol, Name fett, darunter eine graue Zeile „Bereich · Datum · Name“, rechts Auge · Stift · Mülleimer); Prüfstand,
-Kategorie und „Mailquelle verknüpft“ nur noch als kleines Zeichen bzw. hinter dem Stift. Die Aufteilung (Baum links, Liste rechts) bleibt.
-Mail schreiben bleibt, wie es ist („funktioniert alles, das ist gut“). Bild der neuen Liste neben das Bild der Privaten Akte legen und Klaus
-zeigen, bevor ausgegeben wird.
-
-**Noch offene Entscheidungen Klaus:**
-- Nach Übergabe an die Akte: selbst aufräumen nach Frist (welche?) oder nur markieren: _offen_
-- Löschen einer Mail-Datei: nur aus Private Brain oder auf Wunsch auch beim Anbieter: _offen_
-
----
-
-# Teil 3: Dateien aus Private Brain in die Akte – auch wenn Private Brain IN der Akte läuft (Klaus 04.12.2026)
-
-Klaus: „Ich meine auch für Private Brain, das innerhalb der Privatakte ist, wie wir da die Daten rüberbekommen. Dasselbe trifft ja auf
-Familienakte zu.“ Dazu: „ich habe noch gar nichts gefunden, wo man das ablegen kann, in die Kategorie.“
-
-**Ist-Stand (gelesen 04.12.):**
-- **Private Akte** zeigt Private Brain als Rahmen (`app.js` `RAHMEN.brain`, Klon `klone/privat-brain-pro`) – mit **eigenem** Katalog. Die Akte
-  nimmt aus Rahmen schon an: `pa-wfpdf-ablegen` (Workflow PDF → `T().ablegen(datei,{bereich:'Sonstiges',…})`, immer „Sonstiges“) und
-  `pa-organizer-uebergabe` (Datei-Organizer → Auswahl). **Für Private Brain gibt es keinen Weg** – Dateien bleiben im Katalog von PB.
-- **Familienakte** zeigt nur die Mail-Technik von PB (`public/apps/pb-mail`, `fa-pbmail-bruecke.js`: kein Katalog, „An Familienakte“ →
-  `fa-pbmail-eingang` → Eingang der Akte, Akte schlägt vor). Dateien-Ansicht gibt es dort nicht.
-- **Private Brain Pro allein** (eigene App): „An Familienakte“ für Mails über den Pro-Tresor (Fach `eingang-familienakte`, Begleitdatei mit
-  Vorsortierung). Für Dateien und für die Private Akte: nichts. Ein Fach „Eingang-Private-Akte“ gibt es im Tresor-Paket nicht.
-
-**Vorschlag (eine Bedienung, drei Wege dahinter):**
-1. **Kategorie = Bereich der Akte.** Läuft PB in einer Akte, meldet die Akte beim Öffnen ihre Bereiche (`akte-bereiche`, Nachricht an den
-   Rahmen, nur gleiche Adresse); PB zeigt dann **diese** Bereiche als Kategorien (eine Liste, nicht zwei). Allein: die Bereiche der zuletzt
-   gewählten Akte (aus dem Tresor) bzw. die gemeinsamen Hauptbereiche. Vorschlag je Datei vom Sortier-Kern, Bestätigen oder Stift.
-2. **Knopf „In die Akte“** je Zeile (neben Auge · Stift · Mülleimer) und für Markierte. Er schickt Datei + Bereich + Datum + Titel + Absender +
-   erkannten Text:
-   - **in der Privaten Akte**: Nachricht `akte-ablegen` an das Fenster darüber → die Akte legt mit `T().ablegen(datei,{bereich,…})` **direkt in
-     den Bereich** (nicht mehr „Sonstiges“) und antwortet `akte-abgelegt` (ok/Text) – Muster `pa-wfpdf-ablegen`;
-   - **in der Familienakte**: dieselbe Nachricht; FA legt ab bzw. in den Eingang mit Vorschlag (Muster `fa-pbmail-eingang`) – dort erst die
-     Dateien-Ansicht von PB zulassen oder nur Mail-Anhänge übergeben (mit Klaus klären);
-   - **PB als eigene App**: über den Pro-Tresor wie „An Familienakte“ heute (Begleitdatei trägt den Bereich); für die Private Akte ein Fach
-     „Eingang-Private-Akte“ im Tresor-Paket – Quelle des Pakets ist Workflow PDF Pro (dort ergänzen, hier nachziehen, nie von Hand).
-3. **Danach** zeigt die Zeile klein „in der Akte · <Bereich>“ (Rückmeldung der Akte), Weiteres nach Teil 2 (Frist/markieren).
-4. **Gleiches Protokoll für alle Rahmen**: `akte-ablegen`/`akte-abgelegt` auch für Workflow PDF und Datei-Organizer nutzbar machen, damit
-   jede Pro-App gleich in die Akte gibt. Änderungen an Private Akte und Familienakte gehören in deren Repos (eigene Sitzung bzw. Brief an die
-   Hauptsitzung); hier nur der PB-Teil und der Brief.
-
-**Fehler (Klaus 04.12.):** „Nur ist an Familienakte falsch, weil es an Privatakte geht. In dem Fall hier. Weil es ist ja die App von
-Privatakte.“ Im Private Brain der Privaten Akte heißt der Knopf (Mail, Auswahl-Leiste, „Weitere Aktionen“, Datei-Fenster „An Pro-App …“)
-**„An Familienakte“** und geht über den Pro-Tresor an die Familienakte – falsches Ziel. Regel: **Name und Ziel folgen der Akte, in der
-Private Brain läuft** – in der Privaten Akte „An Private Akte“ (Nachricht an die Akte darüber, Muster `pa-wfpdf-ablegen`), in der
-Familienakte „An Familienakte“, allein: die Akte, die im Tresor verbunden ist (beide da → einmal fragen, merken). Die Akte meldet sich beim
-Öffnen des Rahmens (`akte-hallo` mit Name und Bereichen), sonst gilt „allein“. Alle Stellen in `assets/live-mail.js`
-(`sendFamilienakte`, `data-mail-familienakte-send`, Texte DE/EN/RU/PL), `native-pro-verbund.js`, `assets/familienakte-begleitung.js`.
-Probe: im Rahmen einer gestellten Privaten Akte heißt nirgends ein Knopf „Familienakte“, und die Übergabe landet bei ihr.
-
-**Entscheidung Klaus:** Vorschlag so: _offen_ · Familienakte: Dateien-Ansicht von PB zulassen oder nur Mail-Anhänge: _offen_
-
----
-
-# Teil 4: Mail mit Anhängen in die Akte – Anhänge als eigene Unterlagen, Mail als Rückweg (Klaus 04.12.2026)
-
-Klaus (Idee, „mach bitte bessere Vorschläge“): Anhänge (PDFs) getrennt als Dateien, „klick, klick, klick und dann rüberschicken zur
-Privatakte … getrennt von den E-Mails. Oder die E-Mails als Link mitgeschickt, der wieder zurückführt zu Private Brain Pro und zwar genau zu
-der E-Mail … Kopie bleibt hier … Wenn die E-Mail dann nicht mehr existiert, dann haben wir zumindest noch die Unterlagen.“ Dazu die Idee
-eines Ordners/einer Kategorie „gesendet an …“.
-
-**Vorschlag:**
-1. **Ein Fenster „In die Akte“ an der geöffneten Mail** (und für markierte Mails): oben die Mail (Absender, Betreff, Datum), darunter **jeder
-   Anhang als eigene Zeile mit Haken** – PDFs und Dokumente ab Werk an, Logos/Signaturbildchen/Kalender-Einladungen ab Werk aus. Je Zeile
-   Bereich (Vorschlag des Sortier-Kerns), Titel und Datum, mit dem Stift änderbar. Unten: „Mail selbst als Unterlage“ (aus; an, wenn die Mail
-   das Schriftstück ist und kein Anhang da ist – dann als PDF bzw. .eml). Ein Knopf: „N Unterlagen an <Akte>“.
-2. **In der Akte** wird jeder Anhang eine **eigene Unterlage** im gewählten Bereich. Jede trägt die Herkunft: „aus Mail von X, 12.11.2026 ·
-   **Mail öffnen ›**“ – der Rückweg führt zu genau dieser Mail in Private Brain (Konto + Ordner + Message-ID; in der Akte als Rahmen geöffnet,
-   allein über die App). Der Mailtext liegt in der Akte nur als kurzer Auszug für die Suche.
-3. **Sicherheit, wenn die Mail weg ist:** die Unterlagen liegen ohnehin in der Akte. Zusätzlich behält Private Brain von übergebenen Mails die
-   Original-.eml verschlüsselt im Tresor (gibt es für geöffnete Mails schon). „Mail öffnen ›“ zeigt dann: „Liegt nicht mehr im Postfach –
-   Kopie in Private Brain öffnen“.
-4. **Kein Ordner „gesendet an“, sondern ein Zeichen und eine Ansicht:** Mail-Liste und Dateien zeigen klein „in der Akte · <Bereich>“.
-   Unter Dateien eine Ansicht/Filter **„An die Akte gegeben“** (Datum, Akte, Bereich) – Kategorien bleiben die Bereiche der Akte (Teil 3).
-   Andere Empfänger (Workflow PDF, BookLedgerPro …) erscheinen in derselben Ansicht mit ihrem Namen.
-5. **Nichts doppelt:** derselbe Anhang (SHA-256) aus mehreren Mails kommt einmal in die Akte, mit Rückweg zu allen Mails; schon Abgegebenes
-   ist im Fenster als „schon in der Akte“ markiert und ab Werk aus.
-
-**Entscheidung Klaus:** Vorschlag so: _offen_
-
----
-
-# Grundsatz (Klaus 04.12.2026): Private Brain bleibt in der Privaten Akte – und läuft auch allein
-
-Klaus: „die App soll in der Privatakte deshalb drin bleiben, weil die App als Ganzes weggehen kann. Ohne dass man sich zusätzlich nochmal das
-Programm Private Brain Pro runterladen muss … Wenn Private Brain Pro separat bearbeitet wird, ich zum Beispiel andere E-Mail-Konten damit
-verbunden habe … Firmenkonto … Da soll dann auch drin stehen, senden an Familienakte oder an Privatakte … Oder E-Mails teilen mit … Wichtig
-ist nur, dass hier nichts auseinandergerissen wird, was zusammengehört.“
-
-Daraus folgt für Teil 3/4:
-- **Zwei Betriebsarten, eine App, ein Code:** (a) **in der Privaten Akte** (Klon, eigene Konten der Akte) – Ziel ist ohne Frage die Private
-  Akte, Knopf „An Private Akte“; (b) **allein** (eigene App, z. B. mit Firmenkonto) – Knopf „Senden an …“ mit Wahl **Familienakte** oder
-  **Private Akte** (beide über den Pro-Tresor; Wahl gemerkt, je Übergabe änderbar), daneben wie bisher „Teilen mit …“ (Android-/Windows-
-  Teilen, andere Mail-Programme). Familienakte als Rahmen (nur Postfach) bleibt bei „An Familienakte“.
-- **Nichts auseinanderreißen:** Anhänge, Mail-Rückweg (Konto + Ordner + Message-ID), Bereich, Datum und Herkunft reisen **immer gemeinsam**
-  in **einer** Übergabe (ein Paket je Mail, Begleitdatei mit allen Teilen); die Akte legt die Unterlagen nur zusammen mit ihrem Herkunftsvermerk
-  ab. Teilübergabe (einzelne Anhänge gewählt) behält den Verweis auf dieselbe Mail.
-- **Getrennte Bestände bleiben getrennt:** die Konten und der Katalog von Private Brain in der Akte und die der eigenständigen App sind zwei
-  Speicher (wie heute) – keine stille Zusammenführung. Der Rückweg „Mail öffnen ›“ öffnet die Mail dort, wo sie liegt (Rahmen in der Akte oder
-  die eigenständige App); fehlt sie, die Kopie im Tresor.
+Teil 2–4 (Dateien, Weg in die Akte, Mail mit Anhängen) stehen jetzt in `BRIEF_SITZUNG_2026-12-04_ARBEITSTISCH-DATEIEN-IN-DIE-AKTE.md` (eigene Sitzung).
