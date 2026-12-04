@@ -39,7 +39,7 @@ try{
       async tresorZustand(){return{uebergaben:true,gewaehlt:true,offen:window.fall==='ok',erreichbar:window.fall==='ok',pfad:window.tresorPfad,ordner:'Family_Projekt_de'};},
       async tresorEinrichten(a){window.einrichtenArgs=a;window.fall='ok';return{hauptordner:'Family_Projekt_de',offen:true};},
       async tresorEinziehen(){return{abgebrochen:true};},
-      async ablageUmziehen(){window.umzugAufrufe=(window.umzugAufrufe||0)+1;window.tresorPfad='Family_Projekt_de';return{dateien:7,kopiert:7,bytes:1234,alt:'Privat Brain Pro Arbeitsordner/Private Brain',pfad:'Family_Projekt_de/Private Brain',eingezogen:true};},
+      async ablageUmziehen(o={}){window.umzugAufrufe=(window.umzugAufrufe||0)+1;(window.umzugArgs=window.umzugArgs||[]).push(o);if(window.fremd&&!o.beiseite){const e=new Error('ABLAGE_UMZUG_FREMD');e.code='ABLAGE_UMZUG_FREMD';throw e;}window.tresorPfad='Family_Projekt_de';return{dateien:7,kopiert:7,bytes:1234,alt:'Privat Brain Pro Arbeitsordner/Private Brain',pfad:'Family_Projekt_de/Private Brain',eingezogen:true,beiseite:window.fremd?'Private Brain alt':null};},
       async addListener(){return{remove(){}};},async tresorSperren(){return{};},async tresorUebergabe(){return{items:[]};}
     }}};
   });
@@ -67,10 +67,24 @@ try{
   await band.locator('button',{hasText:'Ablage in den Tresor umziehen'}).click();
   const um=page.locator('dialog[data-tresor-umzug]');
   ok('Umzug fragt erst: kopieren, prüfen, erst dann umstellen; alter Ordner bleibt',/kopiert die Ablage nach „Anderer_Ordner\/Private Brain“, prüft jede Datei und stellt erst dann um/.test(await um.innerText())&&/bleibt, bis du ihn selbst löschst/.test(await um.innerText())&&await page.evaluate(()=>!window.umzugAufrufe));
-  await um.locator('button',{hasText:'Umziehen'}).click();
+  await um.locator('button',{hasText:/^Umziehen$/}).click();
   await page.waitForFunction(()=>/Umgezogen/.test(document.querySelector('dialog[data-tresor-umzug] .pb-tresor-status')?.textContent||''));
   ok('Umgezogen: Meldung mit neuem Ort und dem alten Ordner, einmal aufgerufen',/7 Dateien geprüft.*Family_Projekt_de\/Private Brain.*Privat Brain Pro Arbeitsordner/.test(await um.locator('.pb-tresor-status').innerText())&&await page.evaluate(()=>window.umzugAufrufe===1));
   ok('Danach liegt die Ablage im Tresor: der Hinweis verschwindet',!await band.isVisible()&&await page.evaluate(()=>!PBTresorHilfe.befund.umziehen));
+  await um.locator('button',{hasText:'Schließen'}).click();
+  // Fremder Ordner „Private Brain“ im Tresor (Klaus 04.12.2026, Tablet: „ABLAGE_UMZUG_FREMD“): Satz statt Code, Knopf „Umbenennen und umziehen“
+  await page.evaluate(async()=>{window.tresorPfad='Anderer_Ordner';window.fremd=true;window.umzugAufrufe=0;window.umzugArgs=[];await PBTresorHilfe.gegenprobe();});
+  await band.locator('button',{hasText:'Ablage in den Tresor umziehen'}).click();
+  await um.locator('button',{hasText:/^Umziehen$/}).click();
+  await page.waitForFunction(()=>/anderen Ordner/.test(document.querySelector('dialog[data-tresor-umzug] .pb-tresor-status')?.textContent||''));
+  ok('Fremder Ordner im Tresor: ein Satz statt „ABLAGE_UMZUG_FREMD“, nichts umbenannt ohne Tipp',!/ABLAGE_UMZUG/.test(await um.innerText())&&/überschreibt ihn nicht.*gelöscht wird nichts/.test(await um.locator('.pb-tresor-status').innerText())&&await page.evaluate(()=>window.umzugArgs.length===1&&!window.umzugArgs[0].beiseite));
+  ok('… und bietet „Umbenennen und umziehen“ an (statt noch einmal „Umziehen“)',await um.locator('[data-tresor-beiseite]').isVisible()&&!await um.locator('button',{hasText:/^Umziehen$/}).isVisible());
+  await um.locator('[data-tresor-beiseite]').click();
+  await page.waitForFunction(()=>/Umgezogen/.test(document.querySelector('dialog[data-tresor-umzug] .pb-tresor-status')?.textContent||''));
+  ok('Umbenennen und umziehen: Auftrag mit „beiseite“, Meldung nennt „Private Brain alt“',await page.evaluate(()=>window.umzugArgs.length===2&&window.umzugArgs[1].beiseite===true)&&/heißt jetzt „Private Brain alt“/.test(await um.locator('.pb-tresor-status').innerText()));
+  const java=readFileSync('android/app/src/main/java/de/familyprojekt/privatebrain/pro/ProVaultPlugin.java','utf8');
+  ok('Java: fremde Ablage nur mit „beiseite“ umbenannt (renameDocument), sonst ABLAGE_UMZUG_FREMD; nie gelöscht',/if \(!beiseite\) throw new java\.io\.IOException\("ABLAGE_UMZUG_FREMD"\)/.test(java)&&/renameDocument/.test(java)&&!/deleteDocument\([^)]*ziel/.test(java));
+  await page.evaluate(()=>{window.fremd=false;});
   await um.locator('button',{hasText:'Schließen'}).click();
   // Knopf Tresor-Hilfe
   await page.evaluate(()=>PBWorkspace.navigate('settings'));await page.click('#pbThemen [data-thema="tresor"]');

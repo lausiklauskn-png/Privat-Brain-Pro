@@ -60,7 +60,7 @@ if (existsSync(join(jars, 'junit-4.13.2.jar')) && !process.env.GEGEN) {
     const tresor = readdirSync(join(J, 'tresor')).filter((n) => n.endsWith('.java') && n !== 'SafAblage.java').map((n) => join(J, 'tresor', n));
     execFileSync('javac', ['-encoding', 'UTF-8', '-d', cls, '-cp', cp, ...tresor, join(stub, 'SicherungsZiel.java'), join(J, 'privatebrain/pro/AblageUmzug.java'), join(J, 'privatebrain/pro/SicherungsOrt.java'), join(T, 'AblageUmzugTest.java'), join(T, 'SicherungsOrtTest.java')], { stdio: 'pipe' });
     const out = execFileSync('java', ['-Dfile.encoding=UTF-8', '-cp', cls + ':' + cp, 'org.junit.runner.JUnitCore', 'de.familyprojekt.privatebrain.pro.AblageUmzugTest', 'de.familyprojekt.privatebrain.pro.SicherungsOrtTest'], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8', LC_ALL: 'C.UTF-8' } });
-    ok('JVM: AblageUmzugTest + SicherungsOrtTest grün (8 Fälle: kopieren/prüfen, Kopf zuletzt, nie überschreiben, fremde Ablage; fester Ordner, alte Wahl bleibt, nie im Arbeitsplatz, Datenträger)', /OK \(8 tests\)/.test(out));
+    ok('JVM: AblageUmzugTest + SicherungsOrtTest grün (9 Fälle: kopieren/prüfen, Kopf zuletzt, nie überschreiben, fremde Ablage, freier Name „Private Brain alt“; fester Ordner, alte Wahl bleibt, nie im Arbeitsplatz, Datenträger)', /OK \(9 tests\)/.test(out));
   } finally { rmSync(cls, { recursive: true, force: true }); rmSync(stub, { recursive: true, force: true }); }
 } else if (!process.env.GEGEN) console.log('– JVM-Teil übersprungen: junit-4.13.2.jar nicht unter ' + jars + ' (TRESOR_JARS setzen)');
 

@@ -22,7 +22,10 @@
       umzugText: 'Die App kopiert die Ablage nach „{ziel}/Private Brain“, prüft jede Datei und stellt erst dann um. Der alte Ordner „{alt}“ bleibt, bis du ihn selbst löschst.',
       umzugMehr: 'Plan „Ein Arbeitsplatz“: ein Gerät, ein Arbeitsplatz – der Pro-Tresor „Family_Projekt_de“, darin je App ihr eigener Unterordner. Schutz vor Verlust kommt vom Backup auf einem anderen Datenträger, nicht von zwei Ordnern auf derselben Karte.',
       umzugLos: 'Umziehen', umzugLaeuft: 'Kopiert und prüft … {n} von {m}', umzugFertig: 'Umgezogen: {n} Dateien geprüft. Die Ablage liegt jetzt in „{pfad}“. Der alte Ordner „{alt}“ ist noch da – löschen kannst du ihn selbst in der Dateien-App.',
-      umzugSchon: 'Die Ablage liegt schon im Tresor.', aussen: 'außerhalb – Umzug möglich',
+      umzugSchon: 'Die Ablage liegt schon im Tresor.',
+      umzugFremd: 'Im Tresor gibt es schon einen anderen Ordner „Private Brain“ (eine früher eingerichtete Ablage). Die App überschreibt ihn nicht. Sie kann ihn in „Private Brain alt“ umbenennen und dann umziehen – gelöscht wird nichts.',
+      umzugBeiseiteLos: 'Umbenennen und umziehen', umzugBeiseite: ' Der frühere Ordner im Tresor heißt jetzt „{name}“.',
+      umzugBeiseiteNicht: 'Der Ordner ließ sich nicht umbenennen. Bitte in der Dateien-App „Private Brain“ im Tresor selbst umbenennen, dann noch einmal „Umziehen“.', aussen: 'außerhalb – Umzug möglich',
       beheben: 'Beheben ›', hilfe: 'Tresor-Hilfe', titel: 'Tresor-Hilfe', zu: 'Schließen',
       tipp: 'Nichts geschieht ohne deinen Tipp. Kein Ersatzordner.',
       mehr: 'Nichts wird gelöscht oder überschrieben. Der alte, nicht mehr vorhandene Ort wird erst vergessen, wenn der neue funktioniert. Ist der alte Ordner doch noch da und nur die Erlaubnis fehlte, wird er einfach wieder verbunden. Android lässt keine App ohne einen Tipp in der Ordnerwahl auf der Karte suchen.',
@@ -45,7 +48,10 @@
       umzugText: 'The app copies the storage to “{ziel}/Private Brain”, checks every file and only then switches. The old folder “{alt}” stays until you delete it yourself.',
       umzugMehr: 'Plan “One workplace”: one device, one workplace – the Pro vault “Family_Projekt_de”, with one subfolder per app. Protection against loss comes from the backup on a different drive, not from two folders on the same card.',
       umzugLos: 'Move', umzugLaeuft: 'Copying and checking … {n} of {m}', umzugFertig: 'Moved: {n} files checked. The storage is now in “{pfad}”. The old folder “{alt}” is still there – you can delete it yourself in the Files app.',
-      umzugSchon: 'The storage is already in the vault.', aussen: 'outside – can be moved',
+      umzugSchon: 'The storage is already in the vault.',
+      umzugFremd: 'The vault already contains another “Private Brain” folder (storage set up earlier). The app does not overwrite it. It can rename it to “Private Brain alt” and then move – nothing is deleted.',
+      umzugBeiseiteLos: 'Rename and move', umzugBeiseite: ' The earlier folder in the vault is now called “{name}”.',
+      umzugBeiseiteNicht: 'The folder could not be renamed. Please rename “Private Brain” in the vault yourself in the Files app, then tap “Move” again.', aussen: 'outside – can be moved',
       beheben: 'Fix ›', hilfe: 'Vault help', titel: 'Vault help', zu: 'Close',
       tipp: 'Nothing happens without your tap. No substitute folder.',
       mehr: 'Nothing is deleted or overwritten. The old, missing location is only forgotten once the new one works. If the old folder is still there and only the permission was missing, it is simply reconnected. Android lets no app search the card without a tap in the folder picker.',
@@ -127,18 +133,30 @@
     d.append(kopf, mehr, make('p', null, t('umzugText', { ziel: b.tresorPfad || 'Family_Projekt_de', alt: b.pfad || '?' })), status, reihe);
     document.body.append(d); d.addEventListener('close', () => d.remove(), { once: true }); d.showModal();
     let horcher = null;
-    const los = knopf(t('umzugLos'), async () => {
-      los.disabled = true;
+    /* Klaus 04.12.2026 (Tablet: „ABLAGE_UMZUG_FREMD“): liegt im Tresor schon ein anderer Ordner „Private Brain“, sagt die App es in
+       Worten und bietet „Umbenennen und umziehen“ an – der frühere Ordner heißt dann „Private Brain alt“; nie überschrieben, nie gelöscht. */
+    const zeige = (k, an) => { k.hidden = !an; k.style.display = an ? '' : 'none'; };   // Knopf-CSS übergeht [hidden]
+    const lauf = async (knopfJetzt, beiseite) => {
+      knopfJetzt.disabled = true;
       try {
         horcher = await vault.addListener?.('ablageUmzug', (e) => { status.textContent = t('umzugLaeuft', { n: e?.fertig ?? 0, m: e?.gesamt ?? '?' }); });
-        const r = await vault.ablageUmziehen(optionen());
-        status.textContent = r?.schon ? t('umzugSchon') : t('umzugFertig', { n: r?.dateien ?? 0, pfad: r?.pfad || '', alt: r?.alt || b.pfad || '' });
+        const r = await vault.ablageUmziehen({ ...optionen(), ...(beiseite ? { beiseite: true } : {}) });
+        status.textContent = (r?.schon ? t('umzugSchon') : t('umzugFertig', { n: r?.dateien ?? 0, pfad: r?.pfad || '', alt: r?.alt || b.pfad || '' }))
+          + (r?.beiseite ? t('umzugBeiseite', { name: r.beiseite }) : '');
+        zeige(weiter, false);
         await window.PBVault?.refresh?.(); await window.PBTresorordner?.aktualisieren?.(true); await window.PBProVerbund?.render?.();
         await gegenprobe();
-      } catch (e) { los.disabled = false; status.textContent = (window.PBOrdnerHinweis?.meldung?.(String(e?.code || e?.message || '')) || String(e?.code || e?.message || e)); }
-      finally { try { await horcher?.remove?.(); } catch {} }
-    }, 'primary');
-    reihe.append(los, knopf(t('zu'), () => d.close()));
+      } catch (e) {
+        const code = String(e?.code || e?.message || '');
+        knopfJetzt.disabled = false;
+        if (code === 'ABLAGE_UMZUG_FREMD') { status.textContent = t('umzugFremd'); zeige(los, false); zeige(weiter, true); weiter.focus(); }
+        else if (code === 'ABLAGE_UMZUG_BEISEITE') status.textContent = t('umzugBeiseiteNicht');
+        else status.textContent = (window.PBOrdnerHinweis?.meldung?.(code) || String(e?.code || e?.message || e));
+      } finally { try { await horcher?.remove?.(); } catch {} }
+    };
+    const los = knopf(t('umzugLos'), () => lauf(los, false), 'primary');
+    const weiter = knopf(t('umzugBeiseiteLos'), () => lauf(weiter, true), 'primary'); zeige(weiter, false); weiter.dataset.tresorBeiseite = '';
+    reihe.append(los, weiter, knopf(t('zu'), () => d.close()));
   }
   // ---------- Punkt 3: Reparatur in einem Zug ----------
   function dialog(titel, ...inhalt) {

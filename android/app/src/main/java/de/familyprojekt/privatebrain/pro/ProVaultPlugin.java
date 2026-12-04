@@ -458,7 +458,7 @@ public class ProVaultPlugin extends Plugin {
         if (!tresorBusy.compareAndSet(false, true)) { call.reject("VAULT_BUSY", "VAULT_BUSY"); return; }
         try {
             worker.execute(() -> {
-                try { call.resolve(JSObject.fromJSONObject(ablageUmzug())); }
+                try { call.resolve(JSObject.fromJSONObject(ablageUmzug(call.getBoolean("beiseite", false)))); }
                 catch (Exception error) { String code = umzugCode(error); call.reject(code, code); }
                 finally { tresorBusy.set(false); }
             });
@@ -469,7 +469,7 @@ public class ProVaultPlugin extends Plugin {
         if (m != null && m.matches("ABLAGE_UMZUG_[A-Z_]+")) return m;
         return tresorCode(error);
     }
-    private JSONObject ablageUmzug() throws Exception {
+    private JSONObject ablageUmzug(boolean beiseite) throws Exception {
         if (!vault.configured()) throw new java.io.IOException("VAULT_NOT_CONFIGURED");
         Uri tresorBaum = tresor().baumUri();
         if (tresorBaum == null) throw new java.io.IOException("ABLAGE_UMZUG_KEIN_TRESOR");
@@ -484,6 +484,20 @@ public class ProVaultPlugin extends Plugin {
         android.content.ContentResolver cr = getContext().getContentResolver();
         de.familyprojekt.tresor.SafAblage von = new de.familyprojekt.tresor.SafAblage(cr, Uri.parse(alt[0]), alt[1]);
         de.familyprojekt.tresor.SafAblage nach = new de.familyprojekt.tresor.SafAblage(cr, tresorBaum, ziel);
+        // Liegt dort schon eine andere Ablage (früher eingerichtet): nur auf ausdrücklichen Wunsch umbenennen, nie überschreiben, nie löschen.
+        String beiseiteName = null;
+        if (AblageUmzug.fremd(nach, vault.tresorId())) {
+            if (!beiseite) throw new java.io.IOException("ABLAGE_UMZUG_FREMD");
+            beiseiteName = AblageUmzug.freierName(haupt);
+            Uri neu;
+            try { neu = android.provider.DocumentsContract.renameDocument(cr, android.provider.DocumentsContract.buildDocumentUriUsingTree(tresorBaum, ziel), beiseiteName); }
+            catch (Exception nichtMoeglich) { throw new java.io.IOException("ABLAGE_UMZUG_BEISEITE"); }
+            if (neu == null) throw new java.io.IOException("ABLAGE_UMZUG_BEISEITE");
+            haupt.ordner(AblageUmzug.ORDNER);
+            ziel = haupt.kennung(AblageUmzug.ORDNER);
+            if (ziel == null) throw new java.io.IOException("ABLAGE_UMZUG_UNBESTAETIGT");
+            nach = new de.familyprojekt.tresor.SafAblage(cr, tresorBaum, ziel);
+        }
         AblageUmzug.Bericht b = AblageUmzug.kopieren(von, nach, vault.tresorId(), (fertig, gesamt) -> {
             notifyListeners("ablageUmzug", new JSObject().put("fertig", fertig).put("gesamt", gesamt));
             return false;
@@ -494,7 +508,7 @@ public class ProVaultPlugin extends Plugin {
         boolean eingezogen = false;
         try { if (tresor().istOffen() && vault.unlocked()) { tresor().einziehen(vault); eingezogen = true; } } catch (Exception spaeter) { }
         return new JSONObject().put("dateien", b.dateien).put("kopiert", b.kopiert).put("bytes", b.bytes)
-            .put("alt", vorher).put("pfad", vault.pfad()).put("eingezogen", eingezogen);
+            .put("alt", vorher).put("pfad", vault.pfad()).put("eingezogen", eingezogen).put("beiseite", beiseiteName == null ? JSONObject.NULL : beiseiteName);
     }
     @PluginMethod public void tresorEinziehen(PluginCall call) {
         if (!tresorBusy.compareAndSet(false, true)) { call.reject("VAULT_BUSY", "VAULT_BUSY"); return; }
