@@ -21,6 +21,11 @@ Aufgaben ▸“ mit „11 angezeigt · Alle offenen anzeigen“, „▸ Erledigt
 „Kalender verbinden ▾“ mit dem verbundenen Kalender. Genau dieser Aufbau gehört nach Private Brain (FA: `ReminderCenter` in
 `app/health-portal.tsx` samt `data-klapp`/`klapp.ts`).
 
+**Das eine Eingabefenster (viertes Bild von Klaus):** Kopf mit Art-Symbol und Wort („Notiz“), ✕ rechts oben; darunter drei Chips mit
+Symbol **Erinnerung · Tagebuch · Notiz** (gewählter hinterlegt); großes gelbliches Textfeld mit Platzhalter („Was möchtest du festhalten?“),
+rechts daneben senkrecht **Mikrofon**, **Kamera** (Foto zum Eintrag) und **Haken** (speichern); unten rechts „Abbrechen“. Das ist
+`NotizFensterHost` der FA (`app/notiz-knopf.tsx`) – unverändert übernehmen, auch die Kamera.
+
 ## Wie es richtig geht: wie die Private Akte
 
 Die Private Akte zeigt die **unveränderten React-Ansichten der Familienakte** in einem Rahmen: `src/kalender-seite.tsx` ist nur das
