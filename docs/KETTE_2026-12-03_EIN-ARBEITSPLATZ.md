@@ -40,8 +40,12 @@ Diese drei Repos kommen deshalb zuletzt; die anderen hängen für diesen Auftrag
    einem Download scheitert, darf einmal neu gestartet werden.
 7. **Keine Version erhöhen, nichts veröffentlichen** – das entscheidet Klaus.
 8. Regel und Stand in die `CLAUDE.md` des Repos.
-9. Vor dem Start der nächsten Sitzung: hat das Ziel-Repo offene PRs einer anderen Sitzung, mit `send_later` 30 Minuten warten und
-   erneut sehen (höchstens 6 Mal, dann trotzdem starten und es im Auftrag nennen).
+9. **Warten nur, wenn es sich von selbst erledigt** (Klaus 04.12.2026: „die Zeit verkürzen … da muss man nicht warten, zum Beispiel auf
+   eine Windows-Ausgabe, wenn die noch gar nicht gestartet ist“):
+   - Nicht warten auf etwas, das nicht läuft oder auf Klaus' Wort wartet (offene PRs, die auf Ausgabe warten, nicht gestartete
+     Windows-/Android-Ausgaben, liegengebliebene ältere PRs) – sofort weitermachen und es im Auftrag bzw. Abschluss nennen.
+   - Warten nur auf etwas, das gerade läuft und von selbst fertig wird (CI-Lauf, eine arbeitende Vorgänger-Sitzung): mit `send_later`
+     **10 Minuten**, höchstens **3 Mal**, dann trotzdem weiter und es nennen.
 10. Nächste Sitzung mit `create_session` starten (Repo als `source_url`, Titel „Ein Arbeitsplatz: <Repo>“), Auftrag: dieser Text und
     die eigene Zeile der Tabelle. Geht `create_session` nicht, im eigenen Abschlussbericht sagen, wo die Kette steht.
 11. Die letzte Sitzung (Private-Akte) schreibt einen Abschlussbrief mit dem Stand aller sieben Repos in
