@@ -1,4 +1,4 @@
-**Doppelte Mails nach „Backup einlesen“ (Klaus 03.12.2026, im Postfach der Privaten Akte gefunden; Version nicht erhöht, nicht veröffentlicht, nicht am Gerät):**
+**Fassung 1.0.68 (Code 68; Klaus 04.12.2026: Freigabe zur Veröffentlichung).** **Doppelte Mails nach „Backup einlesen“ (Klaus 03.12.2026, im Postfach der Privaten Akte gefunden; Version nicht erhöht, nicht veröffentlicht, nicht am Gerät):**
 Ursache: `mergeData` (`native/native-vault.js`) verglich beim Einlesen nur die interne Kennung (`hash`); dieselbe Mail unter anderer Kennung (früher ohne Mail-Kennung
 abgelegt, anderer Text beim Ablegen) kam doppelt, und die Karte „Mails, die doppelt sein könnten“ griff nur bei Mails **ohne** Mail-Kennung. Jetzt: (1) Einlesen legt eine Mail
 nicht neu an, wenn dieselbe schon da ist (gleiche `mailMessageId`, ohne Kennung gleicher Absender/Betreff ±2 min); fehlende Orte kommen zum vorhandenen. (2) Abruf
