@@ -14,6 +14,13 @@ durchgehenden Farbbalken und roten Zahl-Plaketten, Liste **„In diesem Zeitraum
 darunter Zähler **Überfällig / Bald fällig / Offen**, „Frist oder Aufgabe anlegen“, „Offene Fristen und Aufgaben“, „Erledigte und
 zurückgestellte Punkte (n)“, **Papierkorb (n)**, **Kalender verbinden** (Gerätekalender).
 
+**Zugeklappt (drittes Bild von Klaus):** die Seite heißt **„Fristen und Aufgaben“** (Symbol, Titel, ⓘ, rechts Knopf **„alle ⌃⌄“** =
+alles auf-/zuklappen). Jeder Kasten klappt einzeln: „Mein Kalender ▸“ (Notizen · Tagebuch · App-Glocke bleiben im Kopf sichtbar),
+Zähler Überfällig/Bald fällig/Offen (antippbar = Filter), „Manuelle Eingabe · Frist oder Aufgabe anlegen ▸“, „Offene Fristen und
+Aufgaben ▸“ mit „11 angezeigt · Alle offenen anzeigen“, „▸ Erledigte und zurückgestellte Punkte (11)“, „Papierkorb (0)“,
+„Kalender verbinden ▾“ mit dem verbundenen Kalender. Genau dieser Aufbau gehört nach Private Brain (FA: `ReminderCenter` in
+`app/health-portal.tsx` samt `data-klapp`/`klapp.ts`).
+
 ## Wie es richtig geht: wie die Private Akte
 
 Die Private Akte zeigt die **unveränderten React-Ansichten der Familienakte** in einem Rahmen: `src/kalender-seite.tsx` ist nur das
