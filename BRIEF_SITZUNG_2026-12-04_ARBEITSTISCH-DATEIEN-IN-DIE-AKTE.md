@@ -150,3 +150,16 @@ Daraus folgt für Teil 3/4:
 - **Getrennte Bestände bleiben getrennt:** die Konten und der Katalog von Private Brain in der Akte und die der eigenständigen App sind zwei
   Speicher (wie heute) – keine stille Zusammenführung. Der Rückweg „Mail öffnen ›“ öffnet die Mail dort, wo sie liegt (Rahmen in der Akte oder
   die eigenständige App); fehlt sie, die Kopie im Tresor.
+
+## Danach: Private Akte zieht nach (Klaus 04.12.2026)
+
+Private Brain Pro (dieses Repo) ist das **Original**; die Private Akte trägt einen **Klon** davon (`klone/privat-brain-pro`, Pin
+`klone/privat-brain-pro.herkunft.json`, Stand heute `a476511`, nur über `node tools/klon-nachziehen.mjs privat-brain-pro …`). Sobald diese
+Arbeit auf main von Privat-Brain-Pro ist, muss die Private Akte **gleich danach** nachziehen – egal, welche der beiden Sitzungen zuerst fertig ist,
+jede löst es für ihren Stand aus:
+1. Nach dem Zusammenführen hier: Brief an die Hauptsitzung (session_01PwFFS4Ke7YrLctcY6zBbRY) mit dem main-Commit und was sich geändert hat –
+   „Private Akte: Klon privat-brain-pro auf <Commit> nachziehen, npm test und test-native, prüfen, dass <Kalender / Dateien-Liste und
+   ‚An Private Akte‘> im Rahmen der Akte lesbar und richtig ist“.
+2. Was die Akte selbst braucht (z. B. Annahme von `akte-ablegen`, Bereiche melden `akte-hallo`, Kalender-Rahmen), steht im Brief mit – gebaut
+   wird es in der Sitzung der Privaten Akte, nicht hier.
+3. Erst wenn Private Akte nachgezogen hat, gilt die Sache als fertig; beide Fassungen gehen auf Klaus' Wort zusammen hinaus.

@@ -108,3 +108,16 @@ Gemeldet: in Private Brain Pro (eigene App, 1.0.69) laufen oben „In den Gerät
 - Stimmungs-Gesichter im Tagebuch (Emojis der FA) trotz „keine Emojis“ in Pro: _offen, Klaus fragen_.
 
 Teil 2–4 (Dateien, Weg in die Akte, Mail mit Anhängen) stehen jetzt in `BRIEF_SITZUNG_2026-12-04_ARBEITSTISCH-DATEIEN-IN-DIE-AKTE.md` (eigene Sitzung).
+
+## Danach: Private Akte zieht nach (Klaus 04.12.2026)
+
+Private Brain Pro (dieses Repo) ist das **Original**; die Private Akte trägt einen **Klon** davon (`klone/privat-brain-pro`, Pin
+`klone/privat-brain-pro.herkunft.json`, Stand heute `a476511`, nur über `node tools/klon-nachziehen.mjs privat-brain-pro …`). Sobald diese
+Arbeit auf main von Privat-Brain-Pro ist, muss die Private Akte **gleich danach** nachziehen – egal, welche der beiden Sitzungen zuerst fertig ist,
+jede löst es für ihren Stand aus:
+1. Nach dem Zusammenführen hier: Brief an die Hauptsitzung (session_01PwFFS4Ke7YrLctcY6zBbRY) mit dem main-Commit und was sich geändert hat –
+   „Private Akte: Klon privat-brain-pro auf <Commit> nachziehen, npm test und test-native, prüfen, dass <Kalender / Dateien-Liste und
+   ‚An Private Akte‘> im Rahmen der Akte lesbar und richtig ist“.
+2. Was die Akte selbst braucht (z. B. Annahme von `akte-ablegen`, Bereiche melden `akte-hallo`, Kalender-Rahmen), steht im Brief mit – gebaut
+   wird es in der Sitzung der Privaten Akte, nicht hier.
+3. Erst wenn Private Akte nachgezogen hat, gilt die Sache als fertig; beide Fassungen gehen auf Klaus' Wort zusammen hinaus.
