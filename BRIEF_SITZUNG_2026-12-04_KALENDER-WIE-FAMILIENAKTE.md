@@ -26,6 +26,10 @@ Symbol **Erinnerung · Tagebuch · Notiz** (gewählter hinterlegt); großes gelb
 rechts daneben senkrecht **Mikrofon**, **Kamera** (Foto zum Eintrag) und **Haken** (speichern); unten rechts „Abbrechen“. Das ist
 `NotizFensterHost` der FA (`app/notiz-knopf.tsx`) – unverändert übernehmen, auch die Kamera.
 
+**Fenster mit Chip „Tagebuch“ (fünftes Bild):** Kopf „Tagebuch“, Platzhalter „Was war heute?“, unter dem Feld fünf **Stimmungs-Gesichter**
+(schlecht … sehr gut, FA `STIMMUNGEN`) und der Weg **„Alle Tagebucheinträge ›“**. Achtung Regel: Private Brain Pro hat „keine Emojis,
+nirgends“ (Wächter `test-design-26`) – die Gesichter der FA sind Emojis. Klaus' Entscheidung dazu steht unten unter „Entscheidungen“.
+
 ## Wie es richtig geht: wie die Private Akte
 
 Die Private Akte zeigt die **unveränderten React-Ansichten der Familienakte** in einem Rahmen: `src/kalender-seite.tsx` ist nur das
@@ -77,3 +81,7 @@ Gestell (Tresor öffnen, Register lesen, Ansichten hinstellen), gebaut mit esbui
 - Klaus: **erst hochladen/ausgeben auf sein Wort** („Du brauchst erstmal weiter noch nichts hochladen“). Sichern als Zweig ist erlaubt.
   Familienakte und Private Akte verbessern den Kalender gerade noch – vor dem Bau den neuesten FA-main-Stand nehmen.
 - Codex ist raus. Warteregel: nur auf Laufendes warten (10 min, höchstens 3×).
+
+## Entscheidungen
+
+- Stimmungs-Gesichter im Tagebuch (Emojis der FA) trotz „keine Emojis“ in Pro: _offen, Klaus fragen_.
