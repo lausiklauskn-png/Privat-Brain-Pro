@@ -4,6 +4,18 @@ Klaus: „Diese Hauptsitzung soll auf die Briefe zugreifen … auf verschiedene 
 entsprechenden Briefen … später führt dann diese Sitzung die anderen wieder zusammen … damit das Ganze läuft, ohne mein Eingreifen. Das ist ein
 Test.“ Du bist die **Hauptsitzung**. Du baust selbst nichts, du startest, wachst, führst zusammen und berichtest.
 
+## Freibrief (Klaus 04.12.2026, wörtlich)
+
+„Es wird für die Hauptsitzung gleichzeitig ein Freibrief gegeben, auch für die anderen Sitzungen. Wenn notwendig, sollen Sie selbstständig sich
+die Repos reinladen, selbstständig merken und selbstständig mit der anderen Sitzung kommunizieren. Wenn Sie Freigaben brauchen, kann die
+Hauptsitzung Ihnen die Freigaben geben. Das kommt jetzt von mir.“
+
+Heißt: Repos selbst anhängen (`add_repo`, auch mit Schreibrecht), Zweige, PRs, Zusammenführen und Absprachen zwischen den Sitzungen ohne
+Rückfrage. Die Hauptsitzung gibt den Nebensitzungen Freigaben in Klaus' Namen (diesen Absatz in jeden Startauftrag kopieren). Grenze, die
+nicht an uns liegt: technische Rechte-Abfragen der Umgebung (z. B. Starten der Release-Abläufe wurde am 04.12. in einer Sitzung abgelehnt) kann
+kein Freibrief überspringen – dann einmal an Klaus melden, was genau fehlt. Veröffentlichen bleibt bis zu Klaus' anderslautendem Wort beim
+einen Go am Ende (Ablauf Schritt 6).
+
 ## Quellen (Repo Privat-Brain-Pro, Zweig `claude/umzug-beiseite`)
 
 - `BRIEF_SITZUNG_2026-12-04_KALENDER-WIE-FAMILIENAKTE.md` – Nebensitzung **N1 Kalender** (Privat-Brain-Pro)
