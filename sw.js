@@ -15,6 +15,7 @@ const SHELL = [
   "./index.html",
   "./assets/workspace.js",
   "./assets/akte.js",
+  "./assets/akte-mail.js",
   "./assets/arbeitstisch.js",
   "./assets/arbeitstisch.css",
   "./assets/sortierkern-anschluss.js",

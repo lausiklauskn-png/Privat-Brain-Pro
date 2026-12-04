@@ -186,8 +186,12 @@
     let ref; try { ref = JSON.parse(decodeURIComponent(m[1])); } catch { return false; }
     if (!ref || typeof ref !== 'object') return false;
     try { history.replaceState(null, '', location.pathname + location.search + '#mail'); } catch { /* bleibt */ }
-    const Live = wurzel.PBLiveMail, laden = (ms) => new Promise((r) => setTimeout(r, ms));
-    for (let i = 0; !Live?.openRemote && i < 30; i++) await laden(200);
+    for (let i = 0; !wurzel.PBWorkspace?.navigate && i < 30; i++) await new Promise((r) => setTimeout(r, 200));
+    try { wurzel.PBWorkspace.navigate('mail'); } catch { /* Seite bleibt */ }
+    const laden = (ms) => new Promise((r) => setTimeout(r, ms));
+    for (let i = 0; !wurzel.PBLiveMail?.openRemote && i < 30; i++) await laden(200);
+    // Das Postfach startet beim Öffnen der Seite von selbst; erst danach die Mail öffnen, sonst zeichnet der Start darüber.
+    for (let i = 0; i < 30 && !(document.querySelector('.live-mail [data-live-uid]') && !document.querySelector('.live-mail[aria-busy]')); i++) await laden(200);
     let offen = false;
     try { offen = !!(ref.a && Number.isSafeInteger(ref.u) && await wurzel.PBLiveMail?.openRemote?.({ account: ref.a, folder: ref.f, validity: ref.v, uid: ref.u, messageId: ref.m })); } catch { offen = false; }
     if (offen) return true;

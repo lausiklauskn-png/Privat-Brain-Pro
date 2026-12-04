@@ -329,7 +329,7 @@
       "Filtruj folder",
     ],
   };
-  const T = (k) => native?.text(k) ||
+  const T0 = (k) => native?.text(k) ||
     (words[k] || [k])[
       Math.max(
         0,
@@ -338,6 +338,10 @@
         ),
       )
     ] || k;
+  // Arbeitstisch (Klaus 04.12.2026): Name und Ziel folgen der Akte, in der Private Brain läuft – im Rahmen der Privaten Akte
+  // heißt nirgends ein Knopf „Familienakte“ (assets/akte.js, akte-hallo).
+  const T = (k) => window.PBAkte ? PBAkte.wort(T0(k)) : T0(k);
+  const inAkte = () => window.PBAkte?.imRahmen() === true;
   /** Klaus 27.11.2026: lange Dateinamen nur mit Anfang … Ende (Endung bleibt), der ganze Name steht im Hinweis. */
   const shortName = (name, max = 26) => {
     const s = String(name || "");
@@ -1160,7 +1164,7 @@
     const actions=el('div','mail-list-actions'), rows=el('div'), count=el('p','mail-count');
     const all=el('button','mail-button',S('all')), trash=el('button','mail-button',S('delete')), move=el('select');
     // „An Familienakte“: nur mit Pro-Tresor sichtbar; das Liniensymbol setzt native-toolbar.js, der Name steht in title/aria-label.
-    const fam=el('button','mail-button',T('familienakteList'));fam.type='button';fam.dataset.nativeSelection='familienakte';fam.hidden=!famVault;fam.onclick=()=>run(batchFamilienakte);famProbe();
+    const fam=el('button','mail-button',T('familienakteList'));fam.type='button';fam.dataset.nativeSelection='familienakte';fam.hidden=!famVault&&!inAkte();fam.onclick=()=>run(batchFamilienakte);famProbe();
     all.type=trash.type='button';all.disabled=!items.some(item=>!item.local);all.dataset.nativeSelection='all';trash.dataset.nativeSelection='trash';
     move.setAttribute('aria-label',S('move'));
     if(allMode){
@@ -1265,6 +1269,7 @@
   const FAM_MAX = 20;
   let famVault = false, famProbed = 0;
   function famProbe(force) {
+    if (inAkte()) { famVault = true; const b = list.querySelector('[data-native-selection="familienakte"]'); if (b) b.hidden = false; return; }
     if (!native?.familienakteTresor || (!force && Date.now() - famProbed < 2000)) return;
     famProbed = Date.now();
     native.familienakteTresor().then((z) => {
@@ -1283,7 +1288,7 @@
     let at = { account: ref.account, folder: ref.folder, validity: ref.validity, uid: ref.uid };
     try { return { at, data: await messageAt(at) }; }
     catch (error) {
-      const found = ref.messageId && native.locate ? await native.locate({ account: ref.account, folder: ref.folder, messageId: ref.messageId }) : null;
+      const found = ref.messageId && native?.locate ? await native.locate({ account: ref.account, folder: ref.folder, messageId: ref.messageId }) : null;
       if (!found?.uid) throw error;
       at = { ...at, validity: found.validity, uid: found.uid };
       return { at, data: await messageAt(at) };
@@ -1294,7 +1299,8 @@
     const n = refs.length, sum = { n, uebergeben: 0, schon: 0, ohneSortierung: 0, befund: 0, fehler: 0, gruende: {}, offen: [], text: "" };
     if (!n) return sum;
     if (n > FAM_MAX) { sum.zuViele = true; sum.text = fill("famMax", { n }); return sum; }
-    if (!native?.familienakteOeffnen || !(await native.familienakteOeffnen())) { sum.geschlossen = true; sum.text = T("famClosed"); return sum; }
+    const rahmen = inAkte() && window.PBArbeitstischMail;
+    if (!rahmen && (!native?.familienakteOeffnen || !(await native.familienakteOeffnen()))) { sum.geschlossen = true; sum.text = T("famClosed"); return sum; }
     let i = 0, locked = false;
     // offen: die Mails, die nicht übergeben wurden – die Liste lässt genau sie markiert.
     const failed = (grund) => { sum.fehler++; sum.gruende[grund] = (sum.gruende[grund] || 0) + 1; sum.offen.push(refs[i]); };
@@ -1308,7 +1314,15 @@
         try { got = await fetchAt(ref); } catch { failed("laden"); i++; continue; }
         const data = got.data;
         let risky = false, result = null;
-        try {
+        if (rahmen) {
+          // In der Akte: Anhänge einzeln (Auswahl ab Werk), sonst die Mail selbst – eine Übergabe je Mail, mit Rückweg.
+          try {
+            risky = await checkAttachments(data, el("div"));
+            const rec = typeof CATALOG !== "undefined" ? CATALOG.find((r) => r.mailRemote && r.mailRemote.account === got.at.account && r.mailRemote.folder === got.at.folder && r.mailRemote.uid === got.at.uid) : null;
+            const erg = await PBArbeitstischMail.still(data, { ...got.at, messageId: ref.messageId || data.messageId || "" }, rec);
+            result = erg.ok ? { ergebnis: erg.n ? "uebergeben" : "schon", begleit: "keine" } : { ergebnis: "fehler", grund: "fehler" };
+          } catch { result = null; }
+        } else try {
           result = await native.shareFamilienakte(got.at, {
             name: emlNameOf(data.subject),
             sourceBase64: data.sourceBase64 || "",
@@ -1351,6 +1365,7 @@
   async function sendFamilienakte() {
     const say = (key) => { notice.textContent = T(key); notice.dataset.mailResult = "offen"; notice.scrollIntoView?.({ block: "nearest" }); };
     if (!famChosen().length) return say("famPick");
+    if (inAkte()) return batchFamilienakte();
     let z = null;
     try { z = await native.familienakteTresor?.(); } catch { z = null; }
     if (z?.vorhanden !== true) return say("famNoVault");
@@ -1677,6 +1692,10 @@
     // shared Pro vault it goes into the inbox "Eingang-Familienakte" (contract familienakte-uebergabe/1, at most
     // 20 MiB, native-pro-verbund.js); without the vault the system chooser; in the browser Web Share or a download.
     async function shareFamilienakte() {
+      // Arbeitstisch (04.12.2026): das Fenster „In die Akte“ – Anhänge einzeln, Mail als Rückweg. In einer Akte immer; allein,
+      // wenn der Pro-Tresor für Übergaben da ist (sonst wie bisher teilen bzw. speichern).
+      if (window.PBArbeitstischMail && (inAkte() || window.PBProVerbund?.send && (await window.PBProVerbund.familienakteTresor?.())?.vorhanden))
+        return PBArbeitstischMail.fenster({ mail: { ...mail, subject: mail.subject || item.subject || "", date: mail.date || item.date || "" }, at: { account, folder, validity, uid: item.uid, messageId: mail.messageId || item.messageId || "" } });
       // Kopf und Text gehen mit, damit die Vorsortierung auch ohne Katalog-Eintrag gebaut werden kann.
       const meta = { name: emlName(), sourceBase64: mail.sourceBase64 || "", mail: { from: mail.from || "", subject: mail.subject || "", date: mail.date || item.date || "", text: mail.text || "" } };
       if (native) return native.shareFamilienakte
@@ -2048,6 +2067,8 @@
       return sum;
     },
     familienakteTresor: async () => (native?.familienakteTresor ? native.familienakteTresor() : { vorhanden: false, offen: false }),
+    /** Die ganze Mail eines Ortes beim Anbieter (für das Fenster „In die Akte“ aus der Dateien-Liste). */
+    async mailDaten(ref) { if (!token && !native) throw new Error(T("error")); return (await fetchAt(ref)).data; },
     /** Opens one mail of any connected account in the device mailbox (used by "Alle Konten"). */
     /** Resolves true when the mail is open, false otherwise (the reason stands in the mailbox notice). */
     async openRemote(ref) {

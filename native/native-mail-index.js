@@ -129,7 +129,9 @@
     unnamed: ['(ohne Absender)', '(no sender)', '(без отправителя)', '(bez nadawcy)'],
     noSubject: ['(kein Betreff)', '(no subject)', '(без темы)', '(bez tematu)']
   };
-  const t = key => (labels[key] || [key])[Math.max(0, languages.indexOf(document.documentElement.lang.slice(0, 2)))] || labels[key]?.[0] || key;
+  const t0 = key => (labels[key] || [key])[Math.max(0, languages.indexOf(document.documentElement.lang.slice(0, 2)))] || labels[key]?.[0] || key;
+  // Arbeitstisch (04.12.2026): Name der Akte, in der Private Brain läuft (assets/akte.js).
+  const t = key => window.PBAkte ? PBAkte.wort(t0(key)) : t0(key);
   const DAY = 864e5, YEAR = 365 * DAY, INTERVAL = 30 * 60 * 1000;
   const KEYS = { since: 'pb_mail_index_since', state: 'pb_mail_index_state', view: 'pb_mail_index_view', last: 'pb_mail_index_last', unsubAuto: 'pb_mail_unsub_auto', folders: 'pb_mail_index_folders' };
   // Klaus 22.11.2026: der Index merkt alle Ordner (auch Gesendet, Entwürfe, Spam, Papierkorb) und die Angaben der Anhänge.
@@ -802,7 +804,7 @@
         if (line) { showFamNote(line); line.scrollIntoView?.({ block: 'nearest' }); } else draw();
       });
       fam.dataset.nativeSelection = 'familienakte'; fam.dataset.mailFamilienakte = ''; fam.dataset.mailCaption = 'true'; fam.hidden = true; tools.append(fam);
-      PBLiveMail.familienakteTresor().then(z => { fam.hidden = z?.vorhanden !== true; }, () => {});
+      if (window.PBAkte?.imRahmen()) fam.hidden = false; else PBLiveMail.familienakteTresor().then(z => { fam.hidden = z?.vorhanden !== true; }, () => {});
     }
     box.append(tools);
     const famLine = el('p', 'mail-notice'); famLine.setAttribute('role', 'status'); famLine.dataset.mailFamNote = ''; famLine.hidden = true;
