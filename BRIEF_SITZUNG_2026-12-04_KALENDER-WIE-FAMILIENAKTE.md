@@ -74,6 +74,21 @@ Gestell (Tresor öffnen, Register lesen, Ansichten hinstellen), gebaut mit esbui
   (Klaus: „Ja, soll mit.“). Proben `test-tresor-hilfe` 27, `test-ein-arbeitsplatz` 9.
 - Knöpfe mit Wort im Kalender nicht mehr 36 px (`compact-tool` entfernt), Probe `test-kalender-app` 6 (wird mit Schritt 6 ersetzt).
 
+## Abgleich mit dem Bauauftrag „Knopftexte liegen übereinander“ (aus der Sitzung Private Akte, Klaus 04.12.2026)
+
+Gemeldet: in Private Brain Pro (eigene App, 1.0.69) laufen oben „In den Gerätekalender“, „Doppelte“, „Geräte…“ und links „Erinnerung“,
+„Tagebuch“, „Notiz“ ineinander; in der Privaten Akte nicht (deren PB-Klon @ `a476511` hat den Kalender noch nicht).
+- **Ursache gefunden und auf diesem Zweig behoben** (`6f56a0a`): die Knöpfe trugen `compact-tool`, das in der App jeden Knopf auf 36 px Breite
+  zwingt; ohne die Klasse, Breite nach Inhalt, `white-space: nowrap`, Symbol sichtbar. Probe `tools/native/test-kalender-app.mjs` (gebautes
+  www/, 1100/1280/412 px) 6 grün, alter Stand 3 rot.
+- **Bleibt als Anforderung für den Umbau (Schritt 6):** die neue Kalender-Seite (Original-Ansichten der FA) bekommt dieselbe Probe – keine
+  Beschriftung in Kopf und Leisten überschneidet sich oder ist abgeschnitten (`scrollWidth <= clientWidth`), bei **360, 700, 1024, 1440 px**,
+  auch geteilter Bildschirm, in **allen vier Sprachen** (RU-Wörter länger); lieber umbrechen/seitlich schieben oder kürzer als eine zusätzliche
+  Reihe – die Höhe zählt. Gegenprobe mit dem alten Stand rot.
+- **Abweichung zum Bauauftrag:** dort steht „veröffentlichen (Freibrief 03.12.)“ – Klaus hat danach gesagt: erst ausgeben auf sein Wort; das gilt.
+- **Danach (Sitzung Private Akte, nicht hier):** Klon `privat-brain-pro` in der Akte auf den neuen main-Stand nachziehen, `npm test` und
+  test-native, prüfen, dass der Kalender auch im Rahmen der Akte lesbar ist.
+
 ## Regeln
 
 - Bau hier: Node 24 + `NODE_USE_ENV_PROXY=1` + `PB_FILM_SOURCE=<Klon Family-Projekt.de-Video, sparse videos/private-brain-pro-handbuch>`;
