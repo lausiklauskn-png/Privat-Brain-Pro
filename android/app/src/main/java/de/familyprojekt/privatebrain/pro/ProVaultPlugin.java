@@ -167,7 +167,16 @@ public class ProVaultPlugin extends Plugin {
     static boolean freigabeInGebrauch(Context context, Uri tree) {
         String s = tree.toString();
         for (String[] o : FREIGABEN) if (s.equals(context.getSharedPreferences(o[0], Context.MODE_PRIVATE).getString(o[1], ""))) return true;
-        return false;
+        // Arbeitstisch (Klaus 04.12.2026): Orte der Akte, in deren Hülle Private Brain läuft (FremdeOrte).
+        return FremdeOrte.inGebrauch(context, s);
+    }
+    /** Die Akte (Rahmen: akte-hallo) meldet ihre Orte, damit Private Brain deren Freigaben nie zurückgibt. */
+    @PluginMethod public void orteMelden(PluginCall call) {
+        java.util.List<String> orte = new java.util.ArrayList<>();
+        try { com.getcapacitor.JSArray a = call.getArray("orte"); if (a != null) for (int i = 0; i < a.length() && i < 50; i++) orte.add(a.getString(i)); }
+        catch (Exception ignored) { call.reject("INVALID_INPUT", "INVALID_INPUT"); return; }
+        if (!FremdeOrte.melden(getContext(), call.getString("app"), orte)) { call.reject("INVALID_INPUT", "INVALID_INPUT"); return; }
+        call.resolve(new JSObject().put("gemerkt", FremdeOrte.zusammen(orte).isEmpty() ? 0 : FremdeOrte.zusammen(orte).split("\n").length));
     }
     /** Eine abgelehnte Wahl behält keine Android-Freigabe, außer ein Teil der App benutzt den Ordner schon. */
     private void freigabeZurueck(Uri tree, String prefs, String key) {

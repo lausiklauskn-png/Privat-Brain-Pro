@@ -34,6 +34,9 @@ function quelltextPruefen(basis) {
   const wahl = ma.slice(ma.indexOf('private void wahlFertig'), ma.indexOf('public void info'));
   r.modellablageReihenfolge = wahl.indexOf('"Whisper-Sprachmodelle".equals(ort)') > 0 && wahl.indexOf('"Whisper-Sprachmodelle".equals(ort)') < wahl.indexOf('freigabeZurueck(getContext(), Uri.parse(alt))')
     && wahl.indexOf('prefs().edit().putString("baum"') < wahl.indexOf('freigabeZurueck(getContext(), Uri.parse(alt))');
+  // Arbeitstisch (04.12.2026): Orte der Akte in derselben Hülle zählen mit – in ProVault über FremdeOrte, in der Modellablage direkt.
+  r.fremdeOrte = /return FremdeOrte\.inGebrauch\(context, s\);/.test(lies('android/app/src/main/java/de/familyprojekt/privatebrain/pro/ProVaultPlugin.java'))
+    && /"private-akte-pro-tresor"/.test(ma) && /getSharedPreferences\("pb_fremde_orte"/.test(ma);
   r.modellablageListe = ['"vault-v1", "tree"', '"pb-tresorordner-v1", "baum"', '"pb_sicherung", "backup_uri"', '"pb_sicherung", "zweit_uri"', '"modellablage", "baum"'].every((x) => ma.includes(x));
   const pv = lies('android/app/src/main/java/de/familyprojekt/privatebrain/pro/ProVaultPlugin.java');
   const um = pv.slice(pv.indexOf('private JSONObject ablageUmzug'), pv.indexOf('@PluginMethod public void tresorEinziehen'));
@@ -60,6 +63,13 @@ if (existsSync(join(jars, 'junit-4.13.2.jar')) && !process.env.GEGEN) {
     const tresor = readdirSync(join(J, 'tresor')).filter((n) => n.endsWith('.java') && n !== 'SafAblage.java').map((n) => join(J, 'tresor', n));
     execFileSync('javac', ['-encoding', 'UTF-8', '-d', cls, '-cp', cp, ...tresor, join(stub, 'SicherungsZiel.java'), join(J, 'privatebrain/pro/AblageUmzug.java'), join(J, 'privatebrain/pro/SicherungsOrt.java'), join(T, 'AblageUmzugTest.java'), join(T, 'SicherungsOrtTest.java')], { stdio: 'pipe' });
     const out = execFileSync('java', ['-Dfile.encoding=UTF-8', '-cp', cls + ':' + cp, 'org.junit.runner.JUnitCore', 'de.familyprojekt.privatebrain.pro.AblageUmzugTest', 'de.familyprojekt.privatebrain.pro.SicherungsOrtTest'], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8', LC_ALL: 'C.UTF-8' } });
+    // FremdeOrte braucht android.content.Context/SharedPreferences – hier zwei Stummel nur mit dem, was die Klasse benutzt.
+    const andr = join(stub, 'android/content'); execFileSync('mkdir', ['-p', andr]);
+    writeFileSync(join(andr, 'Context.java'), 'package android.content;\npublic abstract class Context { public static final int MODE_PRIVATE = 0; public abstract SharedPreferences getSharedPreferences(String n, int m); }\n');
+    writeFileSync(join(andr, 'SharedPreferences.java'), 'package android.content;\npublic interface SharedPreferences { String getString(String k, String d); java.util.Map<String, ?> getAll(); Editor edit(); interface Editor { Editor putString(String k, String v); Editor remove(String k); boolean commit(); } }\n');
+    execFileSync('javac', ['-encoding', 'UTF-8', '-d', cls, '-cp', cp, join(andr, 'Context.java'), join(andr, 'SharedPreferences.java'), join(J, 'privatebrain/pro/FremdeOrte.java'), join(T, 'FremdeOrteTest.java')], { stdio: 'pipe' });
+    const fo = execFileSync('java', ['-cp', cls + ':' + cp, 'org.junit.runner.JUnitCore', 'de.familyprojekt.privatebrain.pro.FremdeOrteTest'], { encoding: 'utf8' });
+    ok('JVM: FremdeOrteTest grün (4 Fälle: nur content://, höchstens 20, genau der gemeldete Ort, einfacher Schlüssel)', /OK \(4 tests\)/.test(fo));
     ok('JVM: AblageUmzugTest + SicherungsOrtTest grün (9 Fälle: kopieren/prüfen, Kopf zuletzt, nie überschreiben, fremde Ablage, freier Name „Private Brain alt“; fester Ordner, alte Wahl bleibt, nie im Arbeitsplatz, Datenträger)', /OK \(9 tests\)/.test(out));
   } finally { rmSync(cls, { recursive: true, force: true }); rmSync(stub, { recursive: true, force: true }); }
 } else if (!process.env.GEGEN) console.log('– JVM-Teil übersprungen: junit-4.13.2.jar nicht unter ' + jars + ' (TRESOR_JARS setzen)');
@@ -67,6 +77,7 @@ if (existsSync(join(jars, 'junit-4.13.2.jar')) && !process.env.GEGEN) {
 // ---------- 2. Quelltext ----------
 const r = quelltextPruefen(repo);
 ok('Jede Rückgabe einer Android-Ordnerfreigabe fragt vorher freigabeInGebrauch (Lehre 1.0.67)' + (r.freigaben.length ? ': ' + r.freigaben.join(', ') : ''), r.freigaben.length === 0);
+ok('Orte der Akte (FremdeOrte, akte-hallo) zählen als „in Gebrauch“ – in ProVault und in der Modellablage', r.fremdeOrte);
 ok('Modellablage: erst prüfen, dann umstellen; alte Freigabe erst danach und nur ungebraucht', r.modellablageReihenfolge && r.modellablageListe);
 ok('Umzug: erst kopieren und prüfen, dann umstellen; am alten Ort nichts gelöscht, keine Freigabe zurück', r.umzug);
 ok('Backup: fester Ordner wird vor dem Merken angelegt, Sicherung schreibt in ihn', r.backupFest);
@@ -87,9 +98,10 @@ if (!process.env.GEGEN) {
     aendern(P + 'modellablage/ModellAblagePlugin.java', 'static void freigabeZurueck(Context c, Uri u) {', 'static void freigabeZurueck(Context c, Uri u) {\n        // zurück\n');
     aendern(P + 'privatebrain/pro/Vault.java', 'for (int i = 0; i < items.length(); i++) if (sha.equals(items.optJSONObject(i).optString("sha256"))) return null;', '');
     aendern(P + 'privatebrain/pro/ProSicherungPlugin.java', 'try { unter = SicherungsOrt.festerOrdner(gewaehlt, anzeigeName(baum)); }', 'try { unter = ""; }');
+    aendern(P + 'privatebrain/pro/ProVaultPlugin.java', 'return FremdeOrte.inGebrauch(context, s);', 'return false;');
     const g = quelltextPruefen(tmp);
-    const rot = [g.freigaben.length > 0, !g.anhangKennung, !g.backupFest];
-    ok('Gegenprobe: Prüfung der Freigabe, Fingerabdruck-Abgleich und fester Ordner herausgenommen → je ROT (' + rot.filter(Boolean).length + '/3)', rot.every(Boolean));
+    const rot = [g.freigaben.length > 0, !g.anhangKennung, !g.backupFest, !g.fremdeOrte];
+    ok('Gegenprobe: Prüfung der Freigabe, Fingerabdruck-Abgleich, fester Ordner und Orte der Akte herausgenommen → je ROT (' + rot.filter(Boolean).length + '/4)', rot.every(Boolean));
   } finally { rmSync(tmp, { recursive: true, force: true }); }
 }
 console.log(`Ein Arbeitsplatz: ${count} grün`);

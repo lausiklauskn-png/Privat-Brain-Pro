@@ -232,6 +232,10 @@ public class ModellAblagePlugin extends Plugin {
     static boolean freigabeInGebrauch(Context c, Uri u) {
         String s = u.toString();
         for (String[] o : FREIGABEN) if (s.equals(c.getSharedPreferences(o[0], Activity.MODE_PRIVATE).getString(o[1], ""))) return true;
+        // Arbeitstisch (Klaus 04.12.2026): Orte der Akte in derselben Hülle (gleich privatebrain/pro/FremdeOrte, ohne Abhängigkeit).
+        if (s.equals(c.getSharedPreferences("private-akte-pro-tresor", Activity.MODE_PRIVATE).getString("uri", ""))) return true;
+        for (Object v : c.getSharedPreferences("pb_fremde_orte", Activity.MODE_PRIVATE).getAll().values())
+            if (v instanceof String) for (String z : ((String) v).split("\n")) if (s.equals(z)) return true;
         return false;
     }
     static void freigabeZurueck(Context c, Uri u) {
