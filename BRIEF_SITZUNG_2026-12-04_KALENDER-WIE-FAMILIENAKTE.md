@@ -202,3 +202,24 @@ eines Ordners/einer Kategorie „gesendet an …“.
    ist im Fenster als „schon in der Akte“ markiert und ab Werk aus.
 
 **Entscheidung Klaus:** Vorschlag so: _offen_
+
+---
+
+# Grundsatz (Klaus 04.12.2026): Private Brain bleibt in der Privaten Akte – und läuft auch allein
+
+Klaus: „die App soll in der Privatakte deshalb drin bleiben, weil die App als Ganzes weggehen kann. Ohne dass man sich zusätzlich nochmal das
+Programm Private Brain Pro runterladen muss … Wenn Private Brain Pro separat bearbeitet wird, ich zum Beispiel andere E-Mail-Konten damit
+verbunden habe … Firmenkonto … Da soll dann auch drin stehen, senden an Familienakte oder an Privatakte … Oder E-Mails teilen mit … Wichtig
+ist nur, dass hier nichts auseinandergerissen wird, was zusammengehört.“
+
+Daraus folgt für Teil 3/4:
+- **Zwei Betriebsarten, eine App, ein Code:** (a) **in der Privaten Akte** (Klon, eigene Konten der Akte) – Ziel ist ohne Frage die Private
+  Akte, Knopf „An Private Akte“; (b) **allein** (eigene App, z. B. mit Firmenkonto) – Knopf „Senden an …“ mit Wahl **Familienakte** oder
+  **Private Akte** (beide über den Pro-Tresor; Wahl gemerkt, je Übergabe änderbar), daneben wie bisher „Teilen mit …“ (Android-/Windows-
+  Teilen, andere Mail-Programme). Familienakte als Rahmen (nur Postfach) bleibt bei „An Familienakte“.
+- **Nichts auseinanderreißen:** Anhänge, Mail-Rückweg (Konto + Ordner + Message-ID), Bereich, Datum und Herkunft reisen **immer gemeinsam**
+  in **einer** Übergabe (ein Paket je Mail, Begleitdatei mit allen Teilen); die Akte legt die Unterlagen nur zusammen mit ihrem Herkunftsvermerk
+  ab. Teilübergabe (einzelne Anhänge gewählt) behält den Verweis auf dieselbe Mail.
+- **Getrennte Bestände bleiben getrennt:** die Konten und der Katalog von Private Brain in der Akte und die der eigenständigen App sind zwei
+  Speicher (wie heute) – keine stille Zusammenführung. Der Rückweg „Mail öffnen ›“ öffnet die Mail dort, wo sie liegt (Rahmen in der Akte oder
+  die eigenständige App); fehlt sie, die Kopie im Tresor.
