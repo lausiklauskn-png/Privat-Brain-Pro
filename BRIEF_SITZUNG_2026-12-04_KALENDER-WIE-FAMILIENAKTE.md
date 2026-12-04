@@ -121,3 +121,13 @@ jede löst es für ihren Stand aus:
 2. Was die Akte selbst braucht (z. B. Annahme von `akte-ablegen`, Bereiche melden `akte-hallo`, Kalender-Rahmen), steht im Brief mit – gebaut
    wird es in der Sitzung der Privaten Akte, nicht hier.
 3. Erst wenn Private Akte nachgezogen hat, gilt die Sache als fertig; beide Fassungen gehen auf Klaus' Wort zusammen hinaus.
+
+## Danach auch: Familienakte zieht nach (Klaus 04.12.2026: „Und für die Familienakte zählt das Gleiche.“)
+
+Die Familienakte trägt die **Mail-Technik** von Private Brain Pro als Klon: `public/apps/pb-mail/` (+ Java-Teile unter `android/`), Pin
+`public/apps/pb-mail/HERKUNFT.json` (heute `40ec8b0`, also noch vor „Doppelte Mails“ 1.0.68), nur über
+`node tools/pbmail-nachziehen.mjs --quelle ../Privat-Brain-Pro [--stand <commit>]`, `--pruefen` dort im Test; Brücke `public/apps/fa-pbmail-bruecke.js`.
+Gleiches Vorgehen wie bei der Privaten Akte: nach dem Zusammenführen hier im Brief an die Hauptsitzung auch „Familienakte: pb-mail auf <Commit>
+nachziehen, Proben, prüfen“ – mit dem, was die Akte selbst braucht (Kalender: kommt dort aus dem eigenen Original, nichts nachzuziehen;
+Arbeitstisch: „An Familienakte“, Anhänge einzeln, `akte-ablegen`/`akte-hallo` in der Brücke, Rückweg „Mail öffnen ›“). Gebaut wird das in der
+Sitzung der Familienakte. Fertig erst, wenn Private Akte **und** Familienakte nachgezogen haben; alle Fassungen auf Klaus' Wort zusammen.
