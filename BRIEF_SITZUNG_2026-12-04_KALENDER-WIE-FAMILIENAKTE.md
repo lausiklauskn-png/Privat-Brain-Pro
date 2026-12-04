@@ -95,6 +95,27 @@ Gemeldet: in Private Brain Pro (eigene App, 1.0.69) laufen oben „In den Gerät
 - **Danach (Sitzung Private Akte, nicht hier):** Klon `privat-brain-pro` in der Akte auf den neuen main-Stand nachziehen, `npm test` und
   test-native, prüfen, dass der Kalender auch im Rahmen der Akte lesbar ist.
 
+## Nachtrag aus der Privaten Akte (Brief `docs/BRIEF_PRIVATE-BRAIN-PRO_2026-12-04_KALENDER-KOPF.md` im Repo Private-Akte, 04.12. abends)
+
+1. **Knopftexte übereinander** – siehe Abgleich oben (behoben auf diesem Zweig, Probe-Anforderung für den Umbau).
+2. **Rückkehr-Adresse für Google/Microsoft (Web-App):** Mit dem Umbau kommt „Kalender verbinden“ der Familienakte auch nach Private Brain.
+   Die Anmeldung im Browser kehrt auf den Ordner der Seite zurück, in der der Kalender läuft (`rueckkehrAdresse()` im FA-Code). Nach dem Bau:
+   PWA öffnen (`https://lausiklauskn-png.github.io/Privat-Brain-Pro/`), Kalender-Rahmen laden, `location.origin + location.pathname` bis zum
+   letzten `/` ablesen und Klaus **diese eine Zeile** nennen – einzutragen bei Google (Projekt Familienakte › Google Auth Platform › Clients ›
+   „Webanwendung“ `950014505144-jko3…` › Autorisierte Weiterleitungs-URIs) **und** Microsoft (Entra › App „Familienakte“ `7a36668e-…` ›
+   Authentication › Single-Page-Webanwendung). Eingetragen sind bisher `…/Meine-Familienakte/` und `…/Private-Akte/rahmen/kalender/`.
+   Heute (1.0.69, eigener Nachbau) bietet PB weder Google noch Microsoft an – noch nichts einzutragen. Ort des Rahmens bewusst festlegen
+   (z. B. `…/Privat-Brain-Pro/assets/kalender-rahmen/`) und nicht mehr verschieben, sonst neu eintragen.
+3. **„Internet für die App ist aus“ vermeiden:** der FA-Code (`internetAus` in `app/kalender-anbieter.ts`) wertet ein **fehlendes**
+   `window.PBNetwork` als „aus“ – die Private Akte hatte deshalb Google/Microsoft gesperrt. In der App von PB gibt es `PBNetwork`
+   (`native/native-network.js`), in der PWA und im Rahmen nicht: im Rahmen ein kleines `PBNetwork` setzen (in der App das der Seite darüber
+   nehmen; sonst `ready:true`, `offline:!navigator.onLine`, bei `online`/`offline` nachführen, `pb:network` auslösen). Probe: Auswahl zeigt
+   „Google Kalender“ ohne den Zusatz, Gegenprobe ohne → rot.
+4. **Android:** nur Gerätekalender + .ics (nichts einzutragen; prüfen, dass „Kalender auf diesem Gerät“ in der Auswahl steht).
+   **Windows:** prüfen, ob der FA-Code dort `__TAURI__ … 'fa_kalender'` ruft; die Windows-App von PB hat keinen solchen Befehl – wie in der
+   Privaten Akte (Punkt 6 ihres Briefs `BRIEF_SITZUNG_2026-12-05_PRIVATE-AKTE-NACH-0.9.35.md`) aus der Windows-App der Familienakte übernehmen oder
+   unter Windows Google/Microsoft benannt weglassen.
+
 ## Regeln
 
 - Bau hier: Node 24 + `NODE_USE_ENV_PROXY=1` + `PB_FILM_SOURCE=<Klon Family-Projekt.de-Video, sparse videos/private-brain-pro-handbuch>`;

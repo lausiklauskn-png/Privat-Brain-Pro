@@ -173,3 +173,9 @@ Gleiches Vorgehen wie bei der Privaten Akte: nach dem Zusammenführen hier im Br
 nachziehen, Proben, prüfen“ – mit dem, was die Akte selbst braucht (Kalender: kommt dort aus dem eigenen Original, nichts nachzuziehen;
 Arbeitstisch: „An Familienakte“, Anhänge einzeln, `akte-ablegen`/`akte-hallo` in der Brücke, Rückweg „Mail öffnen ›“). Gebaut wird das in der
 Sitzung der Familienakte. Fertig erst, wenn Private Akte **und** Familienakte nachgezogen haben; alle Fassungen auf Klaus' Wort zusammen.
+
+## Bedarf aus der Privaten Akte (ihr Brief „nach 0.9.35“, Punkt 4)
+
+- `freigabeInGebrauch` in Private Brain Pro kennt die Orte der Akte nicht (`PaTresorPlugin`, `FamilienakteOrdnerPlugin`) – Private Brain braucht
+  eine Stelle, an der die Gast-App bzw. die Akte ihre Orte meldet, damit nie eine Freigabe zurückgegeben wird, die die Akte noch braucht.
+  Hier bauen (zusammen mit `akte-hallo`), Probe mit Gegenprobe.
