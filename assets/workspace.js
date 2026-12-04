@@ -57,7 +57,8 @@
     const label=node.querySelector(':scope>.compact-label')||node;
     if(label.textContent!==value)label.textContent=value;
   }
-  const pages=new Set([...document.querySelectorAll('.tab[data-tab]')].map(t=>t.dataset.tab));
+  // Seiten ohne Hauptweg-Knopf im Quelltext (Kalender, Klaus 04.12.2026): ihr Knopf kommt zur Laufzeit, die Seite steht mit data-pb-seite da.
+  const pages=new Set([...document.querySelectorAll('.tab[data-tab]')].map(t=>t.dataset.tab).concat([...document.querySelectorAll('.panel[data-pb-seite]')].map(p=>p.dataset.pbSeite)));
   function syncSearchWelcome(){
     const welcome=document.querySelector('#panel-search .search-welcome');
     const hidden=Boolean(el('q').value.trim());
