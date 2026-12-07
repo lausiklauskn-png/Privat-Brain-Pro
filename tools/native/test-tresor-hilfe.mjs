@@ -70,6 +70,8 @@ try{
   await um.locator('button',{hasText:/^Umziehen$/}).click();
   await page.waitForFunction(()=>/Umgezogen/.test(document.querySelector('dialog[data-tresor-umzug] .pb-tresor-status')?.textContent||''));
   ok('Umgezogen: Meldung mit neuem Ort und dem alten Ordner, einmal aufgerufen',/7 Dateien geprüft.*Family_Projekt_de\/Private Brain.*Privat Brain Pro Arbeitsordner/.test(await um.locator('.pb-tresor-status').innerText())&&await page.evaluate(()=>window.umzugAufrufe===1));
+  // Der Befund wird nach dem Umzug neu erhoben (asynchron); erst warten, dann prüfen (CI 07.12.2026: prüfte im selben Augenblick).
+  await page.waitForFunction(()=>!PBTresorHilfe.befund.umziehen,null,{timeout:5000}).catch(()=>{});
   ok('Danach liegt die Ablage im Tresor: der Hinweis verschwindet',!await band.isVisible()&&await page.evaluate(()=>!PBTresorHilfe.befund.umziehen));
   await um.locator('button',{hasText:'Schließen'}).click();
   // Fremder Ordner „Private Brain“ im Tresor (Klaus 04.12.2026, Tablet: „ABLAGE_UMZUG_FREMD“): Satz statt Code, Knopf „Umbenennen und umziehen“
