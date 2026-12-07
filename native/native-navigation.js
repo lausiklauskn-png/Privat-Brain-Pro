@@ -86,6 +86,8 @@
     if(dialog){const event=new Event('cancel',{cancelable:true});if(dialog.dispatchEvent(event))dialog.close();return true;}
     if(document.querySelector('#modalBg.on')){window.closeModal();return true;}
     if(!route.viewer&&topicOpen()){window.PBEinstellungen.oeffne(null);return true;}
+    // Postfach im Handyformat (Klaus 07.12.2026): Zurück geht erst eine Ebene hoch (Mail → Liste → Ordner), dann aus dem Postfach.
+    if(!route.viewer&&window.PBMailEbenen?.zurueck())return true;
     return false;
   }
   function back(){

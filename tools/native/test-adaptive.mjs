@@ -105,9 +105,11 @@ try{
  await page.locator('.live-mail [data-live-uid="1"]').waitFor();
  for(const [width,height]of sizes){
    await page.setViewportSize({width,height});
-   const sample=await page.evaluate(()=>{const app=document.querySelector('.live-mail'),layout=app.querySelector('.mail-layout'),folders=app.querySelector('.mail-folders'),visible=e=>e.getClientRects().length&&getComputedStyle(e).display!=='none';return{size:[innerWidth,innerHeight],view:app.dataset.view,display:getComputedStyle(layout).display,columns:getComputedStyle(layout).gridTemplateColumns,folderDisplay:getComputedStyle(folders).display,panes:['mail-folders','mail-list','mail-reader'].filter(k=>visible(app.querySelector('.'+k))),pageOverflow:document.documentElement.scrollWidth>innerWidth+1};});
+   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))); // die Ebenen ziehen im nächsten Bild nach
+   const sample=await page.evaluate(()=>{const app=document.querySelector('.live-mail'),layout=app.querySelector('.mail-layout'),folders=app.querySelector('.mail-folders'),visible=e=>e.getClientRects().length&&getComputedStyle(e).display!=='none';return{size:[innerWidth,innerHeight],view:app.dataset.view,ebene:app.dataset.ebene||'',display:getComputedStyle(layout).display,columns:getComputedStyle(layout).gridTemplateColumns,folderDisplay:getComputedStyle(folders).display,panes:['mail-folders','mail-list','mail-reader'].filter(k=>visible(app.querySelector('.'+k))),pageOverflow:document.documentElement.scrollWidth>innerWidth+1};});
    listLayouts.push(sample);check(`${width}x${height}: mail list has no horizontal page overflow`,!sample.pageOverflow,sample);
-   if(height>width)check(`${width}x${height}: portrait mail list has one working list and a folder strip`,sample.display==='flex'&&sample.folderDisplay==='flex'&&!sample.panes.includes('mail-reader')&&sample.panes.includes('mail-list'),sample);
+   // Klaus 07.12.2026 (Handyformat wie Telekom Mail): hochkant ist die Liste allein im Fenster; die Ordner sind eine eigene Ebene (statt Leiste).
+   if(height>width)check(`${width}x${height}: portrait mail list is the one working pane; folders are their own level`,sample.display==='flex'&&sample.folderDisplay==='none'&&sample.panes.join()==='mail-list'&&sample.ebene==='liste',sample);
  }
  await page.setViewportSize({width:1280,height:720});
  await page.locator('.live-mail [data-live-text=compose]').click();
@@ -127,10 +129,10 @@ try{
    for(const [width,height]of sizes){
      await page.setViewportSize({width,height});await page.waitForTimeout(45);
      const sample=await page.evaluate(()=>{
-       const app=document.querySelector('.live-mail'),layout=app.querySelector('.mail-layout'),reader=app.querySelector('.mail-reader'),send=app.querySelector('[data-live-text=send]');
+       const app=document.querySelector('.live-mail'),layout=app.querySelector('.mail-layout'),reader=app.querySelector('.mail-reader'),oben=document.querySelector('[data-mail-ebenen-kopf] [data-mail-ebene-knopf=send]'),send=oben&&oben.getClientRects().length?oben:app.querySelector('[data-live-text=send]');
        const visible=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return s.display!=='none'&&s.visibility!=='hidden'&&r.width>0&&r.height>0;};
        const panes=['mail-folders','mail-list','mail-reader'].filter(k=>visible(app.querySelector('.'+k)));
-       const r=send.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2),back=reader.querySelector('.mail-back');
+       const r=send.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2),back=app.dataset.ebene?document.querySelector('[data-mail-zurueck]'):reader.querySelector('.mail-back');
        const buttonVisible=visible(send)&&r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight;
        return{size:[innerWidth,innerHeight],theme:document.documentElement.dataset.pbTheme,orientation:matchMedia('(orientation:portrait)').matches?'portrait':'landscape',display:getComputedStyle(layout).display,columns:getComputedStyle(layout).gridTemplateColumns,panes,backVisible:back&&visible(back),readerWidth:Math.round(reader.getBoundingClientRect().width),documentWidth:document.documentElement.scrollWidth,pageOverflow:document.documentElement.scrollWidth>innerWidth+1,activeOverflow:document.querySelector('.panel.on').scrollWidth>document.querySelector('.panel.on').clientWidth+1,sendVisible:buttonVisible,sendHit:buttonVisible&&(send===hit||send.contains(hit)),send:{x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height)},values:['to','cc','bcc','subject','text'].map(k=>document.getElementById('pb-live-'+k).value)};
      });

@@ -498,11 +498,11 @@ try{
   ok('A half-hidden row is moved fully into view, by a few pixels only ('+half.top+' → '+at.top+' px)',at.current===half.uid&&at.inView&&half.cut>5&&Math.abs(at.top-(half.top-half.cut))<3,{half,at});
   // Phone: the list is hidden while the mail is read; coming back it stands where it was.
   await page.setViewportSize({width:390,height:700});
-  await mail.locator('.live-mail .mail-reader [data-live-text=back]').click();
+  await page.locator('[data-mail-zurueck]').click(); // Klaus 07.12.2026: schmal steht der Weg zurück oben im Kopf der Ebenen
   const phone=await page.evaluate(()=>{const l=document.querySelector('.live-mail .mail-list');l.scrollTop=l.scrollHeight;const rows=[...l.querySelectorAll('[data-live-uid]')];return {uid:rows.at(-2).dataset.liveUid,top:Math.round(l.scrollTop)};});
   await mail.locator(`.live-mail .mail-list [data-live-uid="${phone.uid}"]`).click();
   await page.waitForFunction(()=>document.querySelector('.live-mail').dataset.view==='reader'&&document.querySelector('.live-mail .mail-reader h3'));await idle();
-  await mail.locator('.live-mail .mail-reader [data-live-text=back]').click();
+  await page.locator('[data-mail-zurueck]').click();
   at=await listState();
   ok('Phone: back from the mail, the list stands where it was ('+phone.top+' → '+at.top+' px) with the opened row in view',phone.top>300&&Math.abs(at.top-phone.top)<2&&at.current===phone.uid&&at.inView,{phone,at});
   await page.setViewportSize({width:1280,height:900});
