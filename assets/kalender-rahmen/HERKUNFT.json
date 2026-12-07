@@ -1,8 +1,8 @@
 {
  "quelle": "lausiklauskn-png/Meine-Familienakte",
- "commit": "0380ecf988ddc3b11ae54a740e5f06f204acf4f1",
+ "commit": "f346b19872d16e775ed58325c3347092459b6b64",
  "werkzeug": "tools/kalender-rahmen-bauen.mjs",
- "gebaut": "2026-12-04T17:54:06.006Z",
+ "gebaut": "2026-12-07T17:14:56.540Z",
  "abweichungen": [
   "app/health-portal.tsx: nur der Auszug ReminderCenter samt gebrauchten Erklärungen (Syntaxbaum), dazu `export { ReminderCenter };`",
   "lib/demo-workspace.ts → kalender-rahmen/arbeitsbereich.ts (Speichername „PrivatBrainPro:…“)"
@@ -28,8 +28,8 @@
   "PageTitle"
  ],
  "dateien": {
-  "kalender.js": "3a8ecdbfeca903173325de547eaf4c40f6a26f08c327931a98d82ba55375fba7",
-  "kalender.css": "70dbed9e1b2c592461aaac6383709e5139dd6daee6e2f7473e79e2ed2e737caf",
+  "kalender.js": "77feb16bf6d520e6390ce3944dd2cf31581eab6203945f5f0ee5facc91cb51cc",
+  "kalender.css": "4edb54682f23856bdf5f37d39982ab6a918a35dd6c00d36ca2384f20dddf48c2",
   "index.html": "906587cb32973a1fac64f19ff7f63f1fa87cd391704b93f38231e7c73741017d",
   "seite.css": "6db73377c891f75add5be15b160b12b3e42cf14acd3258ce864a01db03a0e0fd"
  },
