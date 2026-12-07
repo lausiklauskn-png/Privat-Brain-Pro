@@ -30,7 +30,7 @@ try{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   page.on('dialog',d=>d.accept());
   await page.context().route('**/*',r=>r.request().url().startsWith(url)?r.continue():r.abort());
-  await page.addInitScript(()=>{
+  const stellen=()=>{
     window.pbMailPrefetch=false;window.mailCalls=[];
     const acc={id:'11111111-1111-4111-8111-111111111111',email:'klaus@example.invalid',provider:'telekom'};
     const items=Array.from({length:12},(_,i)=>({uid:100-i,subject:['Rechnung Dezember','Termin Zahnarzt','Newsletter Herbst','Paket unterwegs','Einladung Grillfest'][i%5],from:['stadtwerke@example.invalid','praxis@example.invalid','shop@example.invalid'][i%3],flags:i%3?['\\Seen']:[],size:1000,date:Date.parse('2026-12-07T14:00:00Z')-i*3600e3}));
@@ -43,7 +43,8 @@ try{
       async action(a){log('action',a);return{ok:true};},async actions(a){log('actions',a);return{ok:true,done:a.uids.length,missing:0};},
       async saved(){return{items:[]};},async saveDraft(){return{ok:true};},async send(a){log('send',a);return{status:'sent'};}
     }}};
-  });
+  };
+  await page.addInitScript(stellen);
   await page.goto(url);await page.waitForFunction(()=>window.PBMailDevice&&window.PBWorkspace&&window.PBNavigation);
   await page.locator('[data-tab="mail"]').click();
   await page.locator('#mailWorkspace [data-live-uid="100"]').waitFor({state:'visible'});
@@ -212,5 +213,46 @@ try{
   z=await zustand();
   ok('Turning to narrow with an open mail shows that mail alone, with the level header',z.ebene==='mail'&&z.kopf&&z.vollbild,z);
   ok('No runtime errors',errors.length===0,errors);
+
+  // ---- im Rahmen einer Akte (Familienakte/Private Akte): Zurück auf der Ordner-Ebene geht zur Navi der Akte ----
+  // Gestellter Rahmen auf derselben Adresse; mit Akte antwortet er auf „akte-bereit“ mit „akte-hallo“, ohne Akte schweigt er.
+  const rahmen=async(mitAkte)=>{
+    const p=await browser.newPage({viewport:{width:390,height:800}});
+    const fehler=[];p.on('pageerror',e=>fehler.push(e.message));
+    await p.addInitScript(stellen);
+    await p.route(url+'__rahmen.html',r=>r.fulfill({contentType:'text/html',body:`<!doctype html><meta charset=utf-8><style>html,body{margin:0;height:100%}iframe{border:0;width:100%;height:100%}</style>
+      <script>window.got=[];addEventListener('message',e=>{if(e.origin!==location.origin)return;window.got.push(e.data);
+        if(${mitAkte}&&e.data&&e.data.typ==='akte-bereit')e.source.postMessage({typ:'akte-hallo',akte:'familienakte',name:'Familienakte',bereiche:[],orte:[]},location.origin);});</script>
+      <iframe src="${url}"></iframe>`}));
+    await p.goto(url+'__rahmen.html');
+    const f=p.frames().find(x=>x!==p.mainFrame());
+    await f.waitForFunction(()=>window.PBMailDevice&&window.PBWorkspace&&window.PBNavigation&&window.PBAkte);
+    if(mitAkte)await f.waitForFunction(()=>window.PBAkte.imRahmen());
+    await f.locator('[data-tab="mail"]').click();
+    await f.locator('#mailWorkspace [data-live-uid="100"]').waitFor({state:'visible'});
+    await f.locator('[data-mail-zurueck]').click();await p.waitForTimeout(150);
+    const ebene=()=>f.evaluate(()=>document.querySelector('#mailWorkspace .live-mail').dataset.ebene||'');
+    const zurueckAn=()=>p.evaluate(()=>window.got.filter(d=>d&&d.typ==='akte-zurueck'));
+    return {p,f,fehler,ebene,zurueckAn};
+  };
+  {
+    const r=await rahmen(true);
+    ok('In a file frame: back from the list still goes to the folders first',await r.ebene()==='ordner');
+    await r.f.locator('[data-mail-zurueck]').click();await r.p.waitForTimeout(200);
+    const an=await r.zurueckAn(),seite=await r.f.evaluate(()=>document.querySelector('.panel.on')?.id);
+    ok('In a file frame: back on the folder level sends exactly {typ:"akte-zurueck"} to the frame and stays in the mailbox',an.length===1&&JSON.stringify(an[0])==='{"typ":"akte-zurueck"}'&&seite==='panel-mail',{an,seite});
+    await r.f.evaluate(()=>window.PBNavigation.back());await r.p.waitForTimeout(200);
+    ok('In a file frame: Android back on the folder level does the same',(await r.zurueckAn()).length===2&&await r.f.evaluate(()=>document.querySelector('.panel.on')?.id)==='panel-mail');
+    ok('In a file frame: no runtime errors',r.fehler.length===0,r.fehler);
+    await r.p.close();
+  }
+  {
+    const r=await rahmen(false);
+    ok('In a frame without a file: back from the list goes to the folders',await r.ebene()==='ordner');
+    await r.f.locator('[data-mail-zurueck]').click();await r.p.waitForTimeout(300);
+    const an=await r.zurueckAn(),seite=await r.f.evaluate(()=>document.querySelector('.panel.on')?.id);
+    ok('In a frame without a file: back on the folder level leaves the mailbox as before, nothing sent',an.length===0&&seite!=='panel-mail',{an,seite});
+    await r.p.close();
+  }
   console.log(count+' mailbox level checks passed (simulated native mailbox; no real provider).');
 }finally{await browser.close();server.close();}

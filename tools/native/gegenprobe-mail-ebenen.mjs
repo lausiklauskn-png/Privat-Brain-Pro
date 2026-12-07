@@ -25,6 +25,9 @@ const faelle = [
   ['Liste übereinander so hoch wie vorher', C, 'height:var(--pb-stack-size,clamp(230px,32vh,290px));', 'height:var(--pb-stack-size,60vh);'],
   ['Schreibfeld klein wie vorher', C, '.mail-reader>[data-live-field=body] { flex:1 1 auto!important;', '.mail-reader>[data-live-field=body] { flex:none!important;'],
   ['Senden oben fehlt', L, 'if (s === "schreiben" && im("send")) {', 'if (false) {'],
+  ['Im Rahmen der Akte führt Zurück nicht zur Akte', L, 'else return akteZurueck();', 'else return false;'],
+  ['Zurück meldet sich auch ohne Akte beim Rahmen', L, 'if (window.parent === window || !window.PBAkte?.imRahmen?.()) return false;', 'if (window.parent === window) return false;'],
+  ['Nachricht an die Akte im falschen Format', L, 'postMessage({ typ: "akte-zurueck" }, location.origin)', 'postMessage({ typ: "akte-zurueck", app: "private-brain" }, location.origin)'],
 ];
 
 const nur = process.env.NUR_FALL;
