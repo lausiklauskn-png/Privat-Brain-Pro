@@ -66,4 +66,16 @@ public final class AblageUmzugTest {
         catch (IOException e) { assertEquals("ABLAGE_UMZUG_KEINE_ABLAGE", e.getMessage()); }
         assertEquals(0, leer.list().length);
     }
+    /** Klaus 04.12.2026: fremde Ablage erkannt, freier Name „Private Brain alt“ (… alt 2, wenn schon belegt); eigene Ablage ist nicht fremd. */
+    @Test public void fremdUndFreierName() throws Exception {
+        File haupt = Files.createTempDirectory("tresor-haupt").toFile();
+        schreib(haupt, "Private Brain/tresor.json", kopf("99999999-2222-4333-8444-555555555555").getBytes(StandardCharsets.UTF_8));
+        DateiAblage ziel = new DateiAblage(new File(haupt, "Private Brain"));
+        assertTrue(AblageUmzug.fremd(ziel, ID));
+        assertFalse(AblageUmzug.fremd(ziel, "99999999-2222-4333-8444-555555555555"));
+        assertFalse(AblageUmzug.fremd(new DateiAblage(Files.createTempDirectory("leer").toFile()), ID));
+        assertEquals("Private Brain alt", AblageUmzug.freierName(new DateiAblage(haupt)));
+        new File(haupt, "Private Brain alt").mkdirs();
+        assertEquals("Private Brain alt 2", AblageUmzug.freierName(new DateiAblage(haupt)));
+    }
 }

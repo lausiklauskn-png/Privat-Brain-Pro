@@ -1,0 +1,43 @@
+{
+ "quelle": "lausiklauskn-png/Meine-Familienakte",
+ "commit": "0380ecf988ddc3b11ae54a740e5f06f204acf4f1",
+ "werkzeug": "tools/kalender-rahmen-bauen.mjs",
+ "gebaut": "2026-12-04T17:54:06.006Z",
+ "abweichungen": [
+  "app/health-portal.tsx: nur der Auszug ReminderCenter samt gebrauchten Erklärungen (Syntaxbaum), dazu `export { ReminderCenter };`",
+  "lib/demo-workspace.ts → kalender-rahmen/arbeitsbereich.ts (Speichername „PrivatBrainPro:…“)"
+ ],
+ "auszugHealthPortal": [
+  "QUELLE_GROSSE_KI",
+  "quelleSichtbar",
+  "Notice",
+  "datensatzZiel",
+  "dokumentTitel",
+  "visibleDocumentTitle",
+  "bezugName",
+  "quelleAnzeige",
+  "tagebuchZu",
+  "TagebuchHinweise",
+  "QuelleZeile",
+  "terminZeit",
+  "terminGlockeKurz",
+  "glockeText",
+  "arbeitsStand",
+  "kalenderStand",
+  "ReminderCenter",
+  "PageTitle"
+ ],
+ "dateien": {
+  "kalender.js": "3a8ecdbfeca903173325de547eaf4c40f6a26f08c327931a98d82ba55375fba7",
+  "kalender.css": "70dbed9e1b2c592461aaac6383709e5139dd6daee6e2f7473e79e2ed2e737caf",
+  "index.html": "906587cb32973a1fac64f19ff7f63f1fa87cd391704b93f38231e7c73741017d",
+  "seite.css": "6db73377c891f75add5be15b160b12b3e42cf14acd3258ce864a01db03a0e0fd"
+ },
+ "gestell": {
+  "seite.tsx": "be299640af5f8a09afaad9c8a07ca90123dd4fcf3562c5bf4c464ed7909ff608",
+  "arbeitsbereich.ts": "6a2b7e845e525611a503dae243fce23dd9a13215137a3be9ad08f5ec330bdd0c",
+  "index.html": "906587cb32973a1fac64f19ff7f63f1fa87cd391704b93f38231e7c73741017d",
+  "seite.css": "6db73377c891f75add5be15b160b12b3e42cf14acd3258ce864a01db03a0e0fd"
+ },
+ "faDateienImBuendel": 102
+}

@@ -23,6 +23,10 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ProSpeechPlugin.class);
         // Klaus 02.12.2026: Spracheingabe „Android“ ohne Fenster, byte-gleich aus dem Familienbüro (tools/native/diktat-nachziehen.mjs).
         registerPlugin(AndroidDiktatPlugin.class);
+        // Kalender (Klaus 04.12.2026): „Kalender auf diesem Gerät“ für die Ansichten der Familienakte im Kalender-Rahmen; das Plugin der
+        // Familienakte byte-gleich (tools/native/geraetekalender-nachziehen.mjs). Nur in Private Brain Pro selbst – die Familienakte erbt
+        // diese Klasse und meldet ihr eigenes FamilienakteKalender an (gleicher Name, sonst doppelt).
+        if (getClass() == MainActivity.class) registerPlugin(FamilienakteKalenderPlugin.class);
         registerPlugin(ProSharePlugin.class);
         registerPlugin(ProSemanticPlugin.class);
         registerPlugin(ProCaptionPlugin.class);

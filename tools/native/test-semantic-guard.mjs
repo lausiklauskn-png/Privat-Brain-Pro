@@ -29,7 +29,8 @@ try{
       window.gesture=false;Object.defineProperty(Navigator.prototype,'userActivation',{configurable:true,get:()=>({isActive:window.gesture,hasBeenActive:window.gesture})});
       addEventListener('sbkim:embedding-progress',e=>sem.progress.push(Math.round(e.detail.progress)));
       // Stand-in for a background call (a question from the network): runs after load, without any user gesture.
-      if(background)addEventListener('load',()=>setTimeout(()=>{window.SbkimEmbedding.init().then(()=>{window.bg='ok';},e=>{window.bg={code:e.code,name:e.name,message:e.message};});},300));
+      // Only in the app page itself: the calendar frames (assets/kalender-rahmen, since 1.0.70) run this script too and have no Modul 03.
+      if(background&&window===window.top)addEventListener('load',()=>setTimeout(()=>{window.SbkimEmbedding.init().then(()=>{window.bg='ok';},e=>{window.bg={code:e.code,name:e.name,message:e.message};});},300));
       window.Capacitor={getPlatform:()=>'windows',isNativePlatform:()=>true,Plugins:{ProSemantic:{
         async getState(){return{...sem.state};},
         async install(){sem.log.push('install');sem.state.running=true;

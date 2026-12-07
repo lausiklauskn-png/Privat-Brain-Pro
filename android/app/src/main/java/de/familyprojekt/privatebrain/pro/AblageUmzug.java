@@ -50,6 +50,15 @@ final class AblageUmzug {
         } catch (IOException | RuntimeException e) { return null; }
     }
 
+    /** Liegt im Zielordner schon eine andere Ablage (Kopf mit anderer Kennung)? Dann bleibt sie unangetastet – {@code ABLAGE_UMZUG_FREMD}. */
+    static boolean fremd(Ablage neu, String id) throws IOException { return neu.gibtEs(KOPF) && (id == null || !id.equals(kennung(neu))); }
+
+    /** Freier Name, um eine fremde Ablage beiseitezustellen (Klaus 04.12.2026): „Private Brain alt“, sonst „… alt 2“, „… alt 3“ … */
+    static String freierName(Ablage haupt) throws IOException {
+        for (int n = 1; n < 100; n++) { String name = n == 1 ? ORDNER + " alt" : ORDNER + " alt " + n; if (!haupt.gibtEs(name)) return name; }
+        throw new IOException("ABLAGE_UMZUG_BEISEITE");
+    }
+
     /** Alle Dateien unter dem alten Ort, Kopf zuletzt. */
     static List<String> dateien(Ablage a) throws IOException {
         List<String> aus = new ArrayList<>();

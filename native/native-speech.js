@@ -238,6 +238,45 @@
     new MutationObserver(() => paint(mic, field)).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
     return mic;
   }
-  window.PBDiktat = Object.freeze({ knopf });
+  /* Kalender-Rahmen (assets/kalender-rahmen/, Ansichten der Familienakte, Klaus 04.12.2026): ihr Mikrofon (VoiceInput) nimmt
+     window.SpeechRecognition. assets/kalender-bruecke.js stellt dort eine Erkennung hin, die hierher führt – dieselbe Weiche wie jedes
+     andere Mikrofon der App (Android ohne Fenster, Whisper auf dem Gerät, Sprachfenster des Systems). beiText bekommt jedes erkannte
+     Stück, beiEnde(fehler|null) einmal am Schluss; stopp() beendet das Zuhören (zweiter Tipp). */
+  function sitzung(language, beiText, beiEnde) {
+    let stop = null, aus = false;
+    const ende = (f) => { if (aus) return; aus = true; busy = false; beiEnde(f || null); };
+    (async () => {
+      if (busy || android) { ende('aborted'); return; }
+      busy = true;
+      try {
+        if (window.PBSpracherkennung?.android?.() && window.PBAndroidDiktat?.androidMoeglich?.()) {
+          const mikrofon = await androidMikrofon();
+          android = window.PBAndroidDiktat.androidHoeren(language, {
+            beiText(text) { beiText(String(text).slice(0, 2000)); },
+            beiEnde(fehler) { android = null; ende(fehler === 'nicht-da' ? 'service-not-allowed' : fehler === 'not-allowed' ? 'not-allowed' : null); },
+          }, window, mikrofon);
+          stop = () => android?.stopp();
+          return;
+        }
+        const geraet = window.PBSpracherkennung;
+        if (geraet?.wahl?.(language)) {
+          stop = () => geraet.stopp?.();
+          try {
+            const text = String(await geraet.erkennen({ language, anker: document.body }) || '').trim().slice(0, 2000);
+            if (text) beiText(text); ende(); return;
+          } catch (error) { if (String(error?.code || '') === 'not-allowed') { ende('not-allowed'); return; } }
+        }
+        const result = await plugin.listen({ language, prompt: say(0), ...(window.PBMicrophone?.choice?.() || {}) });
+        const text = typeof result?.text === 'string' ? result.text.trim().slice(0, 2000) : '';
+        if (!result?.cancelled && text) beiText(text);
+        ende();
+      } catch (error) {
+        const code = String(error?.code || error?.message || '');
+        ende(code.includes('MICROPHONE_MISSING') ? 'audio-capture' : code.includes('UNAVAILABLE') ? 'service-not-allowed' : 'network');
+      }
+    })();
+    return { stopp() { if (stop) stop(); else ende('aborted'); } };
+  }
+  window.PBDiktat = Object.freeze({ knopf, sitzung });
   equip();
 })();
