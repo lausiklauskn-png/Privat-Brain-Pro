@@ -35,7 +35,7 @@ Nicht übernommen: „Drucken“ (die Mail steht in einem abgeschotteten Rahmen 
 
 ## Veröffentlichung
 
-VEROEFFENTLICHUNG_PLATZHALTER
+**Veröffentlicht 07.12.2026** Android (Lauf 47876874087, APK SHA-256 `c77b234b…38cc`), Windows (Lauf 47876880101, Setup SHA-256 `8549435a…16dc`), Marktplatz angestoßen; Nachweis `docs/VEROEFFENTLICHUNG-1.0.72.md`. Nicht erneut auslösen; nächste 1.0.73.
 
 ## Startauftrag für die nächste Sitzung
 
