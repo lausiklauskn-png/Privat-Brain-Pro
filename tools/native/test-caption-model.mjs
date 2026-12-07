@@ -115,6 +115,8 @@ try{
   ok('A second tap closes it again',await page.evaluate(()=>document.getElementById('pb-bild-filter-help').hidden));
   // ---------- explorer and lightbox ----------
   await page.evaluate(()=>window.PBWorkspace.navigate('explorer'));
+  // Arbeitstisch 04.12.2026 (bewusst nachgezogen): das Feld steht unter dem Stift der Zeile.
+  await page.waitForSelector(`#explorerFiles .explorer-row[data-hash="${A}"]`);await page.evaluate(A=>PBArbeitstisch.oeffnen(A),A);
   await page.waitForSelector(`#explorerFiles .explorer-row[data-hash="${A}"] .pb-bild-own`,{timeout:10000});
   ok('Explorer: the photo row carries the field with the saved words',await page.evaluate(({A,B})=>document.querySelector(`#explorerFiles .explorer-row[data-hash="${A}"] .pb-bild-own`).value==='Opas Traktor hinter dem Haus'&&!document.querySelector(`#explorerFiles .explorer-row[data-hash="${B}"] .pb-bild`),{A,B}));
   await page.evaluate(A=>openLightbox(A),A);

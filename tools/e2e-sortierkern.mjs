@@ -93,6 +93,7 @@ try{
   await page.evaluate(()=>{const s=document.getElementById('explorerSort');s.value='date';s.dataset.chosen='';s.dispatchEvent(new Event('change'));});
   await page.fill('#explorerFilter','Receipt-2817-0001');
   const zeileR=page.locator('#explorerFiles .explorer-row').first();
+  await zeileR.locator('[data-at=stift]').click(); // Arbeitstisch 04.12.2026: die Kategorie steht unter dem Stift
   await zeileR.locator('.pb-eigene-knopf').click();
   await page.fill('.pb-eigene-menue input','Abos');await page.click('.pb-eigene-menue button:has-text("Anlegen")');
   ok('Eigene Kategorie anlegen: danach Frage „Alles von Nordlicht Labs …?“',/Alles von „Nordlicht Labs/.test(await page.locator('.pb-eigene-frage').innerText().catch(()=>'')));
@@ -110,6 +111,7 @@ try{
   ok('Eigene Kategorie steht im gespeicherten Katalog',gesichert==='Abos');
   // Regel lösen
   await page.fill('#explorerFilter','Invoice-AB12CD');
+  await page.locator('#explorerFiles .explorer-row').first().locator('[data-at=stift]').click();
   await page.locator('#explorerFiles .explorer-row').first().locator('.pb-eigene-knopf').click();
   await page.click('.pb-eigene-menue button:has-text("Regel für")');
   await page.waitForFunction(()=>CATALOG.filter(r=>r.eigeneKategorie==='Abos').length===1);

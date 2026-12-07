@@ -48,7 +48,7 @@ try{
   await node('mail:max mustermann max@example.invalid').click();
   ok('A sender holds his mails; a mail with attachments is a folder',(await dirs.allTextContents()).some(t=>t.startsWith('✉️ Angebot März'))&&(await dirs.first().locator('.explorer-meta').textContent()).startsWith('3 Dateien'));
   await node('msg:'+await page.evaluate(()=>CATALOG.find(r=>r.name==='Angebot März').hash)).click();
-  ok('Inside the mail: the mail itself first, then its attachments (also an old attachment of the only mail of this sender)',await rows.locator('strong').allTextContents().then(a=>a[0]==='✉️ Angebot März'&&JSON.stringify(a.slice(1).sort())===JSON.stringify(['📎 Angebot.pdf','📎 Preisliste.pdf'])));
+  ok('Inside the mail: the mail itself first, then its attachments (also an old attachment of the only mail of this sender)',await rows.locator('strong').allTextContents().then(a=>a[0]==='Angebot März'&&JSON.stringify(a.slice(1).sort())===JSON.stringify(['Angebot.pdf','Preisliste.pdf'])/* Arbeitstisch 04.12.2026: die Art steht im Kästchen, nicht mehr als Zeichen vor dem Namen */));
   ok('The path line says where you are and every step can be tapped',(await page.locator('#explorerPath').textContent())==='📁 Alle Dateien › ✉️ E-Mails › 👤 Max Mustermann max@example.invalid › ✉️ Angebot März'&&await page.locator('#explorerPath .explorer-crumb').count()===3);
   ok('Attachment rows are short: no long storage path',!(await rows.nth(1).locator('.explorer-meta').textContent()).includes('Mail-Anhang/'));
   await page.locator('#explorerPath .explorer-crumb').nth(1).click();
@@ -74,7 +74,7 @@ try{
   await page.evaluate(()=>PBArrange.reset('explorer'));
   await home();
   await page.fill('#explorerFilter','preisliste');
-  ok('A search looks through everything below',JSON.stringify(await rows.locator('strong').allTextContents())===JSON.stringify(['📎 Preisliste.pdf'])&&await dirs.count()===0);
+  ok('A search looks through everything below',JSON.stringify(await rows.locator('strong').allTextContents())===JSON.stringify(['Preisliste.pdf'])&&await dirs.count()===0);
   await page.fill('#explorerFilter','');
   // Phone: one level at a time, folders as rows, the path to tap; no tree.
   await page.setViewportSize({width:390,height:844});
@@ -90,7 +90,7 @@ try{
   const done=page.locator('#pbImportDone');
   ok('After adding, the note names each kind',(await done.textContent()).includes('So ist es eingeordnet')&&(await done.locator('[data-kind="doc"]').textContent()).includes('📄 Dokumente: 1')&&(await done.locator('[data-kind="note"]').textContent()).includes('📝 Notizen: 1'));
   await done.locator('[data-show="note"]').click();
-  ok('"Im Explorer zeigen" opens the explorer on that kind with the new file',await page.locator('#panel-explorer').evaluate(p=>p.classList.contains('on'))&&JSON.stringify(await rows.locator('strong').allTextContents())===JSON.stringify(['📝 Einkauf.txt']));
+  ok('"Im Explorer zeigen" opens the explorer on that kind with the new file',await page.locator('#panel-explorer').evaluate(p=>p.classList.contains('on'))&&JSON.stringify(await rows.locator('strong').allTextContents())===JSON.stringify(['Einkauf.txt']));
   await page.locator('[data-tab="intake"]').click();
   await page.setInputFiles('#fileInput',[{name:'Einkauf.txt',mimeType:'text/plain',buffer:Buffer.from('Milch, Brot')}]);
   await page.waitForFunction(()=>!signing&&/schon vorher da/.test(document.getElementById('pbImportDone').textContent));
@@ -113,9 +113,9 @@ try{
     const mail=await add('✉️ Keep this subject','Mail/Person/✉️ Keep this subject',{mail:{from:'person@example.invalid',subject:'✉️ Keep this subject'},mailBody:'Only a synthetic message.',mailStar:true});
     window.iconTestHashes={file:unusual.hash,mail:mail.hash};rebuildIndex();refreshAll();PBWorkspace.restoreExplorer({path:'dir:doc:📁 Personal'});
   });
-  await page.waitForFunction(()=>document.querySelector('#explorerFiles .explorer-row strong .workspace-icon>svg'));
+  await page.waitForFunction(()=>document.querySelector('#explorerFiles .explorer-row .at-art'));
   const unusual=page.locator('#explorerFiles .explorer-row').filter({hasText:'Keep this name.weird'}),ownFolder=node('dir:doc:📁 Personal');
-  ok('An unknown file gets a neutral document SVG while its own leading emoji stays unchanged',(await unusual.locator('strong').innerText()).trim()==='👤 Keep this name.weird'&&await unusual.locator('strong [data-pb-icon=file]>svg').count()===1);
+  ok('An unknown file gets a neutral document SVG while its own leading emoji stays unchanged',(await unusual.locator('strong').innerText()).trim()==='👤 Keep this name.weird'&&(await unusual.locator('.at-art').textContent())==='DATEI');
   ok('Only the generated folder decoration is replaced; a user folder keeps its own leading emoji',(await ownFolder.innerText()).trim()==='📁 Personal (1)');
   // Das Warnsymbol setzt die Symbolleiste erst im nächsten Durchlauf nach dem Neuzeichnen des Baums; darauf warten, dann wie bisher prüfen.
   await page.waitForFunction(()=>[...document.querySelectorAll('#explorerTree button.explorer-folder')].some(b=>b.querySelector(':scope>.native-folder-warning[data-icon-key=warning]')),null,{timeout:10000}).catch(()=>{});

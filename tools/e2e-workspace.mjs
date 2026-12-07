@@ -78,7 +78,7 @@ try{
   await page.click('[data-tab="explorer"]');
   ok('Explorer stellt die lokalen Verweise nach Neustart wieder her',await page.locator('.explorer-row').count()===3);
   await page.evaluate(()=>{window.showBlob=async(file)=>{window.openedLocalFile=await file.text();};});
-  await page.locator('.explorer-row').filter({has:page.locator('strong',{hasText:/^\S+ bericht\.txt$/})}).getByRole('button',{name:'Öffnen',exact:true}).click();
+  await page.locator('.explorer-row').filter({has:page.locator('strong',{hasText:/^bericht\.txt$/})}).getByRole('button',{name:'Ansehen',exact:true}).click();/* Arbeitstisch 04.12.2026: Auge statt „Öffnen“, Art im Kästchen */
   await page.waitForFunction(()=>window.openedLocalFile);
   ok('Explorer liest nach Neustart aus dem Ordner statt aus Sitzungsspeicher',await page.evaluate(()=>SESSION_FILES.size===0 && openedLocalFile==='Schwarzes Fahrzeug: Radstand 2820 mm.'));
   await page.fill('#explorerFilter','angebot');
@@ -109,11 +109,11 @@ try{
   await page.click('#chooseLibrary');await page.waitForFunction(()=>document.querySelector('#libraryStatus').textContent.includes('Zweite-Ablage'));
   await page.click('[data-tab="explorer"]');
   await page.evaluate(()=>{window.openedLocalFile=null;});
-  await page.locator('.explorer-row').filter({has:page.locator('strong',{hasText:/^\S+ bericht\.txt$/})}).getByRole('button',{name:'Öffnen',exact:true}).click();
+  await page.locator('.explorer-row').filter({has:page.locator('strong',{hasText:/^bericht\.txt$/})}).getByRole('button',{name:'Ansehen',exact:true}).click();/* Arbeitstisch 04.12.2026: Auge statt „Öffnen“, Art im Kästchen */
   await page.waitForFunction(()=>window.openedLocalFile);
   ok('Wechsel der Ablage erhält Zugriff auf frühere Kopien',await page.evaluate(()=>openedLocalFile==='Schwarzes Fahrzeug: Radstand 2820 mm.'));
   await page.evaluate(async()=>{const root=await navigator.storage.getDirectory();const old=await root.getDirectoryHandle('Lokale-Ablage');await old.removeEntry('bericht.txt');window.openedLocalFile=null;});
-  await page.locator('.explorer-row').filter({has:page.locator('strong',{hasText:/^\S+ bericht\.txt$/})}).getByRole('button',{name:'Öffnen',exact:true}).click();
+  await page.locator('.explorer-row').filter({has:page.locator('strong',{hasText:/^bericht\.txt$/})}).getByRole('button',{name:'Ansehen',exact:true}).click();/* Arbeitstisch 04.12.2026: Auge statt „Öffnen“, Art im Kästchen */
   await page.waitForFunction(()=>document.querySelector('#toast').textContent.includes('nicht erreichbar'));
   ok('Fehlende Datei wird gemeldet; kein Ersatz aus Katalog oder Sitzung',await page.evaluate(()=>!openedLocalFile && document.querySelector('#toast').textContent.includes('nicht erreichbar')));
   ok('Schreibfehler erzeugt keinen Katalogeintrag und keine leere Kopie',await page.evaluate(async()=>{
@@ -139,6 +139,7 @@ try{
   await tablet.setInputFiles('#fileInput',{name:'tablet.txt',mimeType:'text/plain',buffer:Buffer.from('Tablet-Datei ohne Ordnerzugriff')});
   await tablet.waitForFunction(()=>!signing && CATALOG.length===1);
   await tablet.click('[data-tab="explorer"]');
+  await tablet.locator('.explorer-row [data-at=stift]').click(); // Arbeitstisch 04.12.2026: Ort und Größe stehen unter dem Stift
   ok('Dateiimport bleibt ohne Ordner-API nutzbar und als Sitzung markiert',(await tablet.locator('.explorer-row').innerText()).includes('Nur diese Sitzung'));
   await tablet.click('[data-tab="intake"]');
   await tablet.evaluate(async()=>{const root=await navigator.storage.getDirectory();window.showDirectoryPicker=async()=>root.getDirectoryHandle('Dauerhaft',{create:true});PBWorkspace.refresh();});

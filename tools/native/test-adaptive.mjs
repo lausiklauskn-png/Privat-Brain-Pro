@@ -151,7 +151,7 @@ try{
  await page.locator('.live-mail [data-live-text=draft]').focus();await page.keyboard.press('Enter');
  await page.waitForFunction(()=>Boolean(window.dexSavedDraft));
  check('Keyboard Enter saves exactly one native draft with Cc/Bcc intact',await page.evaluate(()=>dexCalls.filter(x=>x.method==='saveDraft').length===1&&dexSavedDraft.cc==='copy@example.invalid'&&dexSavedDraft.bcc==='blind@example.invalid'));
- await navigateTo(page,'explorer');await page.locator('#explorerFiles .explorer-row>button').first().click();await page.locator('.native-file-viewer').waitFor();
+ await navigateTo(page,'explorer');await page.locator('#explorerFiles .explorer-row [data-at=auge]').first().click();await page.locator('.native-file-viewer').waitFor();
  await page.keyboard.press('Escape');await page.locator('.native-file-viewer').waitFor({state:'hidden'});
  check('Escape closes the original viewer and restores the folder and filter',await page.evaluate(()=>PBWorkspace.explorerState().path==='dir:note:DeX/Projects'&&PBWorkspace.explorerState().filter==='DeXnot'));
  check('No SMTP submit occurred during keyboard, pointer and resize checks',await page.evaluate(()=>!dexCalls.some(x=>x.method==='send')));

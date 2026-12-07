@@ -65,6 +65,8 @@ try{
   ok('Mails from "Alle Konten" stay out of categories',!(await names()).includes('Newsletter'));
   await page.evaluate(async()=>{await addDoc('Rechnung-Versand.pdf',0,'Rechnungsnummer 99, zahlbar bis 5.11.');PBWorkspace.refresh();});
   ok('A new matching file joins by itself',(await names())[0]==='Rechnung-Versand.pdf'&&(await page.locator('#explorerTree [data-topic=invoice]').textContent())==='🧾 Rechnungen (4)');
+  // Arbeitstisch 04.12.2026 (bewusst nachgezogen): „gehört nicht dazu“ steht jetzt unter dem Stift der Zeile.
+  await page.locator('#explorerFiles .explorer-row').filter({hasText:'Baumarkt-Beleg.pdf'}).locator('[data-at=stift]').click();
   await page.locator('#explorerFiles .explorer-row').filter({hasText:'Baumarkt-Beleg.pdf'}).locator('[data-topic-not=invoice]').click();
   await page.waitForFunction(()=>!document.querySelector('#explorerFiles')?.textContent.includes('Baumarkt-Beleg.pdf'));
   ok('"Gehört nicht hierher" takes the file out and keeps it in the catalog',await page.evaluate(()=>{const r=CATALOG.find(x=>x.name==='Baumarkt-Beleg.pdf');return r&&r.topicNo.includes('invoice');}));

@@ -15,7 +15,9 @@
     return 'Datei';
   }
   /** Ein Eintrag der Begleitdatei. name = Dateiname, unter dem die Datei übergeben wird; sha256 = deren Prüfsumme (optional). */
-  function eintrag(r, name, sha256) {
+  /** extra (Arbeitstisch 04.12.2026, gewählt am Stift bzw. im Fenster „In die Akte“): bereich, titel, datum (JJJJ-MM-TT) und herkunft
+      (Mail, aus der die Datei kommt, mit Rückweg) – gehen der Einordnung des Sortier-Kerns vor. */
+  function eintrag(r, name, sha256, extra) {
     const k = r.kern || {}, art = (wurzel.PBSuchFrage ? wurzel.PBSuchFrage.artVon(r) : k.art) || '';
     const kategorie = r.eigeneKategorie || (art && art !== 'Unklar' ? art.replace('/Werbung', '') : '');
     const hinweis = [k.absender && 'Absender: ' + k.absender, k.frist && 'Frist: ' + k.frist, k.betrag && 'Betrag: ' + k.betrag, k.person && 'Betrifft: ' + k.person,
@@ -26,11 +28,18 @@
     if (art && art !== 'Unklar') e.dokumentart = sauber(art, 100);
     e.vorgang = sauber(herkunft(r) + (kategorie ? ' › ' + kategorie : ''), 100);
     if (hinweis) e.hinweis = sauber(hinweis, 1000);
+    if (extra) {
+      if (extra.bereich) e.lebensbereich = sauber(extra.bereich, 100);
+      if (extra.titel) e.titel = sauber(extra.titel, 200);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(extra.datum || '')) e.datum = extra.datum;
+      const h = extra.herkunft;
+      if (h && h.art === 'mail') e.herkunft = { art: 'mail', von: sauber(h.von, 200), betreff: sauber(h.betreff, 300), datum: sauber(h.datum, 60), messageId: sauber(h.messageId, 300), rueckweg: sauber(h.rueckweg, 2000) };
+    }
     return e;
   }
   /** Begleitdatei für bis zu 30 Dateien: [{ r, name, sha256 }]. Ergebnis: { name, text } oder null. */
   function begleitdatei(liste) {
-    const dateien = (liste || []).slice(0, 30).map((x) => eintrag(x.r, x.name, x.sha256)).filter((e) => e.name);
+    const dateien = (liste || []).slice(0, 30).map((x) => eintrag(x.r, x.name, x.sha256, x.extra)).filter((e) => e.name);
     if (!dateien.length) return null;
     return { name: NAME, text: JSON.stringify({ vertrag: 'familienakte-uebergabe/1', quelle: 'Private Brain Pro', dateien }, null, 1) };
   }

@@ -33,7 +33,7 @@ try{
  ok('Native import does not require desktop folder API',await page.locator('#libraryStatus').textContent().then(t=>t.includes('Dauerhafte Originalkopien')));
  await page.reload();await page.waitForFunction(()=>window.PBOriginals&&CATALOG.length===1);
  ok('Session memory is empty after restart',await page.evaluate(()=>SESSION_FILES.size===0));
- await page.click('[data-tab=explorer]');await page.locator('#explorerFiles .explorer-row > button').first().click();await page.locator('.native-file-image').waitFor();
+ await page.click('[data-tab=explorer]');await page.locator('#explorerFiles .explorer-row [data-at=auge]').first().click();await page.locator('.native-file-image').waitFor();
  ok('Catalog original opens after restart, read from native storage',readCalls>0&&await page.locator('.native-file-image').evaluate(e=>e.complete&&e.naturalWidth===96));
  ok('Restored file hash and bytes match the imported original',await page.evaluate(async()=>{const f=await resolveFile(CATALOG[0]);return await sha256(await f.arrayBuffer())===CATALOG[0].hash&&f.size===CATALOG[0].size&&f.pbOriginalHash===CATALOG[0].hash;}));
  await page.keyboard.press('Escape');await page.locator('.native-file-viewer').waitFor({state:'hidden'});
