@@ -105,6 +105,7 @@ try{
  await page.locator('.live-mail [data-live-uid="1"]').waitFor();
  for(const [width,height]of sizes){
    await page.setViewportSize({width,height});
+   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))); // die Ebenen ziehen im nächsten Bild nach
    const sample=await page.evaluate(()=>{const app=document.querySelector('.live-mail'),layout=app.querySelector('.mail-layout'),folders=app.querySelector('.mail-folders'),visible=e=>e.getClientRects().length&&getComputedStyle(e).display!=='none';return{size:[innerWidth,innerHeight],view:app.dataset.view,ebene:app.dataset.ebene||'',display:getComputedStyle(layout).display,columns:getComputedStyle(layout).gridTemplateColumns,folderDisplay:getComputedStyle(folders).display,panes:['mail-folders','mail-list','mail-reader'].filter(k=>visible(app.querySelector('.'+k))),pageOverflow:document.documentElement.scrollWidth>innerWidth+1};});
    listLayouts.push(sample);check(`${width}x${height}: mail list has no horizontal page overflow`,!sample.pageOverflow,sample);
    // Klaus 07.12.2026 (Handyformat wie Telekom Mail): hochkant ist die Liste allein im Fenster; die Ordner sind eine eigene Ebene (statt Leiste).
