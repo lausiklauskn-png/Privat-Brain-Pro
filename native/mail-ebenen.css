@@ -5,12 +5,16 @@
    Nur Darstellung – Ordner, Mails und Entwürfe bleiben dieselben Knoten. Höhere Bestimmtheit als pb-arrange.css (byte-gleich mit V3,
    dort nicht geändert), damit eine gewählte Anordnung die Ebenen am Handy nicht aufhebt. */
 
+/* Schmal und breit hängen an der Fenstergröße selbst: beim Drehen oder Ziehen stimmt die Ansicht sofort, auch bevor live-mail.js die Ebene nachzieht. */
+@media (max-width:900px), (orientation:portrait) {
 /* ---------- Vollbild im Mail-Reiter (Punkt 26) ---------- */
 html.pb-mail-vollbild .wrap>header.top,
 html.pb-mail-vollbild .wrap>.native-toolbar-row,
 html.pb-mail-vollbild .wrap>.main-pages,
 html.pb-mail-vollbild .wrap>.workspace-tools { display:none!important; }
 html.pb-mail-vollbild #panel-mail { margin-top:0!important; padding-top:0!important; }
+
+}
 
 /* ---------- Kopf der Ebenen ---------- */
 #mailWorkspace>.mail-ebenen-kopf { display:flex; align-items:center; gap:4px; flex:none; min-height:44px; padding:4px 6px; border-bottom:1px solid var(--line); background:var(--card); }
@@ -24,6 +28,7 @@ html.pb-mail-vollbild #panel-mail { margin-top:0!important; padding-top:0!import
 #mailWorkspace .mail-ebene-knoepfe { display:flex; align-items:center; gap:4px; flex:none; }
 #mailWorkspace .mail-ebene-knoepfe .mail-primary { padding:0 12px; }
 
+@media (max-width:900px), (orientation:portrait) {
 /* ---------- Schmal: eine Ebene im ganzen Fenster ---------- */
 #mailWorkspace.pb-mail-schmal[data-mail-ebene]:not([data-mail-ebene=ordner])>.mail-account-bar { display:none!important; }
 #mailWorkspace.pb-mail-schmal .live-mail[data-ebene]:not([data-ebene=ordner])>.mail-head { display:none!important; }
@@ -85,10 +90,13 @@ html.pb-mail-vollbild #panel-mail { margin-top:0!important; padding-top:0!import
 #mailWorkspace .live-mail>.mail-fab[hidden] { display:none!important; }
 #mailWorkspace .live-mail>.mail-fab .compact-icon { width:24px; height:24px; stroke:currentColor; }
 
+}
+
 /* ---------- Meldungen flach (Punkt 21): höchstens zwei Zeilen, ein Tipp schließt ---------- */
 #mailWorkspace .mail-notice:not(:empty) { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; line-height:1.35; padding-top:3px; padding-bottom:3px; cursor:pointer; }
 #mailWorkspace .mail-notice[data-mail-zu] { display:none!important; }
 
+@media (min-width:901px) and (orientation:landscape) {
 /* ---------- Breit (Punkt 24): Ordnerspalte auf Symbole zusammenklappen ---------- */
 #mailWorkspace .mail-ordner-klappe { position:sticky; bottom:0; z-index:1; display:flex; align-items:center; justify-content:center; align-self:flex-end; min-width:28px; min-height:28px; width:28px; padding:0; margin:6px 0 0 auto; border:0; border-radius:8px; background:var(--card,transparent); color:var(--mut); }
 #mailWorkspace .mail-ordner-klappe .compact-icon { width:16px; height:16px; }
@@ -104,6 +112,8 @@ html.pb-mail-vollbild #panel-mail { margin-top:0!important; padding-top:0!import
 #mailWorkspace .mail-layout[data-ordner-klein][data-pb-arrange=stack]>.mail-folders>.mail-ordner-klappe { margin:0 4px 0 0; }
 #mailWorkspace .mail-layout[data-ordner-klein][data-pb-arrange=stack]>.mail-folders { justify-content:flex-start; }
 #mailWorkspace .mail-layout[data-ordner-klein][data-pb-arrange=stack]>.mail-folders>:is(.mail-folder,[data-mail-all]) { width:32px!important; min-width:32px; height:32px; min-height:32px; }
+
+}
 
 /* „Übereinander“: die Liste oben nur etwa drei Mails hoch, damit mehr von der Mail (und vom Schreiben) zu sehen ist. */
 #mailWorkspace .mail-layout[data-pb-arrange=stack]>.mail-list { height:var(--pb-stack-size,clamp(230px,32vh,290px)); }

@@ -92,7 +92,7 @@ try{
   ok('Image tooltip changes to loading after external images are hidden',await images.getAttribute('aria-label')==='Externe Bilder laden');
   await view.click();await view.hover();await page.waitForFunction(()=>document.querySelector('.native-tooltip').textContent==='Originalansicht');
   ok('View tooltip changes to original view after switching to plain text',await view.getAttribute('aria-label')==='Originalansicht');
-  await view.click();await page.mouse.move(1270,890);await page.setViewportSize({width:320,height:640});
+  await view.click();await page.mouse.move(1270,890);await page.setViewportSize({width:320,height:640});await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   // Klaus 07.12.2026: am Handy steht das Postfach im Vollbild; gezählt wird, was zu sehen ist – dazu der Kopf der Ebenen.
   ok('Icon actions retain usable touch areas and meaningful hover labels',await page.locator('.main-pages .tab,.native-navigation button,.live-mail>.mail-head .compact-tool,[data-mail-ebenen-kopf] button').evaluateAll(nodes=>(nodes=nodes.filter(e=>e.getClientRects().length)).length>=2&&nodes.every(e=>{const r=e.getBoundingClientRect();return r.height>=28&&r.width>=28&&e.title.trim()&&e.getAttribute('aria-label')===e.title;})));
   await page.evaluate(()=>{window.holdMail=true;window.loadPhases=[];const progress=PBMailDevice.progress;PBMailDevice.progress=stage=>{loadPhases.push(stage);progress(stage);};});
