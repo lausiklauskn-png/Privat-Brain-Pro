@@ -1,88 +1,83 @@
-# Kalender in Private Brain Pro (Fassung 1.0.69)
+# Kalender in Private Brain Pro – wie in der Familienakte (Fassung 1.0.70)
 
-Klaus, 04.12.2026: „… der Kalender komplett, so wie er … mit Privatakte und Familienakte fertig ist, in Private Brain hineingezogen …
-an der passenden Stelle. Auch da soll der Kalender funktionsfähig integriert sein.“ Dazu: Kalender in allen Apps „immer gleich, gepinnt“.
+Klaus, 04.12.2026, nach dem Blick auf 1.0.69 am Tablet: „Du hast nicht ganz alles richtig rüber kopiert. Schau dir mal den Unterschied an.
+Allein Notizen, Tagebuch, App-Glocke und das Ganze sieht völlig anders aus.“ Vorgabe: Kalender in allen Apps „immer gleich, gepinnt“.
 
-## Wo
+**1.0.69** hatte nur die Rechnung der Familienakte gepinnt und die Oberfläche selbst nachgebaut. **1.0.70** zeigt die **unveränderten
+Ansichten der Familienakte** in einem Rahmen – derselbe Weg wie in der Privaten Akte. Der eigene Nachbau ist heraus.
 
-- **App (Android, Windows):** Kalender-Symbol in der Leiste links neben dem Zahnrad. Die sieben Hauptwege bleiben, wie sie sind.
-  Auf sehr schmalen Handys (unter 360 px Breite) steht „Kalender“ stattdessen oben im ☰-Menü – dort bliebe in der Leiste kein Platz
-  für die Hauptwege (gemessen mit `test-gp-kopfleiste`).
-- **Web-App (PWA):** Knopf „Kalender“ in der Werkzeugzeile neben „Einstellungen“.
-- Eigene Seite (`#panel-kalender`, Adresse `#kalender`), Zurück/Vorwärts und Android-Zurück wie bei jeder Seite.
+## Was man sieht
 
-## Was
+Die Seite „Fristen und Aufgaben“ der Familienakte, Zeichen für Zeichen aus ihrem Quelltext:
 
-| Teil | Bedienung |
+- Kopf „Fristen und Aufgaben“ mit ⓘ und Knopf „alle“ (alles auf-/zuklappen); jeder Kasten klappt einzeln, gemerkt je Gerät.
+- **Mein Kalender** mit Notizen · Tagebuch · App-Glocke, „Ton und Dauer“, Ansichten Tag … Jahr, „+ Termin“, « ‹ Heute › ⤢ (Vollbild),
+  Monatsraster mit Farbbalken, Liste „In diesem Zeitraum“ (Zeitraum / Alle offenen, „+ Eintrag“, ✓, Stift, Mülleimer, Auge), Doppelte.
+- Zähler Überfällig / Bald fällig / Offen (antippbar = Filter), „Frist oder Aufgabe anlegen“, „Offene Fristen und Aufgaben“,
+  „Erledigte und zurückgestellte Punkte“, Papierkorb, „Kalender verbinden“.
+- **Das eine Eingabefenster**: Chips Erinnerung · Tagebuch · Notiz, Textfeld, Mikrofon, Kamera, Haken; Tagebuch mit den fünf
+  Stimmungs-Gesichtern der Familienakte (Klaus 04.12.: im Kalender benannte Ausnahme von „keine Emojis“) und „Alle Tagebucheinträge ›“.
+- Darunter ein Kasten „Tagebuch und Notizen“ (Ziel von „Alle Tagebucheinträge ›“; in der Familienakte ist das eine eigene Seite).
+- App-Glocke: ein unsichtbarer zweiter Rahmen läuft immer mit und zeigt sich oben, wenn eine Erinnerung läutet – auch auf anderen Seiten.
+
+Bilder: `docs/design/kalender-1.0.70/`.
+
+## Wie es gebaut ist
+
+| Teil | Ort |
 |---|---|
-| Ansichten | Tag · Woche · 2 Wochen · 3 Wochen · Monat · Jahr, ‹ Heute ›, Kalenderwoche; Wahl gemerkt (`pb_kalender_ansicht_v1`) |
-| Termine | farbige Balken, „von – bis“ über mehrere Tage, 20 Farben; Tipp auf einen Termin öffnet ihn zum Bearbeiten |
-| Ein Eingabefenster | Glocke (Erinnerung), Buch (Tagebuch), Blatt (Notiz) öffnen **dasselbe** Fenster mit der passenden Art; die Chips im Fenster schalten nur die Art. Nach dem Speichern bleibt es offen („Nächster Eintrag …“) |
-| Sprechen | Mikrofon im Fenster (in der App das eine Mikrofon der Leiste, `PBDiktat`, gleiche Weiche wie überall). „Erinnere mich morgen um 9 Uhr, Jens anzurufen“ füllt Tag und Uhrzeit und wird „Jens anzurufen“; „Tagebucheintrag …“ wird ein Tagebucheintrag ohne das Schlüsselwort |
-| Tagebuch | mit Stimmung (fünf Stufen, in Worten, keine Emojis), ohne Erinnerung |
-| Notiz | ohne Erinnerung; will der Text ausdrücklich erinnert werden, ist „Erinnern lassen“ schon an und ein Termin hängt an der Notiz |
-| Erinnerungen | zur Uhrzeit, 15/60 Min., 1/2/7 Tage vorher, am Tag 9 Uhr (mehrere zugleich) |
-| Glocke | meldet fällige Erinnerungen oben auf dem Bildschirm (Öffnen · Erledigt · OK); im Browser auch als Mitteilung, wenn erlaubt |
-| Listen | „Demnächst“, „Notizen“, „Tagebuch“, „Papierkorb“ (ab Werk zu), je auf- und zuklappbar |
-| Doppelte | gleiche Termine (gleiche Kennung oder gleicher Titel, Tag, Uhrzeit): „Zusammenführen“ behält den älteren, der bekommt Notiz/Farbe/Erinnerungen des anderen, der andere geht in den Papierkorb; „Beide behalten“ merkt die Gruppe |
-| In den Gerätekalender | alle offenen Termine als `.ics` mit ihren Erinnerungen (VALARM): in der App „Öffnen mit …“ (Kalender-App übernimmt sie), im Browser Teilen oder Speichern. Tagebuch und Notizen gehen nicht hinaus |
-| Sprachen | Deutsch, Englisch, Russisch, Polnisch |
+| Gestell (Tresor öffnen, Register lesen, Ansichten hinstellen, Backup-Brücke) | `kalender-rahmen/seite.tsx`, `index.html`, `seite.css` |
+| Eigener Speichername | `kalender-rahmen/arbeitsbereich.ts` |
+| Bau | `node tools/kalender-rahmen-bauen.mjs --quelle ../Meine-Familienakte` (esbuild, Tailwind wie die Familienakte) |
+| Ergebnis, gepinnt | `assets/kalender-rahmen/` (`kalender.js`, `kalender.css`, `index.html`, `seite.css`, `HERKUNFT.json` mit Commit und SHA-256) |
+| Prüfung | `--pruefen` in `npm test`: Fingerabdrücke von Bündel **und** Gestell. Neu gebaut wird dabei nicht (die Familienakte liegt hier nicht). |
+| Anschluss in der App | `assets/kalender.js` (Knopf, Seite, Glocke-Rahmen, `PBKalender`), `assets/kalender.css` |
+| Brücke im Rahmen | `assets/kalender-bruecke.js` (Gerätekalender, Windows, Mikrofon) |
+| Gerätekalender Android | `FamilienakteKalenderPlugin.java`, byte-gleich aus der Familienakte bis auf die Paketzeile (`tools/native/geraetekalender-nachziehen.mjs`, `--pruefen` in `npm test`) |
 
-## Gleich in allen Apps: der gepinnte Kern
+Nie von Hand ändern: `assets/kalender-rahmen/*`, das Plugin. Verbesserungen in der Familienakte, dann neu bauen.
 
-Die Rechnung kommt **byte-gleich aus der Familienakte** (`lib/`) nach `assets/kalenderkern/` – TypeScript und daraus erzeugtes JS,
-Pin `HERKUNFT.json` (Quelle Familienakte `61a3e85`, Fassung 2.28.99, PR #299):
+**Benannte Abweichungen (nur im Bau, die Dateien der Familienakte bleiben unverändert):**
 
-| Datei | Inhalt |
-|---|---|
-| `kalender.ts` | Termine, Erinnerungen (`erinnerungsZeiten`, `erinnerungsName`), `.ics` (`icsDatei`) |
-| `kalender-ansicht.ts` | Ansichten, Zeitraum, Wochen-Balken, 20 Farben, KW |
-| `kalender-eingabe.ts` | das eine Eingabefenster: Arten, `speicherPlan` |
-| `kalender-doppelte.ts` | `doppelteTermine`, `ergaenzung` |
-| `family-privacy.ts` | von `kalender.ts` gebraucht |
-| `kalender-text.ts` | **Auszug** aus `family-memory.ts`: `erinnerungAusText`, `tagebuchAusText`, `erinnerungsTitel` |
+1. `ReminderCenter` steht in `app/health-portal.tsx` (5400 Zeilen, die ganze App) und ist nicht exportiert. Das Werkzeug schneidet über den
+   Syntaxbaum von TypeScript genau diese Erklärung und alles, was sie braucht, heraus (Namen im Pin: `auszugHealthPortal`) und hängt
+   `export { ReminderCenter };` an. Ganz genommen wären es 2,4 MB und 277 Quelldateien; so sind es rund 490 KB.
+2. `lib/demo-workspace.ts` wird durch `arbeitsbereich.ts` ersetzt: der Browser-Tresor heißt „PrivatBrainPro:Browser-Tresor“. Ohne das
+   teilte sich die Web-App auf github.io den Speicher mit der Familienakte und der Privaten Akte (gleicher Ursprung).
+3. Tagebuch-Kasten unter der Seite (siehe oben) und `onGo`: Sprünge zu anderen Seiten der Familienakte gibt es hier nicht.
 
-Nur über `node tools/kalender-nachziehen.mjs [--quelle ../Meine-Familienakte] [--commit <ref>]`; `--pruefen` läuft in `npm test`.
-Nie von Hand ändern – in der Familienakte pflegen, dann hier nachziehen.
+## Speicher und Backup
 
-**Benannte Abweichung (Auszug):** `family-memory.ts` zieht über seine Importe den ganzen Sortier-Kern der Familienakte nach
-(rund 1,5 MB Modelldaten). Das Werkzeug schneidet deshalb genau den Block „`export type ErinnerungsVorschlag`“ bis vor
-„`function exactDeadline`“ heraus, Zeichen für Zeichen; der Pin trägt den Fingerabdruck der ganzen Quelldatei und des Auszugs.
-Findet das Werkzeug die beiden Marken nicht mehr, bricht es ab (dann Werkzeug anpassen, nicht den Auszug).
+- Gespeichert wird mit dem Speicher der Familienakte (`browserVault()`: OPFS, sonst IndexedDB) auf diesem Gerät.
+- **Backup des Tresors** nimmt den Kalender mit (`art: "kalender"`, jetzt Form v2: Einträge und Verknüpfungen aus `akteFuerAbgleich`);
+  Einlesen ergänzt nur (`akteNachAbgleichSchreiben`), Sicherungen der 1.0.69 (Form v1) werden weiter gelesen.
+- **Übernahme aus 1.0.69:** `pb_kalender_v1` (localStorage) wird beim ersten Start einmal übernommen; die alte Ablage bleibt liegen.
 
-Die Private Akte nimmt dieselben Dateien über ihren Klon der Familienakte; die Oberfläche hier ist eigene (Vanilla-JS, kein React),
-die Regeln dieselben. Die `.ics` trägt „Private Brain Pro“ statt „Familienakte“ im Kopf und eine eigene UID-Endung
-(`@private-brain-pro`) – die Rechnung der Datei bleibt die des Kerns.
+## Je Gerät
 
-## Speicher
+| | Gerätekalender | Google / Microsoft | Kalenderdatei (.ics) |
+|---|---|---|---|
+| Android | ja („Kalender auf diesem Gerät“, Rechte erst beim Verbinden) | über den Gerätekalender | ja |
+| Windows | – | benannt weggelassen (kein `fa_kalender` in dieser App) | ja |
+| Web-App | – | ja, **sobald die Rückkehr-Adresse eingetragen ist** (unten) | ja |
 
-- Auf diesem Gerät, `localStorage` `pb_kalender_v1`, in der Form der Familienakte (`recordType` „task“ für Termine, „memory“ mit
-  `data.art` „tagebuch“/„notiz“ für Tagebuch und Notizen). Gelöscht wird zuerst in den Papierkorb (`data.geloeschtAm`).
-- **Backup des Tresors** nimmt den Kalender als eigene verschlüsselte Datei mit (`art: "kalender"` im Verzeichnis); „Backup einlesen“
-  ergänzt nur (gleiche Kennung: der neuere Stand gilt, nichts doppelt). Jede Kalenderänderung zählt fürs Auto-Backup wie eine
-  Katalogänderung. Ein Backup geht jetzt auch, wenn nur Kalendereinträge da sind.
+**Rückkehr-Adresse für Klaus (Web-App):** `https://lausiklauskn-png.github.io/Privat-Brain-Pro/assets/kalender-rahmen/` – einzutragen bei
+Google (Projekt Familienakte › Clients › Webanwendung › Autorisierte Weiterleitungs-URIs) und Microsoft (Entra › App „Familienakte“ ›
+Authentication › Single-Page-Webanwendung). Der Ort des Rahmens bleibt fest; aus dem Pfad abgeleitet, nicht an der laufenden PWA abgelesen.
 
-## Grenzen (ehrlich)
-
-- **Die Glocke läutet nur, solange Private Brain Pro offen ist** (auch im Hintergrund-Tab des Browsers, solange die Seite lebt).
-  Für Erinnerungen bei geschlossener App: „In den Gerätekalender“ – dann erinnert der Kalender des Geräts. Ein eigener Weckdienst
-  (Android AlarmManager) ist nicht gebaut.
-- Kein Abgleich mit Google- oder Microsoft-Kalender und kein Einlesen fremder Kalender (die Familienakte kann das; hier nicht übernommen).
-  Die `.ics` legt Termine an; ändert man einen Termin später, entsteht beim erneuten Übergeben je nach Kalender-App ein Update
-  (gleiche UID, höhere SEQUENCE) oder ein zweiter Eintrag.
-- Die Einträge liegen im Speicher der App (wie Einstellungen und Katalog), nicht verschlüsselt im Tresor-Ordner; verschlüsselt sind sie
-  im Backup.
-- Kein gemeinsamer Kalender mit der Familienakte oder der Privaten Akte (jede App eigener Speicher).
-- Erkannt wird Deutsch („erinnere mich …“, „Tagebucheintrag …“) – wie im Kern; in den anderen Sprachen Tag und Zeit von Hand.
+Mikrofon: in der App über die Spracheingabe der App (`PBDiktat.sitzung` in `native/native-speech.js`, gleiche Wahl wie überall); in der
+Web-App die Erkennung des Browsers.
 
 ## Proben
 
-- `node tools/test-kalender.mjs` (in `npm test`): echter Chromium-Lauf über `index.html`, 42 Punkte – Knopf und Seite, Ansichten,
-  Fenster mit allen drei Arten, „erinnere mich morgen um 9“, „Tagebucheintrag …“, Bearbeiten, Jahr → Tag, Papierkorb, Doppelte,
-  Glocke, `.ics`, Backup-Schnappschuss, vier Sprachen, keine Emojis, Kern-Dateien geladen, 360 px ohne Querlaufen.
-- `node tools/gegenprobe-kalender.mjs`: elf Eingriffe in einer Wegwerf-Kopie (Skript fehlt, Navigation, Kern-Plan übergangen,
-  Text nicht gelesen, Löschen ohne Papierkorb, Doppelte, Glocke, `.ics`-Name, Backup, doppeltes Einlesen, Englisch) und ein
-  geändertes Byte im Kern – jeder muss ROT werden.
-- App-Leiste gegen das gebaute `www/`: `test-gp-kopfleiste`, `test-compact-network`, `test-compact-controls`, `test-folders-layout`,
-  `test-first-paint`, `test-filme`, `test-adaptive` grün.
-- Ungeprüft: Gerät, Gradle/Windows-Bau (nur CI), echte Übergabe der `.ics` an eine Kalender-App.
+- `tools/test-kalender.mjs` (in `npm test`): 47 – Pin, Seite wie Familienakte, Eingabefenster, Eintrag in Raster und Listen, Papierkorb,
+  Backup hin und zurück, Übernahme aus 1.0.69, eigener Speichername, PBNetwork, Thema, 360/700/1024/1440 px, Android/Windows gestellt, Glocke.
+- `tools/native/test-kalender-app.mjs` (gebautes `www/`, in `test:native-web`): 20.
+- `tools/gegenprobe-kalender.mjs`: 13 von 13 Sabotagen gefangen (Bündel ein Zeichen anders, Rahmen fehlt, Gestell ohne Neubau, …).
+
+## Grenzen
+
+- Die Ansichten der Familienakte sprechen Deutsch; nur der Knopf der App folgt DE/EN/RU/PL.
+- Erinnerung bei **geschlossener** App nur über den verbundenen Gerätekalender oder die .ics (das Glocken-Plugin der Familienakte ist nicht übernommen).
+- Fotos zu Notizen gehen nicht ins Backup. Kein gemeinsamer Kalender mit Familienakte oder Privater Akte.
+- Dunkles Thema: nur die Grundfarben folgen. Gradle, Windows-Bau und Gerät sind hier nicht geprüft.

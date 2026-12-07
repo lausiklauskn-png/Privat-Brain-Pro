@@ -1,0 +1,11 @@
+/* Gestell der Seite „Fristen und Aufgaben“ im Rahmen von Private Brain Pro. Die Ansichten tragen die Stile der Familienakte (kalender.css,
+   gebaut aus ihrem Commit) und stehen in derselben Umgebung wie dort (app-shell, site-main). Knöpfe, Maße und Abstände werden hier NICHT
+   verändert; hier stehen nur Abstand zwischen den Karten, Breite der Seite und der durchsichtige Grund der Glocke. */
+.pb-kalender .site-main{max-width:1100px;display:grid;gap:18px;align-content:start;padding-top:10px}
+html,body{background:var(--canvas)}
+html.pb-nur-glocke,html.pb-nur-glocke body{background:transparent}
+/* Die läutende Erinnerung oben (Muster Private Akte): schlank, eine Zeile, Text seitlich schiebbar – am Handy zählt die Höhe. */
+html.pb-nur-glocke .app-glocke{top:4px;padding:4px 8px;gap:6px;flex-wrap:nowrap;border-width:1px;border-radius:10px;max-width:calc(100vw - 8px)}
+html.pb-nur-glocke .app-glocke>span{min-width:0;flex:1 1 auto;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+/* Dunkles Thema von Private Brain Pro (Nachtblau): Schrift auf den Karten hell genug. */
+html[data-dunkel="ja"]{color-scheme:dark}

@@ -188,7 +188,7 @@
   function sichern(rolle, auto = false) { if (laeuft) return laeuft; laeuft = sichernLauf(rolle, auto).finally(() => { laeuft = null; melden(); }); return laeuft; }
   async function sichernLauf(rolle, auto) {
     const { kr, zo } = await kern();
-    if (!katalog().length && !window.PBKalender?.anzahl?.()) return { ok: false, grund: t('leer') };
+    if (!katalog().length && !(await Promise.resolve(window.PBKalender?.anzahl?.()).catch(() => 0))) return { ok: false, grund: t('leer') };
     let m = merk();
     if (!m.kopf || !m.schluessel) { if (auto || !(await schluesselEinrichten())) return { ok: false, grund: t('schluesselFehlt') }; m = merk(); }
     const ziel = (await api.zustand())[rolle];
@@ -210,8 +210,10 @@
       const liste = [];
       const snap = vault?.snapshot ? await vault.snapshot() : JSON.stringify({ app: 'private-brain-pro', v: 1, created: Date.now(), catalog: katalog().map(({ evec, ...r }) => r) });
       liste.push({ art: 'katalog', q: textQuelle(snap), size: snap.length });
-      // Kalender (Termine, Erinnerungen, Tagebuch, Notizen; assets/kalender.js) als eigene Datei der Sicherung.
-      if (window.PBKalender?.anzahl?.()) { const kal = window.PBKalender.snapshot(); liste.push({ art: 'kalender', q: textQuelle(kal), size: new TextEncoder().encode(kal).length }); }
+      // Kalender (Termine, Fristen, Erinnerungen, Tagebuch, Notizen; Speicher der Familienakte im Kalender-Rahmen, assets/kalender.js)
+      // als eigene Datei der Sicherung. Ist der Kalender nicht erreichbar, geht die Sicherung ohne ihn weiter und sagt es in der Konsole.
+      if (window.PBKalender?.anzahl) try { if (await window.PBKalender.anzahl()) { const kal = await window.PBKalender.snapshot(); liste.push({ art: 'kalender', q: textQuelle(kal), size: new TextEncoder().encode(kal).length }); } }
+      catch (e) { console.warn('Kalender nicht in der Sicherung:', e?.message || e); }
       if (files?.listOriginals) for (const hash of (await files.listOriginals()).items || []) {
         const info = await files.originalInfo({ hash }).catch(() => null); if (!info || info.missing) continue;
         liste.push({ art: 'original', hash, name: info.name, type: info.type || '', size: Number(info.size),
@@ -320,7 +322,7 @@
       for (const [i, x] of verzeichnis.dateien.entries()) {
         fortschritt?.update({ percent: Math.round(i / verzeichnis.dateien.length * 100) });
         if (!groesse[x.datei]) continue;
-        if (x.art === 'kalender') { if (window.PBKalender?.mergeSnapshot) kalender += window.PBKalender.mergeSnapshot(await text(x.datei)); }
+        if (x.art === 'kalender') { if (window.PBKalender?.mergeSnapshot) kalender += await window.PBKalender.mergeSnapshot(await text(x.datei)); }
         else if (x.art === 'katalog') { if (!window.PBVault?.mergeSnapshot) throw new Error('VAULT_DAMAGED'); eintraege += await window.PBVault.mergeSnapshot(JSON.parse(await text(x.datei))); }
         else if (x.art === 'original' && files?.beginImport && /^[a-f0-9]{64}$/.test(x.hash)) {
           const da = await files.originalInfo({ hash: x.hash }).catch(() => ({ missing: true })); if (da && !da.missing) continue;
