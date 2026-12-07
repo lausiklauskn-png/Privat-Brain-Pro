@@ -8,6 +8,7 @@ const FAELLE = [
   ['Zeile wieder hoch (Stil weg)', 'assets/arbeitstisch.css', 'padding:4px 6px 4px 10px!important', 'padding:40px 6px 40px 10px!important', /höchstens 44 px/],
   ['Alte Zeile (Prüfstand usw. wieder sichtbar)', 'assets/arbeitstisch.css', '#explorerFiles .at-row:not(.at-offen) .at-mitte>:not(.at-name):not(.at-unter){display:none!important}', '', /höchstens 44 px|stehen nicht mehr in der Zeile/],
   ['Stift speichert nicht', 'assets/arbeitstisch.js', "if (bereich) r.bereich = bereich; else delete r.bereich;", '', /Übernehmen speichert/],
+  ['Getipptes geht beim Neuzeichnen verloren', 'assets/arbeitstisch.js', "if (wieder && entwurf && entwurf.hash === r.hash)", "if (false)", /Neuzeichnen mitten im Tippen/],
   ['Mülleimer löscht sofort beim Anbieter', 'assets/arbeitstisch.js', "    if (wahl === 'anbieter') {", "    if (mail) {", /fasst den Anbieter nicht an/],
   ['Anbieter-Löschen ohne Rückfrage', 'assets/arbeitstisch.js', "if (!confirm(t('anbieterFrage', { name: titelVon(r) }))) return;", '', /fragt nach und löscht/],
   ['Papierkorb zeigt alles', 'assets/arbeitstisch.js', "return ansicht === 'korb' ? !!r.papierkorb : ansicht === 'akte' ? !!r.akte && !r.papierkorb : !r.papierkorb;", 'return true;', /Timeout|Die Datei ist aus der Liste|Im Papierkorb/],

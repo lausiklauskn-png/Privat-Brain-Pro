@@ -131,10 +131,11 @@
   }
 
   /* ---------- Stift ---------- */
-  let offen = null;
+  let offen = null, entwurf = null;
   function stift(row, r, knopf, wieder) {
     const alt = row.querySelector(':scope > .at-stift');
-    if (alt && !wieder) { alt.remove(); row.classList.remove('at-offen'); knopf?.setAttribute('aria-pressed', 'false'); offen = null; return; }
+    if (alt && !wieder) { alt.remove(); row.classList.remove('at-offen'); knopf?.setAttribute('aria-pressed', 'false'); offen = null; entwurf = null; return; }
+    if (offen !== r.hash) entwurf = null;
     offen = r.hash; row.classList.add('at-offen'); knopf?.setAttribute('aria-pressed', 'true');
     const f = el('form', 'at-stift'); f.dataset.atStift = r.hash;
     const feld = (k, name, wert, typ = 'text') => { const l = el('label', 'at-feld'); l.append(el('span', '', t(k))); const i = el(typ === 'textarea' ? 'textarea' : 'input'); if (typ !== 'textarea') i.type = typ; i.name = name; i.value = wert || ''; if (typ === 'textarea') i.rows = 2; l.append(i); return l; };
@@ -160,8 +161,11 @@
       const abs = String(v.absender || '').trim().slice(0, 160); if (abs && abs !== tidy(r.mail?.from)) r.absender = abs; else delete r.absender;
       const notiz = String(v.notiz || '').trim().slice(0, 2000); if (notiz) r.notiz = notiz; else delete r.notiz;
       if (cb.checked) r.erledigt = r.erledigt || Date.now(); else delete r.erledigt;
-      await speichern(r); offen = null; hinweis(t('gespeichert')); neu();
+      await speichern(r); offen = null; entwurf = null; hinweis(t('gespeichert')); neu();
     };
+    // Zeichnet die Liste neu, während jemand tippt (Nachordnen, Prüfung im Hintergrund), bleibt das Getippte stehen.
+    if (wieder && entwurf && entwurf.hash === r.hash) for (const [k, v] of Object.entries(entwurf.werte)) { const i = f.elements[k]; if (!i) continue; if (i.type === 'checkbox') i.checked = !!v; else i.value = v; }
+    f.addEventListener('input', () => { entwurf = { hash: r.hash, werte: Object.fromEntries([...f.elements].filter((i) => i.name).map((i) => [i.name, i.type === 'checkbox' ? i.checked : i.value])) }; });
     alt?.remove(); row.append(f);
     if (!wieder) f.querySelector('input')?.focus();
   }

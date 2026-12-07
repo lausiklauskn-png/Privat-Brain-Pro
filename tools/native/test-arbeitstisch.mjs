@@ -116,6 +116,9 @@ try {
     ok('Stift klappt unter der Zeile auf: Titel, Bereich (mit den Bereichen zur Auswahl), Datum, Absender, Notiz, Erledigt', await form.evaluate((f) => ['titel', 'bereich', 'datum', 'absender', 'notiz', 'erledigt'].every((n) => f.querySelector('[name=' + n + ']')) && document.getElementById(f.querySelector('[name=bereich]').getAttribute('list')).options.length >= 5));
     ok('Unter dem Stift steht auch, was vorher in der Zeile stand (Kategorie-Knopf)', await reihe('Stromrechnung').locator('.pb-eigene-knopf').isVisible());
     await form.locator('[name=titel]').fill('Strom November 2026'); await form.locator('[name=bereich]').fill('Wohnen'); await form.locator('[name=notiz]').fill('bezahlt am 2.12.'); await form.locator('[name=erledigt]').check();
+    // Zeichnet die Liste im Hintergrund neu (Nachordnen, Prüfung), bleibt das Getippte stehen – in der CI am 07.12.2026 so rot geworden.
+    await page.evaluate(() => { dispatchEvent(new CustomEvent('pb-kern-geordnet', { detail: { n: 1 } })); refreshAll(); });
+    ok('Neuzeichnen mitten im Tippen: der Stift bleibt offen und das Getippte steht noch da', await form.locator('[name=titel]').inputValue() === 'Strom November 2026' && await form.locator('[name=bereich]').inputValue() === 'Wohnen' && await form.locator('[name=erledigt]').isChecked());
     await form.locator('button[type=submit]').click();
     await page.waitForFunction(() => [...document.querySelectorAll('#explorerFiles .at-name')].some((n) => n.textContent === 'Strom November 2026'));
     const nach = await page.evaluate(async () => { const r = CATALOG.find((x) => x.titel === 'Strom November 2026'); const g = await idbGet('catalog', r.hash); return { titel: g.titel, bereich: g.bereich, notiz: g.notiz, erledigt: !!g.erledigt, name: g.name }; });
