@@ -67,6 +67,8 @@ try{
   // An older entry without a result: "jetzt prüfen" checks it on tap.
   await page.evaluate(async()=>{const r=CATALOG.find(r=>r.name==='Einkauf.txt');delete r.pruefung;await idbPut('catalog',r);PBWorkspace.refresh();});
   const openBadge=page.locator('#explorerFiles .pb-check-badge[data-check="open"]');
+  // Arbeitstisch 04.12.2026 (bewusst nachgezogen): der Prüfstand steht unter dem Stift der Zeile.
+  await openBadge.waitFor({state:'attached'});await page.evaluate(()=>PBArbeitstisch.oeffnen(CATALOG.find(r=>r.name==='Einkauf.txt').hash));
   await openBadge.waitFor();
   ok('Without a result the mark says "Noch nicht geprüft · jetzt prüfen"',(await openBadge.textContent())==='○ Noch nicht geprüft · jetzt prüfen');
   await openBadge.click();

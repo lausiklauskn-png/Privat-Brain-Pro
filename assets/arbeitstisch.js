@@ -124,7 +124,8 @@
     const knoepfe = el('div', 'at-knoepfe');
     if (r.papierkorb) knoepfe.append(rund('zurueck', t('zurueck'), () => wiederherstellen(r)), rund('muell', t('weg'), () => endgueltig(r)));
     else knoepfe.append(rund('auge', t('auge'), opt.oeffnen), rund('stift', t('stift'), (b) => stift(row, r, b)), rund('akte', t('akte'), () => inDieAkte(r, e, kind)), rund('muell', t('muell'), () => muell(r)));
-    row.append(kasten, mitte, knoepfe);
+    // Die Mitte steht im Baum zuerst (andere Module hängen sich an das erste DIV der Zeile); gezeigt wird Kästchen · Mitte · Knöpfe.
+    row.append(mitte, kasten, knoepfe);
     if (offen === r.hash) stift(row, r, knoepfe.querySelector('[data-at="stift"]'), true);
     return row;
   }
@@ -212,5 +213,7 @@
     hinweis(erg.text || ''); neu();
   }
 
-  window.PBArbeitstisch = { zeile, passt, kopf, ansicht: () => ansicht, ansichtWaehlen, bereichVon, titelVon, art };
+  /** Öffnet den Stift einer Zeile (auch für Proben: was unter dem Stift steht, ist erst dann zu sehen). */
+  function oeffnen(hash) { const row = document.querySelector('#explorerFiles .at-row[data-hash="' + hash + '"]'); if (!row || row.classList.contains('at-offen')) return !!row; row.querySelector('[data-at="stift"]')?.click(); return true; }
+  window.PBArbeitstisch = { oeffnen, zeile, passt, kopf, ansicht: () => ansicht, ansichtWaehlen, bereichVon, titelVon, art };
 })();

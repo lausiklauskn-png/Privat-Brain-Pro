@@ -10,7 +10,9 @@
 #explorerFiles .at-row .at-art:is([data-art="DOCX"],[data-art="DOC"],[data-art="ODT"]){background:#e6f0fc;color:#185abd}
 html[data-theme="dunkel"] #explorerFiles .at-row .at-art[data-art="PDF"]{background:#4a1d22;color:#ffb4b4}
 html[data-theme="dunkel"] #explorerFiles .at-row .at-art:is([data-art="DOCX"],[data-art="DOC"],[data-art="ODT"]){background:#1b2f4d;color:#a9c8f5}
-#explorerFiles .at-row .at-mitte{min-width:0;cursor:pointer;display:block!important;margin:0!important;padding:0!important}
+#explorerFiles .at-row .at-art{grid-column:1;grid-row:1}
+#explorerFiles .at-row .at-knoepfe{grid-column:3;grid-row:1}
+#explorerFiles .at-row .at-mitte{grid-column:2;grid-row:1;min-width:0;cursor:pointer;display:block!important;margin:0!important;padding:0!important}
 #explorerFiles .at-row .at-name{display:block;font-size:13.5px!important;line-height:1.25!important;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0!important}
 #explorerFiles .at-row .at-unter{display:block;font-size:11.5px!important;line-height:1.25!important;color:var(--mut);margin:0!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #explorerFiles .at-row .at-marken{margin-left:6px}
@@ -37,7 +39,6 @@ html[data-theme="dunkel"] #explorerFiles .at-row .at-art:is([data-art="DOCX"],[d
 #explorerFiles .at-row .at-stift .at-reihe button{min-height:28px!important;height:28px;padding:0 12px!important;font-size:13px!important}
 #explorerFiles .at-row .at-stift .at-mehr-titel{grid-column:1/-1;margin:4px 0 0;font-size:11.5px;color:var(--mut)}
 /* Die Mitte steht beim Öffnen über die ganze Breite unter dem Stift (Prüfung, Herkunft, Kategorie …). */
-#explorerFiles .at-row.at-offen .at-mitte{grid-row:1}
 .at-ansicht{display:flex;gap:4px;flex-wrap:wrap;padding:2px 0 6px}
 .at-ansicht .at-chip{min-height:26px!important;height:26px;padding:0 10px!important;font-size:12px!important;border-radius:13px!important}
 .at-ansicht .at-chip[aria-pressed="true"]{background:color-mix(in srgb,var(--acc) 16%,transparent)!important;color:var(--acc);border-color:transparent!important}
