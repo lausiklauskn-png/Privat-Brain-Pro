@@ -479,7 +479,9 @@
     // Arbeitstisch (Klaus 04.12.2026): eine Zeile wie in der Privaten Akte – Auge · Stift · In die Akte · Mülleimer. Was bisher hier
     // stand (Prüfstand, Herkunft, Kategorie, Vorschlag), hängt weiter an derselben Zeile und steht unter dem Stift.
     if(window.PBArbeitstisch){
-      const extra=[...info.childNodes].filter(n=>n!==name&&n!==meta);
+      // Ort, Größe und Herkunft (die alte graue Zeile) stehen unter dem Stift.
+      const alt=document.createElement('div');alt.className='explorer-kern at-herkunft';alt.textContent=meta.textContent;
+      const extra=[alt,...[...info.childNodes].filter(n=>n!==name&&n!==meta)];
       const at=window.PBArbeitstisch.zeile(e,{kind,name:e.dirId && !e.r.mail?e.path.split('/').pop():e.r.name,oeffnen:()=>openEntry(e),extra});
       const mitte=at.querySelector('.at-mitte');
       if(view&&!view.category)mitte.append(window.PBExplorerTopics.rowTool(e.r,view.key));

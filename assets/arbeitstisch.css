@@ -12,6 +12,7 @@ html[data-theme="dunkel"] #explorerFiles .at-row .at-art[data-art="PDF"]{backgro
 html[data-theme="dunkel"] #explorerFiles .at-row .at-art:is([data-art="DOCX"],[data-art="DOC"],[data-art="ODT"]){background:#1b2f4d;color:#a9c8f5}
 #explorerFiles .at-row .at-art{grid-column:1;grid-row:1}
 #explorerFiles .at-row .at-knoepfe{grid-column:3;grid-row:1}
+#explorerFiles .at-row>:not(.at-art):not(.at-mitte):not(.at-knoepfe){grid-column:1/-1}
 #explorerFiles .at-row .at-mitte{grid-column:2;grid-row:1;min-width:0;cursor:pointer;display:block!important;margin:0!important;padding:0!important}
 #explorerFiles .at-row .at-name{display:block;font-size:13.5px!important;line-height:1.25!important;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0!important}
 #explorerFiles .at-row .at-unter{display:block;font-size:11.5px!important;line-height:1.25!important;color:var(--mut);margin:0!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
