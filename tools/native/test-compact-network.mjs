@@ -69,7 +69,7 @@ try{
     }
   }
   await page.setViewportSize({width:320,height:640});
-  await page.evaluate(()=>PBWorkspace.navigate('search'));
+  await page.evaluate(()=>PBWorkspace.navigate('search'));await page.locator('header.top').waitFor({state:'visible'});
   ok('Phone keeps seven main targets in one scrollable row, with pinned settings and palette and no menu view tabs',await page.evaluate(()=>document.querySelectorAll('.main-pages .tab').length===7&&document.querySelectorAll('.native-options-panel .tab').length===0&&document.querySelectorAll('.native-toolbar-quick .tab[data-tab="settings"]').length===1&&Boolean(document.getElementById('pb-palette-button'))));
   for(const tab of ['dash','order','dupes']){const button=page.locator(`.main-pages [data-tab="${tab}"]`);await button.scrollIntoViewIfNeeded();await button.click();await page.waitForFunction(tab=>document.getElementById('panel-'+tab).classList.contains('on'),tab);ok(`${tab}: the primary navigation directly opens its named original view`,await button.locator('.compact-caption').textContent().then(t=>Boolean(t.trim()))&&!await page.locator('.native-options').evaluate(e=>e.open));}
   const settings=page.locator('.native-toolbar-quick [data-tab="settings"]');
@@ -106,7 +106,7 @@ try{
   await page.evaluate(()=>{window.fixtureSocket=new WebSocket('wss://socket.example.invalid');fetch('https://stream.example.invalid/held').then(r=>r.text()).catch(e=>{window.streamError=e.name;window.streamErrorMessage=e.message;});});
   await page.waitForTimeout(30);
   ok('Streaming fetch body remains pending before the switch',await page.evaluate(()=>streamAborted===0&&typeof window.streamError==='undefined'));
-  await page.evaluate(()=>PBWorkspace.navigate('search'));
+  await page.evaluate(()=>PBWorkspace.navigate('search'));await page.locator('header.top').waitFor({state:'visible'});
   const lamp=page.locator('header .tools>.native-net-lamp');
   ok('A small green internet lamp sits in the top bar with the tooltip "App vom Internet trennen"',await lamp.isVisible()&&await lamp.getAttribute('data-state')==='on'&&await lamp.getAttribute('aria-label')==='App vom Internet trennen'&&await lamp.getAttribute('title')==='App vom Internet trennen'&&await lamp.evaluate(e=>{const r=e.getBoundingClientRect(),h=document.querySelector('header.top').getBoundingClientRect();return getComputedStyle(e.firstElementChild).backgroundColor==='rgb(47, 179, 68)'&&r.top>=h.top&&r.bottom<=h.bottom&&r.height<=28;}));
   await lamp.hover();ok('Hovering the lamp shows the tooltip text',await page.locator('#native-control-tooltip').isVisible()&&await page.locator('#native-control-tooltip').textContent()==='App vom Internet trennen');
