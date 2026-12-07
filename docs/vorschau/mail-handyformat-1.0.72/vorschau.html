@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mail im Handyformat</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1d2330;--mut:#5b6474;--line:#dde2ea;--acc:#2563eb}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11151c;--card:#1a202a;--ink:#e8ecf2;--mut:#9aa4b4;--line:#2c3442;--acc:#7aa2ff}}
+:root[data-theme="dark"]{--bg:#11151c;--card:#1a202a;--ink:#e8ecf2;--mut:#9aa4b4;--line:#2c3442;--acc:#7aa2ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1180px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.5rem;margin:0 0 4px}
+h2{font-size:1.15rem;margin:32px 0 8px}
+p{margin:6px 0;color:var(--mut);max-width:70ch}
+.reihe{display:flex;gap:16px;overflow-x:auto;padding:8px 0}
+figure{margin:0;flex:none;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px}
+figure img{display:block;border-radius:8px;height:auto}
+.schmal img{width:240px}
+.breit img{width:min(560px,86vw)}
+figcaption{font-size:.85rem;color:var(--mut);margin-top:6px;max-width:240px}
+.breit figcaption{max-width:560px}
+ul{color:var(--mut);padding-left:20px;max-width:75ch}
+</style>
+</head>
+<body>
+<main>
+<h1>Mail im Handyformat – Private Brain Pro 1.0.72</h1>
+<p>Nach dem Vorbild Telekom Mail (Klaus 07.12.2026, Brief Familienakte Teil 7, Punkte 21–26). Bilder aus der App-Seite mit gestelltem Postfach, Breite 390 px (Handy) und 1280 px (Tablet/PC).</p>
+
+<h2>Schmal: drei Ebenen, ein Zurück</h2>
+<p>Der Mail-Reiter steht im Vollbild: App-Name, ←/→/☰ und Reiterleiste sind weg. Oben links immer derselbe Pfeil: Mail → Liste → Ordner → zurück zur Navi-Leiste (auch Androids Zurück). Unten rechts der runde Knopf: „Neue Mail“, in der Mail „Antworten“.</p>
+<div class="reihe schmal">
+<figure><img src="schmal-1-ordner.png" alt="Ordnerliste"><figcaption>1 Ordner: Posteingang, Entwürfe, Spam … je mit Zahl; darüber Konto, Abrufen und „⋯“ (Konten, Einstellungen).</figcaption></figure>
+<figure><img src="schmal-2-liste.png" alt="Liste der Mails"><figcaption>2 Mails des Ordners im ganzen Fenster; oben „‹ Posteingang · 42“.</figcaption></figure>
+<figure><img src="schmal-3-mail.png" alt="Mail im Vollbild"><figcaption>3 Mail im Vollbild; oben nur „‹“, „1 von 42“, Weiterleiten, „⋯“. Absender-Zeile: Tipp zeigt auch „An“.</figcaption></figure>
+<figure><img src="schmal-4-menu.png" alt="Menü ⋯"><figcaption>„⋯“: Papierkorb, Katalog, ungelesen, Stern, Spam, Verschieben, Teilen. Ein Tipp daneben schließt.</figcaption></figure>
+<figure><img src="schmal-5-schreiben.png" alt="Schreiben im Vollbild"><figcaption>Schreiben im Vollbild: ✕, Senden, „⋯“; An mit Cc/Bcc, Betreff mit Büroklammer, darunter der ganze Platz für den Text.</figcaption></figure>
+</div>
+
+<h2>Breit: geteilte Ansicht bleibt</h2>
+<p>Die Ordnerspalte klappt auf Strich-Symbole zusammen (Pfeil oben in der Spalte oder Spalte zusammenschieben); ein Klick öffnet sie wieder. In „übereinander“ dasselbe für die Leiste oben; die Liste ist nur noch rund drei Mails hoch, Suche und Knöpfe stehen in einer Zeile.</p>
+<div class="reihe breit">
+<figure><img src="breit-1-nebeneinander.png" alt="Nebeneinander"><figcaption>Nebeneinander wie bisher, Pfeil zum Einklappen oben in der Ordnerspalte.</figcaption></figure>
+<figure><img src="breit-2-eingeklappt.png" alt="Ordnerspalte eingeklappt"><figcaption>Eingeklappt: nur Symbole, mehr Platz für Liste und Mail.</figcaption></figure>
+<figure><img src="breit-3-uebereinander.png" alt="Übereinander"><figcaption>Übereinander: Leiste oben nur Symbole, Liste etwa drei Mails hoch.</figcaption></figure>
+</div>
+
+<h2>Meldungen</h2>
+<ul>
+<li>Flach, höchstens zwei Zeilen; ein Tipp darauf schließt sie, ein neuer Satz steht wieder da.</li>
+<li>Schmal fällt die Ortszeile „Konto · Ordner“ weg – das steht schon im Kopf.</li>
+</ul>
+
+<h2>Nicht übernommen</h2>
+<ul>
+<li>„Drucken“ im Menü der Mail: die Mail steht in einem abgeschotteten Rahmen ohne Skripte; Drucken daraus ist nicht einfach und sicher zu machen.</li>
+<li>Wischen zwischen Mails („3 von 42“ ist eine Anzeige, keine Blätter-Geste).</li>
+</ul>
+</main>
+</body>
+</html>

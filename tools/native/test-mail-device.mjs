@@ -306,12 +306,16 @@ try{
   }
   // Generalprüfung 16.11.2026: nach dem Senden am Handy keine Sackgasse.
   await page.setViewportSize({width:390,height:800});
+  // Klaus 07.12.2026 (Handyformat wie Telekom Mail): schmal sind Ordner, Liste und Mail eigene Ebenen; Neue Mail, Senden, Abrufen und
+  // Zurück stehen im Kopf der Ebenen bzw. als runder Knopf (test-mail-ebenen.mjs prüft sie einzeln).
+  const zuOrdnern=async()=>{await page.waitForTimeout(60);for(let i=0;i<3&&await page.evaluate(()=>document.querySelector('#mailWorkspace .live-mail').dataset.ebene)!=='ordner';i++){await page.locator('[data-mail-zurueck]').click();await page.waitForTimeout(60);}};
+  await zuOrdnern();
   await mail.locator('.live-mail [data-mail-folder=inbox]').click();await mail.locator('[data-live-uid="7"]').waitFor();
   await page.evaluate(()=>{window.sendMode='sent';});
   const sendsBefore=await page.evaluate(()=>window.mailCalls.filter(c=>c.method==='send').length);
-  await button('compose').first().click();
+  await page.locator('[data-mail-fab]').click();
   await page.fill('#pb-live-to','receiver@example.invalid');await page.fill('#pb-live-subject','Gruss');await page.fill('#pb-live-text','Hallo');
-  await button('send').click();
+  await page.locator('[data-mail-ebene-knopf=send]').click();
   await page.waitForFunction(()=>!document.querySelector('.live-mail').hasAttribute('aria-busy')&&!document.querySelector('#pb-live-text'));
   const sentState=await page.evaluate(()=>{const app=document.querySelector('.live-mail'),n=app.querySelector(':scope>.mail-notice'),row=app.querySelector('[data-live-uid="7"]'),box=row.getBoundingClientRect(),nb=n.getBoundingClientRect();
     return {view:app.dataset.view,notice:n.textContent,noticeSeen:nb.height>0&&nb.top>=0&&nb.bottom<=innerHeight,rowSeen:box.height>0&&box.top<innerHeight&&getComputedStyle(app.querySelector('.mail-list')).display!=='none',
@@ -319,13 +323,14 @@ try{
   ok('After sending on the phone a clear sentence says "Gesendet." with the recipient – no "SMTP" wording',sentState.notice==='Gesendet. An: receiver@example.invalid.'&&sentState.noticeSeen&&sentState.strong&&!/SMTP/.test(sentState.notice+sentState.reader),sentState);
   ok('After sending the message list stands there again (no dead end), and the confirmation has the way back above it',sentState.view==='list'&&sentState.rowSeen&&sentState.back,sentState);
   ok('The message was handed to the provider exactly once',sentState.sends===sendsBefore+1,sentState);
-  await button('refresh').click();await page.waitForFunction(()=>!document.querySelector('.live-mail').hasAttribute('aria-busy'));
+  await page.locator('[data-mail-ebene-knopf=refresh]').click();await page.waitForFunction(()=>!document.querySelector('.live-mail').hasAttribute('aria-busy'));
   await mail.locator('[data-live-uid="7"]').click();await mail.locator('.live-mail .mail-reader h3').waitFor({state:'visible'});
-  await mail.locator('.live-mail .mail-reader [data-live-text=back]').first().click();
+  await page.locator('[data-mail-zurueck]').click();
   ok('Going back, refreshing and opening a mail never send again',await page.evaluate(()=>window.mailCalls.filter(c=>c.method==='send').length)===sendsBefore+1);
   await page.evaluate(()=>{window.sendMode='uncertain';});
   // Menü „Weitere Aktionen“ am Handy: ganz im Bild, alle Einträge lesbar.
   await page.setViewportSize({width:360,height:740});
+  await zuOrdnern();
   await mail.locator('.mail-account-tools>summary').first().click();
   const menuBox=await page.evaluate(()=>{const bar=document.querySelector('#mailWorkspace .live-mail>.mail-head .mail-account-bar'),m=bar.querySelector('.mail-account-menu'),s=bar.querySelector('.mail-account-tools>summary'),r=m.getBoundingClientRect(),sel=bar.querySelector('select').getBoundingClientRect();
     return {left:Math.round(r.left),right:Math.round(r.right),width:innerWidth,items:[...m.querySelectorAll('button')].filter(b=>!b.hidden).map(b=>{const x=b.getBoundingClientRect();return {name:b.getAttribute('aria-label')||b.textContent,left:Math.round(x.left),right:Math.round(x.right),cut:b.scrollWidth>b.clientWidth+1};}),

@@ -154,7 +154,7 @@ try{
   }
   for(const size of [{width:1024,height:1366},{width:768,height:1024},{width:412,height:915},{width:800,height:540}]){
     await page.setViewportSize(size);await settle(page);
-    ok(`${size.width}x${size.height}: a compact window hides mail separators and preserves the full editor`,await page.locator(folders).isHidden()&&await page.locator(list).isHidden()&&await width(page,live+' .mail-reader')>size.width*.8&&await page.locator(live+' .mail-back').isVisible()&&await noOverflow(page));
+    ok(`${size.width}x${size.height}: a compact window hides mail separators and preserves the full editor`,await page.locator(folders).isHidden()&&await page.locator(list).isHidden()&&await width(page,live+' .mail-reader')>size.width*.8&&/* Klaus 07.12.2026: der Weg zurück steht im Kopf der Ebenen */await page.locator('#mailWorkspace [data-mail-zurueck]').isVisible()&&await noOverflow(page));
     ok(`${size.width}x${size.height}: all draft recipients, subject and text survive the compact window`,await page.evaluate(expected=>['to','cc','bcc','subject','text'].every((key,index)=>document.getElementById('pb-live-'+key).value===expected[index]),expected));
   }
   await page.setViewportSize({width:1920,height:1080});await settle(page);ok('Returning to DeX restores both mail widths and keeps the draft',near(await width(page,live+' .mail-folders'),mailFolderPersisted)&&near(await width(page,live+' .mail-list'),mailListPersisted)&&await page.evaluate(expected=>['to','cc','bcc','subject','text'].every((key,index)=>document.getElementById('pb-live-'+key).value===expected[index]),expected));
