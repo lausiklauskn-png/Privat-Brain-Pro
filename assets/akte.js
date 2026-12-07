@@ -186,8 +186,9 @@
     let ref; try { ref = JSON.parse(decodeURIComponent(m[1])); } catch { return false; }
     if (!ref || typeof ref !== 'object') return false;
     try { history.replaceState(null, '', location.pathname + location.search + '#mail'); } catch { /* bleibt */ }
-    for (let i = 0; !wurzel.PBWorkspace?.navigate && i < 30; i++) await new Promise((r) => setTimeout(r, 200));
-    try { wurzel.PBWorkspace.navigate('mail'); } catch { /* Seite bleibt */ }
+    // Schlanke Postfach-Seite (pb-mail der Familienakte): kein Explorer, keine Seitenwahl – dort nicht warten.
+    for (let i = 0; document.getElementById('panel-explorer') && !wurzel.PBWorkspace?.navigate && i < 30; i++) await new Promise((r) => setTimeout(r, 200));
+    try { wurzel.PBWorkspace?.navigate('mail'); } catch { /* Seite bleibt */ }
     const laden = (ms) => new Promise((r) => setTimeout(r, ms));
     for (let i = 0; !wurzel.PBLiveMail?.openRemote && i < 30; i++) await laden(200);
     // Das Postfach startet beim Öffnen der Seite von selbst; erst danach die Mail öffnen, sonst zeichnet der Start darüber.
