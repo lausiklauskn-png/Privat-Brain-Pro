@@ -187,6 +187,7 @@ try {
   }
 
   /* ---------- 10. Glocke: unsichtbarer Rahmen zeigt sich, wenn eine Erinnerung läutet ---------- */
+  if (process.env.PB_OHNE_GLOCKE === '1') throw Object.assign(new Error('ohne Glocke'), { ohneGlocke: true });   // Gegenprobe: spart die Minute Warten
   const g = await browser.newContext({ viewport: { width: 1000, height: 800 }, serviceWorkers: 'block' });
   const gp = await g.newPage(); const gf = []; gp.on('pageerror', (e) => gf.push(String(e)));
   // Ein Termin zur nächsten vollen Minute mit Erinnerung „zur Uhrzeit“ (über das Einlesen gestellt); die Glocke läutet nur für Zeiten nach dem Start.
@@ -203,7 +204,7 @@ try {
   }
   ok('Glocke: keine Seitenfehler', gf.length === 0, gf.join(' | '));
   await g.close();
-} catch (e) { console.log('✗ ROT: Abbruch – ' + (e?.stack || e)); rot++; }
+} catch (e) { if (!e?.ohneGlocke) { console.log('✗ ROT: Abbruch – ' + (e?.stack || e)); rot++; } }
 finally { await browser.close(); server.close(); }
 console.log(`\nKalender: ${checks} grün · ${rot} ROT`);
 process.exit(rot ? 1 : 0);

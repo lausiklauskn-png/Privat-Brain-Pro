@@ -1,48 +1,38 @@
-// Gegenprobe zum Kalender (tools/test-kalender.mjs): in einer Wegwerf-Kopie je eine Stelle kaputt machen – die Probe muss ROT werden.
-// Dazu der Pin des Kalender-Kerns: ein Byte anders → `kalender-nachziehen.mjs --pruefen` ROT.
-//   node tools/gegenprobe-kalender.mjs        Exit 0 = alle gefangen
+// Gegenprobe zum Kalender-Rahmen: jede Sabotage an einer Wegwerf-Kopie muss die Probe rot machen – und zwar an der Zeile, die dafür da ist.
+//   node tools/gegenprobe-kalender.mjs            (CB_CHROMIUM wie bei der Probe)
 import { cpSync, mkdtempSync, readFileSync, writeFileSync, rmSync, symlinkSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os'; import { join } from 'node:path'; import { spawnSync } from 'node:child_process';
 const PB = new URL('..', import.meta.url).pathname;
+const ersetze = (datei, von, nach) => (k) => { const p = join(k, datei), s = readFileSync(p, 'utf8'); if (!s.includes(von)) throw new Error('toter Anker in ' + datei + ': ' + von.slice(0, 60)); writeFileSync(p, s.replace(von, nach)); };
+const probe = ['tools/test-kalender.mjs'], pin = ['tools/kalender-rahmen-bauen.mjs', '--pruefen'], plugin = ['tools/native/geraetekalender-nachziehen.mjs', '--pruefen'];
 const FAELLE = [
-  ['Seite nicht geladen', 'index.html', '<script src="assets/kalender.js"></script>', ''],
-  ['Seite ohne Platz in der Navigation', 'assets/workspace.js', ".concat([...document.querySelectorAll('.panel[data-pb-seite]')].map(p=>p.dataset.pbSeite))", ''],
-  ['Kern-Plan übergangen (immer Erinnerung)', 'assets/kalender.js', 'function plan() { const text = fText.value; return K.e.speicherPlan(', 'function plan() { const text = fText.value; return ((a, x) => ({ tagebuch: a === "tagebuch", inhalt: x.trim(), erinnerungAnbieten: a !== "tagebuch", stimmungAnbieten: a === "tagebuch" }))('],
-  ['Text nicht gelesen (kein Tag aus „morgen um 9“)', 'assets/kalender.js', 'const v = K.x.erinnerungAusText(fText.value), p = plan();', 'const v = null, p = plan();'],
-  ['Löschen ohne Papierkorb', 'assets/kalender.js', "aendern(id, (r) => { r.data.geloeschtAm = jetztIso(); });", "daten.eintraege = alle().filter((x) => x.id !== id); speichern();"],
-  ['Doppelte nicht zusammengeführt', 'assets/kalender.js', 'const erg = K.d.ergaenzung(behalten, a);', 'const erg = { data: {} }; continue;'],
-  ['Glocke merkt sich nichts', 'assets/kalender.js', 'const g = lies(GEMELDET, []); g.push(n.key); schreib(GEMELDET, g.slice(-500));', ''],
-  ['.ics trägt den Namen der Familienakte', 'assets/kalender.js', ".replace('X-WR-CALNAME:Familienakte', 'X-WR-CALNAME:Private Brain Pro')", ''],
-  ['Backup ohne Kalender', 'native/native-sicherung.js', "if (window.PBKalender?.anzahl?.()) { const kal = window.PBKalender.snapshot(); liste.push({ art: 'kalender', q: textQuelle(kal), size: new TextEncoder().encode(kal).length }); }", ''],
-  ['Einlesen legt doppelt an', 'assets/kalender.js', "if (!h) { alle().push(r); neu++; }", "alle().push({ ...r }); neu++; if (!h) {}"],
-  ['Englisch fehlt', 'assets/kalender.js', "titel: ['Kalender', 'Calendar',", "titel: ['Kalender', 'Kalender',"],
+  { name: 'Bündel ein Zeichen anders', tun: ersetze('assets/kalender-rahmen/kalender.js', 'Fristen und Aufgaben', 'Fristen und Aufgabem'), lauf: pin, erwartet: /kalender\.js weicht vom Pin ab/ },
+  { name: 'Bündel ein Zeichen anders (Probe im Browser)', tun: ersetze('assets/kalender-rahmen/kalender.js', 'Fristen und Aufgaben', 'Fristen und Aufgabem'), lauf: probe, erwartet: /ROT: Rahmen ist gepinnt/ },
+  { name: 'Gestell geändert, nicht neu gebaut', tun: ersetze('kalender-rahmen/seite.tsx', 'PrivatBrainPro', 'PrivatBrainPro2'), lauf: pin, erwartet: /Gestell seite\.tsx geändert/ },
+  { name: 'Rahmen fehlt', tun: (k) => rmSync(join(k, 'assets/kalender-rahmen/index.html')), lauf: pin, erwartet: /index\.html fehlt/ },
+  { name: 'Rahmen fehlt (Probe im Browser)', tun: (k) => rmSync(join(k, 'assets/kalender-rahmen/index.html')), lauf: probe, erwartet: /ROT: (Abbruch|Tipp öffnet|Seite heißt)/ },
+  { name: 'Eigener Speichername weg (Tresor der Familienakte)', tun: ersetze('assets/kalender-rahmen/kalender.js', 'PrivatBrainPro:', ''), lauf: probe, erwartet: /ROT: Gespeichert wird im eigenen Browser-Tresor/ },
+  { name: 'Glocke-Rahmen wird nicht angehängt', tun: ersetze('assets/kalender.js', 'knopfSetzen(); document.body.append(glocke);', 'knopfSetzen();'), lauf: probe, erwartet: /ROT: Vor dem ersten Öffnen/ },
+  { name: 'Seite schon beim Start geladen', tun: ersetze('assets/kalender.js', 'if (sichtbar()) seiteLaden();', 'seiteLaden();'), lauf: probe, erwartet: /ROT: Vor dem ersten Öffnen/ },
+  { name: 'Brücke ohne Gerätekalender', tun: ersetze('assets/kalender-bruecke.js', "if (plattform === 'android' && geraet)", 'if (false)'), lauf: probe, erwartet: /ROT: Android: „Kalender auf diesem Gerät“/ },
+  { name: 'Brücke reicht das ganze Capacitor durch', tun: ersetze('assets/kalender-bruecke.js', 'Plugins: { FamilienakteKalender: geraet } }', 'Plugins: { FamilienakteKalender: geraet, AndroidDiktat: {} } }'), lauf: probe, erwartet: /ROT: Android: der Rahmen bekommt nur das Kalender-Plugin/ },
+  { name: 'Windows: Google/Microsoft nicht weggelassen', tun: ersetze('assets/kalender-bruecke.js', "if (plattform === 'windows') window.FamilienakteKalenderKonten", "if (plattform === 'windows') window.__nichts"), lauf: probe, erwartet: /ROT: (Windows: Google und Microsoft|Abbruch)/ },
+  { name: 'Mikrofon geht nicht über die App', tun: ersetze('assets/kalender-bruecke.js', 'window.SpeechRecognition = window.webkitSpeechRecognition = PBErkennung;', ''), lauf: probe, erwartet: /ROT: Mikrofon im Eingabefenster/ },
+  { name: 'Gerätekalender-Plugin von Hand geändert', tun: ersetze('android/app/src/main/java/de/familyprojekt/privatebrain/pro/FamilienakteKalenderPlugin.java', 'CalendarContract', 'CalendarContract '), lauf: plugin, erwartet: /weicht von der Vorlage ab/ },
 ];
-let gefangen = 0, durch = 0;
-const basis = mkdtempSync(join(tmpdir(), 'pb-kal-gegen-'));
-for (const [name, datei, alt, neu] of FAELLE) {
-  const kopie = join(basis, String(gefangen + durch));
-  cpSync(PB, kopie, { recursive: true, filter: (p) => !/\/(node_modules|www|\.git|\.cache|android|windows)(\/|$)/.test(p.slice(PB.length - 1)) });
-  symlinkSync(join(PB, 'node_modules'), join(kopie, 'node_modules'));
-  const pfad = join(kopie, datei), text = readFileSync(pfad, 'utf8');
-  if (!text.includes(alt)) { console.log(`✗ toter Anker: ${name}`); durch++; continue; }
-  writeFileSync(pfad, text.replace(alt, neu));
-  if (readFileSync(pfad, 'utf8') === text) { console.log(`✗ Eingriff ohne Wirkung: ${name}`); durch++; continue; }
-  const r = spawnSync(process.execPath, [join(PB, 'tools/test-kalender.mjs')], { env: { ...process.env, PB_ROOT: kopie + '/' }, encoding: 'utf8', timeout: 240000 });
-  const rot = (r.stdout.match(/✗ ROT: [^\n]*/g) || []);
-  if (r.status !== 0 && rot.length) { console.log(`✓ gefangen: ${name} → ${rot[0].slice(7, 110)}`); gefangen++; } else { console.log(`✗ DURCHGERUTSCHT: ${name}`); durch++; }
-  rmSync(kopie, { recursive: true, force: true });
+let gefangen = 0, durch = 0, falsch = 0, tot = 0;
+for (const f of FAELLE) {
+  const k = mkdtempSync(join(tmpdir(), 'pb-kal-'));
+  try {
+    cpSync(PB, k, { recursive: true, filter: (q) => !/\/(node_modules|www|\.git|android\/app\/build|docs\/design)(\/|$)/.test(q.slice(PB.length - 1)) });
+    symlinkSync(join(PB, 'node_modules'), join(k, 'node_modules'));
+    try { f.tun(k); } catch (e) { console.log(`✗ TOTER ANKER: ${f.name} – ${e.message}`); tot++; continue; }
+    const r = spawnSync('node', [join(k, f.lauf[0]), ...f.lauf.slice(1)], { cwd: k, encoding: 'utf8', env: { ...process.env, PB_ROOT: k + '/', PB_OHNE_GLOCKE: '1' }, timeout: 300000 });
+    const aus = (r.stdout || '') + (r.stderr || '');
+    if (r.status === 0) { console.log(`✗ DURCHGERUTSCHT: ${f.name}`); durch++; }
+    else if (!f.erwartet.test(aus)) { console.log(`✗ ROT AUS FALSCHEM GRUND: ${f.name}\n   ${aus.split('\n').filter((z) => /ROT/.test(z)).slice(0, 3).join('\n   ')}`); falsch++; }
+    else { console.log(`✓ gefangen: ${f.name}`); gefangen++; }
+  } finally { rmSync(k, { recursive: true, force: true }); }
 }
-// Pin des Kerns: ein Byte anders
-{
-  const kopie = join(basis, 'pin');
-  cpSync(join(PB, 'assets/kalenderkern'), join(kopie, 'assets/kalenderkern'), { recursive: true });
-  cpSync(join(PB, 'tools/kalender-nachziehen.mjs'), join(kopie, 'tools/kalender-nachziehen.mjs'));
-  const f = join(kopie, 'assets/kalenderkern/kalender-eingabe.ts'); writeFileSync(f, readFileSync(f, 'utf8').replace('"Tagebuch"', '"Tagebuc h"'));
-  const r = spawnSync(process.execPath, [join(kopie, 'tools/kalender-nachziehen.mjs'), '--pruefen'], { encoding: 'utf8' });
-  if (r.status !== 0 && /ROT/.test(r.stdout)) { console.log('✓ gefangen: Kern von Hand geändert → Pin ROT'); gefangen++; } else { console.log('✗ DURCHGERUTSCHT: Kern von Hand geändert'); durch++; }
-}
-rmSync(basis, { recursive: true, force: true });
-console.log(`\nGegenprobe Kalender: ${gefangen} gefangen · ${durch} durchgerutscht`);
-process.exit(durch ? 1 : 0);
+console.log(`\nGegenprobe Kalender: ${gefangen} gefangen · ${durch} durchgerutscht · ${falsch} aus falschem Grund · ${tot} tote Anker`);
+process.exit(durch || falsch || tot ? 1 : 0);

@@ -1,6 +1,6 @@
 {
   "name":"private-brain-pro-windows",
-  "version":"1.0.69",
+  "version":"1.0.70",
   "private":true,
   "type":"module",
   "scripts":{"tauri":"tauri","test:engine":"node engine/test.mjs"},
