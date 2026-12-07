@@ -649,7 +649,11 @@
   el('explorerFilter').oninput=()=>{chipIgnore=new Set([...chipIgnore].filter(w=>foldText(el('explorerFilter').value).includes(w)));renderExplorer();};
   // Rückschritt im leeren Feld nimmt das letzte feste Kästchen weg
   el('explorerFilter').addEventListener('keydown',ev=>{if(ev.key==='Backspace'&&!el('explorerFilter').value&&chips.length){chips.pop();renderExplorer();}});
-  addEventListener('pb-kern-geordnet',()=>{if(el('panel-explorer')?.classList.contains('on')||el('explorerFiles')?.childElementCount)renderExplorer();});el('explorerSort').onchange=()=>{el('explorerSort').dataset.chosen='1';explorerReverse=false;renderExplorer();};
+  // Das Nachordnen im Hintergrund zeichnet neu; wer gerade mit der Tastatur im Ordnerbaum steht, behält seinen Platz
+  // (sonst ging der nächste Pfeil ins Leere – gefunden 07.12.2026 mit test-adaptive).
+  addEventListener('pb-kern-geordnet',()=>{if(!(el('panel-explorer')?.classList.contains('on')||el('explorerFiles')?.childElementCount))return;
+    const a=document.activeElement,pfad=a?.matches?.('#explorerTree button.explorer-folder')?a.dataset.path:null;renderExplorer();
+    if(pfad!=null)el('explorerTree').querySelector(`button.explorer-folder[data-path="${CSS.escape(pfad)}"]`)?.focus();});el('explorerSort').onchange=()=>{el('explorerSort').dataset.chosen='1';explorerReverse=false;renderExplorer();};
   el('explorerHome').onclick=()=>openFolder('',{clear:true});
   el('explorerUp').onclick=()=>openFolder(folderPath.startsWith('topic:')?'':lastModel?.get(folderPath)?.parent??'');
   new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
