@@ -24,7 +24,7 @@ Auftrag: Klaus 09.12.2026 über die Leitsitzung M (im Auftrag der Hauptsitzung F
   Ablagen als `Ort/JJJJ-MM-TT_Absender_Titel.pdf`; angehakte Termine als Fristen in den Kalender (`PBKalender.termineEintragen`,
   derselbe Einlese-Weg wie das Backup, ergänzt nur). Nicht Bestätigtes bleibt zum späteren Prüfen.
 - **Einstellungen › Texterkennung:** Satz „Seiten putzen …“, Wahl „Genau (PaddleOCR)“ / „Schnell (Tesseract)“, Lizenzzeile.
-  Ab Werk „Genau“ nur unter Windows **und** bei isolierter Seite (Klaus über M, wie WPP #105); Android und Browser „Schnell“.
+  Ab Werk „Genau“ nur unter Windows **und** bei isolierter Seite (Klaus über M, wie WPP #105); da Windows nicht isoliert ist (Bedeutungs-Modell, siehe unten), heute überall ab Werk „Schnell“.
 
 ## Bauteile
 
@@ -53,14 +53,15 @@ Nichts zu putzen, unverändert (byte-1:1).
 
 ### Isolation (mehrere Rechenfäden für „Genau“)
 
-- **Windows (Tauri): isoliert.** COOP `same-origin` + COEP `credentialless` in `tauri.conf.json`; die Werkzeug-Rahmen (`pbtool.localhost`,
-  Kimboard/Kimseek) liefern selbst COEP `credentialless` und CORP `cross-origin` (`tools.rs`), sonst blockiert die isolierte Seite sie.
-  Geprüft (Lesen im Code): Kalender-Rahmen und Pro-Verbund-Karte gleiche Adresse; Mail-Ansicht ist ein `srcdoc`-Rahmen (erbt); fremde
-  Bilder in Mails laden ohne Anmeldedaten (credentialless); Blob-Worker (PaddleOCR, Putzen) durch `worker-src 'self' blob:` erlaubt.
-  **Windows-Abnahme der CI:** scheitert schon auf `main` (`e73eb5c`, Lauf 48289250826) an derselben Stelle („test-only empty publisher
-  list is read“) – vorbestehend, nicht durch die Isolation. Eine Zwischenfassung dieses PR hatte die Isolation deshalb kurz
-  herausgenommen; das war ein Fehlschluss und ist zurückgenommen. Folge: alles hinter dieser Stelle der Abnahme (u. a. Werkzeug-Rahmen
-  unter Isolation, „Genau“ mit mehreren Fäden im echten WebView2) ist **ungeprüft**, bis die Abnahme auf main wieder läuft.
+- **Windows (Tauri): nicht isoliert – gemessen, warum.** Eingebaut und in der Windows-Abnahme gefahren (Lauf 48416765145): COOP
+  `same-origin` + COEP `credentialless` in `tauri.conf.json`, dazu COEP/CORP für die Werkzeug-Rahmen (`pbtool.localhost`, `tools.rs`).
+  Ergebnis: die Werkzeug-Rahmen luden (PASS „licensed tool is authorized on its own origin“), aber das **Bedeutungs-Modell startete nicht
+  mehr**: auf der isolierten Seite wählt transformers.js 2.17.2 die mehrfädige `ort-wasm-simd-threaded.wasm`, die nicht im App-Paket liegt
+  („blocked by CORS … ort-wasm-simd-threaded.wasm“, dann „ModelLoadError … APP_OFFLINE“). Modul 03 ist byte-1:1 (nicht anpassbar).
+  Deshalb ohne Isolation; „Genau“ ist damit auch unter Windows ab Werk aus (Regel: nur bei isolierter Seite), wählbar mit einem Faden.
+  Wieder einschalten erst, wenn die mehrfädige onnxruntime-Datei des Modells mitgeliefert und gepinnt ist (eigene Sitzung).
+  Dabei gefunden und behoben (eigener Commit): die Windows-Abnahme war schon auf main zeitabhängig rot („test-only empty publisher
+  list is read“, e73eb5c) – die Testumleitung griff nicht immer beim ersten Abruf; jetzt wird bis zu 5 s gelesen (`installed.mjs`).
 - **Android:** bereits vorbereitet über `ModellAblage.isolation` (COOP/COEP nur für die Hauptseite bei „Auf dem Gerät“); die Android-WebView
   kann ohnehin kein SharedArrayBuffer (in Workflow PDF Pro gemessen) → 1 Faden, ab Werk „Schnell“. Der Lesekern startet seine Worker über
   Blob-Adressen und läuft damit auch auf einer isolierten Seite.

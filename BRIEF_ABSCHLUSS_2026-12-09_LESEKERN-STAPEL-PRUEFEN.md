@@ -7,7 +7,7 @@ Auftrag: Leitsitzung M im Auftrag der Hauptsitzung Familienakte (Klaus: „los�
 - **Teil A – Lesekern:** `native/lesekern/` byte-gleich aus Workflow-PDF-Pro `b21607e8f43a8fc27781f921a0fc1b61cf815aaf`
   (Pin `tools/native/lesekern-herkunft.json`, Prüfung in `npm test` und im CI-Job). Anschluss am echten Tesseract
   (`tesseractAnbinden(actual)`), Fassade unverändert eingefroren, Prüfkern ungeputzt. Kasten „Texterkennung“ (Genau/Schnell, Lizenzen).
-  Windows isoliert (COOP/COEP), Werkzeug-Rahmen angepasst; die Windows-Abnahme der CI scheitert schon auf main an derselben Stelle (vorbestehend), dahinter ungeprüft; Trennblatt `FA-TRENNBLATT-1`.
+  Windows-Isolation gemessen und verworfen (Bedeutungs-Modell startete damit nicht, Mehrfaden-Datei fehlt im Paket) – „Genau“ überall ab Werk aus; die auf main zeitabhängig rote Windows-Abnahme ist repariert; Trennblatt `FA-TRENNBLATT-1`.
 - **Teil C – Masse:** 31 PDFs / 124 Seiten, Seite für Seite, Abbrechen + Fortsetzen geprüft; ProHintergrund hält den Lauf auf Android.
 - **Teil D – Gradle-429-Schutz** in `android.yml` und `android-release.yml` (Herkunft im Lesekern-Pin).
 
@@ -16,7 +16,7 @@ Bedienung, Bauteile, Proben, Grenzen: [docs/LESEKERN-UND-STAPEL.md](docs/LESEKER
 ## Offen / für die nächste Sitzung
 
 1. Stapel-Kern ist auf dem festen Stand Familienakte main `880a9dd` (M, 21:15 UTC); ändert L `lib/stapel-kern/`, neu nachziehen: `node tools/stapelkern-nachziehen.mjs --quelle ../Meine-Familienakte --zweig main`.
-2. Am Gerät prüfen (Klaus, siehe unten). Windows-Abnahme auf main reparieren („test-only empty publisher list is read“, vorbestehend seit `e73eb5c`); erst dann sind Werkzeug-Rahmen und „Genau“ unter Isolation in WebView2 geprüft.
+2. Am Gerät prüfen (Klaus, siehe unten). Windows-Isolation erst wieder an, wenn `ort-wasm-simd-threaded.wasm` des Bedeutungs-Modells mitgeliefert und gepinnt ist.
 3. Klone: Private Akte (`klone/privat-brain-pro`) und Familienakte (`public/apps/pb-mail`) wurden hier **nicht** angefasst.
 4. Veröffentlichen nur auf Klaus' Wort: Android `android-release.yml` (channel `public`, tag `v1.0.76`, source_commit = main-SHA),
    Windows `windows-release.yml` (commit = main-SHA, tag `windows-v1.0.76`), danach `marktplatz-release.yml` (fassung `1.0.76`).

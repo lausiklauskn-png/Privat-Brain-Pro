@@ -8,7 +8,7 @@
    Geputzt (Farbmuster weg, Papier ausgeglichen, gerade gezogen, Seitenaufteilung PSM 3) wird nur, was Stapel prüfen über
    PBOCR.lesen liest. Der Prüfkern (pruefer-anhang.js) liest unverändert – er sucht versteckte Anweisungen, auch blasse.
    Leser: „Genau“ (PaddleOCR) oder „Schnell“ (Tesseract). Ab Werk „Genau“ nur unter Windows UND bei isolierter Seite (Klaus über M, wie WPP #105);
-   Windows ist isoliert (tauri.conf.json), Android und Browser ab Werk „Schnell“ (WebView kann keine Isolation, gemessen in WPP 4,4×).
+   Windows ist (noch) nicht isoliert – mit COOP/COEP startete das Bedeutungs-Modell nicht –, also heute überall ab Werk „Schnell“ (WebView kann keine Isolation, gemessen in WPP 4,4×).
    Aus nur für Proben/Gegenproben: localStorage „pb_seite_putzen_v1“ = „aus“. */
 (() => {
   'use strict';
