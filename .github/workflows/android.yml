@@ -39,6 +39,32 @@ jobs:
           fi
         env:
           PB_BROWSER_ENGINE: ${{ matrix.engine }}
+  lesekern-stapel:
+    # Lesekern „Seiten putzen“ (echtes Tesseract + PaddleOCR) und „Stapel prüfen“ (Masse 31 PDFs / 124 Seiten) mit Gegenproben:
+    # eigener Job, damit validate nicht über seine Zeit kommt (in Workflow PDF Pro riss native-web sonst die Grenze).
+    name: Lesekern und Stapel prüfen
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Browser installieren
+        run: npx playwright-core install --with-deps chromium
+      - run: node tools/native/lesekern-nachziehen.mjs --pruefen
+      - run: node tools/stapelkern-nachziehen.mjs --pruefen
+      - run: npm run build:web
+      - name: Proben und Gegenproben
+        run: |
+          set -euo pipefail
+          export CB_CHROMIUM="$(node --input-type=module -e 'import {chromium} from "playwright-core"; process.stdout.write(chromium.executablePath())')"
+          node tools/native/test-lesekern.mjs
+          node tools/native/test-stapel.mjs
+          node tools/native/gegenprobe-lesekern.mjs
+          node tools/native/gegenprobe-stapel.mjs
   validate:
     runs-on: ubuntu-24.04
     steps:
@@ -51,6 +77,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle   # Maven Central drosselt (HTTP 429): Abhängigkeiten aus dem Cache
       - name: Android SDK des GitHub-Runners prüfen
         run: |
           set -euo pipefail
@@ -89,7 +116,8 @@ jobs:
         env:
           TRANSLATION_REAL_MODELS_DIR: ${{ runner.temp }}/translation-fixtures
       - run: npm test --prefix mail-service
-      - run: ./gradlew --no-daemon --max-workers=2 testDebugUnitTest assembleDebug lintDebug
+      # Maven Central drosselt (HTTP 429): Wiederholung NUR bei 429 (tools/ci/gradle-mit-wiederholung.sh, byte-gleich aus Workflow PDF Pro #100).
+      - run: bash ../tools/ci/gradle-mit-wiederholung.sh --no-daemon --max-workers=2 testDebugUnitTest assembleDebug lintDebug
         working-directory: android
       - uses: actions/upload-artifact@v7.0.2
         with:
@@ -112,6 +140,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle   # Maven Central drosselt (HTTP 429): Abhängigkeiten aus dem Cache
       - run: npm ci --ignore-scripts
       - run: npm run sync:android
       - name: KVM für den Android-Test aktivieren
@@ -149,15 +178,16 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle   # Maven Central drosselt (HTTP 429): Abhängigkeiten aus dem Cache
       - run: npm ci --ignore-scripts
       - run: npm run sync:android
       - name: Test-App und getrennte Instrumentierung bauen
         run: |
           set -euo pipefail
           exec > >(tee "$RUNNER_TEMP/probe-build.log") 2>&1
-          ./android/gradlew --no-daemon --max-workers=2 -p android assembleDebug
+          (cd android && bash ../tools/ci/gradle-mit-wiederholung.sh --no-daemon --max-workers=2 assembleDebug)
           python3 tools/native/test-signing-key.py
-          ./android/gradlew --no-daemon --max-workers=2 -p tools/native/upgrade-probe -PprobeTarget=de.familyprojekt.privatebrain.pro.preview.debug assembleDebug
+          (cd android && bash ../tools/ci/gradle-mit-wiederholung.sh --no-daemon --max-workers=2 -p ../tools/native/upgrade-probe -PprobeTarget=de.familyprojekt.privatebrain.pro.preview.debug assembleDebug)
       - name: KVM aktivieren
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

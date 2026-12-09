@@ -132,11 +132,11 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "$RELEASE_CHANNEL" == stable ]]; then
-            ./gradlew --no-daemon --max-workers=2 assembleRelease bundleRelease lintRelease
+            bash ../tools/ci/gradle-mit-wiederholung.sh --no-daemon --max-workers=2 assembleRelease bundleRelease lintRelease
           else
             # The App Bundle (.aab) for Google Play carries the same identity as the APK (Klaus 2026-10-21).
-            ./gradlew --no-daemon --max-workers=2 assemblePreview bundlePreview lintPreview
-            ./gradlew --no-daemon --max-workers=2 -p "$RUNNER_TEMP/upgrade-probe" assembleRelease
+            bash ../tools/ci/gradle-mit-wiederholung.sh --no-daemon --max-workers=2 assemblePreview bundlePreview lintPreview
+            bash ../tools/ci/gradle-mit-wiederholung.sh --no-daemon --max-workers=2 -p "$RUNNER_TEMP/upgrade-probe" assembleRelease
           fi
       - name: Signatur, Paket, Name, Debug-Flag und Versionsfortschritt prüfen
         env:
