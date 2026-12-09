@@ -14,7 +14,11 @@ for(const dep of deps){
   const path=join(build,'lib',`${dep.name}-${dep.version}.jar`);
   let bytes=await readFile(path).catch(()=>null);
   if(!bytes||hash(bytes)!==dep.sha256){
-    const response=await fetch(dep.url);if(!response.ok)throw Error('Dependency download failed: '+dep.name);
+    // Maven Central drosselt (HTTP 429, 09.12.2026 auch hier): wiederholen NUR bei 429, wie tools/ci/gradle-mit-wiederholung.sh;
+    // jeder andere Fehler schlägt sofort durch. Prüfsumme danach unverändert.
+    let response;for(let versuch=1;;versuch++){response=await fetch(dep.url);if(response.status!==429||versuch>=4)break;
+      const warten=Math.min(120,Number(response.headers.get('retry-after'))||30*versuch);console.warn(`Maven Central drosselt (429) bei ${dep.name} – Versuch ${versuch} von 4, neuer Versuch in ${warten} s`);await new Promise(r=>setTimeout(r,warten*1000));}
+    if(!response.ok)throw Error('Dependency download failed: '+dep.name+' (HTTP '+response.status+')');
     bytes=Buffer.from(await response.arrayBuffer());
     if(hash(bytes)!==dep.sha256)throw Error('Dependency hash mismatch: '+dep.name);
     await writeFile(path,bytes);
