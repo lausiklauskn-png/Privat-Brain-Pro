@@ -5,7 +5,7 @@
   "version":"1.0.76",
   "identifier":"de.familyprojekt.privatebrain.pro",
   "build":{"frontendDist":"../dist","beforeBuildCommand":"node tools/build-web.mjs"},
-  "app":{"withGlobalTauri":false,"windows":[],"security":{"csp":null}},
+  "app":{"withGlobalTauri":false,"windows":[],"security":{"csp":null,"headers":{"Cross-Origin-Opener-Policy":"same-origin","Cross-Origin-Embedder-Policy":"credentialless"}}},
   "bundle":{
     "active":true,"targets":["nsis"],"publisher":"Private Brain Pro",
     "category":"Productivity","shortDescription":"Eigene Dokumente und E-Mails privat sammeln, ordnen und finden",
