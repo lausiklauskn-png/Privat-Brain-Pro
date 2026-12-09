@@ -14,6 +14,9 @@ focus_diagnostics() {
   timeout -k 1s 3s adb shell dumpsys power 2>/dev/null |
     LC_ALL=C awk '/mWakefulness=|mInteractive=|mHoldingDisplaySuspendBlocker=|Display Power: state=|mDisplayPowerRequest=|mScreenOffTimeoutSetting=|mStayOn=/ {if(n++<16)print substr($0,1,400)}' || true
 }
+# Maven Central drosselt (HTTP 429, 09.12.2026): App und Testpaket VORHER bauen, Wiederholung nur bei 429
+# (tools/ci/gradle-mit-wiederholung.sh). Damit sind alle Abhängigkeiten geladen; der Testlauf darunter bleibt einmalig und unverändert.
+(cd android && bash ../tools/ci/gradle-mit-wiederholung.sh --no-daemon --max-workers=2 :app:assembleDebug :app:assembleDebugAndroidTest)
 focus_diagnostics before-instrumentation
 if (cd android && ./gradlew --no-daemon --max-workers=2 :app:connectedDebugAndroidTest); then
   python3 tools/native/assert-instrumentation.py
