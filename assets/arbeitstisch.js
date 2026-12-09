@@ -10,7 +10,7 @@
 (function () {
   'use strict';
   const L = {
-    de: { auge: 'Ansehen', stift: 'Bearbeiten', akte: 'An {akte}', muell: 'Entfernen', zurueck: 'Wiederherstellen', weg: 'Endgültig entfernen',
+    de: { stern: 'Favorit', alleZurueck: 'Alle wiederherstellen ({n})', leeren: 'Papierkorb leeren ({n})', leerenFrage: 'Den Papierkorb leeren? {n} Einträge sind danach endgültig weg – Mails auch im Tresor. Dateien bleiben, wo sie liegen.', geleert: 'Papierkorb geleert.', alleZurueckGelegt: 'Alle wiederhergestellt.', anbieterZurueck: 'Wiederhergestellt – auch beim Anbieter zurückgeholt.', anbieterNichtDa: 'Wiederhergestellt. Beim Anbieter lag die Mail nicht mehr im Papierkorb.', auge: 'Ansehen', stift: 'Bearbeiten', akte: 'An {akte}', muell: 'Entfernen', zurueck: 'Wiederherstellen', weg: 'Endgültig entfernen',
       titel: 'Titel', bereich: 'Bereich – auswählen oder eintippen', datum: 'Datum', absender: 'Absender', notiz: 'Notiz', erledigt: 'Erledigt',
       uebernehmen: 'Übernehmen', abbrechen: 'Abbrechen', mehr: 'Prüfung, Herkunft, Kategorie',
       inAkte: 'in der {name}', imKorb: 'im Papierkorb', erledigtMarke: 'erledigt',
@@ -20,7 +20,7 @@
       gelegt: 'In den Papierkorb gelegt.', zurueckGelegt: 'Wiederhergestellt.', entfernt: 'Endgültig aus Private Brain genommen.', wegFrage: '„{name}“ endgültig aus Private Brain nehmen? Das Original bleibt, wo es ist.',
       filterAkte: 'An die Akte gegeben', filterKorb: 'Papierkorb', filterAlle: 'Arbeitstisch', akteFehlt: 'Original fehlt – erst „Originale suchen“, dann in die Akte.',
       wfpdf: 'Mit Workflow PDF bearbeiten', wfpdfOk: 'An Workflow PDF Pro weitergegeben.', gespeichert: 'Gespeichert.' },
-    en: { auge: 'View', stift: 'Edit', akte: 'To {akte}', muell: 'Remove', zurueck: 'Restore', weg: 'Remove for good',
+    en: { stern: 'Favourite', alleZurueck: 'Restore all ({n})', leeren: 'Empty bin ({n})', leerenFrage: 'Empty the bin? {n} entries will be gone for good – emails also in the vault. Files stay where they are.', geleert: 'Bin emptied.', alleZurueckGelegt: 'All restored.', anbieterZurueck: 'Restored – also brought back at the provider.', anbieterNichtDa: 'Restored. The email was no longer in the provider’s bin.', auge: 'View', stift: 'Edit', akte: 'To {akte}', muell: 'Remove', zurueck: 'Restore', weg: 'Remove for good',
       titel: 'Title', bereich: 'Area – choose or type', datum: 'Date', absender: 'Sender', notiz: 'Note', erledigt: 'Done',
       uebernehmen: 'Apply', abbrechen: 'Cancel', mehr: 'Check, source, category',
       inAkte: 'in {name}', imKorb: 'in the bin', erledigtMarke: 'done',
@@ -30,7 +30,7 @@
       gelegt: 'Moved to the bin.', zurueckGelegt: 'Restored.', entfernt: 'Removed from Private Brain for good.', wegFrage: 'Remove “{name}” from Private Brain for good? The original stays where it is.',
       filterAkte: 'Passed to the file', filterKorb: 'Bin', filterAlle: 'Desk', akteFehlt: 'Original missing – first “Find originals”, then into the file.',
       wfpdf: 'Edit with Workflow PDF', wfpdfOk: 'Passed on to Workflow PDF Pro.', gespeichert: 'Saved.' },
-    ru: { auge: 'Просмотр', stift: 'Изменить', akte: 'В {akte}', muell: 'Удалить', zurueck: 'Восстановить', weg: 'Удалить насовсем',
+    ru: { stern: 'Избранное', alleZurueck: 'Восстановить все ({n})', leeren: 'Очистить корзину ({n})', leerenFrage: 'Очистить корзину? {n} записей будут удалены навсегда – письма и в сейфе. Файлы останутся на месте.', geleert: 'Корзина очищена.', alleZurueckGelegt: 'Всё восстановлено.', anbieterZurueck: 'Восстановлено – и у провайдера.', anbieterNichtDa: 'Восстановлено. У провайдера письма в корзине уже нет.', auge: 'Просмотр', stift: 'Изменить', akte: 'В {akte}', muell: 'Удалить', zurueck: 'Восстановить', weg: 'Удалить насовсем',
       titel: 'Название', bereich: 'Раздел – выбрать или ввести', datum: 'Дата', absender: 'Отправитель', notiz: 'Заметка', erledigt: 'Готово',
       uebernehmen: 'Применить', abbrechen: 'Отмена', mehr: 'Проверка, источник, категория',
       inAkte: 'в {name}', imKorb: 'в корзине', erledigtMarke: 'готово',
@@ -40,7 +40,7 @@
       gelegt: 'Перемещено в корзину.', zurueckGelegt: 'Восстановлено.', entfernt: 'Удалено из Private Brain насовсем.', wegFrage: 'Удалить «{name}» из Private Brain насовсем? Оригинал остаётся на месте.',
       filterAkte: 'Передано в архив', filterKorb: 'Корзина', filterAlle: 'Рабочий стол', akteFehlt: 'Нет оригинала – сначала «Найти оригиналы».',
       wfpdf: 'Изменить в Workflow PDF', wfpdfOk: 'Передано в Workflow PDF Pro.', gespeichert: 'Сохранено.' },
-    pl: { auge: 'Podgląd', stift: 'Edytuj', akte: 'Do {akte}', muell: 'Usuń', zurueck: 'Przywróć', weg: 'Usuń na stałe',
+    pl: { stern: 'Ulubione', alleZurueck: 'Przywróć wszystko ({n})', leeren: 'Opróżnij kosz ({n})', leerenFrage: 'Opróżnić kosz? {n} wpisów zniknie na stałe – wiadomości także w sejfie. Pliki zostają tam, gdzie są.', geleert: 'Kosz opróżniony.', alleZurueckGelegt: 'Wszystko przywrócono.', anbieterZurueck: 'Przywrócono – także u dostawcy.', anbieterNichtDa: 'Przywrócono. U dostawcy wiadomości nie było już w koszu.', auge: 'Podgląd', stift: 'Edytuj', akte: 'Do {akte}', muell: 'Usuń', zurueck: 'Przywróć', weg: 'Usuń na stałe',
       titel: 'Tytuł', bereich: 'Obszar – wybierz lub wpisz', datum: 'Data', absender: 'Nadawca', notiz: 'Notatka', erledigt: 'Załatwione',
       uebernehmen: 'Zastosuj', abbrechen: 'Anuluj', mehr: 'Sprawdzenie, źródło, kategoria',
       inAkte: 'w {name}', imKorb: 'w koszu', erledigtMarke: 'załatwione',
@@ -88,6 +88,13 @@
       const b = el('button', 'ghost at-chip', t(k) + (n != null ? ' (' + n + ')' : '')); b.type = 'button'; b.dataset.atAnsicht = a;
       b.setAttribute('aria-pressed', String(ansicht === a)); b.onclick = () => ansichtWaehlen(a); bar.append(b);
     }
+    // Im Papierkorb: alle wiederherstellen, leeren (mit Rückfrage) und wie lange gelöschte Mails dort bleiben (Erklärung hinter ⓘ).
+    if (ansicht === 'korb' && nKorb) {
+      const alle = el('button', 'ghost at-chip', t('alleZurueck', { n: nKorb })); alle.type = 'button'; alle.dataset.atKorbAlle = 'zurueck'; alle.onclick = () => void alleWiederherstellen();
+      const leer = el('button', 'ghost at-chip', t('leeren', { n: nKorb })); leer.type = 'button'; leer.dataset.atKorbAlle = 'leeren'; leer.onclick = () => void leeren();
+      bar.append(alle, leer);
+    }
+    if (ansicht === 'korb' && window.PBMailAufbewahrung) bar.append(PBMailAufbewahrung.einstellungZeile());
     files.append(bar);
   }
 
@@ -117,7 +124,9 @@
     const marken = el('span', 'at-marken');
     if (r.akte) { const m = el('span', 'at-marke at-marke-akte', t('inAkte', { name: r.akte.name || '' }) + (r.akte.bereich ? ' · ' + r.akte.bereich : '')); m.dataset.atMarke = 'akte'; marken.append(m); }
     if (r.erledigt) { const m = el('span', 'at-marke at-marke-ok', t('erledigtMarke')); m.dataset.atMarke = 'erledigt'; marken.append(m); }
-    if (r.papierkorb) { const m = el('span', 'at-marke at-marke-korb', t('imKorb')); m.dataset.atMarke = 'korb'; marken.append(m); }
+    // Klaus 09.12.2026: Stern = Favorit = immer behalten; überall sichtbar.
+    if (r.mail && (r.mailStar || r.mailFlagged)) { const m = el('span', 'at-marke at-marke-stern', t('stern')); m.dataset.atMarke = 'stern'; marken.append(m); }
+    if (r.papierkorb) { const bis = window.PBMailAufbewahrung?.korbMarke(r); const m = el('span', 'at-marke at-marke-korb', bis || t('imKorb')); m.dataset.atMarke = 'korb'; marken.append(m); }
     if (marken.childElementCount) unter.append(marken);
     mitte.append(name, unter, ...(opt.extra || []));
     mitte.onclick = (ev) => { if (ev.target === mitte || ev.target === name || ev.target === unter) opt.oeffnen(); };
@@ -193,9 +202,36 @@
     }
     r.papierkorb = Date.now(); await speichern(r); hinweis(t('gelegt')); neu();
   }
-  async function wiederherstellen(r) { delete r.papierkorb; await speichern(r); hinweis(t('zurueckGelegt')); neu(); }
+  // Mails: wer eine Kopie zurückholt, will sie behalten – sie wird nie mehr von selbst gelöscht (native-mail-aufbewahrung.js).
+  // Mails: Wiederherstellen gibt den Stern (Stern = behalten) und holt einen abgelaufenen Newsletter auch beim Anbieter zurück.
+  async function zurueckEines(r) {
+    if (r.mail && window.PBMailAufbewahrung) return PBMailAufbewahrung.zurueckholen(r);
+    delete r.papierkorb; await speichern(r); return null;
+  }
+  async function wiederherstellen(r) {
+    const a = await zurueckEines(r); await speichern(r);
+    hinweis(a?.zurueck ? t('anbieterZurueck') : a?.weg ? t('anbieterNichtDa') : t('zurueckGelegt')); neu();
+  }
+  async function alleWiederherstellen() {
+    for (const r of (typeof CATALOG !== 'undefined' ? CATALOG : []).filter((x) => x.papierkorb)) { await zurueckEines(r); await speichern(r); }
+    hinweis(t('alleZurueckGelegt')); neu();
+  }
+  /** Papierkorb leeren (Klaus 09.12.2026): sofort, nach einer Rückfrage. Mails samt Kopie im Tresor, bei Dateien nur der Eintrag. */
+  async function leeren() {
+    const korb = (typeof CATALOG !== 'undefined' ? CATALOG : []).filter((x) => x.papierkorb);
+    if (!korb.length || !confirm(t('leerenFrage', { n: korb.length }))) return;
+    for (const r of korb) {
+      if (r.mail && window.PBMailAufbewahrung) { await PBMailAufbewahrung.wegNehmen(r); continue; }
+      const i = CATALOG.findIndex((x) => x.hash === r.hash); if (i >= 0) CATALOG.splice(i, 1);
+      try { HASHSET.delete(r.hash); SESSION_FILES?.delete?.(r.hash); } catch {}
+      try { if (typeof idbDelete === 'function') await idbDelete('catalog', r.hash); } catch {}
+    }
+    window.PBMailAufbewahrung?.nachziehen(); hinweis(t('geleert')); neu();
+  }
   async function endgueltig(r) {
     if (!confirm(t('wegFrage', { name: titelVon(r) }))) return;
+    // Mails: endgültig heißt endgültig – auch der nächste Abruf legt sie nicht wieder an, und das Inhaltsverzeichnis im Tresor folgt.
+    if (r.mail && window.PBMailAufbewahrung) { await PBMailAufbewahrung.wegNehmen(r); PBMailAufbewahrung.nachziehen(); hinweis(t('entfernt')); neu(); return; }
     const i = CATALOG.findIndex((x) => x.hash === r.hash); if (i >= 0) CATALOG.splice(i, 1);
     try { HASHSET.delete(r.hash); SESSION_FILES?.delete?.(r.hash); } catch {}
     try { if (typeof idbDelete === 'function') await idbDelete('catalog', r.hash); } catch {}

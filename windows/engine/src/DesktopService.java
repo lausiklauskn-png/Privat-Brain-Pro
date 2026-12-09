@@ -248,7 +248,7 @@ final class DesktopService {
         DesktopFiles.atomic(target,bytes);return new Selected(target.toFile(),safe);
     }
     private JSONObject vault(String method,JSONObject o)throws Exception {
-        if(method.startsWith("tresor"))return proTresor.call(method,o);
+        if(method.startsWith("tresor")||method.equals("aufraeumSperre"))return proTresor.call(method,o);
         return switch(method){
             case "state" -> vault.state();
             case "volumes" -> host.call("volumes",new JSONObject());
@@ -355,6 +355,8 @@ final class DesktopService {
                 if(data.length>20*1024*1024)throw new MailFailure("MESSAGE_TOO_LARGE");
                 yield new JSONObject().put("sourceBase64",Base64.encodeToString(data,Base64.NO_WRAP)).put("groesse",data.length);
             }
+            // Mail-Aufbewahrung (Klaus 09.12.2026): die ganze Mail als Kopie ins eigene Fach „Private Brain/Mail/“ des Pro-Tresors.
+            case "tresorKopie" -> proTresor.kopieAblegen(mail.raw(account,required(o,"folder"),required(o,"validity"),o.optLong("uid",-1)),o.optString("name","mail"),o.optLong("datum",0),o.optString("auszug",""));
             case "openAttachment" -> {
                 JSONObject message=recentMessage(account,o);
                 JSONArray attachments=message.getJSONArray("attachments");int index=o.optInt("index",-1);if(index<0||index>=attachments.length())throw new MailFailure("INVALID_INPUT");

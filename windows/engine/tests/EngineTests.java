@@ -248,6 +248,42 @@ public final class EngineTests {
             ok(!reopened.call("ProVault","tresorUebergabe",status).getBoolean("bestaetigt"),"Return delivery alone is not claimed as Family acceptance");
             sender.quittieren(back.getString("id"),sent.sha256);
             ok(reopened.call("ProVault","tresorUebergabe",status).getBoolean("bestaetigt"),"The actual target mark confirms the return");
+            // Mail-Aufbewahrung (Klaus 09.12.2026): Marken „übernommen“ anderer Apps und die Sperre fürs Aufräumen.
+            family.markeSetzen("private-brain","a1b2c3");
+            JSONObject marks=reopened.call("ProVault","tresorMarken",new JSONObject());
+            ok(marks.getString("ort").equals("tresor")&&marks.getJSONArray("marken").toList().contains("a1b2c3")&&marks.getJSONObject("apps").getInt("familienakte")==1,"Windows reads which Private Brain entries another Pro app has taken over");
+            JSONObject held=reopened.call("ProVault","aufraeumSperre",new JSONObject().put("nehmen",true).put("ms",600000));
+            Path lockFile=common.resolve("Private Brain").resolve("aufraeumen-sperre.json");
+            ok(held.getBoolean("gehalten")&&Files.readString(lockFile).contains("\"wer\":\"de.familyprojekt.privatebrain.pro.windows\""),"Clean-up lock is taken and names only the app, no mail content");
+            reopened.call("ProVault","aufraeumSperre",new JSONObject().put("nehmen",false));
+            ok(!Files.exists(lockFile),"Releasing the clean-up lock removes it");
+            String foreign=new JSONObject().put("format","pb-aufraeumen-sperre").put("version",1).put("wer","de.familyprojekt.familienakte").put("am",1).put("bis",System.currentTimeMillis()+600000).toString();
+            Files.writeString(lockFile,foreign);
+            JSONObject refused=reopened.call("ProVault","aufraeumSperre",new JSONObject().put("nehmen",true));
+            ok(!refused.getBoolean("gehalten")&&refused.getString("wer").equals("de.familyprojekt.familienakte")&&Files.readString(lockFile).equals(foreign),"A running clean-up of another app is never taken over or touched");
+            reopened.call("ProVault","aufraeumSperre",new JSONObject().put("nehmen",false));
+            ok(Files.readString(lockFile).equals(foreign),"Releasing never removes another app's valid lock");
+            Files.writeString(lockFile,foreign.replace("\"bis\":","\"bis\":1,\"alt\":"));
+            ok(reopened.call("ProVault","aufraeumSperre",new JSONObject().put("nehmen",true)).getBoolean("gehalten"),"An expired lock of another app is replaced");
+            reopened.call("ProVault","aufraeumSperre",new JSONObject().put("nehmen",false));
+            // Kopien im gemeinsamen Format: ablegen, in den Papierkorb-Ordner verschieben, lesbar wie vorher, endgültig löschen.
+            Path kopien=common.resolveSibling("pb-kopien");Files.createDirectories(kopien);
+            try(var pb=de.familyprojekt.tresor.TresorOrdner.anlegen(new de.familyprojekt.tresor.DateiAblage(kopien.toFile()),"private-brain",PASSWORD)){
+                pb.fachAnlegen("private-brain");var ablage=new de.familyprojekt.tresor.DateiAblage(kopien.toFile());
+                byte[] eml="Message-ID: <k1@example.invalid>\r\nSubject: Probe\r\n\r\nErfundener Text".getBytes(StandardCharsets.UTF_8);
+                JSONObject row=MailAufbewahrung.kopieAblegen(pb,eml,"Probe/Brief",5,"Erfundener Text");
+                String kid=row.getString("id");
+                ok(row.getString("verschluesselung").equals("fpt1")&&row.getString("verweis").equals("Mail/"+kid+".fpt")&&row.getString("name").equals("Probe_Brief.eml")&&row.getString("art").equals("message/rfc822"),"A mail copy lies in the shared format under Private Brain/Mail with the file id as row id");
+                JSONObject moved=MailAufbewahrung.kopieVerschieben(ablage,"Mail/"+kid+".fpt","Papierkorb");
+                var e=de.familyprojekt.tresor.Eintrag.ausMap(new JSONObject(row.toString()).put("verweis",moved.getString("verweis")).put("datum",row.getLong("datum")).put("groesse",row.getLong("groesse")).toMap());
+                byte[] gelesen;try(var in=pb.oeffnen("private-brain",e)){gelesen=in.readAllBytes();}
+                ok(moved.getString("verweis").equals("Papierkorb/"+kid+".fpt")&&!Files.exists(kopien.resolve("Private Brain/Mail/"+kid+".fpt"))&&Arrays.equals(gelesen,eml),"Moving a copy into Papierkorb/ keeps it readable for every app and leaves no second file");
+                fails("TRESOR_EINTRAG_UNGUELTIG",()->MailAufbewahrung.kopieLoeschen(ablage,"../tresorordner.json"));
+                fails("INVALID_INPUT",()->MailAufbewahrung.kopieVerschieben(ablage,"Papierkorb/"+kid+".fpt","Fremd"));
+                ok(MailAufbewahrung.kopieLoeschen(ablage,"Papierkorb/"+kid+".fpt").getBoolean("geloescht")&&!Files.exists(kopien.resolve("Private Brain/Papierkorb/"+kid+".fpt")),"Deleting for good removes only the own copy file");
+                var rows=TresorEinzug.eintraege(java.util.List.of(new JSONObject(row.toString()).put("datum",5L).toMap(),new JSONObject(row.toString()).put("datum",5L).put("verweis","Mail/andere.fpt").toMap()));
+                ok(rows.get(0).verschluesselung.equals("fpt1")&&rows.get(1).verschluesselung.equals("app"),"Only a row naming exactly its own copy file stays a shared-format row");
+            }
             fails("TRESOR_UEBERGABE_FREMD",()->reopened.call("ProVault","tresorUebergabe",new JSONObject(status.toString()).put("vaultId","foreign")));
             reopened.call("ProVault","tresorSperren",new JSONObject());
             ok(!reopened.call("ProVault","tresorZustand",new JSONObject()).getBoolean("offen"),"Explicit common-vault lock does not reopen a remembered key");

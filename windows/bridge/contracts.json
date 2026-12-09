@@ -53,6 +53,7 @@
     "savedDraft",
     "openOriginal",
     "original",
+    "tresorKopie",
     "openAttachment",
     "addAccount",
     "renewPassword"
@@ -137,7 +138,10 @@
     "tresorSperren",
     "tresorVerzeichnis",
     "tresorFach",
-    "tresorUebergabe"
+    "tresorUebergabe",
+    "tresorMarken",
+    "aufraeumSperre",
+    "tresorKopieAendern"
   ],
   "ProSicherung": [
     "zustand",

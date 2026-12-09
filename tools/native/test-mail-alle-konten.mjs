@@ -175,6 +175,9 @@ try{
   let fam=await page.evaluate(()=>window.famCalls.map(c=>[c.args.account,c.args.folder,c.args.validity,c.args.uid,c.name]));
   ok('"Alle Postfächer": the marked mails of two accounts go to Familienakte, each from its own account and folder',fam.length===2&&fam.some(c=>c[0]===A&&c[1]==='INBOX'&&c[2]==='7'&&c[3]===101&&c[4]==='Notiz A1.eml')&&fam.some(c=>c[0]===B&&c[1]==='INBOX'&&c[2]==='7'&&c[3]===300&&c[4]==='Sonntag.eml'),fam);
   ok('… one sentence gives the numbers, and the mails that went are unticked',(await famNote()).startsWith('An die Familienakte übergeben: 2 von 2.')&&await selCount()==='0 ausgewählt',[await famNote(),await selCount()]);
+  // Klaus 09.12.2026 (Mail-Aufbewahrung): übergebene Mails trägt Private Brain als übernommen ein – ihre Kopie wird nie von selbst gelöscht.
+  const vermerkt=await page.evaluate(([A,B])=>[[A,101],[B,300]].map(([a,u])=>CATALOG.find(r=>(r.mailRemotes||[]).some(l=>l.account===a&&l.uid===u))?.mailAbgelegt?.app||''),[A,B]);
+  ok('… and both mails are noted as taken over by Familienakte (never deleted by themselves)',vermerkt.every(x=>x==='familienakte'),vermerkt);
   ok('"Weitere Aktionen" carries "An Familienakte senden" by name',(await mail.locator('[data-mail-familienakte-send]').evaluate(b=>(b.getAttribute('aria-label')||'')+'|'+b.textContent)).includes('An Familienakte senden'));
   await page.evaluate(()=>{window.famCalls=[];});await famSend();
   ok('Nothing marked: the entry says to mark mails first and hands over nothing',await famNote()==='Erst Mails in der Liste markieren, dann „An Familienakte senden“.'&&await page.evaluate(()=>window.famCalls.length===0),await famNote());

@@ -235,9 +235,13 @@ try{
   await B.context.close();
   const java=readFileSync(new URL('../../android/app/src/main/java/de/familyprojekt/privatebrain/pro/ProTresorordner.java',import.meta.url),'utf8');
   const plug=readFileSync(new URL('../../android/app/src/main/java/de/familyprojekt/privatebrain/pro/ProVaultPlugin.java',import.meta.url),'utf8');
-  // Zusätzlich zu Verzeichnis, Mail und Fach-Lesen gilt dieselbe Sperre für Pro-Übergaben → 4 Stellen.
-  ok('Java: von Hand gesperrt öffnet weder Zustand noch Hintergrund noch Mail-Ablage noch Fach-Lesen noch Pro-Übergaben mit dem gemerkten Schlüssel',
-    /if \(!vonHandGesperrt\) gemerktEntsperren\(\);/.test(java)&&(java.match(/offen == null && \(vonHandGesperrt \|\| !gemerktEntsperren\(\)\)\)/g)||[]).length===4
+  // Zusätzlich zu Verzeichnis, Mail und Fach-Lesen gilt dieselbe Sperre für Pro-Übergaben und (Klaus 09.12.2026, bewusst nachgezogen
+  // 4 → 7) für die Mail-Aufbewahrung: Marken lesen (gesperrt → „gesperrt“, nichts wird gelöscht), Kopie ablegen, Kopie ändern.
+  ok('Java: von Hand gesperrt öffnet weder Zustand noch Hintergrund noch Mail-Ablage noch Fach-Lesen noch Pro-Übergaben noch Marken oder Kopien mit dem gemerkten Schlüssel',
+    /if \(!vonHandGesperrt\) gemerktEntsperren\(\);/.test(java)&&(java.match(/offen == null && \(vonHandGesperrt \|\| !gemerktEntsperren\(\)\)\)/g)||[]).length===7
+    &&/JSONObject kopieAblegen\([^)]*\) throws Exception \{\s*if \(offen == null && \(vonHandGesperrt \|\| !gemerktEntsperren\(\)\)\) throw new IOException\("TRESOR_GESPERRT"\);/.test(java)
+    &&/JSONObject kopieAendern\([^)]*\) throws Exception \{\s*if \(offen == null && \(vonHandGesperrt \|\| !gemerktEntsperren\(\)\)\) throw new IOException\("TRESOR_GESPERRT"\);/.test(java)
+    &&/JSONObject aufbewahrungMarken\(\) throws Exception \{\s*if \(!gewaehlt\(\)\) return [^;]+;\s*if \(offen == null && \(vonHandGesperrt \|\| !gemerktEntsperren\(\)\)\) return new JSONObject\(\)\.put\("ort", "gesperrt"\);/.test(java)
     &&/JSONObject uebergabe\(JSONObject args\) throws Exception \{\s*if \(offen == null && \(vonHandGesperrt \|\| !gemerktEntsperren\(\)\)\) throw new IOException\("TRESOR_GESPERRT"\);/.test(java)
     &&/JSONObject fachLesen\(String slug\) throws Exception \{\s*if \(offen == null && \(vonHandGesperrt \|\| !gemerktEntsperren\(\)\)\) throw new IOException\("TRESOR_GESPERRT"\);\s*Fach\.nachSlug\(slug\);/.test(java)
     &&/public void tresorFach\(PluginCall call\) \{ tresorWork\(call, \(\) -> tresor\(\)\.fachLesen\(call\.getString\("fach"\)\)\); \}/.test(plug)

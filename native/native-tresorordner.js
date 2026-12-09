@@ -67,16 +67,27 @@
       let name = String(r.name || '').trim() || 'Eintrag';
       if (r.ext && !name.toLowerCase().endsWith('.' + String(r.ext).toLowerCase())) name += '.' + r.ext;
       const datum = typeof r.date === 'number' ? r.date : Date.parse(r.date || '') || 0;
+      // Mail-Aufbewahrung (Klaus 09.12.2026): hat die Mail ihre Kopie im Fach (gemeinsames Format), steht die Zeile auf dieser Datei –
+      // die anderen Apps können sie öffnen. Kennung = Datei-Kennung, Verweis = Mail/… oder Papierkorb/…
+      const k = r.tresorKopie;
+      if (k && /^[a-f0-9-]{36}$/.test(String(k.id || '')) && /^(Mail|Papierkorb)\/[a-f0-9-]{36}\.fpt$/.test(String(k.verweis || '')) && k.verweis.endsWith('/' + k.id + '.fpt')) {
+        out.push({ id: k.id, name: name.slice(0, 255), art: 'message/rfc822', datum: Math.max(0, Math.round(datum) || 0), groesse: Math.max(0, Math.round(Number(k.groesse) || 0)),
+          auszug: kurz(r.snippet || r.summary || ''), verweis: k.verweis, verschluesselung: 'fpt1', sha256: /^[a-f0-9]{64}$/.test(String(k.sha256 || '')) ? k.sha256 : '' });
+        continue;
+      }
       out.push({ id: r.hash, name: name.slice(0, 255), art: String(r.type || 'application/octet-stream').slice(0, 200), datum: Math.max(0, Math.round(datum) || 0),
         groesse: Math.max(0, Math.round(Number(r.size) || 0)), auszug: kurz(r.snippet || r.summary || ''),
-        verweis: String(r.path || 'katalog/' + r.hash).slice(0, 1000), sha256: /^[a-f0-9]{64}$/.test(r.hash) ? r.hash : '' });
+        // Vertrag docs/MAIL-AUFBEWAHRUNG.md: eine Kopie im Papierkorb von Private Brain trägt einen Verweis mit „Papierkorb/“ vorn.
+        verweis: ((r.papierkorb ? 'Papierkorb/' : '') + String(r.path || 'katalog/' + r.hash)).slice(0, 1000), sha256: /^[a-f0-9]{64}$/.test(r.hash) ? r.hash : '' });
     }
     return out;
   }
   const katalog = () => (typeof CATALOG !== 'undefined' ? CATALOG : window.CATALOG) || [];
   /* Inhaltsverzeichnis schreiben, wenn der Tresorordner offen und dieser Tresor eingezogen ist. */
+  let nochmal = false;
   async function aktualisieren(sofort = false) {
-    if (busy) return null;
+    // Läuft gerade ein Schreiben, wird ein sofortiger Auftrag danach nachgeholt (sonst ginge z. B. „in den Papierkorb“ verloren).
+    if (busy) { if (sofort) nochmal = true; return null; }
     if (!sofort && Date.now() - last < 120000) return null;
     busy = true;
     try {
@@ -85,7 +96,7 @@
       const r = await api.tresorVerzeichnis({ zeilen: zeilen(katalog()) });
       last = Date.now(); note = ''; return r;
     } catch (error) { note = message(error); if (sofort) throw error; return null; }
-    finally { busy = false; }
+    finally { busy = false; if (nochmal) { nochmal = false; setTimeout(() => void aktualisieren(true).catch(() => {}), 0); } }
   }
 
   // ---------- Abschnitt im Kasten „Speicherort und Verschlüsselung“ ----------
@@ -217,6 +228,8 @@
       }
       const r = await device.tresorMailAblegen({ ...args, name: String(meta.name || 'mail.eml').slice(0, 255), datum: Math.max(0, Number(meta.datum) || 0), auszug: kurz(meta.auszug) });
       merken(key);
+      // Klaus 09.12.2026: an BookLedgerPro gegeben → die Kopie in Private Brain wird nie mehr von selbst gelöscht.
+      await window.PBMailAufbewahrung?.vermerken({ account: args.account, folder: args.folder, uid: args.uid, messageId: meta.messageId || '' }, 'bookledgerpro');
       alert(t('stored'));
       return r;
     } catch (error) { alert(message(error)); return { fehler: true }; }

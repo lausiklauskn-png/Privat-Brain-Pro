@@ -28,7 +28,8 @@ try{
   const dialogs=[];page.on('dialog',d=>{dialogs.push(d.message());d.accept();});
   /* Modul 03's library address is answered by the app itself (MainActivity/BundledLibrary), never by the internet. */
   await page.context().route('**/*',r=>{if(r.request().url().startsWith(url))return r.continue();if(r.request().url().startsWith('https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2'))return r.fulfill({status:404,body:''});remote.push(r.request().url());return r.abort();});
-  await page.addInitScript(()=>{window.pbMailPrefetch=false;
+  // Diese Probe prüft „Aufräumen“ mit abgelaufenen Angeboten; der Newsletter-Ablauf (Klaus 09.12.2026) hat seine eigene Probe.
+  await page.addInitScript(()=>{window.pbMailPrefetch=false;window.pbMailNewsletterAblauf=false;
     const day=864e5,now=Date.now();
     window.mailCalls=[];window.offline=false;
     const A={id:'11111111-1111-4111-8111-111111111111',email:'klaus@example.invalid',provider:'telekom'};
@@ -191,18 +192,21 @@ try{
   ok('Fetching again creates no second version',again.total===total);
   ok('Own marks stay, server flags are overwritten',again.star===true&&again.tags[0]==='behalten'&&again.flagged&&again.seen);
   // Klaus 01.12.2026: „wenn ich sie gelöscht habe, sind sie auch da weg“ – a mail the provider no longer has leaves the index.
+  // Bewusst nachgezogen (Klaus 09.12.2026): sie verlässt die Listen und liegt als Kopie im Papierkorb von Private Brain (Frist ab Werk
+  // 7 Tage, test-mail-aufbewahrung.mjs); vorher wurde sie hier sofort vergessen.
   const weg=await page.evaluate(async()=>{const A='11111111-1111-4111-8111-111111111111',inbox=window.server[A].INBOX;
-    const x=inbox.find(y=>y.uid===2000);inbox.splice(inbox.indexOf(x),1);
-    const vorher=CATALOG.filter(r=>r.mailIndex).length,hatte=CATALOG.some(r=>r.mailMessageId===x.messageId);
+    const x=inbox.find(y=>y.uid===1999);inbox.splice(inbox.indexOf(x),1);
+    const sichtbar=()=>PBMailIndex.places({role:'inbox'}).filter(p=>!p.rec.papierkorb).length;
+    const vorher=sichtbar(),hatte=CATALOG.some(r=>r.mailMessageId===x.messageId);
     // the weekly full read is due: pretend the last one was eight days ago
     const st=JSON.parse(localStorage.getItem('pb_mail_index_state')||'{}');for(const k in st)if(st[k].full)st[k].full-=8*864e5;localStorage.setItem('pb_mail_index_state',JSON.stringify(st));
     await PBMailIndex.sync();
-    const nachher=CATALOG.filter(r=>r.mailIndex).length,noch=CATALOG.some(r=>r.mailMessageId===x.messageId),db=(await idbGetAll('catalog')).some(r=>r.mailMessageId===x.messageId);
-    inbox.push(x);return{vorher,nachher,hatte,noch,db};});
-  ok('A mail deleted at the provider leaves the index at the weekly full read (list and storage)',weg.hatte&&!weg.noch&&!weg.db&&weg.nachher===weg.vorher-1,weg);
-  const geloescht=await page.evaluate(async()=>{const r=CATALOG.find(x=>x.mailIndex&&x.mailRemotes?.length===1),l=r.mailRemotes[0];
-    await PBMailIndex.forget([{account:l.account,folder:l.folder,uid:l.uid}],true);return{weg:!CATALOG.includes(r)&&!(await idbGetAll('catalog')).some(x=>x.hash===r.hash)};});
-  ok('Deleting in the app removes a mail without any other place from the index',geloescht.weg);
+    const r=CATALOG.find(r=>r.mailMessageId===x.messageId),db=(await idbGetAll('catalog')).find(r=>r.mailMessageId===x.messageId);
+    inbox.push(x);return{vorher,nachher:sichtbar(),hatte,korb:Boolean(r?.papierkorb),dbKorb:Boolean(db?.papierkorb),orte:r?.mailRemotes?.length};});
+  ok('A mail deleted at the provider leaves the lists at the weekly full read and waits in the Private Brain trash (list and storage)',weg.hatte&&weg.korb&&weg.dbKorb&&weg.orte===0&&weg.nachher===weg.vorher-1,weg);
+  const geloescht=await page.evaluate(async()=>{const r=CATALOG.find(x=>x.mailIndex&&x.mailMessageId&&!x.papierkorb&&!x.mailStar&&!x.mailFlagged&&x.mailRemotes?.length===1),l=r.mailRemotes[0];
+    await PBMailIndex.forget([{account:l.account,folder:l.folder,uid:l.uid}],true);return{korb:CATALOG.includes(r)&&Boolean(r.papierkorb)&&(await idbGetAll('catalog')).some(x=>x.hash===r.hash&&x.papierkorb)};});
+  ok('Deleting in the app moves a mail without any other place into the Private Brain trash',geloescht.korb);
   await page.evaluate(()=>{localStorage.removeItem('pb_mail_index_state');return PBMailIndex.sync();});
   ok('A complete folder only needs its newest page next time',await page.evaluate(async()=>{const n=window.mailCalls.length;await PBMailIndex.sync();return window.mailCalls.slice(n).filter(c=>c.method==='index'&&c.args.before>0).length===0;}));
   // A check applies to the text and reconstructed headers that were actually checked.
