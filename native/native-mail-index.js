@@ -208,6 +208,8 @@
     rec.mail = { ...(rec.mail || {}), from: item.from || rec.mail?.from || '', subject: item.subject || rec.mail?.subject || '', date: item.date ? new Date(item.date).toUTCString() : rec.mail?.date || '' };
     if (!rec.mail.to) rec.mail.to = accountEmail || '';
     if (item.date) rec.date = item.date;
+    // Stern, den Private Brain beim Anbieter gesetzt hatte (Mail-Aufbewahrung), dort wieder abgenommen: Klaus will ihn nicht mehr.
+    if (rec.mailFlagged && !item.flagged && rec.mailSternGesendet) { delete rec.mailStar; delete rec.mailSternGesendet; }
     rec.mailIndex = 1; rec.mailSeen = Boolean(item.seen); rec.mailFlagged = Boolean(item.flagged);
     rec.mailList = Boolean(item.list || item.bulk); rec.mailMessageId = item.messageId || rec.mailMessageId || '';
     const unsub = unsubInfo(item, body, rec.mailUnsub); if (unsub) rec.mailUnsub = unsub;
@@ -500,6 +502,24 @@
     rebuildIndex(); refreshAll(); draw();
     return moved;
   }
+  /** Eine Mail, die Private Brain beim Anbieter in den Papierkorb gelegt hat, dort zurückholen (Wiederherstellen im Papierkorb von
+   *  Private Brain, Klaus 09.12.2026). Gefunden wird sie über die Message-ID; fehlt sie dort schon, wird das gezählt, nicht geraten. */
+  async function restoreOne(r) {
+    let zurueck = 0, weg = 0, fehler = 0; const left = [];
+    for (const p of r.mailTrashed?.places || []) {
+      try {
+        const found = await device.locate({ account: p.account, folder: p.trash, messageId: r.mailMessageId });
+        if (!found.uid) { weg++; continue; }
+        await device.request('/' + encodeURIComponent(p.account) + '/messages/' + found.uid + '/action', { folder: p.trash, validity: found.validity, action: 'move', target: p.from });
+        zurueck++;
+      } catch (error) { lastProblem = error.message; fehler++; left.push(p); }
+    }
+    if (left.length) r.mailTrashed.places = left; else { delete r.mailTrashed; r.mailKeep = 1; }
+    await idbPut('catalog', r);
+    // Die zurückgeholte Mail bekommt beim nächsten Abruf ihren neuen Platz beim Anbieter.
+    if (zurueck) setTimeout(() => sync(true).catch(() => {}), 0);
+    return { zurueck, weg, fehler };
+  }
   async function undoRun(id) {
     let back = 0, gone = 0;
     for (const r of indexed().filter(x => x.mailTrashed?.run === id)) {
@@ -681,7 +701,7 @@
   async function setFlags(account, folder, uid, flags) {
     const hit = findPlace(account, folder, uid); if (!hit) return false;
     if ('seen' in flags) hit.rec.mailSeen = Boolean(flags.seen);
-    if ('flagged' in flags) hit.rec.mailFlagged = Boolean(flags.flagged);
+    if ('flagged' in flags) { hit.rec.mailFlagged = Boolean(flags.flagged); if (!flags.flagged) { delete hit.rec.mailStar; delete hit.rec.mailSternGesendet; } }
     await idbPut('catalog', hit.rec); return true;
   }
   // The tools of "Alle Konten" (Nach Absender, Aufräumen) stand in the list pane of the mailbox instead of their own page.
@@ -1004,5 +1024,5 @@
   window.PBMailIndex = { entry, sync, places, forget, setFlags, mount, unmount, announce,
     folderInfo: () => load(KEYS.folders, {}), synced: () => Boolean(load(KEYS.last, null)),
     // „Nach Absender“ zählt die Absender, „Aufräumen“ die abgelaufenen Angebote.
-    count: mode => mode === 'clean' ? sorted().expired.length : new Set(visible().map(r => senderAddress(r.mail.from))).size, read: hash => { if (!indexed().some(r => r.hash === hash)) return false; openRecord = hash; show(true); return true; }, trash: list => trashRecords(list, 'manual'), undo: undoRun, stop: () => { stopRequested = true; }, show, running: () => Boolean(running), senderAddress, senderName, unsubscribe: (address) => unsubscribe(address, indexed().filter(x => senderAddress(x.mail.from) === address)) };
+    count: mode => mode === 'clean' ? sorted().expired.length : new Set(visible().map(r => senderAddress(r.mail.from))).size, read: hash => { if (!indexed().some(r => r.hash === hash)) return false; openRecord = hash; show(true); return true; }, trash: (list, reason = 'manual') => trashRecords(list, reason), zurueck: restoreOne, undo: undoRun, stop: () => { stopRequested = true; }, show, running: () => Boolean(running), senderAddress, senderName, unsubscribe: (address) => unsubscribe(address, indexed().filter(x => senderAddress(x.mail.from) === address)) };
 })();

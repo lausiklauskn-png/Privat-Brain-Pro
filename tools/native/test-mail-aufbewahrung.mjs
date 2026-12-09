@@ -23,7 +23,7 @@ try{
   browser=await chromium.launch({executablePath:process.env.CB_CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox']});
   const page=await browser.newPage({viewport:{width:1280,height:900}});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  page.on('dialog',d=>d.accept());
+  const dialoge=[];page.on('dialog',d=>{dialoge.push(d.message());d.accept();});
   await page.context().route('**/*',r=>r.request().url().startsWith(url)?r.continue():r.abort());
   await page.addInitScript(()=>{window.pbMailPrefetch=false;
     const day=864e5,now=Date.now();window.mailCalls=[];
@@ -54,8 +54,11 @@ try{
         async indexText(args){log('indexText',args);return{items:args.uids.map(uid=>{const x=window.server[args.account][args.folder].find(y=>y.uid===uid);return{uid,text:x.text,html:'',attachments:x.files.length>0,files:x.files};})};},
         async message(args){log('message',args);const x=(window.server[args.account][args.folder]||[]).find(y=>y.uid===args.uid);if(!x)throw{code:'MESSAGE_MISSING'};
           return{subject:x.subject,from:x.from,to:'klaus@example.invalid',messageId:x.messageId,text:x.text,html:'',raw:'Subject: '+x.subject+'\r\n\r\n'+x.text,attachments:[]};},
-        async action(args){log('action',args);return{ok:true};},
-        async locate(args){return{validity:'7',uid:null};},
+        async action(args){log('action',args);const box=window.server[args.account],from=box[args.folder]||[],i=from.findIndex(x=>x.uid===args.uid);
+          if(args.action==='move'){if(i<0)throw{code:'MESSAGE_MISSING'};const [x]=from.splice(i,1),to=(box[args.target]??=[]);to.push({...x,uid:Math.max(5000,...to.map(y=>y.uid))+1});}
+          if(args.action==='star'&&i>=0)from[i].flagged=true;
+          return{ok:true};},
+        async locate(args){const x=(window.server[args.account][args.folder]||[]).find(y=>y.messageId===args.messageId);return{validity:'7',uid:x?x.uid:null};},
         async saved(){return{items:[]};}
       }
     }};
@@ -63,7 +66,7 @@ try{
   await page.goto(url);await page.waitForFunction(()=>window.PBMailDevice&&window.PBMailIndex&&window.PBMailAufbewahrung&&typeof db!=='undefined'&&db);
   const sync=async(voll=true)=>{await page.evaluate(async(voll)=>{if(voll)localStorage.removeItem('pb_mail_index_state');await PBMailIndex.sync();},voll);};
   await sync();
-  const rec=(id)=>page.evaluate(id=>{const r=CATALOG.find(x=>x.mailMessageId===id);return r?{korb:r.papierkorb||0,grund:r.papierkorbGrund||'',remotes:(r.mailRemotes||[]).length,behalten:r.mailBehalten||0}:null;},id);
+  const rec=(id)=>page.evaluate(id=>{const r=CATALOG.find(x=>x.mailMessageId===id);return r?{korb:r.papierkorb||0,grund:r.papierkorbGrund||'',remotes:(r.mailRemotes||[]).length,behalten:r.mailBehalten||0,stern:Boolean(r.mailStar)}:null;},id);
   ok('Abruf legt die drei Mails an',await page.evaluate(()=>CATALOG.filter(r=>r.mailIndex).length)===3);
   ok('Ab Werk bleiben gelöschte Mails 7 Tage im Papierkorb',await page.evaluate(()=>PBMailAufbewahrung.korbTage())===7);
 
@@ -137,7 +140,7 @@ try{
   await page.locator('[data-at-ansicht="korb"]').click().catch(()=>{});
   await page.locator('article.at-row[data-at-korb] [data-at="zurueck"]').first().click();
   const back=await rec('<m102@example.invalid>');
-  ok('„Wiederherstellen“ holt die Kopie zurück und merkt: behalten',back&&back.korb===0&&back.behalten>0,back);
+  ok('„Wiederherstellen“ holt die Kopie zurück und gibt ihr den Stern (Stern = behalten)',back&&back.korb===0&&back.stern,back);
 
   // ---------- Punkt 2: Newsletter-Ablauf ----------
   await page.evaluate(()=>{const s=window.server['11111111-1111-4111-8111-111111111111'],m=window.m,d=window.dateIn;s.INBOX.push(
@@ -153,19 +156,46 @@ try{
   await sync();
   // Ein Abmelde-Link nur im Text (z. B. Fußzeile einer Rechnung) macht keine Mail zum Newsletter.
   await page.evaluate(async()=>{const r=CATALOG.find(x=>x.mailMessageId==='<m206@example.invalid>');r.mailUnsub={page:'https://laden.invalid/newsletter-abmelden'};await idbPut('catalog',r);});
-  // Der Abruf räumt am Ende selbst auf: danach sind die abgelaufenen schon weg.
-  const nl=await page.evaluate(async()=>{const erg=await PBMailAufbewahrung.aufraeumen();const da=id=>CATALOG.some(r=>r.mailMessageId===id);
-    return{erg,weg:['<m200@example.invalid>','<m202@example.invalid>','<m207@example.invalid>'].filter(id=>!da(id)),grab:['<m200@example.invalid>','<m202@example.invalid>','<m207@example.invalid>'].filter(id=>PBMailAufbewahrung.begraben(id)),
-      korb:CATALOG.filter(r=>r.papierkorb).map(r=>r.mailMessageId)};});
-  ok('Abgelaufene Newsletter sind nach dem Abruf sofort endgültig weg: Datum im Text vorbei (200), ohne Datum älter als 14 Tage (202), Kopfzeile List-Unsubscribe (207)',
-    nl.weg.length===3&&nl.grab.length===3,nl);
-  ok('Newsletter gehen nicht erst in den Papierkorb',nl.korb.length===0,nl);
+  // Der Abruf räumt am Ende selbst auf (Klaus 09.12.2026, zweite Festlegung): abgelaufene Newsletter gehen in den Papierkorb von
+  // Private Brain (wiederherstellbar) und beim Anbieter in dessen Papierkorb.
+  const ABGELAUFEN=['<m200@example.invalid>','<m202@example.invalid>','<m207@example.invalid>'];
+  const nl=await page.evaluate(async(ids)=>{await PBMailAufbewahrung.aufraeumen();const by=id=>CATALOG.find(r=>r.mailMessageId===id);const s=window.server['11111111-1111-4111-8111-111111111111'];
+    return{korb:ids.map(id=>by(id)?.papierkorb?by(id).papierkorbGrund:'-'),grab:ids.filter(id=>PBMailAufbewahrung.begraben(id)),
+      anbieterKorb:ids.filter(id=>s.Papierkorb.some(x=>x.messageId===id)),anbieterInbox:ids.filter(id=>s.INBOX.some(x=>x.messageId===id))};},ABGELAUFEN);
+  ok('Abgelaufene Newsletter gehen in den Papierkorb von Private Brain: Datum im Text vorbei (200), ohne Datum älter als 14 Tage (202), Kopfzeile List-Unsubscribe (207)',
+    nl.korb.every(g=>g==='newsletter')&&nl.grab.length===0,nl);
+  ok('… und beim Anbieter in dessen Papierkorb (dort zurückholbar), ohne Rückfrage',nl.anbieterKorb.length===3&&nl.anbieterInbox.length===0,nl);
   ok('Es bleiben: Angebot läuft noch (201), ohne Datum erst 10 Tage alt (203), Newsletter mit Anhang (204), normale Mail (205), Abmelde-Link nur im Text (206)',
-    await page.evaluate(()=>['<m201@example.invalid>','<m203@example.invalid>','<m204@example.invalid>','<m205@example.invalid>','<m206@example.invalid>'].every(id=>CATALOG.some(r=>r.mailMessageId===id))));
+    await page.evaluate(()=>['<m201@example.invalid>','<m203@example.invalid>','<m204@example.invalid>','<m205@example.invalid>','<m206@example.invalid>'].every(id=>{const r=CATALOG.find(x=>x.mailMessageId===id);return r&&!r.papierkorb;})));
   await sync();
-  ok('Von Klaus markiert (Stern beim Anbieter): ein abgelaufener Newsletter bleibt trotzdem',await page.evaluate(()=>CATALOG.some(r=>r.mailMessageId==='<m208@example.invalid>')));
-  ok('Nicht mehr hervorholen: der nächste Abruf legt abgelaufene Newsletter nicht wieder an, obwohl sie beim Anbieter noch liegen',
-    await page.evaluate(()=>!['<m200@example.invalid>','<m202@example.invalid>','<m207@example.invalid>'].some(id=>CATALOG.some(r=>r.mailMessageId===id))));
+  ok('Von Klaus markiert (Stern beim Anbieter): ein abgelaufener Newsletter bleibt trotzdem',await page.evaluate(()=>{const r=CATALOG.find(x=>x.mailMessageId==='<m208@example.invalid>');return r&&!r.papierkorb;}));
+  ok('Nächster Abruf: im Papierkorb des Anbieters gefunden – die Kopien bleiben im Papierkorb von Private Brain',
+    await page.evaluate(ids=>ids.every(id=>CATALOG.find(r=>r.mailMessageId===id)?.papierkorbGrund==='newsletter'),ABGELAUFEN));
+  // Wiederherstellen eines Newsletters: auch beim Anbieter zurück, mit Stern – er läuft danach nicht wieder ab.
+  const zurueck=await page.evaluate(async()=>{const r=CATALOG.find(x=>x.mailMessageId==='<m200@example.invalid>');const a=await PBMailAufbewahrung.zurueckholen(r);
+    const s=window.server['11111111-1111-4111-8111-111111111111'];await PBMailIndex.sync();await PBMailAufbewahrung.aufraeumen();
+    const n=CATALOG.find(x=>x.mailMessageId==='<m200@example.invalid>');return{a,inbox:s.INBOX.some(x=>x.messageId==='<m200@example.invalid>'),korb:Boolean(n?.papierkorb),stern:Boolean(n?.mailStar)};});
+  ok('Wiederherstellen eines abgelaufenen Newsletters: beim Anbieter zurück im Posteingang, mit Stern, und er läuft nicht wieder ab',zurueck.a?.zurueck===1&&zurueck.inbox&&!zurueck.korb&&zurueck.stern,zurueck);
+  // Frist um: endgültig weg, auch wenn er beim Anbieter noch im Papierkorb liegt – kommt nicht wieder.
+  await page.evaluate(()=>{const r=CATALOG.find(x=>x.mailMessageId==='<m202@example.invalid>');r.papierkorb=Date.now()-8*864e5;});
+  await page.evaluate(()=>PBMailAufbewahrung.aufraeumen());await sync();
+  ok('Nach der Frist im Papierkorb endgültig weg und nicht mehr hervorzuholen, obwohl er beim Anbieter noch im Papierkorb liegt',
+    await page.evaluate(()=>!CATALOG.some(r=>r.mailMessageId==='<m202@example.invalid>')&&PBMailAufbewahrung.begraben('<m202@example.invalid>')&&window.server['11111111-1111-4111-8111-111111111111'].Papierkorb.some(x=>x.messageId==='<m202@example.invalid>')));
+  // Papierkorb in Private Brain: alle wiederherstellen und leeren (mit einer Rückfrage).
+  await page.evaluate(async()=>{for(const id of ['<m205@example.invalid>','<m206@example.invalid>']){const r=CATALOG.find(x=>x.mailMessageId===id);r.papierkorb=Date.now();r.papierkorbGrund='postfach';await idbPut('catalog',r);}PBWorkspace.renderExplorer();});
+  await page.locator('[data-tab="explorer"]').click();
+  await page.locator('[data-at-ansicht="korb"]').click();
+  ok('Papierkorb-Ansicht: Knöpfe „Alle wiederherstellen (3)“ und „Papierkorb leeren (3)“',await page.locator('[data-at-korb-alle="zurueck"]').textContent()==='Alle wiederherstellen (3)'&&await page.locator('[data-at-korb-alle="leeren"]').textContent()==='Papierkorb leeren (3)');
+  await page.locator('[data-at-korb-alle="zurueck"]').click();
+  await page.waitForFunction(()=>!CATALOG.some(r=>r.papierkorb)&&document.body.textContent.includes('Alle wiederhergestellt'),null,{timeout:10000}).catch(()=>{});
+  const alle=await page.evaluate(()=>['<m205@example.invalid>','<m206@example.invalid>','<m207@example.invalid>'].map(id=>{const r=CATALOG.find(x=>x.mailMessageId===id);return r?{korb:r.papierkorb||0,stern:r.mailStar||false,trashed:Boolean(r.mailTrashed)}:null;}));
+  ok('„Alle wiederherstellen“: alle drei zurück, jede mit Stern',alle.every(x=>x&&!x.korb&&x.stern),alle);
+  await page.evaluate(async()=>{for(const id of ['<m205@example.invalid>','<m206@example.invalid>']){const r=CATALOG.find(x=>x.mailMessageId===id);r.papierkorb=Date.now();r.papierkorbGrund='postfach';delete r.mailStar;await idbPut('catalog',r);}PBWorkspace.renderExplorer();});
+  await page.locator('[data-at-ansicht="korb"]').click();
+  dialoge.length=0;const fragen=dialoge;
+  await page.locator('[data-at-korb-alle="leeren"]').click();
+  await page.waitForFunction(()=>!CATALOG.some(r=>r.papierkorb),null,{timeout:10000}).catch(()=>{});
+  ok('„Papierkorb leeren“: nach einer Rückfrage sofort endgültig weg (mit Grabstein)',fragen.length===1&&fragen[0].includes('2 Einträge')&&await page.evaluate(()=>!['<m205@example.invalid>','<m206@example.invalid>'].some(id=>CATALOG.some(r=>r.mailMessageId===id))&&PBMailAufbewahrung.begraben('<m205@example.invalid>')),fragen);
   const ende=await page.evaluate(()=>{const r=CATALOG.find(x=>x.mailMessageId==='<m203@example.invalid>');return{ende:PBMailAufbewahrung.newsletterEnde(r),date:r.date};});
   ok('Ohne Datum: Ende genau 14 Tage nach Eingang',ende.ende===ende.date+14*DAY,ende);
 
@@ -186,6 +216,8 @@ try{
     const ok302=await PBMailAufbewahrung.vermerken({account:'11111111-1111-4111-8111-111111111111',folder:'INBOX',uid:302},'familienakte');
     return{ok302,h303:by('<m303@example.invalid>').hash,h304:by('<m304@example.invalid>')?.hash||''};});
   ok('Vermerk „übernommen“ über Konto, Ordner und Nummer der Mail',h.ok302&&await page.evaluate(()=>CATALOG.find(r=>r.mailMessageId==='<m302@example.invalid>').mailAbgelegt.app==='familienakte'));
+  ok('Übergeben → Stern in Private Brain und beim Anbieter (überall sichtbar)',await page.evaluate(()=>CATALOG.find(r=>r.mailMessageId==='<m302@example.invalid>').mailStar===true
+    &&window.server['11111111-1111-4111-8111-111111111111'].INBOX.find(x=>x.uid===302).flagged===true&&window.mailCalls.some(c=>c.method==='action'&&c.args.action==='star'&&c.args.uid===302)));
   // Jetzt markiert BookLedgerPro auch 303.
   await page.evaluate(h=>{window.tresorMarkenListe.push(h.h303);},h);
   await page.evaluate(()=>{const s=window.server['11111111-1111-4111-8111-111111111111'];s.INBOX=s.INBOX.filter(x=>![300,301,302,303].includes(x.uid));});
@@ -207,17 +239,21 @@ try{
     await PBMailIndex.forget([{account:'11111111-1111-4111-8111-111111111111',folder:'INBOX',uid:305}],true);return{korb:Boolean(r.papierkorb),nurHier:Boolean(r.mailNurHier)};});
   ok('In der App gelöscht, aber vorher an BookLedgerPro gegeben: kein Papierkorb, die Kopie bleibt nur in Private Brain',!r305.korb&&r305.nurHier,r305);
   // Tresor gesperrt: Marken unbekannt → es wird gar nichts gelöscht.
-  await page.evaluate(()=>{window.tresorGesperrt=true;const r=CATALOG.find(x=>x.mailMessageId==='<m102@example.invalid>');r.papierkorb=Date.now()-30*864e5;r.papierkorbGrund='postfach';delete r.mailBehalten;});
+  await page.evaluate(()=>{window.tresorGesperrt=true;const r=CATALOG.find(x=>x.mailMessageId==='<m102@example.invalid>');r.papierkorb=Date.now()-30*864e5;r.papierkorbGrund='postfach';delete r.mailBehalten;delete r.mailStar;});
   const gesperrt=await page.evaluate(()=>PBMailAufbewahrung.aufraeumen());
   ok('Tresor gesperrt (Marken der anderen Apps unbekannt): nichts wird gelöscht',gesperrt.uebersprungen==='tresor'&&await page.evaluate(()=>CATALOG.some(r=>r.mailMessageId==='<m102@example.invalid>')),gesperrt);
   await page.evaluate(()=>{window.tresorGesperrt=false;});
   const frei=await page.evaluate(()=>PBMailAufbewahrung.aufraeumen());
   ok('Tresor wieder offen: die abgelaufene Kopie ohne Marke ist weg',frei.korb===1&&await page.evaluate(()=>!CATALOG.some(r=>r.mailMessageId==='<m102@example.invalid>')),frei);
+  // Übergeben (Vermerk), aber noch ohne Stern – z. B. von einem älteren Stand: das Aufräumen gibt ihr den Stern.
+  const st305=await page.evaluate(async()=>{const r=CATALOG.find(x=>x.mailMessageId==='<m305@example.invalid>');delete r.mailStar;r.mailFlagged=false;r.mailAbgelegt={app:'bookledgerpro',am:1};
+    await PBMailAufbewahrung.aufraeumen();return Boolean(r.mailStar);});
+  ok('Übergeben, aber noch ohne Stern: beim Aufräumen bekommt die Mail den Stern',st305);
   await page.evaluate(()=>{delete window.Capacitor.Plugins.ProVault;});
 
   // ---------- Punkt 4: nur eine App zur Zeit räumt auf ----------
   let probeId='<m201@example.invalid>';
-  const faellig=()=>page.evaluate(id=>{const r=CATALOG.find(x=>x.mailMessageId===id);r.papierkorb=Date.now()-30*864e5;r.papierkorbGrund='postfach';delete r.mailBehalten;return r.hash;},probeId);
+  const faellig=()=>page.evaluate(id=>{const r=CATALOG.find(x=>x.mailMessageId===id);r.papierkorb=Date.now()-30*864e5;r.papierkorbGrund='postfach';delete r.mailBehalten;delete r.mailStar;return r.hash;},probeId);
   const da=()=>page.evaluate(id=>CATALOG.some(r=>r.mailMessageId===id),probeId);
   await faellig();
   // Ohne Tresor: Sperre im Speicher dieser App (mehrere Fenster). Ein anderes Fenster räumt gerade auf → diesmal nicht.
@@ -286,6 +322,45 @@ try{
   await page.evaluate(()=>{window.mailCalls.length=0;window.__auftrag=null;window.shareListener({auftrag:JSON.stringify({art:'mail',datei:'Nebenkostenabrechnung.eml',messageId:'<m400@example.invalid>'})});});
   await page.waitForFunction(()=>document.querySelector('[data-mail-oeffnen-hinweis]'),null,{timeout:20000}).catch(()=>{});
   ok('Android-Auftrag, während die App läuft: die Kopie aus dem Papierkorb öffnet sich',(await hinweis()).includes('Papierkorb von Private Brain'),await hinweis());
+
+  // ---------- Kopien im Fach „Private Brain“ (gemeinsames Format, Vertrag mit BookLedgerPro) ----------
+  await page.evaluate(()=>{window.kopieCalls=[];window.verzeichnisse=[];window.tresorZu=false;let n=0;
+    const uuid=()=>'00000000-0000-4000-8000-'+String(++n).padStart(12,'0');
+    window.Capacitor.Plugins.ProMail.tresorKopie=async a=>{window.kopieCalls.push({m:'ablegen',a});const id=uuid();return{id,name:a.name,art:'message/rfc822',verweis:'Mail/'+id+'.fpt',verschluesselung:'fpt1',sha256:'a'.repeat(64),groesse:1234};};
+    window.Capacitor.Plugins.ProVault={async tresorMarken(){return{ort:'tresor',marken:[],apps:{}};},async aufraeumSperre(){return{ort:'keiner'};},async state(){return{};},
+      async tresorZustand(){return{offen:true,eingezogen:true,pruefung:'PASST',gewaehlt:true};},
+      async tresorVerzeichnis(a){window.verzeichnisse.push(a.zeilen);return{geschrieben:true};},
+      async tresorKopieAendern(a){window.kopieCalls.push({m:'aendern',a});if(window.tresorZu)throw{code:'TRESOR_GESPERRT'};return a.nach==='weg'?{geloescht:true}:{verweis:a.nach+'/'+a.verweis.split('/')[1]};}};});
+  await page.addScriptTag({url:'native-tresorordner.js?kopien=1'});
+  let kp=await page.evaluate(()=>PBMailAufbewahrung.aufraeumen());
+  const ohne=await page.evaluate(()=>CATALOG.filter(r=>r.mailIndex&&!r.papierkorb&&!r.tresorKopie&&(r.mailRemotes||[]).some(l=>!['trash','spam'].includes(l.role))).length);
+  ok('Aufräumen legt je Mail eine Kopie ins Fach (ganze Mail, Name .eml, aus dem Postfach geholt)',kp.kopien>0&&ohne===0&&await page.evaluate(()=>window.kopieCalls.filter(c=>c.m==='ablegen').every(c=>c.a.account&&c.a.folder&&Number.isInteger(c.a.uid)&&c.a.name.endsWith('.eml'))),{kp,ohne});
+  const zeile=await page.evaluate(()=>{const r=CATALOG.find(x=>x.mailMessageId==='<m401@example.invalid>');const z=window.verzeichnisse.at(-1)?.find(x=>x.id===r.tresorKopie.id);return{k:r.tresorKopie,z};});
+  ok('Inhaltsverzeichnis: die Zeile steht auf der Kopie (fpt1, Kennung der Datei, Verweis Mail/<id>.fpt)',zeile.z&&zeile.z.verschluesselung==='fpt1'&&zeile.z.verweis==='Mail/'+zeile.k.id+'.fpt'&&zeile.z.art==='message/rfc822'&&zeile.z.name.endsWith('.eml'),zeile);
+  // Im Postfach gelöscht: die Datei wandert in den Unterordner Papierkorb/.
+  await page.evaluate(()=>{const s=window.server['11111111-1111-4111-8111-111111111111'];s.INBOX=s.INBOX.filter(x=>x.uid!==401);});
+  await page.evaluate(A=>PBMailIndex.forget([{account:A,folder:'INBOX',uid:401}],true),A1);
+  await page.waitForFunction(()=>CATALOG.find(x=>x.mailMessageId==='<m401@example.invalid>')?.tresorKopie?.verweis.startsWith('Papierkorb/'),null,{timeout:8000}).catch(()=>{});
+  const imKorb=await page.evaluate(()=>{const r=CATALOG.find(x=>x.mailMessageId==='<m401@example.invalid>');return{v:r.tresorKopie.verweis,z:window.verzeichnisse.at(-1)?.find(x=>x.id===r.tresorKopie.id)?.verweis};});
+  ok('Im Postfach gelöscht: die Kopie liegt jetzt unter Papierkorb/<id>.fpt, die Zeile zeigt das an',imKorb.v.startsWith('Papierkorb/')&&imKorb.z===imKorb.v,imKorb);
+  erg=await page.evaluate(id=>PBMailAufbewahrung.mailOeffnen({art:'mail',datei:'',messageId:'',id}),zeile.k.id);
+  ok('fp_oeffnen mit der Zeilen-Kennung (id) findet die Mail auch ohne Message-ID',erg==='kopie',erg);
+  // Wiederherstellen: zurück nach Mail/.
+  await page.evaluate(async()=>{await PBMailAufbewahrung.zurueckholen(CATALOG.find(x=>x.mailMessageId==='<m401@example.invalid>'));});
+  ok('Wiederherstellen: die Kopie kommt zurück nach Mail/',await page.evaluate(()=>CATALOG.find(x=>x.mailMessageId==='<m401@example.invalid>').tresorKopie.verweis.startsWith('Mail/')));
+  // Endgültig: die Datei wird gelöscht; ist der Tresor gerade zu, wird es nachgeholt.
+  const v203=await page.evaluate(()=>CATALOG.find(x=>x.mailMessageId==='<m203@example.invalid>').tresorKopie.verweis);
+  await page.evaluate(async()=>{window.tresorZu=true;await PBMailAufbewahrung.wegNehmen(CATALOG.find(x=>x.mailMessageId==='<m203@example.invalid>'));});
+  ok('Tresor gerade zu: die Löschung der Kopie wird gemerkt',await page.evaluate(v=>JSON.parse(localStorage.getItem('pb_mail_kopien_weg_v1')||'[]').includes(v),v203));
+  await page.evaluate(async()=>{window.tresorZu=false;window.kopieCalls.length=0;await PBMailAufbewahrung.aufraeumen();});
+  ok('… und beim nächsten Aufräumen nachgeholt: Datei gelöscht, Merkliste leer',await page.evaluate(v=>window.kopieCalls.some(c=>c.m==='aendern'&&c.a.nach==='weg'&&c.a.verweis===v)&&JSON.parse(localStorage.getItem('pb_mail_kopien_weg_v1')||'[]').length===0,v203));
+  // Im Rahmen einer Akte (eingebautes Private Brain): keine Kopien ins Fach.
+  await page.evaluate(async()=>{window.kopieCalls.length=0;window.__altAkte=window.PBAkte;window.PBAkte={...(window.PBAkte||{}),imRahmen:()=>true};
+    const s=window.server['11111111-1111-4111-8111-111111111111'];s.INBOX.push(window.m(500,'Neu <neu@example.invalid>','Neue Mail',1));await PBMailIndex.sync();await PBMailAufbewahrung.kopienNachziehen();});
+  ok('Im Rahmen einer Akte legt das eingebaute Private Brain keine Kopien ins Fach (nur Private Brain Pro selbst)',await page.evaluate(()=>!CATALOG.find(x=>x.mailMessageId==='<m500@example.invalid>').tresorKopie&&!window.kopieCalls.some(c=>c.m==='ablegen')));
+  await page.evaluate(async()=>{window.PBAkte=window.__altAkte;await PBMailAufbewahrung.kopienNachziehen();});
+  ok('Allein (ohne Akte) bekommt dieselbe Mail ihre Kopie',await page.evaluate(()=>Boolean(CATALOG.find(x=>x.mailMessageId==='<m500@example.invalid>').tresorKopie)));
+  await page.evaluate(()=>{delete window.Capacitor.Plugins.ProVault;});
 
   ok('Keine Fehler zur Laufzeit',errors.length===0,errors);
   console.log(count+' Proben grün (Mail-Aufbewahrung; gestellte Brücke, keine echten Konten).');

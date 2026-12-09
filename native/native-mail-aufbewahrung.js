@@ -49,9 +49,11 @@
   /** Wann die Kopie im Papierkorb endgültig weg ist (nur Mails aus dem Postfach haben eine Frist). */
   const korbEnde = r => (ausDemPostfach(r) && r.papierkorb ? Number(r.papierkorb) + korbTage() * DAY : null);
 
-  // ---------- Immer behalten (Vertrag docs/MAIL-AUFBEWAHRUNG.md, Punkt 3) ----------
-  // Marken „übernommen“ anderer Pro-Apps im Fach „Private Brain“ des Tresors (Kennung = Katalog-Kennung = id der Zeile im
-  // Inhaltsverzeichnis). Vor jedem Aufräumen frisch gelesen.
+  // ---------- Immer behalten = Stern (Vertrag docs/MAIL-AUFBEWAHRUNG.md, Punkt 3) ----------
+  // Klaus 09.12.2026: „die Markierung für die Apps mit Sternchen als Favorit“. Eine Mail mit Stern wird nie von selbst gelöscht.
+  // Wer eine Mail in eine App gibt (Akte, Familienakte, BookLedgerPro – auch über die Marke „übernommen“ im Tresor), gibt ihr den
+  // Stern: in Private Brain (r.mailStar) und, solange sie beim Anbieter liegt, auch dort (\Flagged) – so steht er überall.
+  // Marken anderer Pro-Apps: Kennung der Zeile im Inhaltsverzeichnis (Kopie: Datei-Kennung, sonst Katalog-Kennung).
   let fremdeMarken = new Set();
   /** Liest die Marken. null: der Tresor ist gewählt, aber gesperrt oder nicht erreichbar – dann wird nicht aufgeräumt. */
   async function markenLesen() {
@@ -64,22 +66,33 @@
     fremdeMarken = new Set(r.marken.map(String));
     return fremdeMarken;
   }
-  /** Nie von selbst löschen: von Klaus markiert (Stern, Kennzeichen beim Anbieter, Absender „Ist wichtig“, aus dem Papierkorb
-   *  zurückgeholt) oder in eine App übernommen (Private Akte/Familienakte im Rahmen: r.akte; aus dem Postfach übergeben:
-   *  r.mailAbgelegt; im Tresor von einer anderen App als übernommen markiert). */
+  const markiert = (r, marken = fremdeMarken) => Boolean(marken && ((r.hash && marken.has(r.hash)) || (r.tresorKopie?.id && marken.has(r.tresorKopie.id))));
+  /** In eine App übernommen: im Rahmen der Akte (r.akte), aus dem Postfach übergeben (r.mailAbgelegt) oder im Tresor markiert. */
+  const uebernommen = (r, marken = fremdeMarken) => Boolean(r.akte || r.mailAbgelegt || markiert(r, marken));
+  /** Nie von selbst löschen: Stern (in Private Brain oder beim Anbieter), Absender „Ist wichtig“, früher zurückgeholt, übernommen. */
   function behalten(r, marken = fremdeMarken) {
-    return Boolean(r.mailFlagged || r.mailStar || r.mailSenderMark === 'important' || r.mailKeep || r.mailBehalten
-      || r.akte || r.mailAbgelegt || (r.hash && marken?.has(r.hash)));
+    return Boolean(r.mailFlagged || r.mailStar || r.mailSenderMark === 'important' || r.mailKeep || r.mailBehalten || uebernommen(r, marken));
   }
-  /** Eine Mail wurde an eine App übergeben (Familienakte, BookLedgerPro …): ihre Kopie wird nie mehr von selbst gelöscht. */
+  /** Stern setzen: in Private Brain und an jeder Stelle beim Anbieter (außer Papierkorb/Spam). Fehler beim Anbieter halten nichts auf. */
+  async function sternSetzen(r) {
+    r.mailStar = true;
+    const device = window.PBMailDevice;
+    if (device?.request) for (const l of r.mailRemotes || []) {
+      if (!l?.account || ['trash', 'spam'].includes(l.role) || r.mailFlagged) continue;
+      try { await device.request('/' + encodeURIComponent(l.account) + '/messages/' + l.uid + '/action', { folder: l.folder, validity: l.validity, action: 'star' }); r.mailFlagged = true; r.mailSternGesendet = Date.now(); }
+      catch { /* beim nächsten Aufräumen wieder versucht */ }
+    }
+    try { if (typeof idbPut === 'function') await idbPut('catalog', r); } catch { /* bleibt bis zum Neustart */ }
+  }
+  /** Eine Mail wurde an eine App übergeben (Familienakte, BookLedgerPro …): Vermerk und Stern – nie mehr von selbst gelöscht. */
   async function vermerken(ref, app, jetzt = Date.now()) {
     if (!ref || !/^[a-z0-9-]{1,40}$/.test(String(app || ''))) return false;
     const r = katalog().find(x => x.mail && ((ref.messageId && x.mailMessageId === ref.messageId)
       || (ref.account && (x.mailRemotes || [x.mailRemote]).some(l => l && l.account === ref.account && l.folder === ref.folder && l.uid === ref.uid))));
     if (!r) return false;
     r.mailAbgelegt = { app, am: jetzt };
-    if (r.papierkorb && r.papierkorbGrund === 'postfach') { delete r.papierkorb; delete r.papierkorbGrund; }
-    try { if (typeof idbPut === 'function') await idbPut('catalog', r); } catch { /* bleibt bis zum Neustart */ }
+    if (r.papierkorb && r.papierkorbGrund) { delete r.papierkorb; delete r.papierkorbGrund; }
+    await sternSetzen(r);
     return true;
   }
 
@@ -97,24 +110,58 @@
     const v = window.PBMailExpiry ? PBMailExpiry.find((r.name || '') + '\n' + (r.mailBody || ''), eingang || Date.now()) : { until: null };
     return v.until ? v.until + DAY : eingang + NEWSLETTER_TAGE * DAY;
   }
-  /** Mail im Postfach gelöscht, keine Stelle beim Anbieter mehr: die Kopie geht in den Papierkorb. Ergebnis 'korb' | 'schon' |
-   *  'behalten' (übernommen oder markiert: sie bleibt als Kopie nur in Private Brain, r.mailNurHier, und geht nie in den Papierkorb). */
-  function inDenKorb(r, jetzt = Date.now()) {
+  /** Kopie in den Papierkorb (grund 'postfach': im Postfach gelöscht; 'newsletter': abgelaufen). Ergebnis 'korb' | 'schon' |
+   *  'behalten' (Stern oder übernommen: sie bleibt als Kopie nur in Private Brain, r.mailNurHier, und geht nie in den Papierkorb). */
+  function inDenKorb(r, jetzt = Date.now(), grund = 'postfach') {
     if (r.papierkorb) return 'schon';
     if (behalten(r)) { r.mailNurHier = r.mailNurHier || jetzt; return 'behalten'; }
-    r.papierkorb = jetzt; r.papierkorbGrund = 'postfach';
+    r.papierkorb = jetzt; r.papierkorbGrund = grund;
+    bald();
     return 'korb';
   }
   /** Die Mail liegt wieder beim Anbieter (z. B. dort aus dem Papierkorb geholt): die Kopie kommt aus dem Papierkorb zurück. */
   function wiedergefunden(r) {
-    if (r.papierkorb && r.papierkorbGrund === 'postfach') { delete r.papierkorb; delete r.papierkorbGrund; return true; }
+    if (r.papierkorb && (r.papierkorbGrund === 'postfach' || r.papierkorbGrund === 'newsletter')) { delete r.papierkorb; delete r.papierkorbGrund; bald(); return true; }
     return false;
   }
-  /** „Wiederherstellen“ im Papierkorb: Klaus will die Mail behalten – sie wird nie mehr von selbst gelöscht. */
-  function zurueckgeholt(r, jetzt = Date.now()) {
+  /** „Wiederherstellen“ im Papierkorb: die Mail bekommt den Stern (Klaus: Stern = behalten); hatte Private Brain sie beim Anbieter
+   *  in dessen Papierkorb gelegt (abgelaufener Newsletter), holt es sie dort zurück. Ergebnis: was beim Anbieter geschah. */
+  async function zurueckholen(r) {
     delete r.papierkorb; delete r.papierkorbGrund;
-    if (istMail(r)) r.mailBehalten = jetzt;
+    if (istMail(r)) r.mailStar = true;
+    let anbieter = null;
+    if (istMail(r) && r.mailTrashed?.places?.length && window.PBMailIndex?.zurueck) {
+      try { anbieter = await PBMailIndex.zurueck(r); } catch { anbieter = { zurueck: 0, weg: 0, fehler: 1 }; }
+    }
+    if (istMail(r)) await sternSetzen(r);
+    await kopieAbgleichen(r);
+    try { if (typeof idbPut === 'function') await idbPut('catalog', r); } catch { /* bleibt bis zum Neustart */ }
+    return anbieter;
   }
+
+  // ---------- Kopie im Fach „Private Brain“ des Tresors (gemeinsames Format, für die anderen Apps lesbar) ----------
+  // r.tresorKopie = {id, verweis: 'Mail/<id>.fpt' | 'Papierkorb/<id>.fpt', sha256, groesse}. Die Datei liegt im Ordner, der zum
+  // Stand passt (Papierkorb ↔ Mail); endgültig gelöscht wird sie mit dem Eintrag. Was gerade nicht geht (Tresor gesperrt), wird
+  // beim nächsten Aufräumen nachgeholt (Löschungen merkt pb_mail_kopien_weg_v1).
+  const vault = () => window.Capacitor?.Plugins?.ProVault;
+  const KOPIEN_WEG = 'pb_mail_kopien_weg_v1', KOPIE = /^(Mail|Papierkorb)\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\.fpt$/;
+  async function kopieAbgleichen(r) {
+    const k = r.tresorKopie; if (!k?.verweis || !KOPIE.test(k.verweis)) return true;
+    const soll = r.papierkorb ? 'Papierkorb' : 'Mail';
+    if (k.verweis.startsWith(soll + '/')) return true;
+    if (typeof vault()?.tresorKopieAendern !== 'function') return false;
+    try { const res = await vault().tresorKopieAendern({ verweis: k.verweis, nach: soll }); if (typeof res?.verweis === 'string' && KOPIE.test(res.verweis)) k.verweis = res.verweis; }
+    catch (e) { if (String(e?.code || e?.message || '').includes('TRESOR_KOPIE_FEHLT')) delete r.tresorKopie; else return false; }
+    try { if (typeof idbPut === 'function') await idbPut('catalog', r); } catch { /* bleibt bis zum Neustart */ }
+    return true;
+  }
+  async function kopieLoeschen(verweis) {
+    if (!KOPIE.test(String(verweis || ''))) return true;
+    if (typeof vault()?.tresorKopieAendern !== 'function') return false;
+    try { await vault().tresorKopieAendern({ verweis, nach: 'weg' }); return true; } catch { return false; }
+  }
+  let baldTimer = 0;
+  function bald() { clearTimeout(baldTimer); baldTimer = setTimeout(() => { void (async () => { for (const r of katalog()) if (r.tresorKopie) await kopieAbgleichen(r); nachziehen(); })().catch(() => {}); }, 1500); }
 
   // ---------- Grabsteine: endgültig gelöschte Mails nie wieder anlegen ----------
   const grabKey = r => (r?.mailMessageId ? 'id:' + r.mailMessageId : r?.hash ? 'h:' + r.hash : '');
@@ -131,6 +178,7 @@
   /** Endgültig: Katalog-Eintrag weg (Gerät und Speicher), Grabstein gesetzt. Das Inhaltsverzeichnis im Tresor folgt beim nächsten Schreiben. */
   async function wegNehmen(r) {
     if (istMail(r)) grabsteinSetzen(r);
+    if (r.tresorKopie?.verweis && !(await kopieLoeschen(r.tresorKopie.verweis))) merken(KOPIEN_WEG, [...new Set([...laden(KOPIEN_WEG, []), r.tresorKopie.verweis])].slice(-5000));
     try { if (typeof CATALOG !== 'undefined') { const i = CATALOG.indexOf(r); if (i >= 0) CATALOG.splice(i, 1); else { const j = CATALOG.findIndex(x => x.hash === r.hash); if (j >= 0) CATALOG.splice(j, 1); } } } catch { /* ohne Katalog */ }
     try { if (typeof HASHSET !== 'undefined') HASHSET.delete(r.hash); } catch { /* ohne Kennungsliste */ }
     try { if (typeof idbDelete === 'function') await idbDelete('catalog', r.hash); } catch { /* bleibt bis zum Neustart */ }
@@ -151,8 +199,8 @@
     const korb = [], newsletter = [], nlAn = typeof window === 'undefined' || window.pbMailNewsletterAblauf !== false;
     for (const r of liste || []) {
       if (!ausDemPostfach(r) || behalten(r)) continue;
-      if (nlAn && istNewsletter(r) && newsletterEnde(r) <= jetzt) newsletter.push(r);
-      else if (r.papierkorb && korbEnde(r) <= jetzt) korb.push(r);
+      if (r.papierkorb) { if (korbEnde(r) <= jetzt) korb.push(r); }
+      else if (nlAn && istNewsletter(r) && newsletterEnde(r) <= jetzt) newsletter.push(r);
     }
     return { korb, newsletter };
   }
@@ -184,8 +232,35 @@
     try { if (laden(LOKAL, null)?.wer === ich) localStorage.removeItem(LOKAL); } catch { /* läuft nach 10 Minuten ab */ }
   }
 
+  // ---------- Kopien nachziehen: je Mail eine Kopie im Fach (nur Private Brain Pro selbst, nicht im Rahmen einer Akte) ----------
+  const NACHZUG = 40;
+  async function kopienNachziehen(jetzt = Date.now()) {
+    const device = window.PBMailDevice, api = vault();
+    if (typeof device?.tresorKopie !== 'function' || typeof api?.tresorZustand !== 'function') return 0;
+    if (window.PBAkte?.imRahmen?.()) return 0;
+    let z; try { z = await api.tresorZustand({}); } catch { return 0; }
+    if (!(z?.offen && z.eingezogen && z.pruefung === 'PASST')) return 0;
+    const offen = katalog().filter(r => ausDemPostfach(r) && !r.tresorKopie && !r.papierkorb && !(r.tresorKopieFehler > jetzt - DAY)
+      && (r.mailRemotes || []).some(l => l?.account && l.uid != null && !['trash', 'spam'].includes(l.role))).sort((a, b) => (b.date || 0) - (a.date || 0)).slice(0, NACHZUG);
+    let n = 0;
+    for (const r of offen) {
+      const l = r.mailRemotes.find(x => x?.account && x.uid != null && !['trash', 'spam'].includes(x.role));
+      try {
+        const e = await device.tresorKopie({ account: l.account, folder: l.folder, validity: l.validity, uid: l.uid, name: dateiName(r), datum: Number(r.date) || 0, auszug: String(r.snippet || r.summary || '').slice(0, 1000) });
+        if (!e?.id || !KOPIE.test(String(e.verweis || ''))) throw new Error('TRESOR_EINTRAG_UNGUELTIG');
+        r.tresorKopie = { id: e.id, verweis: e.verweis, sha256: e.sha256 || '', groesse: Number(e.groesse) || 0 }; delete r.tresorKopieFehler; n++;
+      } catch (err) {
+        if (/APP_OFFLINE|TRESOR_GESPERRT/.test(String(err?.code || err?.message || ''))) break;
+        r.tresorKopieFehler = jetzt;
+      }
+      try { if (typeof idbPut === 'function') await idbPut('catalog', r); } catch { /* bleibt bis zum Neustart */ }
+    }
+    return n;
+  }
+
   let laeuft = null;
-  /** Räumt auf: abgelaufene Kopien im Papierkorb endgültig weg. Gibt die Zahl zurück. */
+  /** Räumt auf (unter der Sperre): Sterne für Übernommenes, abgelaufene Newsletter in den Papierkorb (auch beim Anbieter),
+   *  abgelaufene Kopien im Papierkorb endgültig weg, Kopien im Fach nachziehen. */
   function aufraeumen(jetzt = Date.now()) {
     if (laeuft) return laeuft;
     laeuft = (async () => {
@@ -194,17 +269,29 @@
       const sperre = await sperreNehmen();
       if (!sperre) return { korb: 0, newsletter: 0, uebersprungen: 'sperre', wer: letzteSperre?.wer || '' };
       try {
-      // Erst nachträglich übernommen oder markiert (z. B. Marke im Tresor kam später): raus aus dem Papierkorb, nur noch hier.
-      let zurueck = 0;
-      for (const r of katalog()) if (ausDemPostfach(r) && r.papierkorb && r.papierkorbGrund === 'postfach' && behalten(r)) {
-        delete r.papierkorb; delete r.papierkorbGrund; r.mailNurHier = r.mailNurHier || jetzt; zurueck++;
-        try { if (typeof idbPut === 'function') await idbPut('catalog', r); } catch { /* bleibt bis zum Neustart */ }
-      }
-      const p = plan(katalog(), jetzt);
-      for (const r of [...p.korb, ...p.newsletter]) await wegNehmen(r);
-      const n = p.korb.length + p.newsletter.length + zurueck;
-      if (n) nachziehen();
-      return { korb: p.korb.length, newsletter: p.newsletter.length };
+        let geaendert = 0;
+        for (const r of katalog()) {
+          if (!ausDemPostfach(r)) continue;
+          // Übernommen (Akte, Übergabe, Marke im Tresor), aber noch ohne Stern: Stern setzen – auch beim Anbieter.
+          if (uebernommen(r) && !r.mailStar) { await sternSetzen(r); geaendert++; }
+          // Erst nachträglich markiert: raus aus dem Papierkorb, nur noch hier.
+          if (r.papierkorb && r.papierkorbGrund && behalten(r)) { delete r.papierkorb; delete r.papierkorbGrund; r.mailNurHier = r.mailNurHier || jetzt; geaendert++;
+            try { if (typeof idbPut === 'function') await idbPut('catalog', r); } catch { /* bleibt bis zum Neustart */ } }
+        }
+        const p = plan(katalog(), jetzt);
+        // Abgelaufene Newsletter: beim Anbieter in dessen Papierkorb (Klaus 09.12.: ohne Rückfrage, dort zurückholbar), hier in den
+        // Papierkorb von Private Brain – wiederherstellbar wie jede gelöschte Mail.
+        if (p.newsletter.length && window.PBMailIndex?.trash) { try { await PBMailIndex.trash(p.newsletter.filter(r => r.mailMessageId && (r.mailRemotes || []).length), 'ablauf'); } catch { /* beim Anbieter später */ } }
+        for (const r of p.newsletter) { inDenKorb(r, jetzt, 'newsletter'); try { if (typeof idbPut === 'function') await idbPut('catalog', r); } catch { /* bleibt */ } }
+        for (const r of p.korb) await wegNehmen(r);
+        // Was beim letzten Mal nicht gelöscht werden konnte (Tresor zu), jetzt nachholen.
+        const reste = laden(KOPIEN_WEG, []), bleiben = [];
+        for (const v of Array.isArray(reste) ? reste : []) if (!(await kopieLoeschen(v))) bleiben.push(v);
+        merken(KOPIEN_WEG, bleiben);
+        for (const r of katalog()) if (r.tresorKopie) await kopieAbgleichen(r);
+        const neu = await kopienNachziehen(jetzt);
+        if (geaendert || p.korb.length || p.newsletter.length || neu || reste.length !== bleiben.length) nachziehen();
+        return { korb: p.korb.length, newsletter: p.newsletter.length, kopien: neu };
       } finally { await sperreFreigeben(sperre); }
     })().finally(() => { laeuft = null; });
     return laeuft;
@@ -280,8 +367,12 @@
     const messageId = typeof a?.messageId === 'string' ? a.messageId.trim().slice(0, 998) : '';
     const datei = typeof a?.datei === 'string' ? a.datei.trim().slice(0, 255) : '';
     try { window.PBWorkspace?.navigate?.('mail'); } catch { /* Seite bleibt */ }
-    if (!a || a.art !== 'mail' || (!messageId && !datei)) { melden(t('oeffnenUngueltig')); return 'ungueltig'; }
+    if (!a || a.art !== 'mail' || (!messageId && !datei && !a.id && !a.verweis)) { melden(t('oeffnenUngueltig')); return 'ungueltig'; }
+    // Reihenfolge (Vertrag mit BookLedgerPro): Message-ID, Kennung der Zeile (Kopie oder Katalog), Verweis, Dateiname.
+    const id = typeof a?.id === 'string' ? a.id.trim().slice(0, 80) : '', verweis = typeof a?.verweis === 'string' ? a.verweis.trim().slice(0, 1000) : '';
     const r = (messageId && katalog().find(x => x.mail && x.mailMessageId === messageId))
+      || (id && katalog().find(x => x.mail && (x.hash === id || x.tresorKopie?.id === id)))
+      || (verweis && katalog().find(x => x.mail && x.tresorKopie?.verweis === verweis))
       || (datei && katalog().find(x => x.mail && dateiName(x) === datei)) || null;
     if (!r) { const weg = begraben(messageId); melden(t(weg ? 'oeffnenWeg' : 'oeffnenFehlt')); return weg ? 'weg' : 'fehlt'; }
     const orte = r.papierkorb ? [] : (r.mailRemotes || []).filter(l => l && l.account && !['trash', 'spam'].includes(l.role));
@@ -324,7 +415,7 @@
   setInterval(spaeter, 60 * 60 * 1000);
 
   window.PBMailAufbewahrung = Object.freeze({
-    DAY, TAGE_AB_WERK, TAGE_ERLAUBT, NEWSLETTER_TAGE, istNewsletter, newsletterEnde, behalten, vermerken, markenLesen, mailOeffnen, dateiName, korbTage, korbTageSetzen, korbEnde, korbMarke, inDenKorb, wiedergefunden, zurueckgeholt,
+    DAY, TAGE_AB_WERK, TAGE_ERLAUBT, NEWSLETTER_TAGE, istNewsletter, newsletterEnde, behalten, vermerken, markenLesen, mailOeffnen, dateiName, korbTage, korbTageSetzen, korbEnde, korbMarke, inDenKorb, wiedergefunden, zurueckholen, sternSetzen, kopienNachziehen,
     grabsteinSetzen, begraben, wegNehmen, nachziehen, plan, aufraeumen, einstellungZeile, t
   });
 })();

@@ -460,6 +460,10 @@ public class ProVaultPlugin extends Plugin {
     @PluginMethod public void tresorFach(PluginCall call) { tresorWork(call, () -> tresor().fachLesen(call.getString("fach"))); }
     /** Mail-Aufbewahrung: Marken „übernommen“ anderer Apps im Fach „Private Brain“ (nur lesen). */
     @PluginMethod public void tresorMarken(PluginCall call) { tresorWork(call, () -> tresor().aufbewahrungMarken()); }
+    /** Mail-Aufbewahrung: Kopie im Fach verschieben ({verweis, nach: "Mail"|"Papierkorb"}) oder löschen ({verweis, nach: "weg"}). */
+    @PluginMethod public void tresorKopieAendern(PluginCall call) {
+        tresorWork(call, () -> tresor().kopieAendern(call.getString("verweis"), call.getString("nach"), vault));
+    }
     /** Mail-Aufbewahrung: Sperre nehmen ({nehmen:true, ms}) oder freigeben ({nehmen:false}); wer = Paketname dieser App. */
     @PluginMethod public void aufraeumSperre(PluginCall call) {
         tresorWork(call, () -> tresor().aufraeumSperre(Boolean.TRUE.equals(call.getBoolean("nehmen", false)), call.getLong("ms", 600_000L)));

@@ -214,6 +214,21 @@ final class ProTresorordner {
         return MailAufbewahrung.marken(offen);
     }
 
+    /** Mail-Aufbewahrung: Kopie einer Mail ins eigene Fach „Private Brain/Mail/“ (gemeinsames Format, für die anderen Apps lesbar). */
+    synchronized JSONObject kopieAblegen(byte[] eml, String name, long datum, String auszug, Vault vault) throws Exception {
+        if (offen == null && (vonHandGesperrt || !gemerktEntsperren())) throw new IOException("TRESOR_GESPERRT");
+        if (!TresorEinzug.eingezogen(offen)) throw new IOException("TRESOR_FACH_FEHLT");
+        if (vault != null && !"PASST".equals(pruefung(vault.tresorId()))) throw new IOException("TRESOR_ORDNER_PASST_NICHT");
+        return MailAufbewahrung.kopieAblegen(offen, eml, name, datum, auszug);
+    }
+    /** Kopie nach „Mail/“ oder „Papierkorb/“ verschieben bzw. endgültig löschen – nur bei offenem, passendem Tresor. */
+    synchronized JSONObject kopieAendern(String verweis, String nach, Vault vault) throws Exception {
+        if (offen == null && (vonHandGesperrt || !gemerktEntsperren())) throw new IOException("TRESOR_GESPERRT");
+        if (!offen.id().equals(TresorOrdner.kennung(ablage()))) throw new IOException("TRESOR_UEBERGABE_FREMD");
+        if (vault != null && !"PASST".equals(pruefung(vault.tresorId()))) throw new IOException("TRESOR_ORDNER_PASST_NICHT");
+        return "weg".equals(nach) ? MailAufbewahrung.kopieLoeschen(ablage(), verweis) : MailAufbewahrung.kopieVerschieben(ablage(), verweis, nach);
+    }
+
     /** Nur eine App zur Zeit räumt auf (Private Brain Pro, Familienakte, Private Akte): Sperre im Fach „Private Brain“ des Tresors. */
     synchronized JSONObject aufraeumSperre(boolean nehmen, long ms) throws Exception {
         if (!gewaehlt()) return new JSONObject().put("ort", "keiner");

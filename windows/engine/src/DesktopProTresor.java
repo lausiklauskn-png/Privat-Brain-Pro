@@ -93,6 +93,12 @@ final class DesktopProTresor {
         }
         if(!only)joinOwn();return status().put("eingezogenJetzt",!only);
     }
+    /** Mail-Aufbewahrung: Kopie einer Mail ins eigene Fach (gemeinsames Format). */
+    JSONObject kopieAblegen(byte[] eml,String name,long datum,String auszug)throws Exception {
+        TresorOrdner t=checked();if(!TresorEinzug.eingezogen(t))throw new IOException("TRESOR_FACH_FEHLT");
+        if(!"PASST".equals(TresorEinzug.pruefen(storage(),own.tresorId())))throw new IOException("TRESOR_ORDNER_PASST_NICHT");
+        return MailAufbewahrung.kopieAblegen(t,eml,name,datum,auszug);
+    }
     JSONObject call(String method,JSONObject args)throws Exception {
         return switch(method){
             case "tresorZustand" -> status();
@@ -114,6 +120,11 @@ final class DesktopProTresor {
                 if(!TresorOrdner.vorhanden(storage))yield new JSONObject().put("ort","keiner").put("marken",new JSONArray());
                 if(open==null&&!remembered())yield new JSONObject().put("ort","gesperrt");
                 yield MailAufbewahrung.marken(checked());
+            }
+            case "tresorKopieAendern" -> {
+                TresorOrdner t=checked();if(!"PASST".equals(TresorEinzug.pruefen(storage(),own.tresorId())))throw new IOException("TRESOR_ORDNER_PASST_NICHT");
+                String verweis=args.optString("verweis"),nach=args.optString("nach");
+                yield "weg".equals(nach)?MailAufbewahrung.kopieLoeschen(storage(),verweis):MailAufbewahrung.kopieVerschieben(storage(),verweis,nach);
             }
             case "aufraeumSperre" -> {
                 if(!prefs().contains("baum"))yield new JSONObject().put("ort","keiner");
