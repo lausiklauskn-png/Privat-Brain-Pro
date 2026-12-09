@@ -7,8 +7,8 @@
 
    Geputzt (Farbmuster weg, Papier ausgeglichen, gerade gezogen, Seitenaufteilung PSM 3) wird nur, was Stapel prüfen über
    PBOCR.lesen liest. Der Prüfkern (pruefer-anhang.js) liest unverändert – er sucht versteckte Anweisungen, auch blasse.
-   Leser: „Genau“ (PaddleOCR) oder „Schnell“ (Tesseract). Ab Werk „Genau“ nur unter Windows (dort ist die Seite isoliert,
-   mehrere Rechenfäden); Android und Browser ab Werk „Schnell“ (WebView kann keine Isolation, gemessen in WPP 4,4×).
+   Leser: „Genau“ (PaddleOCR) oder „Schnell“ (Tesseract). Ab Werk „Genau“ nur unter Windows (Klaus über M, wie WPP #105; Isolation dort vorerst aus,
+   1 Rechenfaden, siehe docs/LESEKERN-UND-STAPEL.md); Android und Browser ab Werk „Schnell“ (WebView kann keine Isolation, gemessen in WPP 4,4×).
    Aus nur für Proben/Gegenproben: localStorage „pb_seite_putzen_v1“ = „aus“. */
 (() => {
   'use strict';

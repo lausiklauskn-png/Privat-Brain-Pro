@@ -53,11 +53,13 @@ Nichts zu putzen, unverändert (byte-1:1).
 
 ### Isolation (mehrere Rechenfäden für „Genau“)
 
-- **Windows (Tauri):** `tauri.conf.json` `app.security.headers` COOP `same-origin` + COEP `credentialless`. Die Werkzeug-Rahmen
-  (`pbtool.localhost`, Kimboard/Kimseek) liefern jetzt selbst COEP `credentialless` und CORP `cross-origin` (`tools.rs`), sonst blockiert
-  die isolierte Seite sie. Geprüft (Lesen im Code): Kalender-Rahmen und Pro-Verbund-Karte gleiche Adresse; Mail-Ansicht ist ein
-  `srcdoc`-Rahmen (erbt); fremde Bilder in Mails laden ohne Anmeldedaten (credentialless); Blob-Worker (PaddleOCR, Putzen) sind durch
-  `worker-src 'self' blob:` erlaubt. **Am echten WebView2 nicht gemessen** (nur in der Windows-CI).
+- **Windows (Tauri): vorerst NICHT isoliert.** Eingebaut war COOP `same-origin` + COEP `credentialless` in `tauri.conf.json` (dazu COEP/CORP
+  für die Werkzeug-Rahmen `pbtool.localhost` in `tools.rs`). Die Windows-Abnahme der CI (Lauf 48413105687) scheiterte damit an
+  „test-only empty publisher list is read“: die Testumleitung `page.route('**/license-keys.json')` griff nicht mehr – vermutlich legt
+  WebView2 die isolierte Seite in einen neuen Prozess. Ohne Windows-Rechner hier nicht zu klären, deshalb wieder herausgenommen.
+  Folge: „Genau“ (ab Werk unter Windows) rechnet mit **einem** Rechenfaden (in WPP gemessen deutlich langsamer als mit Isolation).
+  Nächster Schritt in einer Sitzung mit Windows-Abnahme: Isolation wieder an, `installed.mjs` gegen die Ursache prüfen (Vorlage
+  Workflow PDF Pro #104, dort läuft die Abnahme isoliert).
 - **Android:** bereits vorbereitet über `ModellAblage.isolation` (COOP/COEP nur für die Hauptseite bei „Auf dem Gerät“); die Android-WebView
   kann ohnehin kein SharedArrayBuffer (in Workflow PDF Pro gemessen) → 1 Faden, ab Werk „Schnell“. Der Lesekern startet seine Worker über
   Blob-Adressen und läuft damit auch auf einer isolierten Seite.

@@ -7,9 +7,6 @@ pub fn response(context:tauri::UriSchemeContext<'_,tauri::Wry>,request:tauri::ht
         if let Some(asset)=context.app_handle().asset_resolver().get(path.into()){
             return tauri::http::Response::builder().header("Content-Type",asset.mime_type)
                 .header("X-Content-Type-Options","nosniff").header("Cache-Control","no-store")
-                // Die App-Seite ist isoliert (COOP/COEP in tauri.conf.json, Lesekern mit mehreren Rechenfäden): ein Rahmen einer anderen
-                // Adresse lädt dort nur, wenn er selbst COEP trägt und sich einbetten lässt.
-                .header("Cross-Origin-Embedder-Policy","credentialless").header("Cross-Origin-Resource-Policy","cross-origin")
                 .body(asset.bytes).unwrap();
         }
     }
