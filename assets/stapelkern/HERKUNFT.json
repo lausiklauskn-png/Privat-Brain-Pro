@@ -2,8 +2,8 @@
   "_": "Stapel-Kern der Familienakte, byte-gleich; JS nur per tools/stapelkern-nachziehen.mjs (TypeScript transpileModule, nur Typen weg). Nie von Hand ändern.",
   "quelle": "lausiklauskn-png/Meine-Familienakte",
   "pfad": "lib/stapel-kern/",
-  "zweig": "claude/l-stapel-trennen",
-  "commit": "cc240f368588748286a7519eb42465b9b7266550",
+  "zweig": "main",
+  "commit": "880a9dd8b6f328d18f922ad489e216815db91221",
   "werkzeug": {
     "typescript": "5.9.3",
     "optionen": {
@@ -22,6 +22,12 @@
       "sha256": "096230aae88a7954404b2ce6887f4a5354a635f010d32805779971278ea7a85c",
       "js": "lesbar.js",
       "jsSha256": "41e7215eeae86bd3c1b3016fad0d73dd37d2083a1c01c6b4e30a618aece5c877"
+    }
+  },
+  "vorlage": {
+    "index.ts": {
+      "sha256": "3a03db784fc83b30abacc37828e09bd95836077dbd4bae7f922c0b065ccd2e69",
+      "hinweis": "nicht übernommen (zieht Akte-Bibliotheken nach); Ablauf nachgebaut in native/native-stapel.js"
     }
   },
   "pdfLib": {

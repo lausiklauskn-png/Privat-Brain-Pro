@@ -24,7 +24,7 @@ Auftrag: Klaus 09.12.2026 über die Leitsitzung M (im Auftrag der Hauptsitzung F
   Ablagen als `Ort/JJJJ-MM-TT_Absender_Titel.pdf`; angehakte Termine als Fristen in den Kalender (`PBKalender.termineEintragen`,
   derselbe Einlese-Weg wie das Backup, ergänzt nur). Nicht Bestätigtes bleibt zum späteren Prüfen.
 - **Einstellungen › Texterkennung:** Satz „Seiten putzen …“, Wahl „Genau (PaddleOCR)“ / „Schnell (Tesseract)“, Lizenzzeile.
-  Ab Werk „Genau“ nur unter Windows mit isolierter Seite; Android „Schnell“.
+  Ab Werk „Genau“ nur unter Windows (Klaus, wie WPP #105); Android und Browser „Schnell“.
 
 ## Bauteile
 
@@ -33,7 +33,7 @@ Auftrag: Klaus 09.12.2026 über die Leitsitzung M (im Auftrag der Hauptsitzung F
 | Lesekern | `native/lesekern/` (seite-putzen.js, paddle-leser.js, modelle/, onnxruntime/, HERKUNFT.json) | byte-gleich Workflow-PDF-Pro `b21607e`; Pin `tools/native/lesekern-herkunft.json`; nur `node tools/native/lesekern-nachziehen.mjs --quelle ../Workflow-PDF-Pro`, `--pruefen` in `npm test` |
 | Gradle-429-Schutz | `tools/ci/gradle-mit-wiederholung.sh` | byte-gleich Workflow-PDF-Pro PR #100, im selben Pin; in `android.yml` (+ Gradle-Cache) und `android-release.yml` |
 | Anschluss Lesekern | `native/native-ocr.js`, `native/native-lesekern.js` | app-eigen |
-| Stapel-Kern | `assets/stapelkern/erkennung.ts`, `lesbar.ts` (+ erzeugtes `.js`) | byte-gleich Familienakte `lib/stapel-kern/`, Zweig `claude/l-stapel-trennen` @ `cc240f3`; JS per TypeScript `transpileModule` (nur Typen weg), Quell- und Ergebnis-SHA in `assets/stapelkern/HERKUNFT.json`; nur `node tools/stapelkern-nachziehen.mjs --quelle ../Meine-Familienakte --zweig <z>`, `--pruefen` in `npm test` |
+| Stapel-Kern | `assets/stapelkern/erkennung.ts`, `lesbar.ts` (+ erzeugtes `.js`) | byte-gleich Familienakte `lib/stapel-kern/`, main `880a9dd` (#345); JS per TypeScript `transpileModule` (nur Typen weg), Quell- und Ergebnis-SHA in `assets/stapelkern/HERKUNFT.json`; nur `node tools/stapelkern-nachziehen.mjs --quelle ../Meine-Familienakte --zweig <z>`, `--pruefen` in `npm test` |
 | pdf-lib | `vendor/pdf-lib/pdf-lib.min.js` (+ LICENSE, MIT) | byte-gleich Workflow-PDF-Pro `upstream/workflow-pdf/vendor/`, SHA im Stapel-Pin |
 | Ablauf | `native/native-stapel.js`, `.css` | app-eigen, `index.ts` der Familienakte nur Vorlage (zieht Akte-Bibliotheken nach) |
 

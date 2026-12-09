@@ -7,8 +7,8 @@
 
    Geputzt (Farbmuster weg, Papier ausgeglichen, gerade gezogen, Seitenaufteilung PSM 3) wird nur, was Stapel prüfen über
    PBOCR.lesen liest. Der Prüfkern (pruefer-anhang.js) liest unverändert – er sucht versteckte Anweisungen, auch blasse.
-   Leser: „Genau“ (PaddleOCR) oder „Schnell“ (Tesseract). Ab Werk „Genau“ nur unter Windows UND wenn die Seite isoliert ist
-   (crossOriginIsolated, mehrere Rechenfäden); Android ab Werk „Schnell“ (WebView kann keine Isolation, gemessen in WPP 4,4×).
+   Leser: „Genau“ (PaddleOCR) oder „Schnell“ (Tesseract). Ab Werk „Genau“ nur unter Windows (dort ist die Seite isoliert,
+   mehrere Rechenfäden); Android und Browser ab Werk „Schnell“ (WebView kann keine Isolation, gemessen in WPP 4,4×).
    Aus nur für Proben/Gegenproben: localStorage „pb_seite_putzen_v1“ = „aus“. */
 (() => {
   'use strict';
@@ -16,7 +16,9 @@
   const SCHLUESSEL = 'pb_seite_putzen_v1', LESER = 'pb_texterkennung_v1';
   const plattform = window.Capacitor?.getPlatform?.() || '';
   const mehr = window.WFPPaddleLeser?.mehrfaden ? window.WFPPaddleLeser.mehrfaden() : !!self.crossOriginIsolated;
-  const VORGABE = plattform === 'windows' && mehr && self.crossOriginIsolated && (navigator.hardwareConcurrency || 1) >= 2 ? 'genau' : 'schnell';
+  // Klaus (über M, wie Workflow PDF Pro #105): „Genau ab Werk nur unter Windows, Android/PWA Schnell“.
+  const VORGABE = plattform === 'windows' ? 'genau' : 'schnell';
+  void mehr;
   const lies = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
   const wahl = () => { const w = lies(LESER); return w === 'schnell' || w === 'genau' ? w : VORGABE; };
   const stand = { fassung: window.WFPSeitePutzen?.FASSUNG || 0, geputzt: 0, paddle: 0, ersatz: 0, letzte: null };

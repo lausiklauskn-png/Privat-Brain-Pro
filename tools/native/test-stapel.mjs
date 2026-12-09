@@ -198,7 +198,7 @@ try {
     });
     ok('Masse: 31 PDFs mit mindestens 120 Seiten vorgemerkt', anzahl.files === 31 && anzahl.seiten >= 120, anzahl);
     await page.waitForFunction(() => window.PBStapel.stand().i >= 2 && /Masse 0[3-9]|Masse [1-9]/.test(window.PBStapel.stand().text), null, { timeout: 300000, polling: 100 });
-    await page.evaluate(() => window.PBStapel.abbrechen());
+    await page.evaluate(() => { window.PBStapel.abbrechen(); window.__vorHalt = window.__ereignisse.length; });
     await page.waitForFunction(() => !window.PBStapel.stand().laeuft, null, { timeout: 60000 });
     await page.waitForFunction(() => !document.querySelector('[data-st-fortsetzen]').hidden, null, { timeout: 10000 }).catch(() => {});
     const halt = await page.evaluate(async () => ({ stand: window.PBStapel.stand(), offen: (await window.PBStapel._alle()).filter((s) => s.status === 'liest' || s.status === 'wartet').length, fort: !document.querySelector('[data-st-fortsetzen]').hidden }));
@@ -206,8 +206,8 @@ try {
     await page.click('button.tab[data-tab="intake"]');
     await page.click('[data-st-fortsetzen]');
     await warten();
-    const ende = await page.evaluate(async () => { const a = (await window.PBStapel._alle()).filter((s) => /^Masse/.test(s.name)); return { fertig: a.filter((s) => s.status === 'bereit').length, seiten: a.reduce((n, s) => n + s.n, 0), fortgesetzt: window.__ereignisse.some((t) => /\(fortgesetzt\)/.test(t)), seitenText: window.__ereignisse.filter((t) => /Seite \d+ von \d+/.test(t)).length }; });
-    ok('Fortsetzen macht an derselben Seite weiter und liest alle 31 Stapel fertig', ende.fertig === 31 && ende.seiten === anzahl.seiten && ende.fortgesetzt, ende);
+    const ende = await page.evaluate(async () => { const a = (await window.PBStapel._alle()).filter((s) => /^Masse/.test(s.name)); return { fertig: a.filter((s) => s.status === 'bereit').length, seiten: a.reduce((n, s) => n + s.n, 0), wiederholt: (() => { const seite = (t) => (/^(Masse \d+\.pdf): Seite (\d+) von/.exec(t) || []).slice(1, 3).join('#'); const vor = new Set(window.__ereignisse.slice(0, window.__vorHalt).map(seite).filter(Boolean)), nach = window.__ereignisse.slice(window.__vorHalt).map(seite).filter(Boolean); return { vor: vor.size, doppelt: new Set(nach.filter((x) => vor.has(x))).size }; })(), seitenText: window.__ereignisse.filter((t) => /Seite \d+ von \d+/.test(t)).length }; });
+    ok('Fortsetzen macht an derselben Seite weiter und liest alle 31 Stapel fertig', ende.fertig === 31 && ende.seiten === anzahl.seiten && ende.wiederholt.vor >= 3 && ende.wiederholt.doppelt <= 1, ende); // höchstens die Seite, die beim Abbrechen gerade gelesen wurde
     ok('Fortschritt Seite für Seite sichtbar', ende.seitenText >= anzahl.seiten, ende.seitenText);
     console.log(`  Masse: ${anzahl.files} PDFs, ${anzahl.seiten} Seiten in ${((Date.now() - t0) / 1000).toFixed(0)} s (Textebene; Scan-Seiten zusätzlich ~1–3 s je Seite)`);
     const nichts = await zaehlen();

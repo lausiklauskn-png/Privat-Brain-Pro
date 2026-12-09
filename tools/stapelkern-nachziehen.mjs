@@ -41,7 +41,8 @@ if (i >= 0) {
   }
   writeFileSync(pinDatei, JSON.stringify({ _: 'Stapel-Kern der Familienakte, byte-gleich; JS nur per tools/stapelkern-nachziehen.mjs (TypeScript transpileModule, nur Typen weg). Nie von Hand ändern.',
     quelle: 'lausiklauskn-png/Meine-Familienakte', pfad: 'lib/stapel-kern/', zweig, commit, werkzeug: { typescript: ts.version, optionen: { module: 'ESNext', target: 'ES2022' } },
-    trennblatt: 'FA-TRENNBLATT-1 (nie ändern)', dateien, pdfLib: PDFLIB }, null, 2) + '\n');
+    trennblatt: 'FA-TRENNBLATT-1 (nie ändern)', dateien,
+    vorlage: { 'index.ts': { sha256: sha(readFileSync(join(quelle, 'lib/stapel-kern/index.ts'))), hinweis: 'nicht übernommen (zieht Akte-Bibliotheken nach); Ablauf nachgebaut in native/native-stapel.js' } }, pdfLib: PDFLIB }, null, 2) + '\n');
   console.log(`Stapel-Kern nachgezogen von ${commit} (${zweig}), TypeScript ${ts.version}`);
   process.exit(0);
 }
