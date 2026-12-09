@@ -86,6 +86,14 @@ try {
   const k = await page.evaluate(() => { localStorage.removeItem('pb_texterkennung_v1'); const karte = document.getElementById('pb-ocr-settings'); const t = karte && karte.querySelector('.pb-lesekern'); return { da: !!t, text: t ? t.textContent : '', radios: t ? t.querySelectorAll('[data-ocr-wahl]').length : 0, vorgabe: window.PBLesekern.vorgabe }; });
   ok('Kasten „Texterkennung“: Seiten putzen, Genau/Schnell, Lizenzen', k.da && k.radios === 2 && /Seiten putzen/.test(k.text) && /Apache-2\.0/.test(k.text) && /MIT/.test(k.text), k);
   ok('ab Werk außerhalb von Windows: Schnell', k.vorgabe === 'schnell', k.vorgabe);
+  // Windows ohne Isolation (heute so): ab Werk trotzdem „Schnell“ – „Genau“ mit einem Rechenfaden wäre für Massen zu langsam.
+  const win = await browser.newPage();
+  await win.route('**/*', (r) => (r.request().url().startsWith(origin + '/') || /^(blob|data):/.test(r.request().url()) ? r.continue() : r.abort()));
+  await win.addInitScript(() => { window.Capacitor = { getPlatform: () => 'windows', isNativePlatform: () => false, Plugins: {} }; });
+  await win.goto(origin + '/'); await win.waitForFunction(() => window.PBLesekern, null, { timeout: 60000 });
+  const w = await win.evaluate(() => ({ vorgabe: window.PBLesekern.vorgabe, isoliert: self.crossOriginIsolated }));
+  ok('Windows ohne isolierte Seite: ab Werk Schnell', w.vorgabe === 'schnell' && w.isoliert === false, w);
+  await win.close();
   ok('keine Seitenfehler', !fehler.length, fehler);
 } finally { await browser.close(); server.close(); }
 console.log(process.env.GEGEN ? `${n} Zeilen, ${rot} rot` : `test-lesekern: ${n} bestanden`);

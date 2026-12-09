@@ -7,8 +7,8 @@
 
    Geputzt (Farbmuster weg, Papier ausgeglichen, gerade gezogen, Seitenaufteilung PSM 3) wird nur, was Stapel prüfen über
    PBOCR.lesen liest. Der Prüfkern (pruefer-anhang.js) liest unverändert – er sucht versteckte Anweisungen, auch blasse.
-   Leser: „Genau“ (PaddleOCR) oder „Schnell“ (Tesseract). Ab Werk „Genau“ nur unter Windows (Klaus über M, wie WPP #105; Isolation dort vorerst aus,
-   1 Rechenfaden, siehe docs/LESEKERN-UND-STAPEL.md); Android und Browser ab Werk „Schnell“ (WebView kann keine Isolation, gemessen in WPP 4,4×).
+   Leser: „Genau“ (PaddleOCR) oder „Schnell“ (Tesseract). Ab Werk „Genau“ nur unter Windows UND bei isolierter Seite (Klaus über M, wie WPP #105);
+   die Windows-Isolation ist vorerst aus (docs/LESEKERN-UND-STAPEL.md), also heute überall ab Werk „Schnell“ (WebView kann keine Isolation, gemessen in WPP 4,4×).
    Aus nur für Proben/Gegenproben: localStorage „pb_seite_putzen_v1“ = „aus“. */
 (() => {
   'use strict';
@@ -16,9 +16,10 @@
   const SCHLUESSEL = 'pb_seite_putzen_v1', LESER = 'pb_texterkennung_v1';
   const plattform = window.Capacitor?.getPlatform?.() || '';
   const mehr = window.WFPPaddleLeser?.mehrfaden ? window.WFPPaddleLeser.mehrfaden() : !!self.crossOriginIsolated;
-  // Klaus (über M, wie Workflow PDF Pro #105): „Genau ab Werk nur unter Windows, Android/PWA Schnell“.
-  const VORGABE = plattform === 'windows' ? 'genau' : 'schnell';
-  void mehr;
+  // Klaus (über M, wie Workflow PDF Pro #105): „Genau ab Werk nur unter Windows, Android/PWA Schnell“ – und nur, wenn die Seite
+  // isoliert ist (mehrere Rechenfäden). Ohne Isolation (heute auch unter Windows, siehe docs/LESEKERN-UND-STAPEL.md) rechnet PaddleOCR
+  // mit einem Faden (~10 s je Seite) – für den Massenlauf zu langsam, dann ab Werk „Schnell“.
+  const VORGABE = plattform === 'windows' && mehr && self.crossOriginIsolated && (navigator.hardwareConcurrency || 1) >= 2 ? 'genau' : 'schnell';
   const lies = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
   const wahl = () => { const w = lies(LESER); return w === 'schnell' || w === 'genau' ? w : VORGABE; };
   const stand = { fassung: window.WFPSeitePutzen?.FASSUNG || 0, geputzt: 0, paddle: 0, ersatz: 0, letzte: null };

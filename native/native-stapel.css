@@ -48,3 +48,4 @@
 .pb-st-warn{color:#8a4b00}
 .pb-st-kopie{display:inline-flex;align-items:center;gap:6px}
 @media (max-width:420px){.pb-st-seite img{width:84px}}
+.pb-stapel-karte [hidden],.pb-stapel-fenster [hidden]{display:none!important}

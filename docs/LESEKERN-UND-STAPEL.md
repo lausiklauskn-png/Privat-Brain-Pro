@@ -24,7 +24,7 @@ Auftrag: Klaus 09.12.2026 über die Leitsitzung M (im Auftrag der Hauptsitzung F
   Ablagen als `Ort/JJJJ-MM-TT_Absender_Titel.pdf`; angehakte Termine als Fristen in den Kalender (`PBKalender.termineEintragen`,
   derselbe Einlese-Weg wie das Backup, ergänzt nur). Nicht Bestätigtes bleibt zum späteren Prüfen.
 - **Einstellungen › Texterkennung:** Satz „Seiten putzen …“, Wahl „Genau (PaddleOCR)“ / „Schnell (Tesseract)“, Lizenzzeile.
-  Ab Werk „Genau“ nur unter Windows (Klaus, wie WPP #105); Android und Browser „Schnell“.
+  Ab Werk „Genau“ nur unter Windows **und** bei isolierter Seite (Klaus über M, wie WPP #105); da die Windows-Isolation vorerst aus ist, heute überall ab Werk „Schnell“.
 
 ## Bauteile
 
@@ -71,8 +71,8 @@ Nichts zu putzen, unverändert (byte-1:1).
 |---|---|---|
 | `tools/native/lesekern-nachziehen.mjs --pruefen` | 12 Dateien byte-gleich, passt zu HERKUNFT.json der Quelle | grün |
 | `tools/stapelkern-nachziehen.mjs --pruefen` | TS byte-gleich, JS = frische Übersetzung, Trennblatt-Inhalt, pdf-lib-SHA | grün |
-| `tools/native/test-lesekern.mjs` | 12: Putzen wirkt (gemischt leicht/mittel/schwer: ungeputzt PSM 6 66,7 % → geputzt PSM 3 1,3 % Zeichenfehler), Fassade eingefroren, Prüfkern ungeputzt, Wortebene, Genau = PaddleOCR, Kasten | grün |
-| `tools/native/gegenprobe-lesekern.mjs` | 6 Eingriffe (u. a. `fensterAnbinden(window)`, Prüfkern mitgeputzt, Fassade offen) | 6/6 gefangen |
+| `tools/native/test-lesekern.mjs` | 13: Putzen wirkt (gemischt leicht/mittel/schwer: ungeputzt PSM 6 66,7 % → geputzt PSM 3 1,3 % Zeichenfehler), Fassade eingefroren, Prüfkern ungeputzt, Wortebene, Genau = PaddleOCR, Kasten, ab Werk Schnell ohne Isolation | grün |
+| `tools/native/gegenprobe-lesekern.mjs` | 7 Eingriffe (u. a. `fensterAnbinden(window)`, Prüfkern mitgeputzt, Fassade offen, Genau ohne Isolation) | 7/7 gefangen |
 | `tools/native/test-stapel.mjs` | 28: 3-Brief-Stapel → Vorschlag, Trennblatt sicher, fremder QR nicht, Scan geputzt gelesen, NICHTS ohne Bestätigung, Schnitt abwählen, Wort korrigieren → Text, Ablegen nur „Stimmt“, Ort/Name, Termine im Kalender, lesbare Kopie, Masse 31 PDFs/124 Seiten mit Abbrechen + Fortsetzen | grün |
 | `tools/native/gegenprobe-stapel.mjs` | 8 Eingriffe (u. a. legt ohne Bestätigung ab, fremder QR als Trennblatt, am Lesekern vorbei, Fortsetzen von vorn) | siehe Abschlussbrief |
 
