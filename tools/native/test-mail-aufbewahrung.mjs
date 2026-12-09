@@ -208,6 +208,31 @@ try{
   ok('Tresor wieder offen: die abgelaufene Kopie ohne Marke ist weg',frei.korb===1&&await page.evaluate(()=>!CATALOG.some(r=>r.mailMessageId==='<m102@example.invalid>')),frei);
   await page.evaluate(()=>{delete window.Capacitor.Plugins.ProVault;});
 
+  // ---------- Punkt 4: nur eine App zur Zeit räumt auf ----------
+  let probeId='<m201@example.invalid>';
+  const faellig=()=>page.evaluate(id=>{const r=CATALOG.find(x=>x.mailMessageId===id);r.papierkorb=Date.now()-30*864e5;r.papierkorbGrund='postfach';delete r.mailBehalten;return r.hash;},probeId);
+  const da=()=>page.evaluate(id=>CATALOG.some(r=>r.mailMessageId===id),probeId);
+  await faellig();
+  // Ohne Tresor: Sperre im Speicher dieser App (mehrere Fenster). Ein anderes Fenster räumt gerade auf → diesmal nicht.
+  await page.evaluate(()=>localStorage.setItem('pb_mail_aufraeumen_sperre_v1',JSON.stringify({wer:'anderes-fenster',bis:Date.now()+600000})));
+  let sp=await page.evaluate(()=>PBMailAufbewahrung.aufraeumen());
+  ok('Ohne Tresor, ein anderes Fenster räumt gerade auf: diesmal wird nichts gelöscht',sp.uebersprungen==='sperre'&&await da(),sp);
+  await page.evaluate(()=>localStorage.setItem('pb_mail_aufraeumen_sperre_v1',JSON.stringify({wer:'anderes-fenster',bis:Date.now()-1000})));
+  sp=await page.evaluate(()=>PBMailAufbewahrung.aufraeumen());
+  ok('Abgelaufene Sperre eines anderen Fensters zählt nicht; danach ist die eigene wieder frei',sp.korb===1&&!(await da())&&await page.evaluate(()=>localStorage.getItem('pb_mail_aufraeumen_sperre_v1')===null),sp);
+  // Mit Tresor (gestellt): Sperre im Fach „Private Brain“. Hält eine andere App (Familienakte) sie, wird nicht aufgeräumt.
+  await page.evaluate(()=>{const s=window.server['11111111-1111-4111-8111-111111111111'];s.INBOX.push(window.m(209,'Freund <freund@example.invalid>','Grillabend',2));});
+  await sync(false);probeId='<m209@example.invalid>';await faellig();
+  await page.evaluate(()=>{window.sperreCalls=[];window.Capacitor.Plugins.ProVault={async tresorMarken(){return{ort:'tresor',marken:[],apps:{}};},
+    async aufraeumSperre(a){window.sperreCalls.push(a);if(!a.nehmen)return{ort:'tresor',gehalten:false,frei:true};return window.fremdeSperre?{ort:'tresor',gehalten:false,wer:'de.familyprojekt.familienakte',bis:Date.now()+60000}:{ort:'tresor',gehalten:true};}};window.fremdeSperre=true;});
+  sp=await page.evaluate(()=>PBMailAufbewahrung.aufraeumen());
+  ok('Mit Tresor: räumt die Familienakte gerade auf, löscht Private Brain nichts und sagt, wer die Sperre hält',sp.uebersprungen==='sperre'&&sp.wer==='de.familyprojekt.familienakte'&&await da()
+    &&await page.evaluate(()=>window.sperreCalls.length===1&&window.sperreCalls[0].nehmen===true&&window.sperreCalls[0].ms===600000),sp);
+  await page.evaluate(()=>{window.fremdeSperre=false;window.sperreCalls=[];});
+  sp=await page.evaluate(()=>PBMailAufbewahrung.aufraeumen());
+  ok('Mit Tresor, Sperre frei: aufräumen und die Sperre danach wieder freigeben',sp.korb===1&&!(await da())&&await page.evaluate(()=>JSON.stringify(window.sperreCalls.map(c=>c.nehmen))==='[true,false]'),sp);
+  await page.evaluate(()=>{delete window.Capacitor.Plugins.ProVault;});
+
   ok('Keine Fehler zur Laufzeit',errors.length===0,errors);
   console.log(count+' Proben grün (Mail-Aufbewahrung; gestellte Brücke, keine echten Konten).');
 }finally{await browser?.close();server.close();}

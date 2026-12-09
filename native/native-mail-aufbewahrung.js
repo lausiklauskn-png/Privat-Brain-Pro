@@ -151,6 +151,33 @@
     return { korb, newsletter };
   }
 
+  // ---------- Gleichlauf: nur eine App zur Zeit räumt auf ----------
+  // Private Brain Pro, das Postfach der Familienakte und die Private Akte (Klon) laufen mit derselben Regel. Mit gewähltem Tresor
+  // nimmt die App die Sperre im Fach „Private Brain“ (ProVault.aufraeumSperre, wer = Paketname, höchstens 10 Minuten); ohne Tresor
+  // eine Sperre im Speicher dieser Seite (mehrere Fenster derselben App). Hält eine andere App die Sperre, wird diesmal nicht
+  // aufgeräumt – beim nächsten Mal wieder versucht.
+  const SPERRE_MS = 10 * 60 * 1000, LOKAL = 'pb_mail_aufraeumen_sperre_v1';
+  const ich = (() => { try { return crypto.randomUUID(); } catch { return String(Math.random()).slice(2); } })();
+  let letzteSperre = null;
+  async function sperreNehmen() {
+    const api = window.Capacitor?.Plugins?.ProVault;
+    if (typeof api?.aufraeumSperre === 'function') {
+      let r;
+      try { r = await api.aufraeumSperre({ nehmen: true, ms: SPERRE_MS }); } catch { return null; }
+      letzteSperre = r || null;
+      if (r?.ort === 'tresor') return r.gehalten ? { ort: 'tresor' } : null;
+      if (r?.ort !== 'keiner') return null;
+    }
+    const jetzt = Date.now(), alt = laden(LOKAL, null);
+    if (alt && alt.bis > jetzt && alt.wer !== ich) { letzteSperre = { ort: 'lokal', gehalten: false, bis: alt.bis }; return null; }
+    merken(LOKAL, { wer: ich, bis: jetzt + SPERRE_MS });
+    return laden(LOKAL, null)?.wer === ich ? { ort: 'lokal' } : null;
+  }
+  async function sperreFreigeben(s) {
+    if (s?.ort === 'tresor') { try { await window.Capacitor?.Plugins?.ProVault?.aufraeumSperre({ nehmen: false }); } catch { /* läuft nach 10 Minuten ab */ } return; }
+    try { if (laden(LOKAL, null)?.wer === ich) localStorage.removeItem(LOKAL); } catch { /* läuft nach 10 Minuten ab */ }
+  }
+
   let laeuft = null;
   /** Räumt auf: abgelaufene Kopien im Papierkorb endgültig weg. Gibt die Zahl zurück. */
   function aufraeumen(jetzt = Date.now()) {
@@ -158,6 +185,9 @@
     laeuft = (async () => {
       // Ohne die Marken der anderen Apps (Tresor gesperrt oder fern) wird nichts gelöscht.
       if (!(await markenLesen())) return { korb: 0, newsletter: 0, uebersprungen: 'tresor' };
+      const sperre = await sperreNehmen();
+      if (!sperre) return { korb: 0, newsletter: 0, uebersprungen: 'sperre', wer: letzteSperre?.wer || '' };
+      try {
       // Erst nachträglich übernommen oder markiert (z. B. Marke im Tresor kam später): raus aus dem Papierkorb, nur noch hier.
       let zurueck = 0;
       for (const r of katalog()) if (ausDemPostfach(r) && r.papierkorb && r.papierkorbGrund === 'postfach' && behalten(r)) {
@@ -169,6 +199,7 @@
       const n = p.korb.length + p.newsletter.length + zurueck;
       if (n) nachziehen();
       return { korb: p.korb.length, newsletter: p.newsletter.length };
+      } finally { await sperreFreigeben(sperre); }
     })().finally(() => { laeuft = null; });
     return laeuft;
   }

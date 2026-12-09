@@ -37,6 +37,11 @@ const faelle = [
   ['Marken im Tresor werden nicht beachtet', A, ' || (r.hash && marken?.has(r.hash))', ''],
   ['Gesperrter Tresor: es wird trotzdem gelöscht', A, "      if (!(await markenLesen())) return { korb: 0, newsletter: 0, uebersprungen: 'tresor' };", "      await markenLesen();"],
   ['Später markiert: bleibt im Papierkorb', A, "      for (const r of katalog()) if (ausDemPostfach(r) && r.papierkorb && r.papierkorbGrund === 'postfach' && behalten(r)) {", "      for (const r of []) {"],
+  // Punkt 4: Gleichlauf
+  ['Sperre wird nicht beachtet', A, "      if (!sperre) return { korb: 0, newsletter: 0, uebersprungen: 'sperre', wer: letzteSperre?.wer || '' };\n", ''],
+  ['Fremde lokale Sperre wird überschrieben', A, "    if (alt && alt.bis > jetzt && alt.wer !== ich) { letzteSperre = { ort: 'lokal', gehalten: false, bis: alt.bis }; return null; }\n", ''],
+  ['Sperre wird nicht freigegeben', A, '      } finally { await sperreFreigeben(sperre); }', '      } finally { }'],
+  ['Tresor-Sperre wird übergangen', A, "      if (r?.ort === 'tresor') return r.gehalten ? { ort: 'tresor' } : null;", "      if (r?.ort === 'tresor') return { ort: 'tresor' };"],
   ['Zeile zur Frist bricht nicht um', A, ".pb-aufbewahrung-zeile{display:flex;flex-wrap:wrap;", ".pb-aufbewahrung-zeile{display:flex;flex-wrap:nowrap;white-space:nowrap;"],
 ];
 

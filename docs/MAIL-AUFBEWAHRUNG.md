@@ -90,3 +90,29 @@ Windows `DesktopProTresor`, gemeinsamer Teil `MailAufbewahrung.marken`). Eine Ma
 
 **Grenze:** Die Private Akte steht (noch) nicht in der App-Liste des Tresor-Pakets (`Fach.APPS`) und kann deshalb keine Marke
 setzen; was sie im Rahmen übernimmt, trägt ihr eingebautes Private Brain als `r.akte` in seinem eigenen Katalog.
+
+## 4. Gleichlauf: dieselbe Regel in allen Private Brains, nur eins räumt zur Zeit auf
+
+Klaus: „in allen Private Brains, auch in den eingebauten … die müssen synchron laufen: Privatakte, Familienakte und Private
+Brain extern“.
+
+- **Dieselbe Regel:** alles steht in `native/native-mail-aufbewahrung.js` (plus die Anschlüsse in `native-mail-index.js`,
+  `native-tresorordner.js`, `assets/arbeitstisch.js`, `assets/workspace.js`, `assets/live-mail.js`) und in
+  `MailAufbewahrung.java`. Die eingebauten Private Brains ziehen diesen Stand als Klon nach:
+  Familienakte `public/apps/pb-mail` mit `tools/pbmail-nachziehen.mjs`, Private Akte `klone/privat-brain-pro` mit
+  `tools/klon-nachziehen.mjs`. **Neue Datei:** `native-mail-aufbewahrung.js` muss in deren Dateiliste und vor
+  `native-mail-index.js` geladen werden (wie in `tools/native/prepare-web.mjs`). Fehlt sie, bleibt alles wie vorher
+  (Mails werden sofort vergessen, Newsletter nicht gelöscht) – es geht nichts kaputt, aber die Apps laufen nicht gleich.
+- **Nur eine zur Zeit:** vor jedem Aufräumen nimmt die App eine Sperre, danach gibt sie sie frei.
+  - Mit gewähltem Pro-Tresor: Datei `Private Brain/aufraeumen-sperre.json` im Tresor
+    (`{"format":"pb-aufraeumen-sperre","version":1,"wer":"<Paketname>","am":…,"bis":…}`; kein Inhalt einer Mail),
+    höchstens 10 Minuten gültig. Angelegt wird sie nur, wenn es sie nicht gibt; danach zurückgelesen – wer sie zuerst anlegt,
+    gewinnt. Eine fremde, noch gültige Sperre wird nie angefasst; eine abgelaufene wird ersetzt
+    (`ProVault.aufraeumSperre`, Android `ProTresorordner.aufraeumSperre`, Windows `DesktopProTresor`,
+    gemeinsam `MailAufbewahrung.sperre`). `wer` ist der Paketname der App (Private Brain Pro, Familienakte, Private Akte
+    unterscheiden sich daran), Windows `de.familyprojekt.privatebrain.pro.windows`.
+  - Ohne Tresor: eine Sperre im Speicher der Seite (`pb_mail_aufraeumen_sperre_v1`) – für mehrere Fenster derselben App.
+  - Hält eine andere App die Sperre, räumt diese App diesmal nicht auf und versucht es beim nächsten Mal (stündlich, nach jedem
+    Abruf, beim Öffnen).
+- Jede App räumt ihre **eigene** Kopie auf (eigener Katalog). Die Zeilen im Inhaltsverzeichnis des Fachs „Private Brain“
+  schreibt nur die App mit der Kennung `private-brain`.
