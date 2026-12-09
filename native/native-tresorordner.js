@@ -69,7 +69,8 @@
       const datum = typeof r.date === 'number' ? r.date : Date.parse(r.date || '') || 0;
       out.push({ id: r.hash, name: name.slice(0, 255), art: String(r.type || 'application/octet-stream').slice(0, 200), datum: Math.max(0, Math.round(datum) || 0),
         groesse: Math.max(0, Math.round(Number(r.size) || 0)), auszug: kurz(r.snippet || r.summary || ''),
-        verweis: String(r.path || 'katalog/' + r.hash).slice(0, 1000), sha256: /^[a-f0-9]{64}$/.test(r.hash) ? r.hash : '' });
+        // Vertrag docs/MAIL-AUFBEWAHRUNG.md: eine Kopie im Papierkorb von Private Brain trägt einen Verweis mit „Papierkorb/“ vorn.
+        verweis: ((r.papierkorb ? 'Papierkorb/' : '') + String(r.path || 'katalog/' + r.hash)).slice(0, 1000), sha256: /^[a-f0-9]{64}$/.test(r.hash) ? r.hash : '' });
     }
     return out;
   }

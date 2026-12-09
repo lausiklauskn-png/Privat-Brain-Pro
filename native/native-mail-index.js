@@ -169,7 +169,9 @@
   const hashText = async text => sha256(new TextEncoder().encode(text).buffer);
   const indexed = () => CATALOG.filter(r => r.mailIndex && r.mail);
   const inUse = r => !(r.mailRemotes || []).length || (r.mailRemotes || []).some(l => !ASIDE.includes(l.role));
-  const visible = () => indexed().filter(r => !r.mailTrashed && inUse(r));
+  // Klaus 09.12.2026: eine im Postfach gelöschte Mail liegt als Kopie im Papierkorb von Private Brain (native-mail-aufbewahrung.js) –
+  // sie zählt in keiner Liste mehr mit.
+  const visible = () => indexed().filter(r => !r.mailTrashed && !r.papierkorb && inUse(r));
   // The header choice "Alle Konten" or one account narrows every list, search and clean-up view.
   const shown = () => view.account === 'all' ? visible() : visible().filter(r => (r.mailRemotes || []).some(l => l.account === view.account));
   function knownAccounts() { const map = new Map(); for (const r of indexed()) for (const l of r.mailRemotes || []) if (l.email && !map.has(l.account)) map.set(l.account, l.email); return map; }
@@ -214,6 +216,8 @@
     addLocation(rec, loc); rec.tags = rec.tags || []; rec.dupes = rec.dupes || [];
     // Found again in a read folder (not in trash or spam): someone took it back out of the trash. Never move it by itself again.
     if (rec.mailTrashed && !ASIDE.includes(loc.role)) { delete rec.mailTrashed; rec.mailKeep = 1; }
+    // Wieder beim Anbieter (nicht im Papierkorb oder Spam): die Kopie kommt aus dem Papierkorb von Private Brain zurück.
+    if (rec.papierkorb && !ASIDE.includes(loc.role)) window.PBMailAufbewahrung?.wiedergefunden(rec);
     const changed = before !== JSON.stringify([rec.name, rec.mail?.from, rec.mail?.to, rec.mail?.subject, rec.date, rec.mailSeen, rec.mailFlagged, rec.mailList, rec.mailBody, rec.mailRemotes, rec.mailFiles]);
     if (changed) textFields(rec);
     // Keep historical findings, but never present a check of an older text as the current one.
@@ -302,6 +306,8 @@
       for (const item of page.items) {
         if (seen) seen.add(locKey(acc.id, folder.path, page.validity, item.uid));
         const known = ctx.known.get(locKey(acc.id, folder.path, page.validity, item.uid));
+        // Endgültig gelöscht (Papierkorb abgelaufen, „Endgültig löschen“, abgelaufener Newsletter): nie wieder anlegen.
+        if (!known && item.messageId && window.PBMailAufbewahrung?.begraben(item.messageId)) continue;
         if (known) { if (overwrite(known, item, null, loc(item.uid), acc.email)) { await idbPut('catalog', known); changed = true; } continue; }
         fresh++;
         const same = (item.messageId && ctx.byId.get(item.messageId)) || legacyTwin(item, ctx);
@@ -355,6 +361,9 @@
       rec.mailRemote = { base: device.base, ...rec.mailRemotes[0] };
       await idbPut('catalog', rec); return false;
     }
+    // Klaus 09.12.2026: nicht mehr sofort vergessen – die Kopie geht in den Papierkorb von Private Brain (Frist dort, ab Werk 7 Tage).
+    const A = window.PBMailAufbewahrung;
+    if (A) { rec.mailRemote = null; A.inDenKorb(rec); await idbPut('catalog', rec); return true; }
     if (ctx && rec.mailMessageId && ctx.byId.get(rec.mailMessageId) === rec) ctx.byId.delete(rec.mailMessageId);
     await idbDelete('catalog', rec.hash); HASHSET.delete(rec.hash); CATALOG = CATALOG.filter(r => r !== rec);
     return true;
@@ -403,6 +412,7 @@
         if (due.length) await trashRecords(due, 'auto');
         await autoUnsubscribe();
       }
+      if (!stopRequested) await window.PBMailAufbewahrung?.aufraeumen().catch(() => {});
     })().finally(() => { running = null; progressText = stopRequested ? t('stopped') : ''; rebuildIndex(); refreshAll(); draw(); drawDupes(); announce(); });
     return running;
   }

@@ -157,7 +157,8 @@
     const out=[];
     for (const r of CATALOG) {
       // Mails from "Alle Konten" have their own view; thousands of them would swamp the explorer.
-      if (r.mailIndex && !r.mailLegacy) continue;
+      // Klaus 09.12.2026: im Postfach gelöschte Mails stehen im Papierkorb von Private Brain – dort (und nur dort) zeigt sie der Explorer.
+      if (r.mailIndex && !r.mailLegacy && !(r.papierkorb && window.PBArbeitstisch)) continue;
       // Arbeitstisch (04.12.2026): Papierkorb und „An die Akte gegeben“ sind eigene Ansichten.
       if (window.PBArbeitstisch && !PBArbeitstisch.passt(r)) continue;
       const locs = r.localSource ? [r.localSource] : [{path:r.path || r.name,dirId:r.dirId},...(r.dupes||[])];

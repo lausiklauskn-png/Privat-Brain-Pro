@@ -88,6 +88,8 @@
       const b = el('button', 'ghost at-chip', t(k) + (n != null ? ' (' + n + ')' : '')); b.type = 'button'; b.dataset.atAnsicht = a;
       b.setAttribute('aria-pressed', String(ansicht === a)); b.onclick = () => ansichtWaehlen(a); bar.append(b);
     }
+    // Im Papierkorb: wie lange gelöschte Mails dort bleiben (7 · 14 · 30 Tage), Erklärung hinter ⓘ.
+    if (ansicht === 'korb' && window.PBMailAufbewahrung) bar.append(PBMailAufbewahrung.einstellungZeile());
     files.append(bar);
   }
 
@@ -117,7 +119,7 @@
     const marken = el('span', 'at-marken');
     if (r.akte) { const m = el('span', 'at-marke at-marke-akte', t('inAkte', { name: r.akte.name || '' }) + (r.akte.bereich ? ' · ' + r.akte.bereich : '')); m.dataset.atMarke = 'akte'; marken.append(m); }
     if (r.erledigt) { const m = el('span', 'at-marke at-marke-ok', t('erledigtMarke')); m.dataset.atMarke = 'erledigt'; marken.append(m); }
-    if (r.papierkorb) { const m = el('span', 'at-marke at-marke-korb', t('imKorb')); m.dataset.atMarke = 'korb'; marken.append(m); }
+    if (r.papierkorb) { const bis = window.PBMailAufbewahrung?.korbMarke(r); const m = el('span', 'at-marke at-marke-korb', bis || t('imKorb')); m.dataset.atMarke = 'korb'; marken.append(m); }
     if (marken.childElementCount) unter.append(marken);
     mitte.append(name, unter, ...(opt.extra || []));
     mitte.onclick = (ev) => { if (ev.target === mitte || ev.target === name || ev.target === unter) opt.oeffnen(); };
@@ -193,9 +195,12 @@
     }
     r.papierkorb = Date.now(); await speichern(r); hinweis(t('gelegt')); neu();
   }
-  async function wiederherstellen(r) { delete r.papierkorb; await speichern(r); hinweis(t('zurueckGelegt')); neu(); }
+  // Mails: wer eine Kopie zurückholt, will sie behalten – sie wird nie mehr von selbst gelöscht (native-mail-aufbewahrung.js).
+  async function wiederherstellen(r) { if (window.PBMailAufbewahrung) PBMailAufbewahrung.zurueckgeholt(r); else delete r.papierkorb; await speichern(r); hinweis(t('zurueckGelegt')); neu(); }
   async function endgueltig(r) {
     if (!confirm(t('wegFrage', { name: titelVon(r) }))) return;
+    // Mails: endgültig heißt endgültig – auch der nächste Abruf legt sie nicht wieder an, und das Inhaltsverzeichnis im Tresor folgt.
+    if (r.mail && window.PBMailAufbewahrung) { await PBMailAufbewahrung.wegNehmen(r); PBMailAufbewahrung.nachziehen(); hinweis(t('entfernt')); neu(); return; }
     const i = CATALOG.findIndex((x) => x.hash === r.hash); if (i >= 0) CATALOG.splice(i, 1);
     try { HASHSET.delete(r.hash); SESSION_FILES?.delete?.(r.hash); } catch {}
     try { if (typeof idbDelete === 'function') await idbDelete('catalog', r.hash); } catch {}
