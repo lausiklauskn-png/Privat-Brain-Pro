@@ -5,13 +5,17 @@
      Private Brain (r.papierkorb = Zeitpunkt, r.papierkorbGrund = 'postfach'). Dort bleibt sie korbTage() Tage (ab Werk 7), lässt
      sich zurückholen oder endgültig löschen; danach ist sie weg. Im Inhaltsverzeichnis des Tresors trägt sie solange einen
      Verweis, der mit „Papierkorb/“ beginnt (Vertrag: docs/MAIL-AUFBEWAHRUNG.md).
+   - Newsletter (Klaus: „ist der Newsletter abgelaufen, soll er auch gleich komplett gelöscht werden. Nicht mehr hervorholen. Auch
+     nicht in Book Ledger Pro“): Kopien von Newslettern und Werbung werden nach Ablauf sofort endgültig gelöscht, ohne Papierkorb.
+     Ablauf = Datum aus dem Text („gültig bis“, „Angebot endet“ …, PBMailExpiry) plus ein Tag Nachsicht, ohne Datum 14 Tage nach
+     Eingang. Beim Anbieter ändert sich dadurch nichts.
    - Endgültig weg heißt: Katalog-Eintrag gelöscht und ein Grabstein (Message-ID, sonst Kennung) gemerkt, damit der nächste Abruf
      die Mail nicht wieder anlegt.
    Diese Datei läuft gleich in Private Brain Pro, im Postfach der Familienakte und in der Privaten Akte (Klon). */
 (() => {
   'use strict';
   if (window.PBMailAufbewahrung) return;
-  const DAY = 864e5, TAGE_AB_WERK = 7, TAGE_ERLAUBT = [7, 14, 30];
+  const DAY = 864e5, TAGE_AB_WERK = 7, TAGE_ERLAUBT = [7, 14, 30], NEWSLETTER_TAGE = 14;
   const KEYS = { tage: 'pb_mail_korb_tage_v1', grab: 'pb_mail_grabsteine_v1' };
   const GRAB_MAX = 5000, GRAB_ALTER = 400 * DAY;
   const sprachen = ['de', 'en', 'ru', 'pl'];
@@ -33,8 +37,33 @@
   function korbTage() { const n = Number(laden(KEYS.tage, TAGE_AB_WERK)); return TAGE_ERLAUBT.includes(n) ? n : TAGE_AB_WERK; }
   function korbTageSetzen(n) { n = Number(n); if (!TAGE_ERLAUBT.includes(n)) return false; merken(KEYS.tage, n); return true; }
   const istMail = r => Boolean(r && r.mail);
-  /** Wann die Kopie im Papierkorb endgültig weg ist (nur Mails haben eine Frist). */
-  const korbEnde = r => (istMail(r) && r.papierkorb ? Number(r.papierkorb) + korbTage() * DAY : null);
+  // Fristen gelten nur für Kopien aus dem Abruf „Alle Postfächer“. Selbst eingelesene Mail-Dateien und andere Dateien im Papierkorb
+  // bleiben dort, bis Klaus sie selbst entfernt (wie bisher im Arbeitstisch).
+  const ausDemPostfach = r => Boolean(r && r.mail && r.mailIndex);
+  /** Wann die Kopie im Papierkorb endgültig weg ist (nur Mails aus dem Postfach haben eine Frist). */
+  const korbEnde = r => (ausDemPostfach(r) && r.papierkorb ? Number(r.papierkorb) + korbTage() * DAY : null);
+
+  // ---------- Immer behalten ----------
+  /** Von Klaus markiert: Stern, Kennzeichen beim Anbieter, Absender „Ist wichtig“, aus dem Papierkorb zurückgeholt. Solche Mails
+   *  werden nie von selbst gelöscht. */
+  function behalten(r) {
+    return Boolean(r.mailFlagged || r.mailStar || r.mailSenderMark === 'important' || r.mailKeep || r.mailBehalten);
+  }
+
+  // ---------- Newsletter ----------
+  /** Newsletter oder Werbung: Kennzeichen im Kopf der Mail (List-Id/Precedence: bulk, List-Unsubscribe) oder von Klaus als
+   *  „Ist Werbung“ markiert. Nie: Absender „Ist wichtig“, Mails mit Anhang (Rechnungen, Belege) und ein Abmelde-Link nur im Text. */
+  function istNewsletter(r) {
+    if (!ausDemPostfach(r) || r.mailSenderMark === 'important') return false;
+    if (r.mailHasAttachments || (r.mailFiles || []).length) return false;
+    return Boolean(r.mailList || r.mailUnsub?.https || r.mailUnsub?.mailto || r.mailSenderMark === 'ad');
+  }
+  /** Ende eines Newsletters: letzter gültiger Tag aus dem Text plus ein Tag, sonst Eingang plus 14 Tage. */
+  function newsletterEnde(r) {
+    const eingang = Number(r.date) || 0;
+    const v = window.PBMailExpiry ? PBMailExpiry.find((r.name || '') + '\n' + (r.mailBody || ''), eingang || Date.now()) : { until: null };
+    return v.until ? v.until + DAY : eingang + NEWSLETTER_TAGE * DAY;
+  }
   /** Mail im Postfach gelöscht, keine Stelle beim Anbieter mehr: die Kopie geht in den Papierkorb. Ergebnis 'korb' | 'schon'. */
   function inDenKorb(r, jetzt = Date.now()) {
     if (r.papierkorb) return 'schon';
@@ -82,12 +111,15 @@
   // ---------- Plan: was jetzt endgültig weg darf ----------
   /** Rein rechnend (für Proben ohne Seite): Kopien, deren Frist im Papierkorb um ist. */
   function plan(liste, jetzt = Date.now()) {
-    const korb = [];
+    // Proben älterer Werkzeuge („Aufräumen“ mit abgelaufenen Angeboten) schalten den Newsletter-Ablauf mit
+    // window.pbMailNewsletterAblauf = false ab, wie das Vorausladen mit pbMailPrefetch.
+    const korb = [], newsletter = [], nlAn = typeof window === 'undefined' || window.pbMailNewsletterAblauf !== false;
     for (const r of liste || []) {
-      if (!istMail(r) || !r.papierkorb) continue;
-      if (korbEnde(r) <= jetzt) korb.push(r);
+      if (!ausDemPostfach(r) || behalten(r)) continue;
+      if (nlAn && istNewsletter(r) && newsletterEnde(r) <= jetzt) newsletter.push(r);
+      else if (r.papierkorb && korbEnde(r) <= jetzt) korb.push(r);
     }
-    return { korb };
+    return { korb, newsletter };
   }
 
   let laeuft = null;
@@ -96,10 +128,10 @@
     if (laeuft) return laeuft;
     laeuft = (async () => {
       const p = plan(katalog(), jetzt);
-      for (const r of p.korb) await wegNehmen(r);
-      const n = p.korb.length;
+      for (const r of [...p.korb, ...p.newsletter]) await wegNehmen(r);
+      const n = p.korb.length + p.newsletter.length;
       if (n) nachziehen();
-      return { korb: p.korb.length };
+      return { korb: p.korb.length, newsletter: p.newsletter.length };
     })().finally(() => { laeuft = null; });
     return laeuft;
   }
@@ -153,7 +185,7 @@
   setInterval(spaeter, 60 * 60 * 1000);
 
   window.PBMailAufbewahrung = Object.freeze({
-    DAY, TAGE_AB_WERK, TAGE_ERLAUBT, korbTage, korbTageSetzen, korbEnde, korbMarke, inDenKorb, wiedergefunden, zurueckgeholt,
+    DAY, TAGE_AB_WERK, TAGE_ERLAUBT, NEWSLETTER_TAGE, istNewsletter, newsletterEnde, behalten, korbTage, korbTageSetzen, korbEnde, korbMarke, inDenKorb, wiedergefunden, zurueckgeholt,
     grabsteinSetzen, begraben, wegNehmen, nachziehen, plan, aufraeumen, einstellungZeile, t
   });
 })();

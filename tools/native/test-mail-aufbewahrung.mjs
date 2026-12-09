@@ -29,8 +29,9 @@ try{
     const day=864e5,now=Date.now();window.mailCalls=[];
     const A={id:'11111111-1111-4111-8111-111111111111',email:'klaus@example.invalid',provider:'telekom'};
     window.mailAccounts=[A];
-    const m=(uid,from,subject,ageDays,extra={})=>({uid,messageId:extra.messageId??`<m${uid}@example.invalid>`,from,subject,date:now-ageDays*day,size:2000,seen:false,flagged:Boolean(extra.flagged),list:Boolean(extra.list),bulk:false,unsubscribe:extra.unsubscribe||'',text:extra.text??`Text ${subject}`,html:''});
+    const m=(uid,from,subject,ageDays,extra={})=>({uid,messageId:extra.messageId??`<m${uid}@example.invalid>`,from,subject,date:now-ageDays*day,size:2000,seen:false,flagged:Boolean(extra.flagged),list:Boolean(extra.list),bulk:false,unsubscribe:extra.unsubscribe||'',files:extra.files||[],text:extra.text??`Text ${subject}`,html:''});
     window.m=m;
+    const d=n=>{const x=new Date(now+n*day);return x.getDate()+'.'+(x.getMonth()+1)+'.'+x.getFullYear();};window.dateIn=d;
     window.server={[A.id]:{INBOX:[
       m(100,'Kollege <kollege@example.invalid>','Treffen am Montag',3),
       m(101,'Kollegin <kollegin@example.invalid>','Unterlagen',4),
@@ -45,7 +46,7 @@ try{
         async messages(args){log('messages',args);const list=window.server[args.account]?.[args.folder]||[];return{validity:'7',total:list.length,items:list.map(x=>({uid:x.uid,subject:x.subject,from:x.from,date:new Date(x.date).toString(),flags:[],size:x.size})),next:null};},
         async index(args){log('index',args);const list=(window.server[args.account]?.[args.folder]||[]).filter(x=>x.date>=args.since&&(!args.before||x.uid<args.before)).sort((a,b)=>b.uid-a.uid);
           return{validity:'7',items:list.map(({text,html,...head})=>head),next:null};},
-        async indexText(args){log('indexText',args);return{items:args.uids.map(uid=>{const x=window.server[args.account][args.folder].find(y=>y.uid===uid);return{uid,text:x.text,html:'',attachments:false};})};},
+        async indexText(args){log('indexText',args);return{items:args.uids.map(uid=>{const x=window.server[args.account][args.folder].find(y=>y.uid===uid);return{uid,text:x.text,html:'',attachments:x.files.length>0,files:x.files};})};},
         async action(args){log('action',args);return{ok:true};},
         async locate(args){return{validity:'7',uid:null};},
         async saved(){return{items:[]};}
@@ -130,6 +131,36 @@ try{
   await page.locator('article.at-row[data-at-korb] [data-at="zurueck"]').first().click();
   const back=await rec('<m102@example.invalid>');
   ok('„Wiederherstellen“ holt die Kopie zurück und merkt: behalten',back&&back.korb===0&&back.behalten>0,back);
+
+  // ---------- Punkt 2: Newsletter-Ablauf ----------
+  await page.evaluate(()=>{const s=window.server['11111111-1111-4111-8111-111111111111'],m=window.m,d=window.dateIn;s.INBOX.push(
+    m(200,'Shop <news@shop.invalid>','Angebote abgelaufen',6,{list:true,text:'Alle Angebote gültig bis '+d(-3)}),
+    m(201,'Shop <news@shop.invalid>','Angebote laufen',2,{list:true,text:'Alle Angebote gültig bis '+d(5)}),
+    m(202,'Blog <news@blog.invalid>','Wochenbrief alt',15,{list:true,text:'Neues aus der Woche'}),
+    m(203,'Blog <news@blog.invalid>','Wochenbrief neu',10,{list:true,text:'Neues aus der Woche'}),
+    m(204,'Versand <news@versand.invalid>','Ihre Rechnung',30,{list:true,text:'Rechnung anbei',files:[{name:'Rechnung.pdf',type:'application/pdf',size:12000}]}),
+    m(205,'Freundin <freundin@example.invalid>','Fotos vom Ausflug',30,{text:'Schöne Grüße'}),
+    m(206,'Laden <info@laden.invalid>','Kassenbon',30,{text:'Danke für Ihren Einkauf'}),
+    m(207,'Werbung <promo@werbung.invalid>','Nur noch heute',20,{unsubscribe:'<https://werbung.invalid/ab>',text:'Großer Ausverkauf'}),
+    m(208,'Shop <news@shop.invalid>','Gutschein mit Stern',9,{list:true,flagged:true,text:'Gutschein gültig bis '+d(-2)}));});
+  await sync();
+  // Ein Abmelde-Link nur im Text (z. B. Fußzeile einer Rechnung) macht keine Mail zum Newsletter.
+  await page.evaluate(async()=>{const r=CATALOG.find(x=>x.mailMessageId==='<m206@example.invalid>');r.mailUnsub={page:'https://laden.invalid/newsletter-abmelden'};await idbPut('catalog',r);});
+  // Der Abruf räumt am Ende selbst auf: danach sind die abgelaufenen schon weg.
+  const nl=await page.evaluate(async()=>{const erg=await PBMailAufbewahrung.aufraeumen();const da=id=>CATALOG.some(r=>r.mailMessageId===id);
+    return{erg,weg:['<m200@example.invalid>','<m202@example.invalid>','<m207@example.invalid>'].filter(id=>!da(id)),grab:['<m200@example.invalid>','<m202@example.invalid>','<m207@example.invalid>'].filter(id=>PBMailAufbewahrung.begraben(id)),
+      korb:CATALOG.filter(r=>r.papierkorb).map(r=>r.mailMessageId)};});
+  ok('Abgelaufene Newsletter sind nach dem Abruf sofort endgültig weg: Datum im Text vorbei (200), ohne Datum älter als 14 Tage (202), Kopfzeile List-Unsubscribe (207)',
+    nl.weg.length===3&&nl.grab.length===3,nl);
+  ok('Newsletter gehen nicht erst in den Papierkorb',nl.korb.length===0,nl);
+  ok('Es bleiben: Angebot läuft noch (201), ohne Datum erst 10 Tage alt (203), Newsletter mit Anhang (204), normale Mail (205), Abmelde-Link nur im Text (206)',
+    await page.evaluate(()=>['<m201@example.invalid>','<m203@example.invalid>','<m204@example.invalid>','<m205@example.invalid>','<m206@example.invalid>'].every(id=>CATALOG.some(r=>r.mailMessageId===id))));
+  await sync();
+  ok('Von Klaus markiert (Stern beim Anbieter): ein abgelaufener Newsletter bleibt trotzdem',await page.evaluate(()=>CATALOG.some(r=>r.mailMessageId==='<m208@example.invalid>')));
+  ok('Nicht mehr hervorholen: der nächste Abruf legt abgelaufene Newsletter nicht wieder an, obwohl sie beim Anbieter noch liegen',
+    await page.evaluate(()=>!['<m200@example.invalid>','<m202@example.invalid>','<m207@example.invalid>'].some(id=>CATALOG.some(r=>r.mailMessageId===id))));
+  const ende=await page.evaluate(()=>{const r=CATALOG.find(x=>x.mailMessageId==='<m203@example.invalid>');return{ende:PBMailAufbewahrung.newsletterEnde(r),date:r.date};});
+  ok('Ohne Datum: Ende genau 14 Tage nach Eingang',ende.ende===ende.date+14*DAY,ende);
 
   ok('Keine Fehler zur Laufzeit',errors.length===0,errors);
   console.log(count+' Proben grün (Mail-Aufbewahrung; gestellte Brücke, keine echten Konten).');

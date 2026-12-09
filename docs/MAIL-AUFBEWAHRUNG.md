@@ -37,3 +37,20 @@ Probe `tools/native/test-mail-aufbewahrung.mjs` (in `test:native-web`), Gegenpro
 Im Inhaltsverzeichnis des Fachs `private-brain` beginnt der `verweis` einer Kopie im Papierkorb mit **`Papierkorb/`**
 (sonst z. B. `Mail/<Absender>/<Betreff>`). Andere Apps zeigen sie als „im Papierkorb von Private Brain“ oder lassen sie weg.
 Ist die Frist um, fehlt die Zeile im nächsten Stand des Inhaltsverzeichnisses.
+
+## 2. Newsletter laufen ab
+
+Klaus: „Newsletter, die so und so ungültig sind … ist der Newsletter abgelaufen, soll er auch gleich komplett gelöscht werden.
+Nicht mehr hervorholen. Auch nicht in Book Ledger Pro.“
+
+- **Newsletter** heißt: Kopfzeile `List-Id`/`Precedence: bulk` oder `List-Unsubscribe` (mit Web- oder Mail-Adresse), oder der
+  Absender ist als „Ist Werbung“ markiert.
+  **Nie** Newsletter: Absender „Ist wichtig“, Mails mit Anhang (Rechnungen, Belege), Mails, in denen nur im Text ein
+  Abmelde-Link steht (Fußzeile einer Rechnung).
+- **Ablauf**: das späteste Datum aus dem Text („gültig bis“, „Angebot endet“, „vom … bis …“, „KW 43“ – `native-mail-expiry.js`)
+  plus ein Tag Nachsicht; ohne eindeutiges Datum **14 Tage nach Eingang**.
+- Abgelaufen → die Kopie ist **sofort endgültig weg** (nicht erst im Papierkorb), mit Grabstein: der nächste Abruf legt sie
+  nicht wieder an, das Inhaltsverzeichnis im Tresor (und damit BookLedgerPro) zeigt sie nicht mehr.
+- **Beim Anbieter ändert sich dadurch nichts.** Dort legt Private Brain eine Mail nur in den Papierkorb, wenn Klaus das für den
+  Absender in „Aufräumen“ gewählt hat („künftig selbst“) – wie bisher.
+- Proben älterer Werkzeuge schalten den Ablauf mit `window.pbMailNewsletterAblauf = false` ab (wie `pbMailPrefetch`).

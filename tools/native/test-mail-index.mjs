@@ -28,7 +28,8 @@ try{
   const dialogs=[];page.on('dialog',d=>{dialogs.push(d.message());d.accept();});
   /* Modul 03's library address is answered by the app itself (MainActivity/BundledLibrary), never by the internet. */
   await page.context().route('**/*',r=>{if(r.request().url().startsWith(url))return r.continue();if(r.request().url().startsWith('https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2'))return r.fulfill({status:404,body:''});remote.push(r.request().url());return r.abort();});
-  await page.addInitScript(()=>{window.pbMailPrefetch=false;
+  // Diese Probe prüft „Aufräumen“ mit abgelaufenen Angeboten; der Newsletter-Ablauf (Klaus 09.12.2026) hat seine eigene Probe.
+  await page.addInitScript(()=>{window.pbMailPrefetch=false;window.pbMailNewsletterAblauf=false;
     const day=864e5,now=Date.now();
     window.mailCalls=[];window.offline=false;
     const A={id:'11111111-1111-4111-8111-111111111111',email:'klaus@example.invalid',provider:'telekom'};

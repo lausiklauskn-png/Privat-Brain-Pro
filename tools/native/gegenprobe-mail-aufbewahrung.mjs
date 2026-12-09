@@ -21,6 +21,15 @@ const faelle = [
   ['Kein Grabstein beim Endgültig-Löschen', A, '    if (istMail(r)) grabsteinSetzen(r);\n', ''],
   ['Explorer zeigt Mails im Papierkorb nicht', W, " && !(r.papierkorb && window.PBArbeitstisch)) continue;", ") continue;"],
   ['Zurückholen merkt nicht „behalten“', A, '    if (istMail(r)) r.mailBehalten = jetzt;\n', ''],
+  // Punkt 2: Newsletter-Ablauf
+  ['Abgelaufene Newsletter bleiben stehen', A, "      if (nlAn && istNewsletter(r) && newsletterEnde(r) <= jetzt) newsletter.push(r);\n", ''],
+  ['Ohne Datum kein Ablauf nach 14 Tagen', A, 'return v.until ? v.until + DAY : eingang + NEWSLETTER_TAGE * DAY;', 'return v.until ? v.until + DAY : Infinity;'],
+  ['Ohne Datum schon nach 7 Tagen weg', A, 'NEWSLETTER_TAGE = 14;', 'NEWSLETTER_TAGE = 7;'],
+  ['Newsletter mit Anhang zählt als Newsletter', A, "    if (r.mailHasAttachments || (r.mailFiles || []).length) return false;\n", ''],
+  ['Abmelde-Link im Text macht zum Newsletter', A, 'r.mailUnsub?.https || r.mailUnsub?.mailto ||', 'r.mailUnsub ||'],
+  ['List-Unsubscribe im Kopf wird übersehen', A, 'r.mailList || r.mailUnsub?.https', 'r.mailList || false && r.mailUnsub?.https'],
+  ['Newsletter gehen erst in den Papierkorb', A, '      for (const r of [...p.korb, ...p.newsletter]) await wegNehmen(r);', '      for (const r of p.korb) await wegNehmen(r); for (const r of p.newsletter) { inDenKorb(r); await idbPut(\'catalog\', r); }'],
+  ['Markierte Mails werden doch gelöscht', A, "      if (!ausDemPostfach(r) || behalten(r)) continue;", "      if (!ausDemPostfach(r)) continue;"],
   ['Zeile zur Frist bricht nicht um', A, ".pb-aufbewahrung-zeile{display:flex;flex-wrap:wrap;", ".pb-aufbewahrung-zeile{display:flex;flex-wrap:nowrap;white-space:nowrap;"],
 ];
 
