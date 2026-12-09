@@ -1,0 +1,38 @@
+{
+  "_": "Stapel-Kern der Familienakte, byte-gleich; JS nur per tools/stapelkern-nachziehen.mjs (TypeScript transpileModule, nur Typen weg). Nie von Hand ändern.",
+  "quelle": "lausiklauskn-png/Meine-Familienakte",
+  "pfad": "lib/stapel-kern/",
+  "zweig": "main",
+  "commit": "880a9dd8b6f328d18f922ad489e216815db91221",
+  "werkzeug": {
+    "typescript": "5.9.3",
+    "optionen": {
+      "module": "ESNext",
+      "target": "ES2022"
+    }
+  },
+  "trennblatt": "FA-TRENNBLATT-1 (nie ändern)",
+  "dateien": {
+    "erkennung.ts": {
+      "sha256": "98e7a3966c3b71e178f2267cd3f97c12d6b3b196482a0051a569a4d7448825e5",
+      "js": "erkennung.js",
+      "jsSha256": "31cbf4ce84b052648c8541b15810334bfb23bede2e834d8c6790c79413bbf564"
+    },
+    "lesbar.ts": {
+      "sha256": "096230aae88a7954404b2ce6887f4a5354a635f010d32805779971278ea7a85c",
+      "js": "lesbar.js",
+      "jsSha256": "41e7215eeae86bd3c1b3016fad0d73dd37d2083a1c01c6b4e30a618aece5c877"
+    }
+  },
+  "vorlage": {
+    "index.ts": {
+      "sha256": "3a03db784fc83b30abacc37828e09bd95836077dbd4bae7f922c0b065ccd2e69",
+      "hinweis": "nicht übernommen (zieht Akte-Bibliotheken nach); Ablauf nachgebaut in native/native-stapel.js"
+    }
+  },
+  "pdfLib": {
+    "datei": "vendor/pdf-lib/pdf-lib.min.js",
+    "sha256": "0f9a5cad07941f0826586c94e089d89b918c46e5c17cf2d5a3c6f666e3bc694f",
+    "quelle": "lausiklauskn-png/Workflow-PDF-Pro upstream/workflow-pdf/vendor/pdf-lib.min.js @ b21607e8f43a8fc27781f921a0fc1b61cf815aaf (pdf-lib, MIT)"
+  }
+}

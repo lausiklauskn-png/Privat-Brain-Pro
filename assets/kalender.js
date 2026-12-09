@@ -87,6 +87,17 @@
     mergeSnapshot: async (text) => (await daten()).einlesen(text),
     anzahl: async () => (await daten()).anzahl(),
     oeffnen,
+    /** Stapel prüfen (native/native-stapel.js): bestätigte Termine als Fristen der Familienakte („deadline“) eintragen – über denselben
+     *  Einlese-Weg wie das Backup (ergänzt nur). Nur nach Bestätigung im Prüffenster. Gibt die Zahl der neu eingetragenen zurück. */
+    termineEintragen: async (liste) => {
+      const jetzt = new Date().toISOString(), basis = Date.now().toString(36);
+      const records = (liste || []).filter((t) => t && /^\d{4}-\d{2}-\d{2}$/.test(String(t.datum || ''))).map((t, i) => ({
+        id: 'FRIST-PB-' + basis + '-' + i, recordType: 'deadline', createdAt: jetzt, updatedAt: jetzt, status: 'offen',
+        source: 'Private Brain Pro · Stapel prüfen' + (t.quelle ? ' · ' + t.quelle : ''), notes: t.zitat ? '„' + t.zitat + '“' : null,
+        data: { title: String(t.titel || 'Termin').slice(0, 120), dueAt: t.datum } }));
+      if (!records.length) return 0;
+      return (await daten()).einlesen(JSON.stringify({ app: 'private-brain-pro', art: 'kalender', v: 2, created: Date.now(), records, relations: [] }), 'Stapel prüfen');
+    },
   });
 
   const start = () => {

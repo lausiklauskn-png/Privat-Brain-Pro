@@ -238,10 +238,12 @@ try{
   {
     const r=await rahmen(true);
     ok('In a file frame: back from the list still goes to the folders first',await r.ebene()==='ordner');
-    await r.f.locator('[data-mail-zurueck]').click();await r.p.waitForTimeout(200);
+    // Auf die Nachricht warten statt fest 200 ms (in der CI kam sie einmal später an, seit die App beim Start mehr lädt).
+    const angekommen=n=>r.p.waitForFunction(n=>window.got.filter(d=>d&&d.typ==='akte-zurueck').length>=n,n,{timeout:3000}).catch(()=>{});
+    await r.f.locator('[data-mail-zurueck]').click();await angekommen(1);await r.p.waitForTimeout(150);
     const an=await r.zurueckAn(),seite=await r.f.evaluate(()=>document.querySelector('.panel.on')?.id);
     ok('In a file frame: back on the folder level sends exactly {typ:"akte-zurueck"} to the frame and stays in the mailbox',an.length===1&&JSON.stringify(an[0])==='{"typ":"akte-zurueck"}'&&seite==='panel-mail',{an,seite});
-    await r.f.evaluate(()=>window.PBNavigation.back());await r.p.waitForTimeout(200);
+    await r.f.evaluate(()=>window.PBNavigation.back());await angekommen(2);await r.p.waitForTimeout(150);
     ok('In a file frame: Android back on the folder level does the same',(await r.zurueckAn()).length===2&&await r.f.evaluate(()=>document.querySelector('.panel.on')?.id)==='panel-mail');
     ok('In a file frame: no runtime errors',r.fehler.length===0,r.fehler);
     await r.p.close();

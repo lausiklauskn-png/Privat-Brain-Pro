@@ -1,0 +1,51 @@
+/* Stapel prüfen (native-stapel.js): Karte unter „Dateien hinzufügen“, Meldung, Prüffenster mit Scrollband. Keine Emojis. */
+.pb-stapel-karte{margin:12px 0;padding:12px 14px}
+.pb-st-titel{margin:0 0 6px;overflow-wrap:anywhere}
+.pb-st-stand{margin:6px 0 2px;overflow-wrap:anywhere}
+.pb-st-balken{height:6px;border-radius:3px;background:var(--line,#dde);overflow:hidden;margin:4px 0}
+.pb-st-balken i{display:block;height:100%;width:0;background:var(--accent,#2b5fab);transition:width .2s}
+.pb-st-balken[hidden]{display:none}
+.pb-stapel-meldung{position:fixed;left:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:60;border-radius:16px;padding:6px 14px;min-height:32px;background:var(--accent,#2b5fab);color:#fff;border:0;box-shadow:0 2px 10px rgba(0,0,0,.25);font-weight:600}
+.pb-stapel-fenster{position:fixed;inset:0;z-index:1000;background:var(--bg,#fff);color:var(--fg,#111);overflow:auto;padding:max(10px,env(safe-area-inset-top)) 14px 20px;display:flex;flex-direction:column;gap:8px}
+.pb-st-kopf{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;position:sticky;top:0;background:inherit;padding:4px 0;z-index:2;border-bottom:1px solid var(--line,#dde)}
+.pb-st-kopf h2{margin:0;font-size:1.05rem;flex:1 1 220px;overflow-wrap:anywhere}
+.pb-st-schritte{display:flex;gap:6px;margin:0;padding:0;list-style:none;font-size:.86rem;color:var(--muted,#667)}
+.pb-st-schritte li[aria-current]{color:var(--fg,#111);font-weight:700;text-decoration:underline}
+.pb-st-zu{min-width:32px;min-height:32px}
+.pb-st-leiste{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.pb-st-info{margin:0;flex:1 1 240px;overflow-wrap:anywhere}
+.pb-st-band{display:flex;flex-direction:column;align-items:center;gap:0;max-width:560px;width:100%;margin:0 auto}
+.pb-st-seite{margin:0;width:100%;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-start;padding:6px;border:1px solid var(--line,#dde);border-radius:8px;background:var(--card,#fff)}
+.pb-st-seite img{width:110px;height:auto;border:1px solid var(--line,#dde);background:#fff}
+.pb-st-seite figcaption{display:flex;flex-direction:column;gap:4px;flex:1 1 160px}
+.pb-st-seite.weg{opacity:.45}
+.pb-st-seite.weg img{filter:grayscale(1)}
+.pb-st-seitenknoepfe{display:flex;flex-wrap:wrap;gap:6px}
+.pb-st-spalt{width:100%;min-height:30px;display:flex;align-items:center;gap:8px;background:none;border:0;padding:2px 4px;cursor:pointer;color:var(--muted,#667);font-size:.84rem}
+.pb-st-spalt .pb-st-linie{flex:1;border-top:2px solid transparent}
+.pb-st-spalt.sicher .pb-st-linie{border-top:3px solid var(--accent,#2b5fab)}
+.pb-st-spalt.vorschlag .pb-st-linie{border-top:3px dashed #b26b00}
+.pb-st-spalt.hand .pb-st-linie{border-top:3px solid #b26b00}
+.pb-st-spalt.keiner .pb-st-linie{border-top:1px dotted var(--line,#ccd)}
+.pb-st-spalt:focus-visible{outline:2px solid var(--accent,#2b5fab)}
+.pb-st-text{flex:1 1 100%;font-size:.9rem;line-height:1.5;border-top:1px solid var(--line,#dde);padding-top:6px}
+.pb-st-text p{margin:0 0 2px;overflow-wrap:anywhere}
+.pb-st-wort{background:#fff3a0;color:#222;border:0;border-radius:3px;padding:0 2px;font:inherit;cursor:pointer}
+.pb-st-wortfeld{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.pb-st-wortfeld input{flex:1 1 140px;min-height:32px}
+.pb-st-fuss{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding-top:8px;border-top:1px solid var(--line,#dde)}
+.pb-st-karten{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+.pb-st-karte{border:1px solid var(--line,#dde);border-radius:8px;padding:10px;background:var(--card,#fff)}
+.pb-st-karte.stimmt{border-color:var(--accent,#2b5fab)}
+.pb-st-karte h3{margin:0 0 6px;font-size:.95rem;overflow-wrap:anywhere}
+.pb-st-felder{display:grid;gap:6px}
+.pb-st-feld{display:flex;flex-direction:column;gap:2px;font-size:.86rem}
+.pb-st-feld input{min-height:32px}
+.pb-st-termine{display:flex;flex-direction:column;gap:4px;margin:8px 0;font-size:.86rem}
+.pb-st-termin{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.pb-st-termin small{flex:1 1 100%;color:var(--muted,#667);overflow-wrap:anywhere}
+.pb-st-stimmt{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-weight:600;min-height:32px}
+.pb-st-warn{color:#8a4b00}
+.pb-st-kopie{display:inline-flex;align-items:center;gap:6px}
+@media (max-width:420px){.pb-st-seite img{width:84px}}
+.pb-stapel-karte [hidden],.pb-stapel-fenster [hidden]{display:none!important}

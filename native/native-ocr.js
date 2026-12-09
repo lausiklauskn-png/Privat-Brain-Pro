@@ -57,6 +57,10 @@
   let interrupted = false, storageProblem = false;
   try { interrupted = Boolean(localStorage.getItem(MARKER)); } catch { storageProblem = true; }
   let library = null, loading = null, worker = null, starting = null, workerEpoch = 0, idle = 0, recognitionAbort = null, workerLanguages = '';
+  // Lesekern „Seiten putzen“ (Workflow PDF Pro, native/lesekern/, byte-gleich): angebunden am ECHTEN Tesseract (`actual`), nicht an der
+  // eingefrorenen Fassade unten – fensterAnbinden(window) träfe die Fassade und täte still nichts. Der Prüfkern (pruefer-anhang.js, über
+  // die Fassade) bleibt ungeputzt wie bisher (Arbeitskraft „pruefen“); nur PBOCR.lesen (Stapel prüfen) liest geputzt (Arbeitskraft „lesen“).
+  let workerMode = '', putzenFuerNeue = false;
   // Tesseract's createWorker promise resolves only after WASM/language init.
   // Keep the underlying dedicated Worker as soon as it is constructed, so a
   // cancellation during that initialization can terminate it immediately too.
@@ -142,7 +146,14 @@
       script.onload = () => {
         clearTimeout(timer); const actual = window.Tesseract; window.Tesseract = facade;
         if (!actual || actual === facade || typeof actual.createWorker !== 'function') reject(new Error('Lokale Texterkennung fehlt.'));
-        else { library = actual; resolve(actual); }
+        else {
+          const L = window.PBLesekern;
+          if (window.WFPSeitePutzen && L) window.WFPSeitePutzen.tesseractAnbinden(actual, {
+            auslassen: () => !putzenFuerNeue,   // Prüfkern: nicht umhüllen
+            an: () => L.an(), leser: () => L.leser(), paddle: () => window.WFPPaddleLeser || null, melde: (m) => L.melde(m)
+          });
+          library = actual; resolve(actual);
+        }
       };
       script.onerror = () => { clearTimeout(timer); reject(new Error('Lokale Texterkennung fehlt.')); };
       document.head.append(script);
@@ -153,11 +164,12 @@
     clearTimeout(idle);
     if (worker) return worker;
     if (!starting) {
-      const epoch = workerEpoch; workerLanguages = job.languages.join('+');
+      const epoch = workerEpoch; workerLanguages = job.languages.join('+'); workerMode = job.mode || 'pruefen';
       starting = (async () => {
         const T = await loadLibrary();
         if (job.cancelled || epoch !== workerEpoch) throw aborted();
-        const created = await T.createWorker([...job.languages], 1, {
+        putzenFuerNeue = workerMode === 'lesen';
+        const creating = T.createWorker([...job.languages], 1, {
           workerPath:new URL(BASE + 'worker.min.js', location.href).href,
           corePath:new URL(BASE, location.href).href,
           langPath:new URL(BASE + 'lang/', location.href).href,
@@ -165,6 +177,8 @@
           logger:message => { if (epoch === workerEpoch) announce(active, message.status || 'preparing', message.status === 'recognizing text' ? message.progress : null); },
           errorHandler:error => { if (epoch === workerEpoch && active) active.errors.push(reason(error)); }
         });
+        putzenFuerNeue = false;
+        const created = await creating;
         if (job.cancelled || epoch !== workerEpoch) { try { await created.terminate(); } catch {} throw aborted(); }
         worker = created; return created;
       })().catch(error => { if (epoch === workerEpoch) starting = null; throw error; });
@@ -190,7 +204,7 @@
       announce(job, 'preparing'); await job.activity?.ready;
       // A language change (interface or input language) takes effect with the next file. The old worker is
       // stopped here, before this recognition registers its own abort, so stopping never cancels this file.
-      if ((worker || starting) && workerLanguages !== job.languages.join('+')) stopWorker(); // workerLanguages is set when a start begins
+      if ((worker || starting) && (workerLanguages !== job.languages.join('+') || workerMode !== (job.mode || 'pruefen'))) stopWorker(); // set when a start begins
       const stopped = new Promise((_, reject) => { recognitionAbort = reject; });
       const timeout = new Promise((_, reject) => { timer = setTimeout(() => {
         const error = new Error('Zeit abgelaufen (90 s).'); stopWorker(error); reject(error);
@@ -277,6 +291,7 @@
     const job = active = queue.shift();
     try {
       if (job.cancelled) throw aborted();
+      if (job.mode === 'lesen') { const r = await recognize(job.canvas, {}, {}); if (job.cancelled) throw aborted(); job.resolve(r); return; }
       const A = window.PrueferAnhang;
       if (!A) throw new Error('checker missing');
       A.pfade({pdfjs:PDFJS, tesseract:BASE});
@@ -310,6 +325,25 @@
         stopPromise:new Promise((_, no) => { stop = no; })};
       // A pending cancellation promise must not create an unhandled rejection
       // when cancellation happens before this job reaches its first OCR call.
+      job.stopPromise.catch(() => {});
+      job.onAbort = () => {
+        job.cancelled = true; const error = aborted(); stop(error); reject(error);
+        if (active === job) { stopWorker(); updateStatus(); }
+        else { const index = queue.indexOf(job); if (index >= 0) queue.splice(index, 1); job.signal?.removeEventListener('abort', job.onAbort); }
+      };
+      job.signal?.addEventListener('abort', job.onAbort, {once:true});
+      queue.push(job); pump();
+    });
+  }
+  // Stapel prüfen: EINE gezeichnete Seite geputzt lesen (Lesekern, PSM 3, Wortebene data.woerter/data.unsicher). Dieselbe Warteschlange
+  // wie die Prüfung: nie zwei Erkennungen gleichzeitig. Die Leinwand bleibt Eigentum des Aufrufers.
+  function lesen(canvas, options = {}) {
+    if (options.signal?.aborted) return Promise.reject(aborted());
+    return new Promise((resolve, reject) => {
+      let stop;
+      const languages = currentLanguages();
+      const job = {id:++nextId, key:'', mode:'lesen', canvas, languages, engine:engineOf(languages) + '-lesekern', name:'Seite', bytes:null, resolve, reject, signal:options.signal,
+        cancelled:false, ocrStarted:false, passes:0, completedPasses:0, lines:0, uncertainLines:0, errors:[], stopPromise:new Promise((_, no) => { stop = no; })};
       job.stopPromise.catch(() => {});
       job.onAbort = () => {
         job.cancelled = true; const error = aborted(); stop(error); reject(error);
@@ -440,9 +474,9 @@
     }
   }
   window.renderOcrFlag = mountSettings;
-  window.PBOCR = Object.freeze({analyze, cancel, resume, reindex, get engine() { return engineOf(currentLanguages()); },
+  window.PBOCR = Object.freeze({analyze, lesen, cancel, resume, reindex, get engine() { return engineOf(currentLanguages()); },
     get languages() { return currentLanguages(); }, bundledLanguages:ALL_LANGUAGES,
-    getState:() => ({active:Boolean(active), queued:queue.length, interrupted, storageProblem, workerReady:Boolean(worker), cached:cache.size}),
+    getState:() => ({active:Boolean(active), queued:queue.length, interrupted, storageProblem, workerReady:Boolean(worker), workerMode, cached:cache.size}),
     clearCache:() => cache.clear()});
   new MutationObserver(() => { updateStatus(); mountSettings(); }).observe(document.documentElement,
     {attributes:true, attributeFilter:['lang']});

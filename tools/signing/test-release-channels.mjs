@@ -42,7 +42,10 @@ test('Releasekanäle akzeptieren nur ihre vorgesehenen Tags und lehnen unbekannt
 });
 
 test('Public baut dieselbe APK-/AAB-Identität und die Upgradeprobe wie bisherige Testupdates',async()=>{
-  const build=runFor(android,'APK und Android App Bundle bauen');
+  // Gradle läuft über tools/ci/gradle-mit-wiederholung.sh (Wiederholung nur bei HTTP 429, Workflow PDF Pro #100). Im Prüfordner steht
+  // das echte Skript aus dem Repo an seiner Stelle – es ruft ./gradlew (hier die Attrappe) mit denselben Argumenten.
+  const build=runFor(android,'APK und Android App Bundle bauen').split('bash ../tools/ci/gradle-mit-wiederholung.sh').join('bash '+JSON.stringify(join(root,'tools/ci/gradle-mit-wiederholung.sh')));
+  assert.ok(runFor(android,'APK und Android App Bundle bauen').includes('bash ../tools/ci/gradle-mit-wiederholung.sh --no-daemon'),'Gradle über den 429-Schutz');
   await writeFile(join(fixture,'gradlew'),'#!/bin/sh\nprintf "%s\\n" "$*"\n',{mode:0o700});
   for(const channel of ['test','public','stable']){
     const result=shell(build,{RELEASE_CHANNEL:channel,RUNNER_TEMP:fixture});assert.equal(result.status,0,result.stderr);

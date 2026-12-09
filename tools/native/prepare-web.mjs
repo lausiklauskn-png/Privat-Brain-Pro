@@ -67,6 +67,12 @@ html = adaptRecovery(html);
 html = adaptSearch(html);
 html = adaptMeaning(html);   // Pro-Umbau 5: zweites Bedeutungs-Modell nur für die Suche der App
 html = html.replace('</body>', '<script src="native-recovery.js"></script>\n<script src="native-originals.js"></script>\n<script src="native-record-status.js"></script>\n<script src="native-folders.js"></script>\n<script src="pro-bedienung.js"></script>\n<script src="pro-hintergrund.js"></script>\n<script src="pro-geraet.js"></script>\n<script src="native-vault.js"></script>\n<script src="native-sicherung.js"></script>\n<script src="native-wo-liegt-was.js"></script>\n<script src="native-ohne-web.js"></script>\n<script src="native-tresorordner.js"></script>\n<script src="native-protect.js"></script>\n<script src="native-categories.js"></script>\n<script src="native-mycel.js"></script>\n<script src="native-mail-expiry.js"></script>\n<script src="native-unsubscribe.js"></script>\n<script src="native-mail-aufbewahrung.js"></script>\n<script src="native-mail-index.js"></script>\n<script src="native-mail-ai.js"></script>\n<script src="native-keys.js"></script>\n<script src="native-ocr.js"></script>\n<script src="native-check.js"></script>\n<script src="native-license.js"></script>\n<script src="native-tools.js"></script>\n<script src="native-pdf.js"></script>\n<script src="native-microphone.js"></script>\n<script src="pb-android-diktat.js"></script>\n<script src="native-speech.js"></script>\n<script src="native-spracherkennung.js"></script>\n<script src="native-share.js"></script>\n<script src="native-navigation.js"></script>\n<script src="native.js"></script>\n<script src="native-theme.js"></script>\n<script src="native-toolbar.js"></script>\n<script src="native-palette.js"></script>\n<script src="assets/filme.js"></script>\n<script src="native-filme.js"></script>\n</body>');
+// Lesekern „Seiten putzen“ + PaddleOCR (byte-gleich aus Workflow PDF Pro, Pin tools/native/lesekern-herkunft.json) VOR native-ocr.js:
+// native-ocr.js bindet ihn am echten Tesseract an (nicht an der Fassade). Stapel prüfen danach (Modul, braucht PBOCR.lesen).
+if (!html.includes('<script src="native-ocr.js"></script>')) throw new Error('Review lesekern injection');
+html = html.replace('<script src="native-ocr.js"></script>', '<script src="lesekern/seite-putzen.js"></script>\n<script src="lesekern/paddle-leser.js"></script>\n<script src="native-lesekern.js"></script>\n<script src="native-ocr.js"></script>');
+html = html.replace('</body>', '<script src="vendor/pdf-lib/pdf-lib.min.js"></script>\n<script type="module" src="native-stapel.js"></script>\n</body>');
+html = html.replace('</head>', '<link rel="stylesheet" href="native-stapel.css">\n</head>');
 html = html.replace('<script src="native-keys.js"></script>', '<script src="native-keys.js"></script>\n<script src="native-input-language.js"></script>\n<script src="native-text-input.js"></script>\n<script src="native-translation-device.js"></script>\n<script src="native-mail-translation.js"></script>');
 html = html.replace('<script src="native-originals.js"></script>', '<script src="native-activity.js"></script>\n<script src="native-originals.js"></script>');
 html = html.replace('</body>', '<script src="native-help.js"></script>\n<script src="native-panes.js"></script>\n</body>');
@@ -154,6 +160,8 @@ await bundleSemanticModel(out);
 await bundleOcrAssets(out);
 await bundleFilms(out);   // Anleitungsvideo fest in der App (filme/), geprüft gegen film-pins.json
 for (const name of ['native-ocr.js', 'native-ocr.css', 'ocr-notices.html']) await cp(join(root, 'native', name), join(out, name));
+await cp(join(root, 'native/lesekern'), join(out, 'lesekern'), { recursive: true });
+for (const name of ['native-lesekern.js', 'native-stapel.js', 'native-stapel.css']) await cp(join(root, 'native', name), join(out, name));
 await cp(join(root, 'native/ocr-licenses'), join(out, 'ocr-licenses'), { recursive: true });
 // The same fixed hashes and sources for loading the model with the switch in the app.
 await cp(join(root, 'native/tool-icons'), join(out, 'tool-icons'), { recursive: true });   // own icons of the tools (☰)
