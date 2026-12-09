@@ -116,3 +116,42 @@ Brain extern“.
     Abruf, beim Öffnen).
 - Jede App räumt ihre **eigene** Kopie auf (eigener Katalog). Die Zeilen im Inhaltsverzeichnis des Fachs „Private Brain“
   schreibt nur die App mit der Kennung `private-brain`.
+
+## 5. Mail gezielt öffnen – Vertrag für andere Pro-Apps
+
+Eine andere Pro-App (z. B. BookLedgerPro „Mail öffnen“ bei einer Zeile aus dem Fach „Private Brain“) öffnet eine bestimmte Mail
+in Private Brain Pro mit einem **Android-Intent** und dem String-Extra **`fp_oeffnen`**:
+
+```json
+{"art":"mail","datei":"<Name der .eml im Fach Private Brain>","messageId":"<Message-ID-Kopf>"}
+```
+
+```java
+// Die veröffentlichte App (Kanal „public“) heißt de.familyprojekt.privatebrain.pro.preview, ein späterer Kanal „stable“
+// de.familyprojekt.privatebrain.pro – die erste installierte nehmen.
+for (String paket : new String[] {"de.familyprojekt.privatebrain.pro.preview", "de.familyprojekt.privatebrain.pro"}) {
+    Intent i = getPackageManager().getLaunchIntentForPackage(paket);
+    if (i == null) continue;
+    i.putExtra("fp_oeffnen", json.toString());
+    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    startActivity(i);
+    break;
+}
+```
+
+Ab Android 11 braucht die aufrufende App dafür im Manifest
+`<queries><package android:name="de.familyprojekt.privatebrain.pro.preview"/><package android:name="de.familyprojekt.privatebrain.pro"/></queries>`.
+
+- `datei` ist der `name` der Zeile im Inhaltsverzeichnis (Betreff + `.eml`), `messageId` der Kopf `Message-ID` mit spitzen
+  Klammern. Eins von beiden genügt; die Message-ID geht vor (Betreffe sind nicht eindeutig).
+- Höchstens 4 KiB; nur `art: "mail"` wird angenommen. Die Activity ist `singleTask` – läuft Private Brain schon, kommt der
+  Auftrag über `onNewIntent` an (`ProSharePlugin`, Ereignis `oeffnen`, abgeholt mit `ProShare.oeffnenAbholen`).
+- Was Private Brain tut (`PBMailAufbewahrung.mailOeffnen`):
+  1. liegt die Mail noch im Postfach → sie öffnet sich dort (beim Anbieter geladen, gilt danach als gelesen);
+  2. sonst die Kopie in Private Brain – auch aus dem Papierkorb – mit dem Satz „Diese Mail liegt nicht mehr im Postfach …“
+     (beim Papierkorb mit dem Datum, bis zu dem sie dort bleibt);
+  3. gibt es sie gar nicht mehr: „Diese Mail gibt es nicht mehr: sie wurde in Private Brain endgültig gelöscht.“ bzw.
+     „… findet Private Brain nicht – weder im Postfach noch als Kopie.“
+- Geöffnet wird nur; gelöscht, verschoben oder gesendet wird nichts.
+- Die eingebauten Private Brains (Familienakte, Private Akte) haben ihren eigenen Paketnamen; der Vertrag gilt für die App
+  Private Brain Pro. In der Familienakte öffnet der Rückweg `#pb-mail=…` (assets/akte.js) wie bisher.

@@ -24,7 +24,13 @@
     korbHilfe: ['Wird eine Mail im Postfach gelöscht, bleibt ihre Kopie in Private Brain und im Tresor noch so lange im Papierkorb. Dort lässt sie sich zurückholen oder gleich endgültig löschen. Mails, die in eine App übernommen oder markiert wurden, bleiben immer.', 'When an email is deleted in the mailbox, its copy in Private Brain and in the vault stays in the trash for this long. You can restore it there or delete it for good right away. Emails taken over by an app or marked by you always stay.', 'Если письмо удалено в почтовом ящике, его копия в Private Brain и в сейфе остаётся в корзине на это время. Там её можно восстановить или сразу удалить навсегда. Письма, переданные в приложение или отмеченные вами, остаются всегда.', 'Gdy wiadomość zostanie usunięta ze skrzynki, jej kopia w Private Brain i w sejfie zostaje w koszu przez ten czas. Można ją tam przywrócić lub od razu usunąć na stałe. Wiadomości przejęte przez aplikację lub oznaczone przez Ciebie zostają zawsze.'],
     tage: ['{n} Tage', '{n} days', '{n} дн.', '{n} dni'],
     korbBis: ['im Papierkorb bis {d}', 'in trash until {d}', 'в корзине до {d}', 'w koszu do {d}'],
-    hilfe: ['Erklärung', 'Explanation', 'Пояснение', 'Wyjaśnienie']
+    hilfe: ['Erklärung', 'Explanation', 'Пояснение', 'Wyjaśnienie'],
+    oeffnenKopie: ['Diese Mail liegt nicht mehr im Postfach. Gezeigt wird ihre Kopie in Private Brain.', 'This email is no longer in the mailbox. Showing its copy in Private Brain.', 'Этого письма больше нет в почтовом ящике. Показана его копия в Private Brain.', 'Tej wiadomości nie ma już w skrzynce. Pokazano jej kopię w Private Brain.'],
+    oeffnenKorb: ['Diese Mail liegt nicht mehr im Postfach. Gezeigt wird ihre Kopie aus dem Papierkorb von Private Brain (dort bis {d}).', 'This email is no longer in the mailbox. Showing its copy from the Private Brain trash (kept until {d}).', 'Этого письма больше нет в почтовом ящике. Показана копия из корзины Private Brain (хранится до {d}).', 'Tej wiadomości nie ma już w skrzynce. Pokazano kopię z kosza Private Brain (do {d}).'],
+    oeffnenWeg: ['Diese Mail gibt es nicht mehr: sie wurde in Private Brain endgültig gelöscht.', 'This email no longer exists: it was deleted for good in Private Brain.', 'Этого письма больше нет: оно удалено в Private Brain навсегда.', 'Tej wiadomości już nie ma: została usunięta na stałe w Private Brain.'],
+    oeffnenFehlt: ['Diese Mail findet Private Brain nicht – weder im Postfach noch als Kopie.', 'Private Brain cannot find this email – neither in the mailbox nor as a copy.', 'Private Brain не находит это письмо – ни в почтовом ящике, ни в виде копии.', 'Private Brain nie znajduje tej wiadomości – ani w skrzynce, ani jako kopii.'],
+    oeffnenUngueltig: ['Der Auftrag, eine Mail zu öffnen, war nicht lesbar. Nichts wurde geöffnet.', 'The request to open an email could not be read. Nothing was opened.', 'Запрос на открытие письма не удалось прочитать. Ничего не открыто.', 'Nie udało się odczytać prośby o otwarcie wiadomości. Nic nie otwarto.'],
+    schliessen: ['Schließen', 'Close', 'Закрыть', 'Zamknij']
   };
   const lang = () => Math.max(0, sprachen.indexOf(String(document.documentElement.lang || 'de').slice(0, 2)));
   const t = (key, werte = {}) => String((texte[key] || [key])[lang()] || texte[key]?.[0] || key).replace(/\{(\w+)\}/g, (_, k) => werte[k] ?? '');
@@ -243,9 +249,74 @@
       + '.pb-aufbewahrung select{font-size:12px;min-height:26px;max-width:100%}'
       + '.pb-aufbewahrung .pb-help-toggle{width:26px;height:26px;min-height:26px;padding:3px;flex:0 0 auto;background:none;border:0;color:inherit}'
       + '.pb-aufbewahrung .pb-help-toggle svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}'
-      + '.pb-aufbewahrung-erklaerung{margin:4px 0 0;overflow-wrap:anywhere}';
+      + '.pb-aufbewahrung-erklaerung{margin:4px 0 0;overflow-wrap:anywhere}'
+      + '.pb-aufbewahrung-oeffnen{display:flex;flex-wrap:wrap;align-items:center;gap:8px;max-width:100%;overflow-wrap:anywhere}'
+      + '.pb-aufbewahrung-oeffnen>span{flex:1 1 14em;min-width:0}';
     (document.head || document.documentElement).append(st);
   }
+  // ---------- Punkt 5: Mail gezielt öffnen (Auftrag einer anderen Pro-App) ----------
+  // Vertrag docs/MAIL-AUFBEWAHRUNG.md: Android-Intent an Private Brain Pro mit String-Extra fp_oeffnen =
+  // {"art":"mail","datei":"<Name der .eml im Fach Private Brain>","messageId":"<Message-ID>"}. Geöffnet wird nur – nie gelöscht.
+  /** Name, unter dem die Kopie im Inhaltsverzeichnis des Tresors steht (wie PBTresorordner.zeilen). */
+  function dateiName(r) {
+    let name = String(r.name || '').trim() || 'Eintrag';
+    if (r.ext && !name.toLowerCase().endsWith('.' + String(r.ext).toLowerCase())) name += '.' + r.ext;
+    return name.slice(0, 255);
+  }
+  function melden(text) {
+    document.querySelectorAll('[data-mail-oeffnen-hinweis]').forEach(n => n.remove());
+    const box = document.createElement('div'); box.className = 'note pb-aufbewahrung-oeffnen'; box.setAttribute('role', 'status'); box.dataset.mailOeffnenHinweis = '1';
+    const satz = document.createElement('span'); satz.textContent = text;
+    const zu = document.createElement('button'); zu.type = 'button'; zu.className = 'ghost'; zu.textContent = t('schliessen'); zu.onclick = () => box.remove();
+    box.append(satz, zu);
+    (document.getElementById('mailWorkspace') || document.body).prepend(box);
+    return text;
+  }
+  const warten = ms => new Promise(r => setTimeout(r, ms));
+  /** Öffnet die Mail eines Auftrags. Ergebnis: 'postfach' | 'kopie' | 'weg' | 'fehlt' | 'ungueltig'. */
+  async function mailOeffnen(auftrag) {
+    let a = null;
+    try { a = typeof auftrag === 'string' ? JSON.parse(auftrag) : auftrag; } catch { a = null; }
+    const messageId = typeof a?.messageId === 'string' ? a.messageId.trim().slice(0, 998) : '';
+    const datei = typeof a?.datei === 'string' ? a.datei.trim().slice(0, 255) : '';
+    try { window.PBWorkspace?.navigate?.('mail'); } catch { /* Seite bleibt */ }
+    if (!a || a.art !== 'mail' || (!messageId && !datei)) { melden(t('oeffnenUngueltig')); return 'ungueltig'; }
+    const r = (messageId && katalog().find(x => x.mail && x.mailMessageId === messageId))
+      || (datei && katalog().find(x => x.mail && dateiName(x) === datei)) || null;
+    if (!r) { const weg = begraben(messageId); melden(t(weg ? 'oeffnenWeg' : 'oeffnenFehlt')); return weg ? 'weg' : 'fehlt'; }
+    const orte = r.papierkorb ? [] : (r.mailRemotes || []).filter(l => l && l.account && !['trash', 'spam'].includes(l.role));
+    if (orte.length) {
+      for (let i = 0; !window.PBLiveMail?.openRemote && i < 30; i++) await warten(200);
+      // Das Postfach startet beim Öffnen der Seite von selbst; erst danach die Mail öffnen (wie der Rückweg in akte.js).
+      for (let i = 0; i < 30 && !(document.querySelector('.live-mail [data-live-uid]') && !document.querySelector('.live-mail[aria-busy]')); i++) await warten(200);
+      for (const l of orte) {
+        try {
+          if (await window.PBLiveMail?.openRemote?.({ account: l.account, folder: l.folder, validity: l.validity, uid: l.uid, messageId: r.mailMessageId || '', subject: r.name, from: r.mail?.from || '', date: r.date }))
+            return 'postfach';
+        } catch { /* nächster Ort, sonst die Kopie */ }
+      }
+    }
+    melden(r.papierkorb ? t('oeffnenKorb', { d: datum(korbEnde(r)) }) : t('oeffnenKopie'));
+    try { await window.openFile?.(r.hash); } catch { /* der Satz steht da */ }
+    return 'kopie';
+  }
+  // Aufträge über Android (ProShare): beim Start abholen, danach über das Ereignis. Derselbe Auftrag gilt nur einmal.
+  (() => {
+    const plugin = window.Capacitor?.Plugins?.ProShare;
+    if (typeof plugin?.oeffnenAbholen !== 'function') return;
+    let zuletzt = '', zuletztAm = 0;
+    const nehmen = auftrag => {
+      if (typeof auftrag !== 'string' || !auftrag) return;
+      if (auftrag === zuletzt && Date.now() - zuletztAm < 3000) return;
+      zuletzt = auftrag; zuletztAm = Date.now();
+      // Katalog und Postfach brauchen einen Moment nach dem Start.
+      void (async () => { for (let i = 0; (typeof db === 'undefined' || !db) && i < 50; i++) await warten(200); await mailOeffnen(auftrag); })();
+    };
+    plugin.addListener?.('oeffnen', e => { void plugin.oeffnenAbholen().catch(() => null); nehmen(e?.auftrag); });
+    const start = () => void plugin.oeffnenAbholen().then(r => nehmen(r?.auftrag)).catch(() => {});
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();
+  })();
+
   // Täglich und beim Öffnen: abgelaufene Kopien endgültig weg (ohne Seite nichts).
   function spaeter() { void aufraeumen().catch(() => {}); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(spaeter, 8000), { once: true });
@@ -253,7 +324,7 @@
   setInterval(spaeter, 60 * 60 * 1000);
 
   window.PBMailAufbewahrung = Object.freeze({
-    DAY, TAGE_AB_WERK, TAGE_ERLAUBT, NEWSLETTER_TAGE, istNewsletter, newsletterEnde, behalten, vermerken, markenLesen, korbTage, korbTageSetzen, korbEnde, korbMarke, inDenKorb, wiedergefunden, zurueckgeholt,
+    DAY, TAGE_AB_WERK, TAGE_ERLAUBT, NEWSLETTER_TAGE, istNewsletter, newsletterEnde, behalten, vermerken, markenLesen, mailOeffnen, dateiName, korbTage, korbTageSetzen, korbEnde, korbMarke, inDenKorb, wiedergefunden, zurueckgeholt,
     grabsteinSetzen, begraben, wegNehmen, nachziehen, plan, aufraeumen, einstellungZeile, t
   });
 })();

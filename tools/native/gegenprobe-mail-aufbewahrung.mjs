@@ -42,6 +42,14 @@ const faelle = [
   ['Fremde lokale Sperre wird überschrieben', A, "    if (alt && alt.bis > jetzt && alt.wer !== ich) { letzteSperre = { ort: 'lokal', gehalten: false, bis: alt.bis }; return null; }\n", ''],
   ['Sperre wird nicht freigegeben', A, '      } finally { await sperreFreigeben(sperre); }', '      } finally { }'],
   ['Tresor-Sperre wird übergangen', A, "      if (r?.ort === 'tresor') return r.gehalten ? { ort: 'tresor' } : null;", "      if (r?.ort === 'tresor') return { ort: 'tresor' };"],
+  // Punkt 5: Mail gezielt öffnen
+  ['Öffnen sucht nicht über die Message-ID', A, "    const r = (messageId && katalog().find(x => x.mail && x.mailMessageId === messageId))\n      || ", "    const r = "],
+  ['Öffnen sucht nicht über den Dateinamen', A, "      || (datei && katalog().find(x => x.mail && dateiName(x) === datei)) || null;", "      || null;"],
+  ['Kopie wird nicht gezeigt', A, "    try { await window.openFile?.(r.hash); } catch { /* der Satz steht da */ }", ""],
+  ['Postfach wird übergangen, immer die Kopie', A, "    const orte = r.papierkorb ? [] : ", "    const orte = true ? [] : "],
+  ['Grabstein wird beim Öffnen nicht genannt', A, "    if (!r) { const weg = begraben(messageId);", "    if (!r) { const weg = false;"],
+  ['Auftrag beim Start wird nicht abgeholt', A, "    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();", ""],
+  ['Jede Art wird angenommen', A, "    if (!a || a.art !== 'mail' || (!messageId && !datei))", "    if (!a || (!messageId && !datei))"],
   ['Zeile zur Frist bricht nicht um', A, ".pb-aufbewahrung-zeile{display:flex;flex-wrap:wrap;", ".pb-aufbewahrung-zeile{display:flex;flex-wrap:nowrap;white-space:nowrap;"],
 ];
 

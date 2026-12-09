@@ -38,7 +38,12 @@ try{
       m(102,'Verein <verein@example.invalid>','Mitgliederversammlung',5)],Papierkorb:[]}};
     const folders=[{path:'INBOX',name:'INBOX',specialUse:'',collection:false},{path:'Papierkorb',name:'Papierkorb',specialUse:'\\Trash',collection:false}];
     const log=(method,args)=>window.mailCalls.push({method,args:structuredClone(args)});
+    // Auftrag „Mail gezielt öffnen“ beim Start (fp_oeffnen), für die Probe über sessionStorage gesetzt.
+    window.shareListener=null;
+    const startAuftrag=sessionStorage.getItem('startAuftrag');
     window.Capacitor={Plugins:{
+      ProShare:{async oeffnenAbholen(){log('oeffnenAbholen',{});const a=window.__auftrag??startAuftrag;window.__auftrag=null;sessionStorage.removeItem('startAuftrag');return a?{auftrag:a}:{};},
+        addListener(name,fn){if(name==='oeffnen')window.shareListener=fn;return{remove(){}};}},
       ProDevice:{async getInfo(){return{platform:'android',versionName:'1.0.75-debug',nativeMail:true};}},
       ProMail:{
         async accounts(args){log('accounts',args);return{items:window.mailAccounts};},
@@ -47,6 +52,8 @@ try{
         async index(args){log('index',args);const list=(window.server[args.account]?.[args.folder]||[]).filter(x=>x.date>=args.since&&(!args.before||x.uid<args.before)).sort((a,b)=>b.uid-a.uid);
           return{validity:'7',items:list.map(({text,html,...head})=>head),next:null};},
         async indexText(args){log('indexText',args);return{items:args.uids.map(uid=>{const x=window.server[args.account][args.folder].find(y=>y.uid===uid);return{uid,text:x.text,html:'',attachments:x.files.length>0,files:x.files};})};},
+        async message(args){log('message',args);const x=(window.server[args.account][args.folder]||[]).find(y=>y.uid===args.uid);if(!x)throw{code:'MESSAGE_MISSING'};
+          return{subject:x.subject,from:x.from,to:'klaus@example.invalid',messageId:x.messageId,text:x.text,html:'',raw:'Subject: '+x.subject+'\r\n\r\n'+x.text,attachments:[]};},
         async action(args){log('action',args);return{ok:true};},
         async locate(args){return{validity:'7',uid:null};},
         async saved(){return{items:[]};}
@@ -232,6 +239,53 @@ try{
   sp=await page.evaluate(()=>PBMailAufbewahrung.aufraeumen());
   ok('Mit Tresor, Sperre frei: aufräumen und die Sperre danach wieder freigeben',sp.korb===1&&!(await da())&&await page.evaluate(()=>JSON.stringify(window.sperreCalls.map(c=>c.nehmen))==='[true,false]'),sp);
   await page.evaluate(()=>{delete window.Capacitor.Plugins.ProVault;});
+
+  // ---------- Punkt 5: Mail gezielt öffnen (fp_oeffnen) ----------
+  const A1='11111111-1111-4111-8111-111111111111';
+  await page.evaluate(()=>{const s=window.server['11111111-1111-4111-8111-111111111111'];s.INBOX.push(window.m(400,'Vermieter <vermieter@example.invalid>','Nebenkostenabrechnung',2,{text:'Abrechnung 2026'}),window.m(401,'Schule <schule@example.invalid>','Elternbrief',3,{text:'Ausflug am Freitag'}));});
+  await sync(false);
+  await page.evaluate(()=>{window.geoeffnet=[];const o=window.openFile;window.openFile=h=>{window.geoeffnet.push(h);return o(h);};});
+  const hinweis=()=>page.evaluate(()=>document.querySelector('[data-mail-oeffnen-hinweis] span')?.textContent||'');
+  let erg=await page.evaluate(()=>PBMailAufbewahrung.mailOeffnen(JSON.stringify({art:'mail',datei:'Nebenkostenabrechnung.eml',messageId:'<m400@example.invalid>'})));
+  ok('Mail noch im Postfach: sie öffnet sich dort (beim Anbieter geladen)',erg==='postfach'&&await page.evaluate(()=>window.mailCalls.some(c=>c.method==='message'&&c.args.uid===400)&&document.querySelector('[data-tab="mail"]').classList.contains('on')),erg);
+  // Nur der Dateiname (ohne Message-ID) reicht auch.
+  await page.evaluate(()=>{window.mailCalls.length=0;});
+  erg=await page.evaluate(()=>PBMailAufbewahrung.mailOeffnen({art:'mail',datei:'Elternbrief.eml'}));
+  ok('Nur der Dateiname aus dem Fach („Elternbrief.eml“) findet dieselbe Mail',erg==='postfach'&&await page.evaluate(()=>window.mailCalls.some(c=>c.method==='message'&&c.args.uid===401)),erg);
+  // Gleicher Betreff (also gleicher Dateiname): die Message-ID entscheidet.
+  await page.evaluate(()=>{const s=window.server['11111111-1111-4111-8111-111111111111'];s.INBOX.push(window.m(402,'Stadtwerke <sw@example.invalid>','Rechnung',5,{text:'Januar'}),window.m(403,'Stadtwerke <sw@example.invalid>','Rechnung',4,{text:'Februar'}));});
+  await sync(false);await page.evaluate(()=>{window.mailCalls.length=0;});
+  erg=await page.evaluate(()=>PBMailAufbewahrung.mailOeffnen({art:'mail',datei:'Rechnung.eml',messageId:'<m402@example.invalid>'}));
+  ok('Zwei Mails mit gleichem Betreff: die Message-ID wählt die richtige',erg==='postfach'&&await page.evaluate(()=>{const u=window.mailCalls.filter(c=>c.method==='message').map(c=>c.args.uid);return u.includes(402)&&!u.includes(403);}),erg);
+  // Im Postfach gelöscht → Kopie im Papierkorb wird gezeigt.
+  await page.evaluate(()=>{const s=window.server['11111111-1111-4111-8111-111111111111'];s.INBOX=s.INBOX.filter(x=>x.uid!==400);});
+  await page.evaluate(A=>PBMailIndex.forget([{account:A,folder:'INBOX',uid:400}],true),A1);
+  erg=await page.evaluate(()=>PBMailAufbewahrung.mailOeffnen('{"art":"mail","datei":"Nebenkostenabrechnung.eml","messageId":"<m400@example.invalid>"}'));
+  ok('Im Postfach gelöscht: die Kopie aus dem Papierkorb öffnet sich, mit klarem Satz und Datum',erg==='kopie'&&/Papierkorb von Private Brain \(dort bis \d\d\.\d\d\.\d{4}\)/.test(await hinweis())
+    &&await page.evaluate(()=>window.geoeffnet.length===1&&CATALOG.find(r=>r.hash===window.geoeffnet[0])?.mailMessageId==='<m400@example.invalid>'),[erg,await hinweis()]);
+  erg=await page.evaluate(()=>PBMailAufbewahrung.mailOeffnen({art:'mail',datei:'x.eml',messageId:'<m100@example.invalid>'}));
+  ok('Endgültig gelöscht: ein klarer Satz, nichts öffnet sich',erg==='weg'&&(await hinweis()).includes('endgültig gelöscht')&&await page.evaluate(()=>window.geoeffnet.length===1),[erg,await hinweis()]);
+  erg=await page.evaluate(()=>PBMailAufbewahrung.mailOeffnen({art:'mail',datei:'Unbekannt.eml',messageId:'<nie@example.invalid>'}));
+  ok('Unbekannte Mail: „weder im Postfach noch als Kopie“',erg==='fehlt'&&(await hinweis()).includes('weder im Postfach noch als Kopie'),[erg,await hinweis()]);
+  erg=await page.evaluate(()=>PBMailAufbewahrung.mailOeffnen('kein json {'));
+  ok('Unlesbarer Auftrag: nichts geöffnet, ein Satz dazu',erg==='ungueltig'&&(await hinweis()).includes('nicht lesbar'),[erg,await hinweis()]);
+  erg=await page.evaluate(()=>PBMailAufbewahrung.mailOeffnen({art:'datei',datei:'Nebenkostenabrechnung.eml'}));
+  ok('Nur „art: mail“ wird angenommen',erg==='ungueltig');
+  // Geöffnet wird wie im Postfach (die Mail gilt danach als gelesen) – gelöscht oder verschoben wird nichts.
+  ok('Öffnen löscht und verschiebt nichts (nur „gelesen“ wie beim normalen Öffnen)',await page.evaluate(()=>window.mailCalls.filter(c=>c.method==='action').every(c=>c.args.action==='read')));
+  await page.setViewportSize({width:340,height:700});
+  const hb=await page.evaluate(()=>{const b=document.querySelector('[data-mail-oeffnen-hinweis]');const r=document.createRange();r.selectNodeContents(b.querySelector('span'));return{w:innerWidth,box:Math.round(b.getBoundingClientRect().right),text:Math.max(...[...r.getClientRects()].map(x=>Math.round(x.right)))};});
+  ok('Handy 340 px: der Satz bricht um und bleibt im Fenster',hb.box<=hb.w&&hb.text<=hb.w,hb);
+  await page.setViewportSize({width:1280,height:900});
+  // Über Android: ein Auftrag beim Start der App wird abgeholt und ausgeführt.
+  await page.evaluate(()=>sessionStorage.setItem('startAuftrag',JSON.stringify({art:'mail',datei:'Elternbrief.eml',messageId:'<m401@example.invalid>'})));
+  await page.reload();await page.waitForFunction(()=>window.PBMailAufbewahrung&&typeof db!=='undefined'&&db);
+  await page.waitForFunction(()=>window.mailCalls.some(c=>c.method==='message'&&c.args.uid===401),null,{timeout:20000}).catch(()=>{});
+  ok('Android-Auftrag fp_oeffnen beim Start: abgeholt und die Mail im Postfach geöffnet',await page.evaluate(()=>window.mailCalls.some(c=>c.method==='oeffnenAbholen')&&window.mailCalls.some(c=>c.method==='message'&&c.args.uid===401)));
+  // Und während die App schon läuft (Ereignis „oeffnen“).
+  await page.evaluate(()=>{window.mailCalls.length=0;window.__auftrag=null;window.shareListener({auftrag:JSON.stringify({art:'mail',datei:'Nebenkostenabrechnung.eml',messageId:'<m400@example.invalid>'})});});
+  await page.waitForFunction(()=>document.querySelector('[data-mail-oeffnen-hinweis]'),null,{timeout:20000}).catch(()=>{});
+  ok('Android-Auftrag, während die App läuft: die Kopie aus dem Papierkorb öffnet sich',(await hinweis()).includes('Papierkorb von Private Brain'),await hinweis());
 
   ok('Keine Fehler zur Laufzeit',errors.length===0,errors);
   console.log(count+' Proben grün (Mail-Aufbewahrung; gestellte Brücke, keine echten Konten).');
