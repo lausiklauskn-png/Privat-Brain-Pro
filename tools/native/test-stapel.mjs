@@ -193,12 +193,15 @@ try {
     const anzahl = await page.evaluate(async () => {
       const { brief, textPdf } = window.__fx, files = []; let seiten = 0;
       for (let i = 0; i < 31; i++) { const s = [...brief(i * 2, 2), ...brief(i * 2 + 1, 2)]; seiten += s.length; files.push(new File([await textPdf(s)], `Masse ${String(i + 1).padStart(2, '0')}.pdf`, { type: 'application/pdf' })); }
-      window.__ereignisse = []; addEventListener('pb:stapel', (e) => window.__ereignisse.push(e.detail.text || ''));
+      window.__ereignisse = []; window.__vorHalt = 0;
+      // Abbrechen an einer festen Stelle: mitten in „Masse 03.pdf“, während Seite 2 gelesen wird (Seiten 1–2 sind dann gemerkt,
+      // Seite 3 noch nicht). Das Ereignis kommt im selben Schritt wie das Lesen – kein Zeitrennen.
+      addEventListener('pb:stapel', (e) => { const t = e.detail.text || ''; window.__ereignisse.push(t);
+        if (!window.__vorHalt && /^Masse 03\.pdf: Seite 2 von/.test(t)) { window.__vorHalt = window.__ereignisse.length; window.PBStapel.abbrechen(); } });
       await window.PBStapel.hinzufuegen(files, 'tipp'); return { files: files.length, seiten };
     });
     ok('Masse: 31 PDFs mit mindestens 120 Seiten vorgemerkt', anzahl.files === 31 && anzahl.seiten >= 120, anzahl);
-    await page.waitForFunction(() => window.PBStapel.stand().i >= 2 && /Masse 0[3-9]|Masse [1-9]/.test(window.PBStapel.stand().text), null, { timeout: 300000, polling: 100 });
-    await page.evaluate(() => { window.PBStapel.abbrechen(); window.__vorHalt = window.__ereignisse.length; });
+    await page.waitForFunction(() => window.__vorHalt > 0, null, { timeout: 300000, polling: 100 });
     await page.waitForFunction(() => !window.PBStapel.stand().laeuft, null, { timeout: 60000 });
     await page.waitForFunction(() => !document.querySelector('[data-st-fortsetzen]').hidden, null, { timeout: 10000 }).catch(() => {});
     const halt = await page.evaluate(async () => ({ stand: window.PBStapel.stand(), offen: (await window.PBStapel._alle()).filter((s) => s.status === 'liest' || s.status === 'wartet').length, fort: !document.querySelector('[data-st-fortsetzen]').hidden }));
