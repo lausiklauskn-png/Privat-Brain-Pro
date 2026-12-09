@@ -248,6 +248,24 @@ public final class EngineTests {
             ok(!reopened.call("ProVault","tresorUebergabe",status).getBoolean("bestaetigt"),"Return delivery alone is not claimed as Family acceptance");
             sender.quittieren(back.getString("id"),sent.sha256);
             ok(reopened.call("ProVault","tresorUebergabe",status).getBoolean("bestaetigt"),"The actual target mark confirms the return");
+            // Mail-Aufbewahrung (Klaus 09.12.2026): Marken „übernommen“ anderer Apps und die Sperre fürs Aufräumen.
+            family.markeSetzen("private-brain","a1b2c3");
+            JSONObject marks=reopened.call("ProVault","tresorMarken",new JSONObject());
+            ok(marks.getString("ort").equals("tresor")&&marks.getJSONArray("marken").toList().contains("a1b2c3")&&marks.getJSONObject("apps").getInt("familienakte")==1,"Windows reads which Private Brain entries another Pro app has taken over");
+            JSONObject held=reopened.call("ProVault","aufraeumSperre",new JSONObject().put("nehmen",true).put("ms",600000));
+            Path lockFile=common.resolve("Private Brain").resolve("aufraeumen-sperre.json");
+            ok(held.getBoolean("gehalten")&&Files.readString(lockFile).contains("\"wer\":\"de.familyprojekt.privatebrain.pro.windows\""),"Clean-up lock is taken and names only the app, no mail content");
+            reopened.call("ProVault","aufraeumSperre",new JSONObject().put("nehmen",false));
+            ok(!Files.exists(lockFile),"Releasing the clean-up lock removes it");
+            String foreign=new JSONObject().put("format","pb-aufraeumen-sperre").put("version",1).put("wer","de.familyprojekt.familienakte").put("am",1).put("bis",System.currentTimeMillis()+600000).toString();
+            Files.writeString(lockFile,foreign);
+            JSONObject refused=reopened.call("ProVault","aufraeumSperre",new JSONObject().put("nehmen",true));
+            ok(!refused.getBoolean("gehalten")&&refused.getString("wer").equals("de.familyprojekt.familienakte")&&Files.readString(lockFile).equals(foreign),"A running clean-up of another app is never taken over or touched");
+            reopened.call("ProVault","aufraeumSperre",new JSONObject().put("nehmen",false));
+            ok(Files.readString(lockFile).equals(foreign),"Releasing never removes another app's valid lock");
+            Files.writeString(lockFile,foreign.replace("\"bis\":","\"bis\":1,\"alt\":"));
+            ok(reopened.call("ProVault","aufraeumSperre",new JSONObject().put("nehmen",true)).getBoolean("gehalten"),"An expired lock of another app is replaced");
+            reopened.call("ProVault","aufraeumSperre",new JSONObject().put("nehmen",false));
             fails("TRESOR_UEBERGABE_FREMD",()->reopened.call("ProVault","tresorUebergabe",new JSONObject(status.toString()).put("vaultId","foreign")));
             reopened.call("ProVault","tresorSperren",new JSONObject());
             ok(!reopened.call("ProVault","tresorZustand",new JSONObject()).getBoolean("offen"),"Explicit common-vault lock does not reopen a remembered key");

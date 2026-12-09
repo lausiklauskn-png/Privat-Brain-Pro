@@ -248,7 +248,7 @@ final class DesktopService {
         DesktopFiles.atomic(target,bytes);return new Selected(target.toFile(),safe);
     }
     private JSONObject vault(String method,JSONObject o)throws Exception {
-        if(method.startsWith("tresor"))return proTresor.call(method,o);
+        if(method.startsWith("tresor")||method.equals("aufraeumSperre"))return proTresor.call(method,o);
         return switch(method){
             case "state" -> vault.state();
             case "volumes" -> host.call("volumes",new JSONObject());

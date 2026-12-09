@@ -387,6 +387,8 @@
     stopRequested = false; lastProblem = ''; progressText = t('running'); draw();
     running = (async () => {
       const ctx = context(), states = await folderState(), failed = [];
+      // Marken „übernommen“ der anderen Pro-Apps vorab: eine übernommene Mail geht beim Löschen nicht in den Papierkorb.
+      await window.PBMailAufbewahrung?.markenLesen().catch(() => null);
       let accounts = [];
       try { accounts = await device.accounts(); } catch (error) { lastProblem = error.message; return; }
       // A quick refresh after an action reads only the accounts it touched; the regular fetch reads all of them.

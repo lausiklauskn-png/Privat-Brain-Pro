@@ -162,6 +162,52 @@ try{
   const ende=await page.evaluate(()=>{const r=CATALOG.find(x=>x.mailMessageId==='<m203@example.invalid>');return{ende:PBMailAufbewahrung.newsletterEnde(r),date:r.date};});
   ok('Ohne Datum: Ende genau 14 Tage nach Eingang',ende.ende===ende.date+14*DAY,ende);
 
+  // ---------- Punkt 3: immer behalten ----------
+  // Tresor gestellt: BookLedgerPro hat den Newsletter 304 übernommen (Kennung = sha256 aus „mail-id:<Message-ID>“, wie der Abruf sie bildet).
+  await page.evaluate(async()=>{window.tresorMarkenListe=[await sha256(new TextEncoder().encode('mail-id:<m304@example.invalid>').buffer)];
+    window.Capacitor.Plugins.ProVault={async tresorMarken(){window.markenGefragt=(window.markenGefragt||0)+1;return window.tresorGesperrt?{ort:'gesperrt'}:{ort:'tresor',marken:window.tresorMarkenListe,apps:{bookledgerpro:window.tresorMarkenListe.length}};}};});
+  await page.evaluate(()=>{const s=window.server['11111111-1111-4111-8111-111111111111'],m=window.m;s.INBOX.push(
+    m(300,'Bank <bank@example.invalid>','Kontoauszug',3,{flagged:true}),
+    m(301,'Amt <amt@example.invalid>','Bescheid',3),
+    m(302,'Arzt <praxis@example.invalid>','Befund',3),
+    m(303,'Versicherung <vers@example.invalid>','Police',3),
+    m(304,'Shop <news@shop.invalid>','Rabatt markiert im Tresor',20,{list:true,text:'Rabatt'}));});
+  await sync();
+  // 301 in die Akte gegeben (im Rahmen), 302 an die Familienakte aus dem Postfach, 303 im Tresor von BookLedgerPro als übernommen markiert.
+  const h=await page.evaluate(async()=>{const by=id=>CATALOG.find(r=>r.mailMessageId===id);
+    by('<m301@example.invalid>').akte={akte:'private-akte',name:'Private Akte',am:Date.now()};
+    const ok302=await PBMailAufbewahrung.vermerken({account:'11111111-1111-4111-8111-111111111111',folder:'INBOX',uid:302},'familienakte');
+    return{ok302,h303:by('<m303@example.invalid>').hash,h304:by('<m304@example.invalid>')?.hash||''};});
+  ok('Vermerk „übernommen“ über Konto, Ordner und Nummer der Mail',h.ok302&&await page.evaluate(()=>CATALOG.find(r=>r.mailMessageId==='<m302@example.invalid>').mailAbgelegt.app==='familienakte'));
+  // Jetzt markiert BookLedgerPro auch 303.
+  await page.evaluate(h=>{window.tresorMarkenListe.push(h.h303);},h);
+  await page.evaluate(()=>{const s=window.server['11111111-1111-4111-8111-111111111111'];s.INBOX=s.INBOX.filter(x=>![300,301,302,303].includes(x.uid));});
+  await sync();
+  const bh=await page.evaluate(()=>['<m300@example.invalid>','<m301@example.invalid>','<m302@example.invalid>','<m303@example.invalid>'].map(id=>{const r=CATALOG.find(x=>x.mailMessageId===id);return r?{korb:Boolean(r.papierkorb),nurHier:Boolean(r.mailNurHier)}:null;}));
+  ok('Im Postfach gelöscht, aber markiert (Stern) oder übernommen (Akte, Familienakte, Marke im Tresor): kein Papierkorb, die Kopie bleibt nur in Private Brain',
+    bh.every(x=>x&&!x.korb&&x.nurHier),bh);
+  ok('Die Marken des Tresors werden vor dem Aufräumen gelesen',await page.evaluate(()=>window.markenGefragt>0));
+  ok('Ein abgelaufener Newsletter, den eine App im Tresor übernommen hat, bleibt',Boolean(h.h304)&&await page.evaluate(()=>CATALOG.some(r=>r.mailMessageId==='<m304@example.invalid>')),h);
+  // Im Tresor markiert, während die Kopie schon im Papierkorb liegt: die Frist läuft ab, gelöscht wird trotzdem nicht.
+  await page.evaluate(()=>{const r=CATALOG.find(x=>x.mailMessageId==='<m303@example.invalid>');r.papierkorb=Date.now()-30*864e5;r.papierkorbGrund='postfach';});
+  await page.evaluate(()=>PBMailAufbewahrung.aufraeumen());
+  const r303=await page.evaluate(()=>{const r=CATALOG.find(x=>x.mailMessageId==='<m303@example.invalid>');return r?{korb:Boolean(r.papierkorb),nurHier:Boolean(r.mailNurHier)}:null;});
+  ok('Im Tresor übernommen, während die Kopie schon im Papierkorb lag: nicht gelöscht, sondern aus dem Papierkorb geholt (nur noch in Private Brain)',r303&&!r303.korb&&r303.nurHier,r303);
+  // In der App gelöscht (kein Abruf, kein Aufräumen danach): eine übernommene Mail geht gar nicht erst in den Papierkorb.
+  await page.evaluate(()=>{const s=window.server['11111111-1111-4111-8111-111111111111'];s.INBOX.push(window.m(305,'Notar <notar@example.invalid>','Vertrag',2));});
+  await sync(false);
+  const r305=await page.evaluate(async()=>{const r=CATALOG.find(x=>x.mailMessageId==='<m305@example.invalid>');await PBMailAufbewahrung.vermerken({messageId:r.mailMessageId},'bookledgerpro');
+    await PBMailIndex.forget([{account:'11111111-1111-4111-8111-111111111111',folder:'INBOX',uid:305}],true);return{korb:Boolean(r.papierkorb),nurHier:Boolean(r.mailNurHier)};});
+  ok('In der App gelöscht, aber vorher an BookLedgerPro gegeben: kein Papierkorb, die Kopie bleibt nur in Private Brain',!r305.korb&&r305.nurHier,r305);
+  // Tresor gesperrt: Marken unbekannt → es wird gar nichts gelöscht.
+  await page.evaluate(()=>{window.tresorGesperrt=true;const r=CATALOG.find(x=>x.mailMessageId==='<m102@example.invalid>');r.papierkorb=Date.now()-30*864e5;r.papierkorbGrund='postfach';delete r.mailBehalten;});
+  const gesperrt=await page.evaluate(()=>PBMailAufbewahrung.aufraeumen());
+  ok('Tresor gesperrt (Marken der anderen Apps unbekannt): nichts wird gelöscht',gesperrt.uebersprungen==='tresor'&&await page.evaluate(()=>CATALOG.some(r=>r.mailMessageId==='<m102@example.invalid>')),gesperrt);
+  await page.evaluate(()=>{window.tresorGesperrt=false;});
+  const frei=await page.evaluate(()=>PBMailAufbewahrung.aufraeumen());
+  ok('Tresor wieder offen: die abgelaufene Kopie ohne Marke ist weg',frei.korb===1&&await page.evaluate(()=>!CATALOG.some(r=>r.mailMessageId==='<m102@example.invalid>')),frei);
+  await page.evaluate(()=>{delete window.Capacitor.Plugins.ProVault;});
+
   ok('Keine Fehler zur Laufzeit',errors.length===0,errors);
   console.log(count+' Proben grün (Mail-Aufbewahrung; gestellte Brücke, keine echten Konten).');
 }finally{await browser?.close();server.close();}

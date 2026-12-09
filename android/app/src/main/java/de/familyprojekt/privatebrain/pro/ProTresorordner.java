@@ -202,6 +202,27 @@ final class ProTresorordner {
         return new JSONObject().put("fach", slug).put("eintraege", liste);
     }
 
+    /**
+     * Mail-Aufbewahrung (Klaus 09.12.2026): welche Einträge des Fachs „Private Brain“ andere Pro-Apps übernommen haben. Ohne gewählten
+     * Tresor „keiner“ (nichts zu beachten); gesperrt „gesperrt“ – dann räumt Private Brain nicht auf, weil es die Marken nicht kennt.
+     */
+    synchronized JSONObject aufbewahrungMarken() throws Exception {
+        if (!gewaehlt()) return new JSONObject().put("ort", "keiner").put("marken", new JSONArray());
+        if (offen == null && (vonHandGesperrt || !gemerktEntsperren())) return new JSONObject().put("ort", "gesperrt");
+        try { if (!TresorOrdner.vorhanden(ablage())) return new JSONObject().put("ort", "keiner").put("marken", new JSONArray()); }
+        catch (IOException fern) { return new JSONObject().put("ort", "fern"); }
+        return MailAufbewahrung.marken(offen);
+    }
+
+    /** Nur eine App zur Zeit räumt auf (Private Brain Pro, Familienakte, Private Akte): Sperre im Fach „Private Brain“ des Tresors. */
+    synchronized JSONObject aufraeumSperre(boolean nehmen, long ms) throws Exception {
+        if (!gewaehlt()) return new JSONObject().put("ort", "keiner");
+        SafAblage a;
+        try { a = ablage(); if (!TresorOrdner.vorhanden(a)) return new JSONObject().put("ort", "keiner"); }
+        catch (IOException fern) { return new JSONObject().put("ort", "fern"); }
+        return MailAufbewahrung.sperre(a, context.getPackageName(), nehmen, ms, System.currentTimeMillis());
+    }
+
     /** Rechnungsmail (.eml) ins Übergabefach „Eingang-BookLedgerPro/Mails/“ legen. */
     synchronized JSONObject mailAblegen(byte[] eml, String name, long datum, String auszug, Vault vault) throws Exception {
         if (offen == null && (vonHandGesperrt || !gemerktEntsperren())) throw new IOException("TRESOR_GESPERRT");

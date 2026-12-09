@@ -107,6 +107,20 @@ final class DesktopProTresor {
                 List<Eintrag> entries=TresorEinzug.eintraege(input);boolean changed=TresorEinzug.schreibenWennGeaendert(checked(),entries);
                 yield new JSONObject().put("geschrieben",changed).put("eintraege",entries.size());
             }
+            case "tresorMarken" -> {
+                // Mail-Aufbewahrung (Klaus 09.12.2026): Marken „übernommen“ anderer Apps; gesperrt: Private Brain räumt nicht auf.
+                if(!prefs().contains("baum"))yield new JSONObject().put("ort","keiner").put("marken",new JSONArray());
+                DateiAblage storage;try{storage=storage();}catch(IOException away){yield new JSONObject().put("ort","fern");}
+                if(!TresorOrdner.vorhanden(storage))yield new JSONObject().put("ort","keiner").put("marken",new JSONArray());
+                if(open==null&&!remembered())yield new JSONObject().put("ort","gesperrt");
+                yield MailAufbewahrung.marken(checked());
+            }
+            case "aufraeumSperre" -> {
+                if(!prefs().contains("baum"))yield new JSONObject().put("ort","keiner");
+                DateiAblage storage;try{storage=storage();}catch(IOException away){yield new JSONObject().put("ort","fern");}
+                if(!TresorOrdner.vorhanden(storage))yield new JSONObject().put("ort","keiner");
+                yield MailAufbewahrung.sperre(storage,"de.familyprojekt.privatebrain.pro.windows",args.optBoolean("nehmen"),args.optLong("ms",600_000L),System.currentTimeMillis());
+            }
             default -> throw new IOException("INVALID_INPUT");
         };
     }

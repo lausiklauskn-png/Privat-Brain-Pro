@@ -30,6 +30,13 @@ const faelle = [
   ['List-Unsubscribe im Kopf wird übersehen', A, 'r.mailList || r.mailUnsub?.https', 'r.mailList || false && r.mailUnsub?.https'],
   ['Newsletter gehen erst in den Papierkorb', A, '      for (const r of [...p.korb, ...p.newsletter]) await wegNehmen(r);', '      for (const r of p.korb) await wegNehmen(r); for (const r of p.newsletter) { inDenKorb(r); await idbPut(\'catalog\', r); }'],
   ['Markierte Mails werden doch gelöscht', A, "      if (!ausDemPostfach(r) || behalten(r)) continue;", "      if (!ausDemPostfach(r)) continue;"],
+  // Punkt 3: immer behalten
+  ['Übernommene Mail geht doch in den Papierkorb', A, "    if (behalten(r)) { r.mailNurHier = r.mailNurHier || jetzt; return 'behalten'; }\n", ''],
+  ['Akte zählt nicht als übernommen', A, '      || r.akte || r.mailAbgelegt ||', '      || r.mailAbgelegt ||'],
+  ['Übergabe an eine App zählt nicht', A, '      || r.akte || r.mailAbgelegt ||', '      || r.akte ||'],
+  ['Marken im Tresor werden nicht beachtet', A, ' || (r.hash && marken?.has(r.hash))', ''],
+  ['Gesperrter Tresor: es wird trotzdem gelöscht', A, "      if (!(await markenLesen())) return { korb: 0, newsletter: 0, uebersprungen: 'tresor' };", "      await markenLesen();"],
+  ['Später markiert: bleibt im Papierkorb', A, "      for (const r of katalog()) if (ausDemPostfach(r) && r.papierkorb && r.papierkorbGrund === 'postfach' && behalten(r)) {", "      for (const r of []) {"],
   ['Zeile zur Frist bricht nicht um', A, ".pb-aufbewahrung-zeile{display:flex;flex-wrap:wrap;", ".pb-aufbewahrung-zeile{display:flex;flex-wrap:nowrap;white-space:nowrap;"],
 ];
 

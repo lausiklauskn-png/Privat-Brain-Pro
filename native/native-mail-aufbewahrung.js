@@ -43,11 +43,38 @@
   /** Wann die Kopie im Papierkorb endgültig weg ist (nur Mails aus dem Postfach haben eine Frist). */
   const korbEnde = r => (ausDemPostfach(r) && r.papierkorb ? Number(r.papierkorb) + korbTage() * DAY : null);
 
-  // ---------- Immer behalten ----------
-  /** Von Klaus markiert: Stern, Kennzeichen beim Anbieter, Absender „Ist wichtig“, aus dem Papierkorb zurückgeholt. Solche Mails
-   *  werden nie von selbst gelöscht. */
-  function behalten(r) {
-    return Boolean(r.mailFlagged || r.mailStar || r.mailSenderMark === 'important' || r.mailKeep || r.mailBehalten);
+  // ---------- Immer behalten (Vertrag docs/MAIL-AUFBEWAHRUNG.md, Punkt 3) ----------
+  // Marken „übernommen“ anderer Pro-Apps im Fach „Private Brain“ des Tresors (Kennung = Katalog-Kennung = id der Zeile im
+  // Inhaltsverzeichnis). Vor jedem Aufräumen frisch gelesen.
+  let fremdeMarken = new Set();
+  /** Liest die Marken. null: der Tresor ist gewählt, aber gesperrt oder nicht erreichbar – dann wird nicht aufgeräumt. */
+  async function markenLesen() {
+    const api = window.Capacitor?.Plugins?.ProVault;
+    if (typeof api?.tresorMarken !== 'function') { fremdeMarken = new Set(); return fremdeMarken; }
+    let r;
+    try { r = await api.tresorMarken({}); } catch { return null; }
+    if (r?.ort === 'keiner') { fremdeMarken = new Set(); return fremdeMarken; }
+    if (r?.ort !== 'tresor' || !Array.isArray(r.marken)) return null;
+    fremdeMarken = new Set(r.marken.map(String));
+    return fremdeMarken;
+  }
+  /** Nie von selbst löschen: von Klaus markiert (Stern, Kennzeichen beim Anbieter, Absender „Ist wichtig“, aus dem Papierkorb
+   *  zurückgeholt) oder in eine App übernommen (Private Akte/Familienakte im Rahmen: r.akte; aus dem Postfach übergeben:
+   *  r.mailAbgelegt; im Tresor von einer anderen App als übernommen markiert). */
+  function behalten(r, marken = fremdeMarken) {
+    return Boolean(r.mailFlagged || r.mailStar || r.mailSenderMark === 'important' || r.mailKeep || r.mailBehalten
+      || r.akte || r.mailAbgelegt || (r.hash && marken?.has(r.hash)));
+  }
+  /** Eine Mail wurde an eine App übergeben (Familienakte, BookLedgerPro …): ihre Kopie wird nie mehr von selbst gelöscht. */
+  async function vermerken(ref, app, jetzt = Date.now()) {
+    if (!ref || !/^[a-z0-9-]{1,40}$/.test(String(app || ''))) return false;
+    const r = katalog().find(x => x.mail && ((ref.messageId && x.mailMessageId === ref.messageId)
+      || (ref.account && (x.mailRemotes || [x.mailRemote]).some(l => l && l.account === ref.account && l.folder === ref.folder && l.uid === ref.uid))));
+    if (!r) return false;
+    r.mailAbgelegt = { app, am: jetzt };
+    if (r.papierkorb && r.papierkorbGrund === 'postfach') { delete r.papierkorb; delete r.papierkorbGrund; }
+    try { if (typeof idbPut === 'function') await idbPut('catalog', r); } catch { /* bleibt bis zum Neustart */ }
+    return true;
   }
 
   // ---------- Newsletter ----------
@@ -64,9 +91,11 @@
     const v = window.PBMailExpiry ? PBMailExpiry.find((r.name || '') + '\n' + (r.mailBody || ''), eingang || Date.now()) : { until: null };
     return v.until ? v.until + DAY : eingang + NEWSLETTER_TAGE * DAY;
   }
-  /** Mail im Postfach gelöscht, keine Stelle beim Anbieter mehr: die Kopie geht in den Papierkorb. Ergebnis 'korb' | 'schon'. */
+  /** Mail im Postfach gelöscht, keine Stelle beim Anbieter mehr: die Kopie geht in den Papierkorb. Ergebnis 'korb' | 'schon' |
+   *  'behalten' (übernommen oder markiert: sie bleibt als Kopie nur in Private Brain, r.mailNurHier, und geht nie in den Papierkorb). */
   function inDenKorb(r, jetzt = Date.now()) {
     if (r.papierkorb) return 'schon';
+    if (behalten(r)) { r.mailNurHier = r.mailNurHier || jetzt; return 'behalten'; }
     r.papierkorb = jetzt; r.papierkorbGrund = 'postfach';
     return 'korb';
   }
@@ -127,9 +156,17 @@
   function aufraeumen(jetzt = Date.now()) {
     if (laeuft) return laeuft;
     laeuft = (async () => {
+      // Ohne die Marken der anderen Apps (Tresor gesperrt oder fern) wird nichts gelöscht.
+      if (!(await markenLesen())) return { korb: 0, newsletter: 0, uebersprungen: 'tresor' };
+      // Erst nachträglich übernommen oder markiert (z. B. Marke im Tresor kam später): raus aus dem Papierkorb, nur noch hier.
+      let zurueck = 0;
+      for (const r of katalog()) if (ausDemPostfach(r) && r.papierkorb && r.papierkorbGrund === 'postfach' && behalten(r)) {
+        delete r.papierkorb; delete r.papierkorbGrund; r.mailNurHier = r.mailNurHier || jetzt; zurueck++;
+        try { if (typeof idbPut === 'function') await idbPut('catalog', r); } catch { /* bleibt bis zum Neustart */ }
+      }
       const p = plan(katalog(), jetzt);
       for (const r of [...p.korb, ...p.newsletter]) await wegNehmen(r);
-      const n = p.korb.length + p.newsletter.length;
+      const n = p.korb.length + p.newsletter.length + zurueck;
       if (n) nachziehen();
       return { korb: p.korb.length, newsletter: p.newsletter.length };
     })().finally(() => { laeuft = null; });
@@ -185,7 +222,7 @@
   setInterval(spaeter, 60 * 60 * 1000);
 
   window.PBMailAufbewahrung = Object.freeze({
-    DAY, TAGE_AB_WERK, TAGE_ERLAUBT, NEWSLETTER_TAGE, istNewsletter, newsletterEnde, behalten, korbTage, korbTageSetzen, korbEnde, korbMarke, inDenKorb, wiedergefunden, zurueckgeholt,
+    DAY, TAGE_AB_WERK, TAGE_ERLAUBT, NEWSLETTER_TAGE, istNewsletter, newsletterEnde, behalten, vermerken, markenLesen, korbTage, korbTageSetzen, korbEnde, korbMarke, inDenKorb, wiedergefunden, zurueckgeholt,
     grabsteinSetzen, begraben, wegNehmen, nachziehen, plan, aufraeumen, einstellungZeile, t
   });
 })();

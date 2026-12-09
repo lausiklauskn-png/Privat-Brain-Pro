@@ -218,6 +218,8 @@
       }
       const r = await device.tresorMailAblegen({ ...args, name: String(meta.name || 'mail.eml').slice(0, 255), datum: Math.max(0, Number(meta.datum) || 0), auszug: kurz(meta.auszug) });
       merken(key);
+      // Klaus 09.12.2026: an BookLedgerPro gegeben → die Kopie in Private Brain wird nie mehr von selbst gelöscht.
+      await window.PBMailAufbewahrung?.vermerken({ account: args.account, folder: args.folder, uid: args.uid, messageId: meta.messageId || '' }, 'bookledgerpro');
       alert(t('stored'));
       return r;
     } catch (error) { alert(message(error)); return { fehler: true }; }

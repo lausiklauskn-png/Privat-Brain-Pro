@@ -54,3 +54,39 @@ Nicht mehr hervorholen. Auch nicht in Book Ledger Pro.“
 - **Beim Anbieter ändert sich dadurch nichts.** Dort legt Private Brain eine Mail nur in den Papierkorb, wenn Klaus das für den
   Absender in „Aufräumen“ gewählt hat („künftig selbst“) – wie bisher.
 - Proben älterer Werkzeuge schalten den Ablauf mit `window.pbMailNewsletterAblauf = false` ab (wie `pbMailPrefetch`).
+
+## 3. Immer behalten – Vertrag für die anderen Apps
+
+Mails, die in eine App übernommen oder von Klaus markiert wurden, löscht Private Brain **nie von selbst** – weder nach Ablauf
+im Papierkorb noch als abgelaufenen Newsletter. Wird eine solche Mail im Postfach gelöscht, geht ihre Kopie gar nicht erst in
+den Papierkorb, sondern bleibt als Kopie „nur noch in Private Brain“ (`r.mailNurHier`). Wird eine Kopie, die schon im
+Papierkorb liegt, nachträglich übernommen, holt Private Brain sie beim nächsten Aufräumen dort heraus.
+
+Woran Private Brain „behalten“ erkennt (`PBMailAufbewahrung.behalten`):
+
+| Kennzeichen | wer setzt es |
+|---|---|
+| Stern beim Anbieter (`\Flagged`), eigener Stern, Absender „Ist wichtig“, „Wiederherstellen“ im Papierkorb, aus dem Anbieter-Papierkorb zurückgeholt | Klaus (in Private Brain oder seinem Mailprogramm) |
+| `r.akte` | Private Brain im Rahmen der Privaten Akte oder Familienakte nach `akte-ablegen`/`akte-abgelegt` (`assets/akte.js`, `assets/akte-mail.js`) |
+| `r.mailAbgelegt = {app, am}` | Private Brain selbst nach „An Familienakte senden“ (`familienakte`) und „An BookLedgerPro“ über den Tresor (`bookledgerpro`) |
+| **Marke „übernommen“ im Tresor** | die andere App – siehe unten |
+
+### Marke „übernommen“ (für BookLedgerPro, Familienakte, Workflow PDF Pro, Private Brain V3)
+
+Die App, die eine Mail aus dem Fach **„Private Brain“** übernimmt (z. B. BookLedgerPro „Als Beleg übernehmen“), setzt mit dem
+vorhandenen Tresor-Paket die Marke:
+
+```java
+tresor.markeSetzen("private-brain", eintrag.id);   // eintrag aus tresor.verzeichnis("private-brain")
+```
+
+Das legt `Tresorordner/marken/<app>/private-brain--<id>.json` an (die Datei im Fach bleibt, wie sie ist). `id` ist die
+Kennung der Zeile im Inhaltsverzeichnis (= Kennung des Katalog-Eintrags in Private Brain). Private Brain liest diese Marken
+aller anderen Apps vor jedem Abruf und vor jedem Aufräumen (`ProVault.tresorMarken`, Android `ProTresorordner.aufbewahrungMarken`,
+Windows `DesktopProTresor`, gemeinsamer Teil `MailAufbewahrung.marken`). Eine Marke zurückzunehmen ist nicht vorgesehen.
+
+**Sicherheitsregel:** Ist ein Tresor gewählt, aber gesperrt oder nicht erreichbar, kennt Private Brain die Marken nicht und
+**löscht dann gar nichts** – es versucht es beim nächsten Mal wieder.
+
+**Grenze:** Die Private Akte steht (noch) nicht in der App-Liste des Tresor-Pakets (`Fach.APPS`) und kann deshalb keine Marke
+setzen; was sie im Rahmen übernimmt, trägt ihr eingebautes Private Brain als `r.akte` in seinem eigenen Katalog.
