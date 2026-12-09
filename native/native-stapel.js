@@ -427,10 +427,13 @@ async function trennblatt() {
 let ablageLaeuft = false;
 function karte() {
   const host = document.getElementById('panel-intake'); if (!host || document.getElementById('pbStapelKarte')) return;
-  const k = $('section', 'card pb-stapel-karte'); k.id = 'pbStapelKarte'; k.setAttribute('aria-labelledby', 'pbStapelTitel');
-  const h = $('h3', '', 'Stapel prüfen'); h.id = 'pbStapelTitel';
-  const hilfe = $('details', 'pb-st-hilfe'); const sum = $('summary', '', 'ⓘ'); sum.setAttribute('aria-label', 'Stapel prüfen erklären');
-  hilfe.append(sum, $('p', '', 'Ein PDF vom Scanner mit mehreren Briefen (auch 30 Stapel und mehr): die App putzt jede Seite, liest sie, trennt die Briefe (Trennblatt = sicher, sonst Vorschlag) und schlägt Ort, Titel, Datum, Absender und Termine vor – im Hintergrund, Seite für Seite. Dann prüfst du und legst ab. Ohne deine Bestätigung wird nichts abgelegt; das Original bleibt.'));
+  // Klaus (Gerätetest 1.0.52): „Hinzufügen“ hat EINE Überschrift und EIN ⓘ – die Karte trägt keine eigene Überschrift und kein eigenes ⓘ;
+  // ihre Erklärung steht hinter dem vorhandenen ⓘ (import-drop).
+  const k = $('section', 'card pb-stapel-karte'); k.id = 'pbStapelKarte'; k.setAttribute('aria-label', 'Stapel prüfen');
+  const h = $('p', 'pb-st-titel'); h.append($('b', '', 'Stapel prüfen'), document.createTextNode(' · ein PDF mit mehreren Briefen trennen und einordnen'));
+  const erklaerung = 'Stapel prüfen: ein PDF vom Scanner mit mehreren Briefen (auch 30 Stapel und mehr) – die App putzt jede Seite, liest sie, trennt die Briefe (Trennblatt = sicher, sonst Vorschlag) und schlägt Ort, Titel, Datum, Absender und Termine vor, im Hintergrund, Seite für Seite. Dann prüfst du und legst ab. Ohne deine Bestätigung wird nichts abgelegt; das Original bleibt.';
+  const hilfeSetzen = () => { const z = host.querySelector('[data-pb-help-content="import-drop"]'); if (z && !z.querySelector('.pb-st-erklaerung')) z.append($('p', 'pb-st-erklaerung', erklaerung)); };
+  hilfeSetzen(); setTimeout(hilfeSetzen, 1500);
   const zeile = $('div', 'btnrow');
   const inp = $('input'); inp.type = 'file'; inp.accept = 'application/pdf,.pdf'; inp.multiple = true; inp.hidden = true; inp.dataset.stDatei = '';
   const ord = $('input'); ord.type = 'file'; ord.multiple = true; ord.hidden = true; ord.setAttribute('webkitdirectory', ''); ord.dataset.stOrdner = '';
@@ -447,7 +450,7 @@ function karte() {
   const fort = $('button', 'ghost', 'Fortsetzen'); fort.type = 'button'; fort.dataset.stFortsetzen = ''; fort.onclick = () => laufen();
   const bereit = $('button', 'primary', ''); bereit.type = 'button'; bereit.dataset.stBereit = ''; bereit.onclick = () => pruefen();
   ak.append(abb, fort, bereit);
-  k.append(h, hilfe, zeile, st, bar, ak);
+  k.append(h, zeile, st, bar, ak);
   (host.querySelector('#drop') || host).after(k);
   const neu = async () => {
     const n = await bereiteBriefe().catch(() => 0), offen = (await alleStapel().catch(() => [])).some((s) => s.status === 'wartet' || s.status === 'liest');

@@ -1,9 +1,6 @@
 /* Stapel prüfen (native-stapel.js): Karte unter „Dateien hinzufügen“, Meldung, Prüffenster mit Scrollband. Keine Emojis. */
 .pb-stapel-karte{margin:12px 0;padding:12px 14px}
-.pb-stapel-karte h3{margin:0 0 4px;font-size:1.02rem;display:inline-block}
-.pb-stapel-karte .pb-st-hilfe{display:inline-block;margin-left:6px;vertical-align:top}
-.pb-stapel-karte .pb-st-hilfe summary{cursor:pointer;list-style:none;color:var(--muted,#667)}
-.pb-stapel-karte .pb-st-hilfe p{margin:6px 0;max-width:70ch}
+.pb-st-titel{margin:0 0 6px;overflow-wrap:anywhere}
 .pb-st-stand{margin:6px 0 2px;overflow-wrap:anywhere}
 .pb-st-balken{height:6px;border-radius:3px;background:var(--line,#dde);overflow:hidden;margin:4px 0}
 .pb-st-balken i{display:block;height:100%;width:0;background:var(--accent,#2b5fab);transition:width .2s}
