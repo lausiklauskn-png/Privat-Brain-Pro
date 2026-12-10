@@ -58,7 +58,7 @@ function snapshot() {
     quick:visible(document.querySelector('.native-toolbar-quick [data-tab="settings"]')) && visible(document.getElementById('pb-palette-button')),
     settingsIcon:!!document.querySelector('.native-toolbar-quick [data-tab="settings"] svg'), paletteIcon:!!document.querySelector('#pb-palette-button svg'),
     headerIcons:!!document.querySelector('header.top .native-options>summary svg') && document.querySelectorAll('header.top .native-navigation button svg').length === 2,
-    lamp:visible(document.querySelector('header.top .native-net-lamp')), language:document.getElementById('pb-search-language')?.textContent.trim(),
+    lamp:visible(document.querySelector('header.top .native-net-lamp')), language:document.getElementById('pb-search-language')?.textContent.trim(), languageLabel:document.getElementById('pb-search-language')?.getAttribute('aria-label')||'',
     languageVisible:visible(document.getElementById('pb-search-language')), languageAnchors:!!document.querySelector('#pb-input-language-quick>#pb-search-language') && !!document.querySelector('#pb-search-language-menu'), micIcon:!!document.querySelector('#mic svg'),
     languages:[...document.querySelectorAll('#pb-search-language-menu [data-input-language]')].map(button => button.dataset.inputLanguage),
     pressedLanguages:[...document.querySelectorAll('#pb-search-language-menu [aria-pressed="true"]')].map(button => button.dataset.inputLanguage), inputLanguage:document.getElementById('q').lang,
@@ -86,7 +86,7 @@ function assertShell(name, state, theme = 'klarblau', language = 'de') {
   assert.deepEqual(state.nav, ['search','intake','explorer','mail','dash','order','dupes'], name + ': seven original routes');
   assert.ok(state.navIcons && state.navImages.every(image => image === 'none') && state.navHeights.every(height => height > 20 && height <= 46), name + ': line icons and compact flat buttons');
   assert.ok(state.quick && state.settingsIcon && state.paletteIcon && state.headerIcons && state.lamp, name + ': complete modern controls');
-  assert.ok(state.languageVisible && state.language === language.toUpperCase() && state.languageAnchors && state.micIcon, name + ': compact language and microphone');
+  assert.ok(state.languageVisible && state.language === 'Sprache' && state.languageLabel.endsWith({de:'Deutsch',ru:'Русский'}[language]) && state.languageAnchors && state.micIcon, name + ': compact language button names its target (Klaus 10.12.2026) and microphone');
   assert.deepEqual(state.languages, ['de','en','ru','pl','tr','ar','uk','es','fr','it','pt'], name + ': all eleven language choices are already delivered');
   assert.ok(state.meaningVisible && state.meaning === 'Bedeutung' && state.meaningSingleLine && state.meaningFits && state.meaningHeight <= 46, name + ': compact single-line meaning switch');
   assert.equal(state.nameButtons, 0, name + ': no obsolete filename button');
@@ -215,7 +215,7 @@ try {
     assert.deepEqual(initial.pressedLanguages, ['ru'], 'Only the saved Russian language is pressed in the delivered menu');
     assert.equal(initial.inputLanguage, 'ru', 'The actual search input receives the saved language before hydration');
     savedLanguage.gates.get('native-input-language.js').release(); await loaded; await ready(savedLanguage.page);
-    ok('Russian chip, input language and all eleven menu choices survive runtime adoption', await savedLanguage.page.evaluate(() => PBInputLanguage.current() === 'ru' && document.getElementById('pb-search-language').textContent === 'RU' && document.querySelectorAll('#pb-search-language-menu [data-input-language]').length === 11 && document.querySelectorAll('#pb-search-language-menu [aria-pressed="true"]').length === 1 && document.querySelector('#pb-search-language-menu [aria-pressed="true"]').dataset.inputLanguage === 'ru' && __firstPaint.nodeChanges.length === 0));
+    ok('Russian chip, input language and all eleven menu choices survive runtime adoption', await savedLanguage.page.evaluate(() => PBInputLanguage.current() === 'ru' && document.getElementById('pb-search-language').textContent === 'Sprache' && document.getElementById('pb-search-language').getAttribute('aria-label').endsWith('Русский') && document.querySelectorAll('#pb-search-language-menu [data-input-language]').length === 11 && document.querySelectorAll('#pb-search-language-menu [aria-pressed="true"]').length === 1 && document.querySelector('#pb-search-language-menu [aria-pressed="true"]').dataset.inputLanguage === 'ru' && __firstPaint.nodeChanges.length === 0));
     ok('Early language restoration leaves the saved preference unchanged', await savedLanguage.page.evaluate(() => localStorage.getItem('pb_input_language_v1') === 'ru') && savedLanguage.errors.length === 0);
   } finally {savedLanguage.releaseAll(); await savedLanguage.context.close();}
 
@@ -272,7 +272,7 @@ try {
     ok('The same microphone remains functional and requests the selected Russian locale once', await slow.page.evaluate(() => __paintFixture.speechCalls.length === 1 && __paintFixture.speechCalls[0].language === 'ru-RU'));
     await clickMenu(slow.page, '[data-lang="en"]');
     await slow.page.waitForFunction(() => document.documentElement.lang === 'en' && document.getElementById('pb-palette-button').getAttribute('aria-label') === 'Choose a colour theme');
-    ok('Existing interface-language handlers translate adopted controls without replacing the independent input preference', await slow.page.evaluate(() => PBInputLanguage.current() === 'ru' && document.getElementById('pb-search-language').textContent === 'RU'));
+    ok('Existing interface-language handlers translate adopted controls without replacing the independent input preference', await slow.page.evaluate(() => PBInputLanguage.current() === 'ru' && document.getElementById('pb-search-language').textContent === 'Language' && document.getElementById('pb-search-language').getAttribute('aria-label').endsWith('Русский')));
     const after = await slow.page.evaluate(async () => ({catalog:JSON.stringify((await idbGetAll('catalog')).map(({hash,name,path,size,text,tags}) => ({hash,name,path,size,text,tags}))), preference:localStorage.getItem('first-paint-user-sentinel'), cache:await (await caches.open('unrelated-app-first-paint')).match('/unrelated-first-paint').then(response => response?.text())}));
     ok('A catalog record, existing user preference and unrelated application cache survive the new startup', after.catalog === before.catalog && after.preference === before.preference && after.cache === 'keep this unrelated app cache');
     ok('Delayed startup and subsequent interactions have no unhandled application errors', slow.errors.length === 0);

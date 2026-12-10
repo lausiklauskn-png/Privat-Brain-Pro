@@ -208,7 +208,7 @@
     b.textContent=c.label+' ×';b.title=erkannt?text('recognized')+' · '+text('chipWord'):text('chipRemove');b.setAttribute('aria-label',b.title+': '+c.label);
     b.onclick=()=>{if(erkannt)chipIgnore.add(c.wort);else chips=chips.filter(x=>x!==c);renderExplorer();el('explorerFilter').focus();};return b;}
   if(!el('explorerSort').dataset.chosen)el('explorerSort').value='date';
-  function orderLabel(){const k={name:'orderName',date:'orderDate',size:'orderSize',type:'orderType'}[el('explorerSort').value]||'orderDate';orderButton.textContent=text(k+(explorerReverse?'R':''));orderButton.setAttribute('aria-pressed',String(explorerReverse));iconText(contentText,'search','🔎',text('inContent').replace(/^🔎\s*/,''));}
+  function orderLabel(){const k={name:'orderName',date:'orderDate',size:'orderSize',type:'orderType'}[el('explorerSort').value]||'orderDate';/* Klaus 10.12.2026: der Knopf nennt das Ziel (die Richtung nach dem Tipp), nicht die jetzige */ orderButton.textContent=text(k+(explorerReverse?'':'R'));orderButton.removeAttribute('aria-pressed');iconText(contentText,'search','🔎',text('inContent').replace(/^🔎\s*/,''));}
   orderButton.onclick=()=>{explorerReverse=!explorerReverse;renderExplorer();};
   contentBox.onchange=()=>renderExplorer();
   function explorerState(){return {path:folderPath,filter:el('explorerFilter').value,sort:el('explorerSort').value,reverse:explorerReverse,content:contentBox.checked,chips:chips.map(c=>({...c})),ignore:[...chipIgnore]};}
