@@ -12,6 +12,7 @@ const FAELLE = [
   { name: 'Fassade nicht mehr gesetzt (echtes Tesseract offen)', datei: 'native-ocr.js', alt: 'clearTimeout(timer); const actual = window.Tesseract; window.Tesseract = facade;', neu: 'clearTimeout(timer); const actual = window.Tesseract;', zeile: 'Fassade eingefroren' },
   { name: 'PaddleOCR nicht geladen', datei: 'index.html', alt: '<script src="lesekern/paddle-leser.js"></script>', neu: '', zeile: '„Genau“ liest über PaddleOCR' },
   { name: 'Genau ab Werk unter Windows auch ohne Isolation', datei: 'native-lesekern.js', alt: "plattform === 'windows' && mehr && self.crossOriginIsolated", neu: "plattform === 'windows'", zeile: 'Windows ohne isolierte Seite: ab Werk Schnell' },
+  { name: 'Fassung-2-Grenze weg (fast leere Seite wird schwarz)', datei: 'lesekern/seite-putzen.js', alt: 'while (lo < P.schwarzBis && (n2 += hist[lo]) < grenze) lo++;', neu: 'while (lo < 255 && (n2 += hist[lo]) < grenze) lo++;', zeile: 'fast leere Seite liest sich' },
   { name: 'Wahl im Kasten fehlt', datei: 'native-lesekern.js', alt: "const karte = document.getElementById('pb-ocr-settings'); if (!karte) return;", neu: 'return;', zeile: 'Kasten „Texterkennung“' },
 ];
 const quelle = join(process.cwd(), 'www');

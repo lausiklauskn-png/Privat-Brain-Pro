@@ -1,4 +1,4 @@
-# Lesekern „Seiten putzen“ und „Stapel prüfen“ (Fassung 1.0.76)
+# Lesekern „Seiten putzen“ und „Stapel prüfen“ (Fassung 1.0.76, Lesekern-Fassung 2 ab 1.0.77)
 
 Auftrag: Klaus 09.12.2026 über die Leitsitzung M (im Auftrag der Hauptsitzung Familienakte). Nicht veröffentlicht, nicht am Gerät.
 
@@ -30,7 +30,7 @@ Auftrag: Klaus 09.12.2026 über die Leitsitzung M (im Auftrag der Hauptsitzung F
 
 | Teil | Datei | Herkunft / Regel |
 |---|---|---|
-| Lesekern | `native/lesekern/` (seite-putzen.js, paddle-leser.js, modelle/, onnxruntime/, HERKUNFT.json) | byte-gleich Workflow-PDF-Pro `b21607e`; Pin `tools/native/lesekern-herkunft.json`; nur `node tools/native/lesekern-nachziehen.mjs --quelle ../Workflow-PDF-Pro`, `--pruefen` in `npm test` |
+| Lesekern | `native/lesekern/` (seite-putzen.js, paddle-leser.js, modelle/, onnxruntime/, HERKUNFT.json) | byte-gleich Workflow-PDF-Pro `83eb1f5` (Lesekern-Fassung 2 seit 1.0.77: fast leere Seite wird nicht mehr schwarz, Schwarz-Grenze höchstens 215; vorher `b21607e`); Pin `tools/native/lesekern-herkunft.json`; nur `node tools/native/lesekern-nachziehen.mjs --quelle ../Workflow-PDF-Pro`, `--pruefen` in `npm test` |
 | Gradle-429-Schutz | `tools/ci/gradle-mit-wiederholung.sh` | byte-gleich Workflow-PDF-Pro PR #100, im selben Pin; in `android.yml` (+ Gradle-Cache) und `android-release.yml` |
 | Anschluss Lesekern | `native/native-ocr.js`, `native/native-lesekern.js` | app-eigen |
 | Stapel-Kern | `assets/stapelkern/erkennung.ts`, `lesbar.ts` (+ erzeugtes `.js`) | byte-gleich Familienakte `lib/stapel-kern/`, main `880a9dd` (#345); JS per TypeScript `transpileModule` (nur Typen weg), Quell- und Ergebnis-SHA in `assets/stapelkern/HERKUNFT.json`; nur `node tools/stapelkern-nachziehen.mjs --quelle ../Meine-Familienakte --zweig <z>`, `--pruefen` in `npm test` |
