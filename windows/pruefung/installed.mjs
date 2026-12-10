@@ -245,9 +245,14 @@ try{
       const result=await page.evaluate(()=>window.modelDownload);
       assert.ok(!result?.error,'Model installation failed before cancellation: '+result?.error);
       if(!result){
-        report.modelDownloadProbe.cancelRequested=true;
-        await call('ProSemantic','cancel');
-        await page.waitForFunction(()=>window.modelDownload,null,{timeout:30000});
+        // Erst abbrechen, wenn mindestens eine Datei vollständig liegt: beim ersten Byte abgebrochen war noch keine fertig
+        // (present 0, Lauf 48454908731) – dann gibt es nichts Fortsetzbares zu prüfen. Die Zusicherung unten bleibt gleich.
+        for(let i=0;i<240;i++){const s=await call('ProSemantic','getState');report.modelDownloadProbe.waitedForFile=i;if(s.present>0||s.installed||await page.evaluate(()=>!!window.modelDownload))break;await new Promise(r=>setTimeout(r,250));}
+        if(!(await page.evaluate(()=>window.modelDownload))){
+          report.modelDownloadProbe.cancelRequested=true;
+          await call('ProSemantic','cancel');
+          await page.waitForFunction(()=>window.modelDownload,null,{timeout:30000});
+        }
       }
     }finally{
       report.modelDownloadProbe.stateAfter=await call('ProSemantic','getState');
