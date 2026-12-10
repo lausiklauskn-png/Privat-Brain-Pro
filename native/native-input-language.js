@@ -18,20 +18,23 @@
     {code:'it', locale:'it-IT', name:'Italiano'},
     {code:'pt', locale:'pt-PT', name:'Português'}
   ].map(Object.freeze));
+  // Klaus 10.12.2026: „Was ich beim Klicken auf einen Knopf erwarte, muss auf dem Knopf stehen – nicht, was gerade ist.“
+  // Elf Sprachen → der Knopf heißt „Sprache“ (Weltkugel als Strichgrafik, keine Emojis) und öffnet die Liste; die aktive hat den Haken.
+  const GLOBE = 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M3 12h18 M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9 M12 3c-2.5 2.6-3.8 5.6-3.8 9s1.3 6.4 3.8 9';
   const words = {
-    de: {title:'Welche Sprache sprichst du?', label:'Such- und Diktatsprache', quick:'Ich spreche',
+    de: {title:'Welche Sprache sprichst du?', label:'Such- und Diktatsprache', quick:'Ich spreche', knopf:'Sprache',
       help:'Die Bedeutungssuche ist mehrsprachig. Diese Wahl steuert Diktat und Eingabesprache. Treffer bleiben sprachübergreifend; die Sprache der Oberfläche wird getrennt gewählt.',
       saved:'Gewählt: {name}. Bleibt unabhängig von der Sprache der Oberfläche.',
       unsaved:'Die Auswahl gilt in dieser Sitzung; sie konnte nicht dauerhaft gespeichert werden.'},
-    en: {title:'Which language do you speak?', label:'Search and dictation language', quick:'I speak',
+    en: {title:'Which language do you speak?', label:'Search and dictation language', quick:'I speak', knopf:'Language',
       help:'Meaning search is multilingual. This choice controls dictation and input language. Results remain cross-language; the interface language is selected separately.',
       saved:'Selected: {name}. Independent of the interface language.',
       unsaved:'The choice applies to this session; it could not be saved permanently.'},
-    ru: {title:'На каком языке вы говорите?', label:'Язык поиска и диктовки', quick:'Я говорю',
+    ru: {title:'На каком языке вы говорите?', label:'Язык поиска и диктовки', quick:'Я говорю', knopf:'Язык',
       help:'Поиск по смыслу многоязычный. Выбор задаёт язык диктовки и ввода. Результаты могут быть на разных языках; язык интерфейса выбирается отдельно.',
       saved:'Выбрано: {name}. Не зависит от языка интерфейса.',
       unsaved:'Выбор действует в этом сеансе; сохранить настройку не удалось.'},
-    pl: {title:'W jakim języku mówisz?', label:'Język wyszukiwania i dyktowania', quick:'Mówię po',
+    pl: {title:'W jakim języku mówisz?', label:'Język wyszukiwania i dyktowania', quick:'Mówię po', knopf:'Język',
       help:'Wyszukiwanie znaczeniowe jest wielojęzyczne. Ten wybór określa język dyktowania i wprowadzania tekstu. Wyniki nadal obejmują różne języki; język interfejsu wybiera się osobno.',
       saved:'Wybrano: {name}. Niezależnie od języka interfejsu.',
       unsaved:'Wybór obowiązuje w tej sesji; nie udało się go zapisać na stałe.'}
@@ -118,6 +121,19 @@
     new MutationObserver(()=>{if(!document.getElementById('panel-search').classList.contains('on'))closeQuick();}).observe(document.getElementById('panel-search'),{attributes:true,attributeFilter:['class']});
     if(typeof ResizeObserver==='function')new ResizeObserver(positionQuick).observe(quickButton);
   }
+  function quickCaption(caption){
+    let glyph=quickButton.querySelector(':scope>.pb-sprache-icon'),word=quickButton.querySelector(':scope>.pb-sprache-wort');
+    if(!glyph||!word){
+      quickButton.replaceChildren();
+      glyph=document.createElementNS('http://www.w3.org/2000/svg','svg');glyph.setAttribute('class','pb-sprache-icon');glyph.setAttribute('viewBox','0 0 24 24');
+      glyph.setAttribute('aria-hidden','true');glyph.setAttribute('focusable','false');glyph.setAttribute('width','16');glyph.setAttribute('height','16');
+      glyph.setAttribute('fill','none');glyph.setAttribute('stroke','currentColor');glyph.setAttribute('stroke-width','1.8');glyph.setAttribute('stroke-linecap','round');glyph.setAttribute('stroke-linejoin','round');
+      const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',GLOBE);glyph.append(path);
+      word=document.createElement('span');word.className='pb-sprache-wort';
+      quickButton.append(glyph,word);
+    }
+    if(word.textContent!==caption)word.textContent=caption;
+  }
   function mount() {
     const searchbox = document.querySelector('#panel-search .searchbox');
     if (searchbox && !quickMenu) {
@@ -143,8 +159,8 @@
       if (select.value !== current) select.value = current;
     }
     if(quickButton){
-      const language=languages.find(item=>item.code===current),caption=current.toUpperCase(),label=text.label+': '+language.name;
-      if(quickButton.textContent!==caption)quickButton.textContent=caption;
+      const language=languages.find(item=>item.code===current),caption=text.knopf,label=text.label+': '+language.name;
+      quickCaption(caption);
       quickButton.setAttribute('aria-label',label);quickButton.title=label;quickButton.setAttribute('aria-expanded',String(quickMenu.open));quickPopup.setAttribute('aria-label',text.label);
       for(const button of quickPopup.children)button.setAttribute('aria-pressed',String(button.dataset.inputLanguage===current));
       positionQuick();
