@@ -1,7 +1,7 @@
 // Lesekern „Seiten putzen“ in der gebauten App (www/), echtes Tesseract aus dem Paket, erfundene Seiten (keine echten Daten).
 // Prüft: (1) Putzen wirkt – Zeichenfehler geputzt mit PSM 3 kleiner als ungeputzt mit PSM 6 (Schalter „aus“); (2) die Fassade von
 // native-ocr.js bleibt eingefroren und der Prüfkern (PBOCR.analyze → pruefer-anhang.js) liest UNGEPUTZT; (3) Wortebene (data.woerter,
-// data.unsicher); (4) „Genau“ liest über PaddleOCR (eine Seite); (5) Kasten „Texterkennung“ mit Wahl und Lizenzzeile.
+// data.unsicher); (3b) fast leere Seite bleibt hell und lesbar (Fassung 2); (4) „Genau“ liest über PaddleOCR (eine Seite); (5) Kasten „Texterkennung“ mit Wahl und Lizenzzeile.
 // Mit GEGEN=1 meldet die Probe nur rot/grün je Zeile (für tools/native/gegenprobe-lesekern.mjs).
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -61,6 +61,22 @@ try {
   ok('Schalter „aus“: nichts geputzt', aus.every((x) => x.geputzt === 0), aus.map((x) => x.geputzt));
   ok('Wortebene: data.woerter und data.unsicher mit Schwelle', an.every((x) => x.woerter > 20 && x.unsicher && x.schwelle > 0), an[0]);
   ok('geputzte Seite gerade gezogen (Winkel geschätzt)', an.some((x) => x.letzte && x.letzte.gedreht), an.map((x) => x.letzte && x.letzte.winkel));
+
+  // Fassung 2 (Befund L, Familienakte): fast leere Seite – eine Zeile auf Papier, Schrift weit unter 0,3 % der Fläche.
+  // Fassung 1 machte daraus eine schwarze Seite, die sich leer las.
+  const leer = await page.evaluate(async () => {
+    localStorage.setItem('pb_seite_putzen_v1', 'an'); localStorage.setItem('pb_texterkennung_v1', 'schnell');
+    const W = 1654, H = 2339, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+    x.fillStyle = '#e9e3cf'; x.fillRect(0, 0, W, H); x.fillStyle = '#2a2a2a'; x.font = '34px serif'; x.fillText('Kündigung Vertrag 4711', 160, 300);
+    const p = window.WFPSeitePutzen.putzen(c), d = p.leinwand.getContext('2d').getImageData(0, 0, p.leinwand.width, p.leinwand.height).data;
+    let hell = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 200) hell++;
+    window.WFPSeitePutzen.freigeben && window.WFPSeitePutzen.freigeben(p.leinwand);
+    const r = await window.PBOCR.lesen(c);
+    return { fassung: window.WFPSeitePutzen.FASSUNG, hell: hell / (d.length / 4), text: String(r.data.text || '').replace(/\s+/g, ' ').trim().slice(0, 80) };
+  });
+  console.log(`  fast leere Seite: Fassung ${leer.fassung}, hell nach dem Putzen ${(leer.hell * 100).toFixed(1)} %, gelesen „${leer.text}“`);
+  ok('fast leere Seite bleibt hell (Fassung 2)', leer.fassung === 2 && leer.hell > 0.9, leer);
+  ok('fast leere Seite liest sich (nicht leer)', /Vertrag/.test(leer.text) && /4711/.test(leer.text), leer);
 
   // Fassade: eingefroren, gibt die geteilte Arbeitskraft; der Prüfkern liest ungeputzt.
   const f = await page.evaluate(async () => {
