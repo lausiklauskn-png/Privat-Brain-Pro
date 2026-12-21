@@ -305,8 +305,8 @@
     }
     for(const button of document.querySelectorAll('.native-file-head>[data-native-action=open]'))decorateInline(button,'external','native-content-icon',false);
     for(const title of document.querySelectorAll('.native-file-head>.native-file-title'))if(title.title!==title.textContent)title.title=title.textContent;
-    // Klaus 10.12.2026: das Symbol zeigt das Ziel – im Dunkel-Modus die Sonne (wechselt zu Hell), sonst den Mond.
-    decorate(document.querySelector('#themeToggle'),document.documentElement.getAttribute('data-theme')==='dunkel'?'sun':'moon');decorate(document.querySelector('#hardReload'),'refresh');
+    // Klaus 10.12.2026 / M: der Text nennt die Handlung („Dunkles Design“), das Symbol zeigt den Ist-Zustand – Hell aktiv: Sonne, Dunkel aktiv: Mond.
+    decorate(document.querySelector('#themeToggle'),document.documentElement.getAttribute('data-theme')==='dunkel'?'moon':'sun');decorate(document.querySelector('#hardReload'),'refresh');
     decorate(document.querySelector('#explorerUp'),'up');decorate(document.querySelector('#explorerHome'),'home');
     document.querySelectorAll('#mailWorkspace .mail-head button,#mailWorkspace .mail-compose-actions button,#mailWorkspace .mail-reader-actions button,#mailWorkspace .mail-list-actions button,#mailWorkspace .mail-back,#mailWorkspace .mail-account-tools>summary,#mailWorkspace .mail-message-tools>summary,#mailWorkspace [data-mail-ai="open"]').forEach(button=>{
       // Filenames and folder names stay readable; only fixed toolbar actions become icons.

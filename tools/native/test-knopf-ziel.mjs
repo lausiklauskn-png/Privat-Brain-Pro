@@ -1,7 +1,8 @@
 // Klaus 10.12.2026: „Was ich beim Klicken auf einen Knopf erwarte, muss auf dem Knopf stehen – nicht, was gerade ist.“
 // Prüft in der gebauten App (www/): (1) der Sprachknopf im Suchfeld heißt „Sprache“ (in beiden Oberflächensprachen das Ziel, nie der
-// Code der aktiven Sprache), die Liste hat den Haken an der aktiven; (2) Hell/Dunkel nennt das Ziel (Text und Symbol) in DE und EN;
-// (3) die Oberflächen-Sprachgruppe markiert die aktive Wahl (aria-pressed).
+// Code der aktiven Sprache), Symbol „translate“, die Liste hat den Haken an der aktiven; (2) Hell/Dunkel: der Text nennt das Ziel, das
+// Symbol zeigt den Ist-Zustand (M 10.12.2026) in DE und EN; (3) kein Symbol täuscht einen Zustand vor (Schloss: gesperrt = geschlossen);
+// (4) die Oberflächen-Sprachgruppe markiert die aktive Wahl (aria-pressed).
 // Mit GEGEN=1 meldet die Probe nur rot/grün je Zeile (für tools/native/gegenprobe-knopf-ziel.mjs).
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -36,7 +37,7 @@ try {
 
   const sprache = () => page.evaluate(() => {
     const b = document.getElementById('pb-search-language'), aktiv = document.querySelector('#pb-search-language-menu [aria-pressed="true"]');
-    return { text: b.textContent.trim(), label: b.getAttribute('aria-label') || '', globus: !!b.querySelector('svg.pb-sprache-icon'),
+    return { text: b.textContent.trim(), label: b.getAttribute('aria-label') || '', globus: b.querySelector('svg.pb-sprache-icon')?.dataset.symbol === 'translate' && (b.querySelector('svg.pb-sprache-icon path')?.getAttribute('d') || '').startsWith('M12.87 15.07'),
       aktiv: aktiv?.dataset.inputLanguage || '', haken: aktiv ? getComputedStyle(aktiv, '::before').content : '',
       andere: [...document.querySelectorAll('#pb-search-language-menu [aria-pressed="false"]')].every((x) => !getComputedStyle(x, '::before').content.includes('✓')) };
   });
@@ -53,10 +54,10 @@ try {
     return { dunkel: document.documentElement.getAttribute('data-theme') === 'dunkel', label: b.getAttribute('aria-label') || '', titel: b.title, symbol: b.querySelector(':scope>.compact-icon')?.dataset.iconKey || '' };
   });
   let h = await hellDunkel();
-  ok('Hell aktiv: der Knopf nennt das Ziel „Dunkles Design“ mit Mond', !h.dunkel && h.label === 'Dunkles Design' && h.titel === 'Dunkles Design' && h.symbol === 'moon', h);
+  ok('Hell aktiv: der Knopf nennt das Ziel „Dunkles Design“, das Symbol zeigt den Ist-Zustand (Sonne)', !h.dunkel && h.label === 'Dunkles Design' && h.titel === 'Dunkles Design' && h.symbol === 'sun', h);
   await page.evaluate(() => document.getElementById('themeToggle').click()); await page.waitForTimeout(150);
   h = await hellDunkel();
-  ok('Dunkel aktiv: der Knopf nennt das Ziel „Helles Design“ mit Sonne', h.dunkel && h.label === 'Helles Design' && h.titel === 'Helles Design' && h.symbol === 'sun', h);
+  ok('Dunkel aktiv: der Knopf nennt das Ziel „Helles Design“, das Symbol zeigt den Ist-Zustand (Mond)', h.dunkel && h.label === 'Helles Design' && h.titel === 'Helles Design' && h.symbol === 'moon', h);
 
   const sortier = await page.evaluate(() => { const b = document.getElementById('explorerOrder'), vorher = b.textContent; b.click(); const nachher = b.textContent; b.click(); return { vorher, nachher, gedrueckt: b.hasAttribute('aria-pressed') }; });
   ok('Sortierrichtung nennt das Ziel: „Älteste oben“, nach dem Tipp „Neueste oben“', /Älteste oben/.test(sortier.vorher) && /Neueste oben/.test(sortier.nachher) && !sortier.gedrueckt, sortier);
@@ -68,16 +69,19 @@ try {
   await page.evaluate(() => document.querySelector('#langsw button[data-lang="en"]').click()); await page.waitForTimeout(200);
   s = await sprache(); h = await hellDunkel();
   ok('EN-Oberfläche: der Sprachknopf heißt „Language“, nicht „FR“', s.text === 'Language' && s.label.endsWith('Français'), s);
-  ok('EN-Oberfläche, Dunkel aktiv: „Light design“ mit Sonne', h.dunkel && h.label === 'Light design' && h.symbol === 'sun', h);
+  ok('EN-Oberfläche, Dunkel aktiv: „Light design“, Symbol Mond (Ist)', h.dunkel && h.label === 'Light design' && h.symbol === 'moon', h);
   await page.evaluate(() => document.getElementById('themeToggle').click()); await page.waitForTimeout(150);
   h = await hellDunkel();
-  ok('EN-Oberfläche, Hell aktiv: „Dark design“ mit Mond', !h.dunkel && h.label === 'Dark design' && h.symbol === 'moon', h);
+  ok('EN-Oberfläche, Hell aktiv: „Dark design“, Symbol Sonne (Ist)', !h.dunkel && h.label === 'Dark design' && h.symbol === 'sun', h);
+  // (3) Kein Symbol täuscht einen Zustand vor: „Entsperren“ steht nur bei gesperrtem Tresor → geschlossenes Schloss; „Sperren“ nur bei offenem → offenes.
+  const schloss = await page.evaluate(() => { const z = (id) => (document.getElementById(id)?.textContent || '').trim(); return { auf: z('tresorUnlock'), zu: z('tresorLock') }; });
+  ok('Schloss: „Unlock“ trägt das geschlossene Schloss (Ist: gesperrt), „Lock“ das offene (Ist: offen)', schloss.auf.startsWith('🔒') && schloss.zu.startsWith('🔓'), schloss);
   ok('Oberflächensprache EN: nur EN markiert', JSON.stringify(await lang()) === '["en"]', await lang());
 
   // Nach dem Neuladen (erstes Bild aus dem vorgerenderten Gerüst) dasselbe Bild.
   await page.reload(); await page.waitForFunction(() => window.PBInputLanguage && document.querySelector('#themeToggle .compact-icon'), null, { timeout: 60000 });
   s = await sprache();
-  ok('nach dem Neuladen: „Language“ (EN-Oberfläche) mit Weltkugel, Französisch in der Beschreibung', s.text === 'Language' && s.globus && s.label.endsWith('Français'), s);
+  ok('nach dem Neuladen: „Language“ (EN-Oberfläche) mit Symbol „translate“, Französisch in der Beschreibung', s.text === 'Language' && s.globus && s.label.endsWith('Français'), s);
   ok('keine Seitenfehler', !fehler.length, fehler);
 } finally { await browser.close(); server.close(); }
 console.log(process.env.GEGEN ? `${n} Zeilen, ${rot} rot` : `test-knopf-ziel: ${n} bestanden`);

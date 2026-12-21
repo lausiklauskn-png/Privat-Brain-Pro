@@ -15,8 +15,8 @@
     choose: ['Speicherort wählen', 'Choose storage location', 'Выбрать место', 'Wybierz miejsce'],
     change: ['Anderen Speicherort wählen', 'Choose another location', 'Выбрать другое место', 'Wybierz inne miejsce'],
     openExisting: ['Vorhandenen Ordner öffnen', 'Open existing folder', 'Открыть существующую папку', 'Otwórz istniejący folder'],
-    unlock: ['🔓 Entsperren', '🔓 Unlock', '🔓 Разблокировать', '🔓 Odblokuj'],
-    lock: ['🔒 Auf diesem Gerät sperren', '🔒 Lock on this device', '🔒 Заблокировать на устройстве', '🔒 Zablokuj na tym urządzeniu'],
+    unlock: ['🔒 Entsperren', '🔒 Unlock', '🔒 Разблокировать', '🔒 Odblokuj'],   // Symbol = Ist-Zustand (gesperrt), Text = Handlung (M 10.12.2026)
+    lock: ['🔓 Auf diesem Gerät sperren', '🔓 Lock on this device', '🔓 Заблокировать на устройстве', '🔓 Zablokuj na tym urządzeniu'],
     migrate: ['Vorhandene Daten übernehmen', 'Move existing data', 'Перенести имеющиеся данные', 'Przenieś istniejące dane'],
     backupNow: ['Jetzt sichern', 'Back up now', 'Сохранить сейчас', 'Zapisz teraz'],
     none: ['Noch kein Speicherort gewählt. Mail-Anhänge bleiben bis dahin beim alten Weg (höchstens 5 MB, nur zur Ansicht).', 'No storage location chosen yet. Until then email attachments use the old way (up to 5 MB, view only).', 'Место ещё не выбрано. До этого вложения работают по-старому (до 5 МБ, только просмотр).', 'Nie wybrano miejsca. Do tego czasu załączniki działają po staremu (do 5 MB, tylko podgląd).'],

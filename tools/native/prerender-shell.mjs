@@ -90,7 +90,7 @@ export async function prerenderShell(source, root, { version } = {}) {
   const badge = /\s*<span class="badge-off"[\s\S]*?<\/span>\n\s*<\/span>/.exec(originalTools);
   if (!badge) throw new Error('Review Pro shell legacy offline badge');
   originalTools = originalTools.replace(badge[0], '');
-  for (const [id, key] of [['themeToggle', 'moon'], ['hardReload', 'refresh']]) {
+  for (const [id, key] of [['themeToggle', 'sun'], ['hardReload', 'refresh']]) { // erstes Bild Hell: Symbol = Ist-Zustand (Sonne)
     const pattern = new RegExp(`<button class="iconbtn" id="${id}"([^>]*)title="([^"]*)" aria-label="[^"]*">([^<]*)</button>`);
     const button = pattern.exec(originalTools);
     if (!button) throw new Error('Review Pro shell header control: ' + id);
@@ -123,11 +123,11 @@ export async function prerenderShell(source, root, { version } = {}) {
   const inputLabels = Object.fromEntries(Object.entries(inputWords).map(([code, copy]) => [code, copy.label]));
   if (typeof inputLabels.de !== 'string' || !Object.values(inputLabels).every(value => typeof value === 'string')) throw new Error('Review prerender input-language captions');
   const languageLabel = escape(inputLabels.de + ': ' + languages.find(item => item.code === 'de').name);
-  // Klaus 10.12.2026: der Knopf zeigt das Ziel („Sprache“ mit Weltkugel), nicht den Stand („DE“). Gleiche Strichgrafik und Wörter wie native-input-language.js.
-  const globe = /const GLOBE = '([^']+)'/.exec(input);
+  // Klaus 10.12.2026: der Knopf zeigt das Ziel („Sprache“), nicht den Stand („DE“); Symbol „translate“ (Material Icons, Apache-2.0). Gleicher Pfad und Wörter wie native-input-language.js.
+  const globe = /const TRANSLATE = '([^']+)'/.exec(input);
   const buttonWords = Object.fromEntries(Object.entries(inputWords).map(([code, copy]) => [code, copy.knopf]));
   if (!globe || !Object.values(buttonWords).every(value => typeof value === 'string' && value)) throw new Error('Review prerender language button');
-  const globeSvg = `<svg class="pb-sprache-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${escape(globe[1])}"></path></svg>`;
+  const globeSvg = `<svg class="pb-sprache-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" width="16" height="16" fill="currentColor" data-symbol="translate"><path d="${escape(globe[1])}"></path></svg>`;
   const languageMenu = `<details id="pb-input-language-quick" class="pb-input-language-quick"><summary id="pb-search-language" class="compact-tool" aria-controls="pb-search-language-menu" aria-expanded="false" aria-label="${languageLabel}" title="${languageLabel}">${globeSvg}<span class="pb-sprache-wort">${escape(buttonWords.de)}</span></summary><div id="pb-search-language-menu" class="pb-input-language-menu" role="group" aria-label="Such- und Diktatsprache">${languages.map(item => `<button type="button" data-input-language="${item.code}" lang="${item.code}" aria-pressed="${item.code === 'de'}">${escape(item.name)}</button>`).join('')}</div></details>`;
   // This parser-local bootstrap runs as soon as the finished chip exists. It
   // reads the same preferences as the later authoritative input adapter, with

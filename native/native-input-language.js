@@ -19,8 +19,9 @@
     {code:'pt', locale:'pt-PT', name:'Português'}
   ].map(Object.freeze));
   // Klaus 10.12.2026: „Was ich beim Klicken auf einen Knopf erwarte, muss auf dem Knopf stehen – nicht, was gerade ist.“
-  // Elf Sprachen → der Knopf heißt „Sprache“ (Weltkugel als Strichgrafik, keine Emojis) und öffnet die Liste; die aktive hat den Haken.
-  const GLOBE = 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M3 12h18 M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9 M12 3c-2.5 2.6-3.8 5.6-3.8 9s1.3 6.4 3.8 9';
+  // Elf Sprachen → der Knopf heißt „Sprache“ und öffnet die Liste; die aktive hat den Haken. Symbol (M 10.12.2026): „translate“ aus
+  // Google Material Icons, Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0), Pfad unverändert, als Inline-SVG – kein Emoji.
+  const TRANSLATE = 'M12.87 15.07l-2.54-2.51.03-.03c1.74-1.94 2.98-4.17 3.71-6.53H17V4h-7V2H8v2H1v1.99h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z';
   const words = {
     de: {title:'Welche Sprache sprichst du?', label:'Such- und Diktatsprache', quick:'Ich spreche', knopf:'Sprache',
       help:'Die Bedeutungssuche ist mehrsprachig. Diese Wahl steuert Diktat und Eingabesprache. Treffer bleiben sprachübergreifend; die Sprache der Oberfläche wird getrennt gewählt.',
@@ -127,8 +128,8 @@
       quickButton.replaceChildren();
       glyph=document.createElementNS('http://www.w3.org/2000/svg','svg');glyph.setAttribute('class','pb-sprache-icon');glyph.setAttribute('viewBox','0 0 24 24');
       glyph.setAttribute('aria-hidden','true');glyph.setAttribute('focusable','false');glyph.setAttribute('width','16');glyph.setAttribute('height','16');
-      glyph.setAttribute('fill','none');glyph.setAttribute('stroke','currentColor');glyph.setAttribute('stroke-width','1.8');glyph.setAttribute('stroke-linecap','round');glyph.setAttribute('stroke-linejoin','round');
-      const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',GLOBE);glyph.append(path);
+      glyph.setAttribute('fill','currentColor');glyph.dataset.symbol='translate';
+      const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',TRANSLATE);glyph.append(path);
       word=document.createElement('span');word.className='pb-sprache-wort';
       quickButton.append(glyph,word);
     }
