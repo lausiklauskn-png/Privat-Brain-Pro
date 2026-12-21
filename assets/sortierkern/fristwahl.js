@@ -57,7 +57,13 @@ function fristWaehlen(text, regel, datum, modell = FRISTWAHL) {
   }
   if (!best || best.key === KEINE) return void 0;
   if (regel?.wert === best.key) return regel;
-  return { wert: best.key, sicher: false, grund: "gelernte Wahl unter den Daten im Text", quelle: "regel" };
+  return { wert: best.key, sicher: false, grund: `gelernte Wahl unter den Daten im Text${fundstelle(text, best.key)}`, quelle: "regel" };
+}
+function fundstelle(text, iso) {
+  const t = text.replace(/\s+/g, " "), d = datumeImText(t).find((x) => x.iso === iso);
+  if (!d) return "";
+  const lang = t.slice(d.pos).match(/^\d{1,2}\.\s?(?:\d{1,2}\.\s?(?:\d{4}|\d{2})|[a-zäöü]+\s\d{4})/i)?.[0].length ?? 10;
+  return `: \u201E${t.slice(Math.max(0, d.pos - 45), d.pos + lang).trim()}\u201C`;
 }
 const FRIST_KEINE = KEINE;
 export {

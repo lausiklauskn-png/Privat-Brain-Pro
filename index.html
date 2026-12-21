@@ -1460,7 +1460,7 @@ async function readContent(file, buf){
   return {text:"", via:"nur Name/Metadaten"};
 }
 
-async function signFile(entryFile, path, dirId){
+async function signFile(entryFile, path, dirId, vor){ // vor: was der Datei-Organizer schon weiß (Tresor-Eingang, assets/organizer-eingang.js)
   const file = entryFile;
   const buf = await file.arrayBuffer();
   const hash = await sha256(buf);
@@ -1474,6 +1474,8 @@ async function signFile(entryFile, path, dirId){
         ex.dupes.push({path:p, size:file.size, date:file.lastModified||Date.now(), dirId:dirId||null});
         try{ await idbPut("catalog", ex); }catch{}
       }
+      // Organizer-Eingang (21.12.2026): dieselbe Datei kam schon einmal – nur ergänzen, was noch fehlt; nie überschreiben, was du gesetzt hast.
+      if(vor){ try{ const OE=await import("./assets/organizer-eingang.js"); if(OE.anwenden(ex, vor, true)) await idbPut("catalog", ex); }catch(e){ diag("Organizer-Angaben nicht übernommen: "+(e&&e.message||e)); } }
       if(!ex.dirId && dirId){
         ex.path=path; ex.dirId=dirId;
         ex.dupes=ex.dupes.filter(d=>!(d.path===path && d.dirId===dirId));
@@ -1497,7 +1499,11 @@ async function signFile(entryFile, path, dirId){
     return {skipped:true, hash, dup:true};
   }
   window.PBImportStep?.(0.45, 1);
-  const {text, via, needsCap, kiEntfernt} = await readContent(file, buf);
+  // Organizer-Eingang (Klaus 21.12.2026): hat der Datei-Organizer den Text schon gelesen, wird er übernommen – keine zweite Texterkennung.
+  const vorText = vor && typeof vor.text==="string" && vor.text.trim() ? vor.text : null;
+  const {text, via, needsCap, kiEntfernt} = vorText!==null
+    ? {text:vorText, via:"Datei-Organizer (Text übernommen)", needsCap:((file.type||"").startsWith("image/")||IMG_EXT.has(extOf(file.name))) && (localStorage.getItem("pb_caption_on")==="1"||localStorage.getItem("pb_caption_eu")==="1"), kiEntfernt:null}
+    : await readContent(file, buf);
   window.PBImportStep?.(0.85, 2);
   const toks = tokens((file.name+" ").repeat(2) + " " + text); // Name doppelt gewichten
   const rec = {
@@ -1515,6 +1521,7 @@ async function signFile(entryFile, path, dirId){
     needsCap: !!needsCap,
   };
   if(kiEntfernt && kiEntfernt.length) KiReinigung.vermerken(rec, kiEntfernt, "Mistral OCR");
+  if(vor){ try{ (await import("./assets/organizer-eingang.js")).anwenden(rec, vor, false); }catch(e){ diag("Organizer-Angaben nicht übernommen: "+(e&&e.message||e)); } }
   // Bild-Vorschau (Klaus 2026-07-17): kleines Raster-Bild immer; mittlere Vorschau nur für
   // Sitzungs-Dateien (ohne Ordner-Zeiger wäre das Original nach Neustart nicht mehr zeigbar).
   if(IMG_EXT.has(rec.ext) || (file.type||"").startsWith("image/")){
@@ -1636,7 +1643,7 @@ async function signBatchRun(items, options, rows){
         added += n; filed.push({kind:"mail",known:!n});
         recentEnd(recent, n?"done":"dup", {mails:n, hash:hashes.length===1?hashes[0]:null});
       } else {
-        const r = await signFile(local.file, local.path, local.dirId); r.skipped?skipped++:added++;
+        const r = await signFile(local.file, local.path, local.dirId, it.vorgelesen||null); r.skipped?skipped++:added++;
         const rec = r.rec || CATALOG.find(x=>x.hash===r.hash);
         hashes.push(r.hash);
         if(rec && window.PBWorkspace && PBWorkspace.kindOf) filed.push({kind:PBWorkspace.kindOf(rec, rec.path), known:!!r.skipped, hash:rec.hash});

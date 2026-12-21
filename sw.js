@@ -1,6 +1,6 @@
 /* Private Brain — Service Worker (offline App-Schale, cache-first).
    Fremde Origins werden durchgereicht (z. B. bewusst freigeschaltete EU-KI). */
-const CACHE = "private-brain-v120";
+const CACHE = "private-brain-v121";
 
 /* ⚠ NUR EIGENE VORRAETE AUFRAEUMEN — `caches` gehoert dem URSPRUNG, nicht dem
  * Pfad. Auf lausiklauskn-png.github.io liegen rund zwanzig Apps; ein Filter,
@@ -44,20 +44,31 @@ const SHELL = [
   "./assets/pseudokern/zeichen.js",
   "./vendor/anthropic-sdk/anthropic-sdk.mjs",
   "./assets/sortierkern/HERKUNFT.json",
+  "./assets/sortierkern/abgleich.js",
   "./assets/sortierkern/absenderwahl-daten.js",
   "./assets/sortierkern/absenderwahl.js",
   "./assets/sortierkern/artmodell-daten.js",
   "./assets/sortierkern/artmodell.js",
+  "./assets/sortierkern/betraege.js",
+  "./assets/sortierkern/blz-daten.js",
+  "./assets/sortierkern/blz.js",
   "./assets/sortierkern/eml.js",
   "./assets/sortierkern/erkennen.js",
   "./assets/sortierkern/fristwahl-daten.js",
   "./assets/sortierkern/fristwahl.js",
   "./assets/sortierkern/gehalt.js",
+  "./assets/sortierkern/ich.js",
+  "./assets/sortierkern/index-format.js",
   "./assets/sortierkern/kategorien.js",
   "./assets/sortierkern/ki-sortieren.js",
+  "./assets/sortierkern/konto.js",
   "./assets/sortierkern/lehrmodell.js",
   "./assets/sortierkern/lernen.js",
+  "./assets/sortierkern/neu-auswerten.js",
+  "./assets/sortierkern/personen.js",
   "./assets/sortierkern/siebe.js",
+  "./assets/sortierkern/titelmuster.js",
+  "./assets/sortierkern/vorzeichen.js",
   "./assets/sortierkern/wortmodell-daten.js",
   "./assets/sortierkern/wortmodell.js",
   "./assets/workspace.css",

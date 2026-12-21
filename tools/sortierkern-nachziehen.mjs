@@ -7,7 +7,9 @@ import { readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync, existsSync
 import { join, resolve } from "node:path"; import { createHash } from "node:crypto"; import { execFileSync } from "node:child_process";
 const PB = new URL("..", import.meta.url).pathname, ZIEL = join(PB, "assets/sortierkern"), PIN = join(ZIEL, "HERKUNFT.json");
 const sha = (b) => createHash("sha256").update(b).digest("hex");
-const EINSTIEG = ["siebe.js", "erkennen.js", "ki-sortieren.js"]; // ki-sortieren.js: firmenBleiben/firmenSchuetzen für „KI beim Schreiben“ (28.11.2026)
+const EINSTIEG = ["siebe.js", "erkennen.js", "ki-sortieren.js", // ki-sortieren.js: firmenBleiben/firmenSchuetzen für „KI beim Schreiben“ (28.11.2026)
+  // 21.12.2026 (Klaus über HS5, Tresor-Eingang): Index des Organizers lesen, Absender vereinheitlichen (ohne Doppelte), Neu auswerten, Titelmuster.
+  "index-format.js", "abgleich.js", "neu-auswerten.js", "titelmuster.js"];
 
 if (process.argv.includes("--pruefen")) {
   if (!existsSync(PIN)) { console.log("Sortier-Kern: kein Pin"); process.exit(1); }

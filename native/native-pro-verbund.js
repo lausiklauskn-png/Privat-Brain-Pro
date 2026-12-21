@@ -2,7 +2,8 @@
 (() => {
 'use strict';
 const api=window.Capacitor?.Plugins?.ProVault;if(typeof api?.tresorUebergabe!=='function')return;
-const APP='private-brain',APPS=['familienakte','workflow-pdf-pro',APP,'bookledgerpro'],MAX=20*1024*1024;
+// 21.12.2026: auch der Datei-Organizer (eigene App) und die Private Akte legen in den Eingang von Private Brain (nur als Absender).
+const APP='private-brain',APPS=['familienakte','workflow-pdf-pro',APP,'bookledgerpro','datei-organizer','private-akte'],MAX=20*1024*1024;
 const names={'familienakte':'Familienakte Pro','workflow-pdf-pro':'Workflow PDF Pro','private-brain':'Private Brain Pro','bookledgerpro':'BookLedgerPro'};
 const W={
  de:['Zusammenarbeit mit Pro-Apps','Freiwillig verbinden: Nur ausgewählte Dateien gehen an die andere App. Die ursprüngliche Datei bleibt erhalten.','Pro-Tresor verbinden …','Anderen Ordner wählen …','Entsperren …','Sperren','Nicht verbunden','Verbunden: ','Gesperrt: ','Ordner nicht erreichbar: ','Eingang prüfen und übernehmen','Bestätigungen prüfen','Noch offen','Weitergegeben – Übernahme offen','Im Eingang der Ziel-App','An Pro-App …','Datei weitergeben','Ziel-App','Weitergeben','Abbrechen','Übergabe nicht abgeschlossen. Quelle und offene Übergabe bleiben erhalten.','Keine passende Datei oder höchstens 20 MiB überschritten.','Die Übergabedaten passen nicht zur Datei.','Diese Kennung gehört bereits zu einer anderen Fassung.','Bitte den zugehörigen Pro-Tresor entsperren.','Im Eingang aufgenommen: {n}. Offen: {f}.','Eigene Ablage zusätzlich einziehen','Ausgang','Datei: ','Eingang prüfen','Keine offenen Übergaben.'],
@@ -34,7 +35,7 @@ const ein=k=>(EIN[document.documentElement.lang]||EIN.de)[k];
 const t=i=>(W[document.documentElement.lang]||W.de)[i],hash=async bytes=>sha256(bytes),textHash=value=>hash(new TextEncoder().encode(JSON.stringify(value)));
 const make=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 const options=()=>({language:document.documentElement.lang,dark:document.documentElement.dataset.theme==='dunkel'});
-let busy=false,panel,note='',renderGeneration=0,infoOffen=false;
+let busy=false,panel,note='',renderGeneration=0,infoOffen=false,warOffen=null;
 // „Mehr“ ist ein kleines Klappmenü: ein Tipp daneben schließt es.
 document.addEventListener('click',e=>{const m=document.querySelector('#pro-verbund .pv-mehr[open]');if(m&&!m.contains(e.target))m.open=false;});
 function contract(value,target){
@@ -57,20 +58,67 @@ async function reserve(kind,vaultId,m){
  const id=kind+'-'+await textHash([vaultId,m.quelle,m.id]);
  return change(id,old=>{if(old&&(JSON.stringify(old.vertrag)!==JSON.stringify(m)||old.vaultId!==vaultId))throw Error(t(23));return old||{id,kind,vaultId,vertrag:m,stand:'offen',date:Date.now()};});
 }
-async function receive(){
- const z=await active(),items=(await api.tresorUebergabe({aktion:'eingang',vaultId:z.kennung})).items||[];let imported=0,failed=0;
- for(const item of items){try{
-  if(item.fehler)throw Error(t(22));const m=contract(item.vertrag,APP),r=await reserve('eingang',z.kennung,m);
-  await active(z.kennung);
-  const native=await api.tresorUebergabe({aktion:'lesen',vaultId:z.kennung,entryId:item.entryId});
-  if(native.entryId!==item.entryId||native.originalHash!==m.sha256||JSON.stringify(contract(native.vertrag,APP))!==JSON.stringify(m))throw Error(t(22));
-  const stored=await PBOriginals.verifyStored(m.sha256,m.groesse),file=new File([stored],m.name,{type:m.mime});
-  const accepted=await signBatch([{file,path:m.name,dirId:null}],{durable:true});
+/* Organizer-Eingang (Klaus 21.12.2026 über HS5): Dateien des Datei-Organizers kommen mit seinem Index „organizer-index.json“ (zuletzt
+   geschrieben). Der Index wird zuerst gelesen; jede Datei bekommt daraus den schon gelesenen Text (keine zweite Texterkennung), den
+   Anzeigenamen „Art · Absender · Datum“, den Bereich als Kategorie, Absender und Datum (assets/organizer-eingang.js). Eine Datei des
+   Organizers ohne ihren Index wartet bis zu WARTEN_HOECHSTENS Abholungen, dann geht sie ohne. Der Index selbst wird kein Eintrag; er wird
+   quittiert, sobald keine seiner Dateien mehr im Eingang liegt. */
+let OE=null;const organizerKern=()=>OE||(OE=import(new URL('assets/organizer-eingang.js',document.baseURI).href));
+const warten=new Map();
+async function nativeFile(z,item,m){
+ const native=await api.tresorUebergabe({aktion:'lesen',vaultId:z.kennung,entryId:item.entryId});
+ if(native.entryId!==item.entryId||native.originalHash!==m.sha256||JSON.stringify(contract(native.vertrag,APP))!==JSON.stringify(m))throw Error(t(22));
+ const stored=await PBOriginals.verifyStored(m.sha256,m.groesse);return new File([stored],m.name,{type:m.mime});
+}
+async function quittieren(z,item,m){await active(z.kennung);const ack=await api.tresorUebergabe({aktion:'quittieren',vaultId:z.kennung,entryId:item.entryId,sha256:m.sha256});if(ack?.stand!=='im-eingang')throw Error(t(20));}
+/* Immer nur EIN Abholen zugleich (gefunden in der Probe 21.12.2026: Knopf und automatisches Abholen griffen sonst gleichzeitig auf
+   dieselben Einträge zu). Ein zweiter Aufruf wartet auf den laufenden und bekommt dessen Ergebnis. */
+let abholung=null;
+function receive(){return abholung||(abholung=receiveEinmal().finally(()=>{abholung=null;}));}
+async function receiveEinmal(){
+ const z=await active(),items=(await api.tresorUebergabe({aktion:'eingang',vaultId:z.kennung})).items||[];let imported=0,failed=0,waiting=0,organizer=0;
+ const K=await organizerKern().catch(()=>null);
+ // 1. Verträge prüfen, Indexe zuerst lesen
+ const liste=[],indexe=[];
+ for(const item of items){try{if(item.fehler)throw Error(t(22));const m=contract(item.vertrag,APP);(K?.istIndex(m)?indexe:liste).push({item,m});}catch{failed++;}}
+ for(const x of indexe){try{const f=await nativeFile(z,x.item,x.m);x.index=K.indexAuswerten(await f.text());if(!x.index.ok)throw Error(x.index.grund||t(22));}catch{x.index=null;failed++;}}
+ const indexFuer=m=>{for(const x of indexe)if(x.index&&(m.bezug?x.m.bezug===m.bezug:true)&&K.steckbriefFuer(x.index,m))return x;return null;};
+ // 2. Absender gegen die schon bekannten vereinheitlichen (Kern abgleich.js) – über alle Dateien dieser Abholung
+ const zuIndex=liste.map(({m})=>{const x=indexFuer(m);return x?K.steckbriefFuer(x.index,m):null;});
+ let absender=[];try{if(K)absender=K.absenderAbgleichen(zuIndex.map(s=>s||{}),(typeof CATALOG!=='undefined'?CATALOG:[]).map(r=>r.absender).filter(Boolean));}catch{absender=[];}
+ const offen=new Set();
+ for(let n=0;n<liste.length;n++){const {item,m}=liste[n];try{
+  const s=zuIndex[n];
+  if(!s&&K?.vomOrganizer(m)){const w=(warten.get(item.entryId)||0)+1;warten.set(item.entryId,w);if(w<K.WARTEN_HOECHSTENS){waiting++;offen.add(m.bezug);continue;}}
+  const r=await reserve('eingang',z.kennung,m);await active(z.kennung);
+  const file=await nativeFile(z,item,m),vorgelesen=s?K.vorlageAus(s,absender[n]):null;
+  const accepted=await signBatch([{file,path:m.name,dirId:null,...(vorgelesen?{vorgelesen}:{})}],{durable:true});
   if(accepted?.length!==1||accepted[0].index!==0||accepted[0].sha256!==m.sha256)throw Error(t(20));
   await change(r.id,old=>{if(!old||JSON.stringify(old.vertrag)!==JSON.stringify(m))throw Error(t(23));return{...old,hashes:accepted[0].hashes,stand:'gespeichert'};});
-  await active(z.kennung);const ack=await api.tresorUebergabe({aktion:'quittieren',vaultId:z.kennung,entryId:item.entryId,sha256:m.sha256});if(ack?.stand!=='im-eingang')throw Error(t(20));imported++;
+  await quittieren(z,item,m);imported++;warten.delete(item.entryId);if(vorgelesen)organizer++;
+ }catch{failed++;offen.add(m.bezug);}}
+ // 3. Index quittieren, wenn keine seiner Dateien mehr wartet oder fehlschlug (sonst bleibt er für die nächste Abholung liegen)
+ for(const x of indexe){if(!x.index)continue;try{
+  if(offen.has(x.m.bezug)||(!x.m.bezug&&offen.size))continue;
+  const r=await reserve('eingang',z.kennung,x.m);await quittieren(z,x.item,x.m);
+  await change(r.id,old=>{if(!old)throw Error(t(23));return{...old,stand:'gespeichert'};});
  }catch{failed++;}}
- note=items.length?t(25).replace('{n}',String(imported)).replace('{f}',String(failed)):t(30);return{imported,failed};
+ note=items.length?t(25).replace('{n}',String(imported)).replace('{f}',String(failed))+(waiting?' '+wartetText(waiting):''):t(30);
+ return{imported,failed,waiting,organizer};
+}
+const wartetText=n=>(({de:'{n} warten auf das Inhaltsverzeichnis des Organizers.',en:'{n} waiting for the organizer\'s index.',ru:'Ожидают оглавление органайзера: {n}.',pl:'Czeka na spis organizera: {n}.'})[document.documentElement.lang]||'{n} warten auf das Inhaltsverzeichnis des Organizers.').replace('{n}',String(n));
+/* Automatisch abholen (Klaus 21.12.2026 über HS5): beim Öffnen der App, beim Zurückholen und nach dem Entsperren – nur wenn der Pro-Tresor
+   offen ist und etwas im Eingang liegt; still, außer es wurde etwas übernommen. Der Knopf „Eingang prüfen und übernehmen“ bleibt. */
+let autoLaeuft=false,autoZuletzt=0;
+async function autoAbholen(grund){
+ if(autoLaeuft||busy||abholung||typeof db==='undefined'||!db||Date.now()-autoZuletzt<20000)return null;autoLaeuft=true;autoZuletzt=Date.now();
+ try{const z=await api.tresorZustand({});if(!z?.offen||!z.uebergaben)return null;
+  const items=(await api.tresorUebergabe({aktion:'eingang',vaultId:z.kennung})).items||[];if(!items.length)return null;
+  busy=true;const r=await receive();
+  if(r.imported){const eins=r.imported===1,satz=(({de:eins?'1 Datei aus dem Pro-Tresor übernommen (Explorer › Dateien).':'{n} Dateien aus dem Pro-Tresor übernommen (Explorer › Dateien).',en:eins?'1 file taken over from the Pro vault (Explorer › Files).':'{n} files taken over from the Pro vault (Explorer › Files).',ru:'Принято файлов из Pro-сейфа: {n}.',pl:'Przejęto plików z sejfu Pro: {n}.'})[document.documentElement.lang]||'{n} Dateien aus dem Pro-Tresor übernommen.').replace('{n}',String(r.imported));
+   try{typeof toast==='function'?toast(satz):null;}catch{}window.dispatchEvent(new CustomEvent('pb-organizer-eingang',{detail:{...r,grund}}));}
+  return r;
+ }catch{return null;}finally{busy=false;autoLaeuft=false;void render().catch(()=>{});}
 }
 /* wahl.bezug: Kennung der Übergabe, zu der diese Datei gehört (Begleitdatei → Mail). wahl.einmal: was schon weitergegeben ist,
    wird nicht noch einmal geschickt (Ergebnis mit schon:true). wahl.vorher: läuft vor dem Weitergeben; false → nichts geht hinaus. */
@@ -104,6 +152,8 @@ async function render(){
  const generation=++renderGeneration,host=document.querySelector('#vaultPlace');if(!host||typeof db==='undefined'||!db)return;
  let z,own={},all;try{z=await api.tresorZustand({});if(z.offen)own=await api.state();all=await receipts();}catch{z={};all=[];note=t(20);}
  if(generation!==renderGeneration)return;
+ // Entsperrt (gleich auf welchem Weg): einmal automatisch abholen.
+ if(z.offen&&warOffen===false)setTimeout(()=>void autoAbholen('entsperrt'),0);warOffen=!!z.offen;
  if(!panel){panel=make('section');panel.id='pro-verbund';panel.className='note';host.append(panel);}
  // Klaus 15.11.2026 (Punkt B): eine Reihe – Zustand, Knöpfe, seltene Knöpfe hinter „Mehr“, die Erklärung hinter dem i.
  // Klaus 03.12.2026: kein Kasten im Kasten – Überschrift mit ⓘ (Kreis) rechts, die Erklärung klappt darunter auf.
@@ -279,8 +329,8 @@ async function restore(rows){
  });
  window.dispatchEvent(new Event('pb-pro-receipts'));
 }
-window.PBProVerbund={receive,send,confirm,render,viewer,contract,restore,receipts,mailAnFamilienakte,mailEml,familienakteTresor,familienakteOeffnen};
+window.PBProVerbund={receive,autoAbholen,send,confirm,render,viewer,contract,restore,receipts,mailAnFamilienakte,mailEml,familienakteTresor,familienakteOeffnen};
 new MutationObserver(()=>void render()).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
-const start=()=>{if(typeof db!=='undefined'&&db&&document.querySelector('#vaultPlace'))void render();else setTimeout(start,300);};start();
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void render();});
+const start=()=>{if(typeof db!=='undefined'&&db&&document.querySelector('#vaultPlace')){void render();setTimeout(()=>void autoAbholen('start'),1500);}else setTimeout(start,300);};start();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){void render();void autoAbholen('zurueck');}});
 })();
