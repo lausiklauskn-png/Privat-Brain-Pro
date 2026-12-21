@@ -15,6 +15,9 @@ const FAELLE = [
   ['Gesperrt zeigt das Code-Feld', "if (!z.offen) {\n", "if (!z.offen) { bereich.append(geheimFeld(wort('feld'), 'proCcFeld', false));\n"],
   ['PIN-Wiederholung nicht verglichen', "if (String(pin).trim() !== String(pin2 == null ? '' : pin2).trim()) return { ok: false, grund: 'pinUngleich' };\n    const z = zustand(rdv);", 'const z = zustand(rdv);'],
   ['Mitarbeiter ist nach dem Beitritt entsperrt', "if (!alt || alt.rolle !== 'chef') sperren(rdv);", 'offenBis.set(schluessel(rdv), Date.now() + OFFEN_MS);'],
+  ['Kasten zeichnet nicht nach (alter Stand)', "uhr = setTimeout(nachsehen, NACHSEHEN_MS);\n        return z;", 'return z;'],
+  ['Nachsehen ohne Ende', 'else if (Date.now() < bis) uhr', 'else uhr'],
+  ['Nachsehen gibt nach einem Mal auf', 'else if (Date.now() < bis) uhr', 'else if (false) uhr'],
 ];
 const nur = process.env.NUR_FALL || '';
 const roh = await readFile(QUELLE, 'utf8');
@@ -23,7 +26,7 @@ const leer = spawnSync('node', ['tools/native/test-chefcode.mjs'], { encoding: '
 if (leer.status !== 0) { console.log('Die Probe ist schon ohne Sabotage rot (Browser? CB_CHROMIUM) — Gegenprobe misst nichts.\n' + (leer.stderr || '').slice(-400)); process.exit(2); }
 try {
   for (const [name, a, b] of FAELLE) {
-    if (nur && !name.includes(nur)) continue;
+    if (nur && !nur.split('|').some(n => name.includes(n))) continue; // mehrere Fälle: NUR_FALL='a|b'
     const paare = Array.isArray(a) ? a : [[a, b]];
     if (paare.some(([alt]) => !roh.includes(alt))) { console.log('TOTER ANKER: ' + name); tot++; continue; }
     let s = roh; for (const [alt, neu] of paare) s = s.replace(alt, neu);
