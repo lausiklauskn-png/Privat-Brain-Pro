@@ -353,6 +353,8 @@ async function pruefen() {
     let ordner = null;
     try {
       if (!window.PDFLib) throw new Error('pdf-lib fehlt');
+      // Baustein aus Workflow PDF Pro (native/pro-pdf-rein.js): beim Trennen reisen Seiten anderer Briefe nicht mehr unsichtbar mit (über Links, Felder, Notizen).
+      if (window.WFPPdfRein) window.WFPPdfRein.melden = (grund) => { const satz = grund === 'verschluesselt' ? 'Verschlüsselte Datei: nicht geprüft, ob Teile anderer Seiten mit in der Datei stecken.' : 'In einer abgelegten Datei können noch unsichtbare Teile anderer Seiten stecken. Vor dem Weitergeben bitte neu einscannen oder als Bild teilen.'; if (!erg.fehler.includes(satz)) erg.fehler.push(satz); };
       const belegt = new Set(katalog().map((r) => r.path));
       for (const st of ansicht.liste) {
         if (!st.geprueft) continue;

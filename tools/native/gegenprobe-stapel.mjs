@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 
 const FAELLE = [
+  { name: 'PDF-Reinigung nicht angehängt', datei: 'index.html', alt: '<script src="pro-pdf-rein.js"></script>', neu: '', zeile: 'Abgelegte Briefe tragen nur ihre eigenen Seiten' },
   { name: 'legt ohne Bestätigung ab (gleich nach dem Lesen)', datei: 'native-stapel.js', alt: "st.status = 'bereit'; st.abgelegt = []; await stapelSchreiben(st);", neu: "st.status = 'bereit'; st.abgelegt = []; await stapelSchreiben(st); await window.signBatch([{ file: new File([st.bytes], st.name, { type: 'application/pdf' }), path: 'Auto/' + st.name, dirId: null }]);", zeile: 'nichts abgelegt, nichts eingetragen' },
   { name: 'legt auch nicht bestätigte Briefe ab', datei: 'native-stapel.js', alt: '.filter((x) => x.v.stimmt && !(st.abgelegt', neu: '.filter((x) => true && !(st.abgelegt', zeile: 'nur Bestätigtes abgelegt' },
   { name: 'fremder QR zählt als Trennblatt (Schwelle zu niedrig)', datei: 'assets/stapelkern/erkennung.js', alt: 'export const TRENNBLATT_SCHWELLE = 0.85;', neu: 'export const TRENNBLATT_SCHWELLE = 0.3;', zeile: 'fremder QR-Code ist kein Trennblatt' },

@@ -1,4 +1,4 @@
-/* KI-Richter gesperrt, bis er an der Quelle verdeckt (Befund HS-WPP über HS5, 22.12.2026): er schickte Frage und Texte im Klartext an
+/* KI-Richter gesperrt (seit Sage 3dd85dd verdeckt die Quelle selbst; das hier bleibt die zweite Sperre, Entscheidung HS5 22.12.2026) (Befund HS-WPP über HS5, 22.12.2026): er schickte Frage und Texte im Klartext an
    Claude, Gemini, OpenRouter … – ab Werk aus, nur mit eigenem Schlüssel, aber ohne Maske. Drei Orte, eine Sperre, die gepinnten Module
    bleiben unverändert:
      1. Mycel-Fenster und Membran (Modul 23/15 → Modul 04): SbkimMatch kommt ohne die drei Funktionen an, die eine KI fragen; beide Module
@@ -11,6 +11,7 @@
 (() => {
   'use strict';
   window.PBRichterGesperrt = true;
+  window.SAGE_KI_RICHTER_AUS = true; // Schalter der Quelle (Modul 04, Such-Tool, Pinnwand) seit Sage 3dd85dd
   const FRAGT_KI = ['hybridMatch', 'queryLocalJudged', 'explainMatchLLM'];
   let match = window.SbkimMatch;
   const ohne = (m) => { if (!m || typeof m !== 'object') return m; const k = Object.create(Object.getPrototypeOf(m), Object.getOwnPropertyDescriptors(m)); for (const f of FRAGT_KI) delete k[f]; return k; };

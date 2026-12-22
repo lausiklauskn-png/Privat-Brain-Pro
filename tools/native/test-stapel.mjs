@@ -89,7 +89,11 @@ try {
 
   // ---- 1) 3-Brief-Stapel ohne Trennblatt → Vorschlag ----
   const vorher = await zaehlen();
-  const drei = await page.evaluate(async () => { const { brief, textPdf } = window.__fx; return Array.from(await textPdf([...brief(0, 2), ...brief(1), ...brief(2, 2)])); });
+  const drei = await page.evaluate(async () => { const { brief, textPdf } = window.__fx; // Seite 1 verweist auf Seite 5 (Link): copyPages zöge Seite 5 sonst unsichtbar in den ersten Brief mit.
+    const d = await PDFLib.PDFDocument.load(await textPdf([...brief(0, 2), ...brief(1), ...brief(2, 2)])), s = d.getPages();
+    s[0].node.set(PDFLib.PDFName.of('Annots'), d.context.obj([d.context.register(d.context.obj({ Type: 'Annot', Subtype: 'Link', Rect: [60, 60, 200, 80], Border: [0, 0, 0], Dest: [s[4].ref, 'Fit'] }))]));
+    const bytes = await d.save(); window.__abgelegt = []; const echt = window.signBatch; window.signBatch = async function (l, ...x) { for (const i of l) window.__abgelegt.push({ path: i.path, bytes: new Uint8Array(await i.file.arrayBuffer()) }); return echt.call(this, l, ...x); };
+    return Array.from(bytes); });
   await datei('Stapel drei Briefe.pdf', drei); await warten();
   let a = (await alle()).find((s) => s.name === 'Stapel drei Briefe.pdf'); if (process.env.DBG) console.log(await page.evaluate(() => window.PBStapel.stand()), fehler);
   ok('3-Brief-Stapel → Vorschlag mit 3 Briefen (Seiten 1–2 · 3 · 4–5)', a && a.status === 'bereit' && JSON.stringify(a.teile) === '[[0,1],[2],[3,4]]' && a.schnitte['2'] === 'vorschlag' && a.schnitte['3'] === 'vorschlag' && !a.mitTrennblatt, a);
@@ -183,6 +187,15 @@ try {
     return out;
   });
   ok('lesbare Kopie: Name, Titel/Absender in den Metadaten, Textschicht (auch beim Scan)', kopien.length === 2 && kopien.every((k) => /^\d{4}-\d{2}-\d{2}_.+\.pdf$/.test(k.name) && k.titel && k.autor) && kopien.some((k) => /Müllgebühren/.test(k.text)), kopien);
+  const rein = await page.evaluate(async (soll) => {
+    const zahl = async (b) => { const d = await PDFLib.PDFDocument.load(b); return { seiten: d.getPageCount(), objekte: d.context.enumerateIndirectObjects().filter(([, o]) => o instanceof PDFLib.PDFDict && String(o.get(PDFLib.PDFName.of('Type'))) === '/Page').length }; };
+    const st = (await window.PBStapel._alle()).find((x) => x.name === 'Stapel drei Briefe.pdf'), q = st && new Uint8Array(st.bytes);
+    const ohne = await (async () => { const q2 = await PDFLib.PDFDocument.load(new Uint8Array(soll)), z = await PDFLib.PDFDocument.create(); (await z.copyPages(q2, [0, 1])).forEach((p) => z.addPage(p)); return z.context.enumerateIndirectObjects().filter(([, o]) => o instanceof PDFLib.PDFDict && String(o.get(PDFLib.PDFName.of('Type'))) === '/Page').length; })();
+    return { riegel: ohne, briefe: await Promise.all(window.__abgelegt.map((x) => zahl(x.bytes))), original: !!q && q.length === soll.length && q.every((x, i) => x === soll[i]) };
+  }, drei);
+  ok('Selbst-Riegel: ohne Reinigung steckte Seite 5 unsichtbar im ersten Brief', rein.riegel === 3, rein);
+  ok('Abgelegte Briefe tragen nur ihre eigenen Seiten', rein.briefe.length === 2 && rein.briefe.every((x) => x.seiten === x.objekte), rein);
+  ok('Original im Stapel bleibt Byte für Byte', rein.original, rein);
   await page.click('.pb-st-fuss .primary');
   const rest = await page.evaluate(() => window.PBStapel.bereiteBriefe());
   ok('nicht Bestätigtes bleibt zum späteren Prüfen (4 Briefe)', rest === 4, rest);

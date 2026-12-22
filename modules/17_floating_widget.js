@@ -509,12 +509,106 @@
     var r = l.getBoundingClientRect();
     return { top: Math.max(0, r.top), bottom: Math.max(0, r.bottom), leiste: l };
   }
+  // ---- Sicherer Bereich und offene Fenster (2026-12-22) ----
+  // Die Tasten und Leisten des Handys: env(safe-area-inset-*) und, für Hüllen,
+  // die es als Variable setzen, --safe-area-inset-*. Die App kann
+  // --sicher-oben/-unten/-links/-rechts selbst vorgeben.
+  function sicherAusdruck(seite, env) {
+    return "var(--sicher-" + seite + ", max(env(safe-area-inset-" + env + ", 0px), var(--safe-area-inset-" + env + ", 0px)))";
+  }
+  var SICHER_CSS = {
+    oben: sicherAusdruck("oben", "top"), unten: sicherAusdruck("unten", "bottom"),
+    links: sicherAusdruck("links", "left"), rechts: sicherAusdruck("rechts", "right"),
+  };
+  function sichereRaender() {
+    var n = { oben: 0, unten: 0, links: 0, rechts: 0 };
+    var d = global.document;
+    if (!d || !d.body || !d.createElement || typeof global.getComputedStyle !== "function") return n;
+    try {
+      var p = d.createElement("div");
+      p.style.cssText = "position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none;" +
+        "padding-top:" + SICHER_CSS.oben + ";padding-bottom:" + SICHER_CSS.unten + ";" +
+        "padding-left:" + SICHER_CSS.links + ";padding-right:" + SICHER_CSS.rechts;
+      d.body.appendChild(p);
+      var cs = global.getComputedStyle(p);
+      n = { oben: parseFloat(cs.paddingTop) || 0, unten: parseFloat(cs.paddingBottom) || 0,
+            links: parseFloat(cs.paddingLeft) || 0, rechts: parseFloat(cs.paddingRight) || 0 };
+      d.body.removeChild(p);
+    } catch (_e) { /* fail-soft: keine Ränder */ }
+    return n;
+  }
+  // Der z-index des am tiefsten liegenden offenen Fensters der Seite:
+  // null = keines offen, "auto" = eines ohne eigenen z-index.
+  function fensterEbene(eigene) {
+    var d = global.document;
+    if (!d || typeof d.querySelectorAll !== "function" || typeof global.getComputedStyle !== "function") return null;
+    var tiefste = null;
+    try {
+      var liste = d.querySelectorAll('dialog[open],[aria-modal="true"],[role="dialog"]');
+      for (var i = 0; i < liste.length; i++) {
+        var f = liste[i];
+        if (eigene.some(function (e) { return e && (e === f || (e.contains && e.contains(f))); })) continue;
+        if (!f.getClientRects || !f.getClientRects().length) continue;
+        var cs = global.getComputedStyle(f);
+        if (cs.visibility === "hidden" || cs.opacity === "0") continue;
+        var z = "auto";
+        for (var k = f; k && k !== d.body && k.nodeType === 1; k = k.parentNode) {
+          var v = parseInt(global.getComputedStyle(k).zIndex, 10);
+          if (isFinite(v)) z = v;          // der äußerste Stapel zählt
+        }
+        if (z === "auto") return "auto";
+        if (tiefste === null || z < tiefste) tiefste = z;
+      }
+    } catch (_e) { return null; }
+    return tiefste;
+  }
+  function unterFenster(node, basis, ebene) {
+    if (!node || !node.style) return;
+    var z = String(typeof ebene === "number" ? Math.max(0, Math.min(basis, ebene - 1)) : basis);
+    var sicht = ebene === "auto" ? "hidden" : "";
+    if (node.style.zIndex !== z) node.style.zIndex = z;
+    if (sicht) { node.setAttribute("data-sbkim-weggeduckt", ""); node.style.visibility = sicht; }
+    else if (node.getAttribute && node.getAttribute("data-sbkim-weggeduckt") !== null) {
+      node.removeAttribute("data-sbkim-weggeduckt"); node.style.visibility = "";
+    }
+  }
+  // Ruft `dann`, sobald sich an der Seite etwas ändert (höchstens einmal je Bild).
+  function beobachteFenster(dann) {
+    var d = global.document;
+    if (!d || !d.body || typeof global.MutationObserver !== "function") return;
+    var geplant = false;
+    try {
+      new global.MutationObserver(function () {
+        if (geplant) return;
+        geplant = true;
+        (global.requestAnimationFrame || global.setTimeout)(function () { geplant = false; dann(); });
+      }).observe(d.body, { subtree: true, childList: true, attributes: true,
+        attributeFilter: ["open", "hidden", "class", "style", "aria-hidden", "aria-modal"] });
+    } catch (_e) { /* fail-soft */ }
+    dann();
+  }
+
+  function wegVorFenstern() {
+    if (widgetRoot) unterFenster(widgetRoot, optZIndex, fensterEbene([widgetRoot]));
+  }
+  // Ganz in den sicheren Bereich; ist das Widget breiter, links/oben bündig.
+  function sicherKlemmen(x, y) {
+    var r = sichereRaender();
+    var vw = global.innerWidth || 1024, vh = global.innerHeight || 768;
+    var m = widgetRoot && widgetRoot.getBoundingClientRect ? widgetRoot.getBoundingClientRect() : { width: 0, height: 0 };
+    var w = m.width || 48, h = m.height || 32;
+    return {
+      x: Math.max(r.links, Math.min(x, vw - r.rechts - w)),
+      y: Math.max(r.oben, Math.min(y, vh - r.unten - h)),
+    };
+  }
+
   function obenLage() {
     var k = obereKante();
     var wr = widgetRoot.getBoundingClientRect();
     var h = k.bottom - k.top;
     var y = k.leiste ? k.top + Math.max(0, (h - wr.height) / 2) : 4;
-    return { y: Math.round(y) };
+    return { y: Math.round(Math.max(y, sichereRaender().oben)) };
   }
   function versucheEinrasten() {
     if (!widgetRoot) return false;
@@ -530,7 +624,7 @@
     applyPositionToRoot();
     return true;
   }
-  function beiGroesse() { if (currentOben) applyPositionToRoot(); }
+  function beiGroesse() { applyPositionToRoot(); }
 
   function applyPositionToRoot() {
     if (!widgetRoot) return;
@@ -543,7 +637,9 @@
 
     if (currentOben) {
       var vw0 = global.innerWidth || 1024;
-      var a = Math.min(currentOben.abstand, Math.max(0, vw0 - 48));
+      var rand = sichereRaender();
+      var a = Math.max(currentOben.seite === "links" ? rand.links : rand.rechts,
+        Math.min(currentOben.abstand, Math.max(0, vw0 - 48)));
       if (currentOben.seite === "links") widgetRoot.style.left = a + "px";
       else widgetRoot.style.right = a + "px";
       widgetRoot.style.top = obenLage().y + "px";
@@ -551,13 +647,17 @@
       return;
     }
     if (currentFreeX !== null && currentFreeY !== null) {
-      widgetRoot.style.left = currentFreeX + "px";
-      widgetRoot.style.top = currentFreeY + "px";
+      var frei = sicherKlemmen(currentFreeX, currentFreeY);   // nur die Anzeige, der Wunsch bleibt gemerkt
+      widgetRoot.style.left = frei.x + "px";
+      widgetRoot.style.top = frei.y + "px";
       return;
     }
     var corner = currentCorner || DEFAULT_CORNER;
-    var ox = currentOffsetX;
-    var oy = currentOffsetY;
+    var se = sichereRaender();
+    var links = corner === "top-left" || corner === "bottom-left";
+    var oben = corner === "top-left" || corner === "top-right";
+    var ox = currentOffsetX + (links ? se.links : se.rechts);
+    var oy = currentOffsetY + (oben ? se.oben : se.unten);
     if (corner === "top-left")     { widgetRoot.style.top = oy + "px"; widgetRoot.style.left = ox + "px"; }
     else if (corner === "top-right")    { widgetRoot.style.top = oy + "px"; widgetRoot.style.right = ox + "px"; }
     else if (corner === "bottom-left")  { widgetRoot.style.bottom = oy + "px"; widgetRoot.style.left = ox + "px"; }
@@ -1326,18 +1426,10 @@
     try {
       var newX = dragState.origLeft + dx;
       var newY = dragState.origTop + dy;
-      // Verhindern, dass das Widget komplett aus dem Viewport rutscht.
-      var vw = global.innerWidth || 1024;
-      var vh = global.innerHeight || 768;
-      var rect = widgetRoot.getBoundingClientRect();
-      var minX = -rect.width + 24;          // 24 px immer sichtbar
-      var maxX = vw - 24;
-      var minY = 0;
-      var maxY = vh - 24;
-      if (newX < minX) newX = minX;
-      if (newX > maxX) newX = maxX;
-      if (newY < minY) newY = minY;
-      if (newY > maxY) newY = maxY;
+      // Beim Ziehen ganz im sicheren Bereich bleiben.
+      var k = sicherKlemmen(newX, newY);
+      newX = k.x;
+      newY = k.y;
       currentFreeX = newX;
       currentFreeY = newY;
       currentCorner = null;
@@ -1411,6 +1503,8 @@
     applyVisibility();
     applyMinimizedState();
     applySlotActiveStatesFromCounts();
+    applyPositionToRoot();          // jetzt mit den echten Maßen
+    beobachteFenster(wegVorFenstern);
   }
 
   function setupMountObserver(doc) {
