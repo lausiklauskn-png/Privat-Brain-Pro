@@ -78,6 +78,22 @@ for (let i = 0; i < 400; i++) {
 }
 ok('400 gemischte Texte: Rückweg genau, verdeckt genau dasselbe wie in der geglätteten Fassung', !schief.length, schief.length + ' schief: ' + schief[0]);
 const rumpf = (t) => (t.match(/function mitUrschrift\([\s\S]*?\n\}/) || [''])[0];
+// Straßen mit eigenem Straßenwort (Leck der gepinnten Maske, Fund Private Akte und Datei-Organizer über HS5, 22.12.2026)
+const STRASSEN = ['Karl-von-Ossietzky-Straße 5', 'Mara-Testfeld-Weg 7', 'Straße des 17. Juni 5', 'Alte Straße 12', 'Berliner Allee 10', 'Karl-Marx-Str. 5', 'Platz der Einheit 2', 'Lange Gasse 1', 'Heinrich-Heine-Ring 12', 'Lange Straße 4a', 'Neuer Weg 2', 'Karl Marx Straße 5', 'Platz der Republik 1', 'Straße der Einheit 4-6', 'Von-der-Heydt-Straße 12', 'LANGE STRASSE 7'], offenS = [];
+for (const st of STRASSEN) for (const x of [`Ich wohne jetzt ${st} und freue mich.`, `Er zog um: ${st}, 12345 Beispielstadt.`, `${st}\n12345 Beispielstadt`, `Anschrift: ${st}`, `Wir ziehen in die ${st}.`]) {
+  const r = verdecke(x, { personen: [] }); if (r.text !== x.replace(st, '⟦ADRESSE-1⟧').replace('12345 Beispielstadt', '⟦ORT-1⟧') || zurueck(r) !== x || r.leck) offenS.push(x + ' → ' + sagt(r));
+}
+ok('Straßen mit eigenem Straßenwort sind verdeckt, allein, mit Ort und am Zeilenende', !offenS.length, offenS.length + ' offen: ' + offenS[0]);
+const SAETZE = ['Platz 3 im Rennen', 'Die Karl-Marx-Straße ist gesperrt.', 'Parkplatz 20,00 EUR', 'Der Weg 2 km weiter', 'Arbeits-Platz 3 ist frei', 'Wir treffen uns am Platz 12 Uhr', 'Auf dem Weg 5 Minuten warten', 'Zahlungs-Weg 3 gilt', 'Die Straße 5 mal kehren', 'Seit dem Platz 2024 im Turnier'], zuViel = SAETZE.filter((x) => verdecke(x, { personen: [] }).text !== x);
+ok('Gewöhnliche Sätze mit Platz, Weg und Straße bleiben lesbar', !zuViel.length, zuViel.map((x) => verdecke(x, { personen: [] }).text).join(' | '));
+const VIER = 'Karl-Marx-Straße 5, Lange Straße 7, Karl-Marx-Straße 5, Alte Gasse 3, Neuer Weg 2 und Lindenweg 9.', vier = verdecke(VIER, { personen: [] }), folge = H.sicherVerdecken({ maskieren: M.maskieren, namensTeile: M.namensTeile, P, firmen: S.firmenSchuetzen([FIRMA]), text: 'Neu: Lange\u00A0Straße 7, dann Lange Straße 7 und Platz der Einheit 2.', profil: { personen: [], stellen: [], nieVerdecken: [FIRMA] }, map: vier.map });
+ok('Mehrere Straßen: gleiche Straße gleicher Platzhalter, auch im nächsten Text; jede kommt genau zurück', !vier.leck && zurueck(vier) === VIER && new Set(vier.text.match(/⟦ADRESSE-\d+⟧/g)).size === 5 && folge.text.includes(Object.keys(vier.map).find((k) => vier.map[k] === 'Lange Straße 7')) && zurueck(folge) === 'Neu: Lange\u00A0Straße 7, dann Lange Straße 7 und Platz der Einheit 2.' && !/Straße|Einheit/.test(folge.text), sagt(vier) + sagt(folge));
+// Viele Bindestriche: zwei Muster der gepinnten Maske verdoppeln je Strich die Rechenzeit („Rechnung “ und 40 Striche: 12 Sekunden)
+const STRICHE = ['Rechnung ' + '-'.repeat(60) + ' Ende, Frau Brinkhoff', 'Rechnung' + '-'.repeat(60) + ' Frau Brinkhoff', 'Ab-'.repeat(60) + 'Ab, Frau Brinkhoff', 'Haus-und-Hof-'.repeat(12) + 'Rest, Frau Brinkhoff', 'Mia-Ab Cd-Ef '.repeat(12) + 'Ende, Frau Brinkhoff', 'Müll-Strom ' + '-'.repeat(2) + 'Gas-'.repeat(25) + ' Frau Brinkhoff'], strichZeit = [];
+let strichRot = ''; for (const x of STRICHE) { const ab = performance.now(), r = verdecke(x, { personen: [] }); strichZeit.push(Math.round(performance.now() - ab)); if (zurueck(r) !== x || /Brinkhoff/.test(r.text) || /[\uE000\uE001]/.test(sagt(r))) strichRot ||= x + ' → ' + sagt(r); }
+ok('Viele Bindestriche: die Maske läuft nicht fest', Math.max(...strichZeit) < 1500, strichZeit.join(' '));
+ok('Viele Bindestriche: Name verdeckt, der Text kommt genau zurück', !strichRot, strichRot);
+ok('Doppelnamen in einer langen Zeile bleiben als Ganzes erkannt', !/Müller|Lüdtke/.test(verdecke('E-Mail-Liste, Erst-Kontakt und Zweit-Kontakt, dann Vor-Ort-Termin mit Rück-Ruf und Nach-Weis bei Frau Mara Müller-Lüdtke am Mittwoch', { personen: [] }).text));
 ok('Wächter: mitUrschrift in index.html ist zeichengleich mit der Hülle', rumpf(seite).length > 500 && rumpf(seite) === rumpf(readFileSync(join(R, 'assets/maske-sicher.js'), 'utf8')));
 const vorbei = [];
 for (const ordner of ['assets', 'native', 'modules']) for (const f of readdirSync(join(R, ordner))) if (/\.m?js$/.test(f) && f !== 'maske-sicher.js' && /\bmaskieren\(/.test(readFileSync(join(R, ordner, f), 'utf8'))) vorbei.push(ordner + '/' + f);
