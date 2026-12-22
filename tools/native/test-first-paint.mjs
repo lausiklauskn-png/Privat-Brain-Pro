@@ -1,5 +1,6 @@
 // Regression for the delivered first frame, not a loading cover or a fast CPU.
 // Native services are fixtures; this proves browser rendering/adoption, not Tab S6 speed.
+import { bis } from '../bis.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {resolve, extname, sep} from 'node:path';
@@ -227,7 +228,7 @@ try {
     await slow.page.goto(origin); await ready(slow.page);
     await slow.page.setInputFiles('#fileInput', {name:'first-paint-preserved.txt', mimeType:'text/plain', buffer:Buffer.from('A real catalog fixture survives the new first HTML.')});
     await slow.page.waitForFunction(() => CATALOG.some(record => record.name === 'first-paint-preserved.txt'));
-    await slow.page.waitForFunction(async () => (await idbGetAll('catalog')).some(record => record.name === 'first-paint-preserved.txt'));
+    await bis(slow.page, async () => (await idbGetAll('catalog')).some(record => record.name === 'first-paint-preserved.txt'));
     await slow.page.evaluate(async () => {const cache = await caches.open('unrelated-app-first-paint'); await cache.put('/unrelated-first-paint', new Response('keep this unrelated app cache'));});
     const before = await slow.page.evaluate(async () => ({catalog:JSON.stringify((await idbGetAll('catalog')).map(({hash,name,path,size,text,tags}) => ({hash,name,path,size,text,tags}))), preference:localStorage.getItem('first-paint-user-sentinel')}));
     assert.ok(JSON.parse(before.catalog).some(record => record.name === 'first-paint-preserved.txt'), 'The exact captured persistence baseline must contain the imported record');

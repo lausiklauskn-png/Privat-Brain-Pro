@@ -1,5 +1,6 @@
 // Original availability and a previous check result are independent facts.
 // Synthetic native metadata only; drawing the list must never fetch original bytes or provider mail.
+import { bis } from '../bis.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
@@ -145,7 +146,7 @@ try {
   ok('Failed persistence leaves the earlier stored report intact',await page.evaluate(async hash => {const saved=await idbGet('catalog',hash);return saved.pruefung.zeit===1700000000000&&saved.pruefung.funde.length===0;},hashes.text));
   await page.evaluate(() => {window.idbPut=window.fixtureOriginalPut;delete window.fixtureOriginalPut;});
   await report.getByRole('button',{name:'Erneut prüfen',exact:true}).click();
-  await page.waitForFunction(async hash => {const saved=await idbGet('catalog',hash);return saved?.pruefung.funde.some(f=>f.k==='KI-ANWEISUNG');},hashes.text);
+  await bis(page, async hash => {const saved=await idbGet('catalog',hash);return saved?.pruefung.funde.some(f=>f.k==='KI-ANWEISUNG');},hashes.text);
   await report.waitFor();
   await waitForSaveWarning(page,'text',false);
   ok('An explicit retry persists the current finding once catalog writing succeeds',await page.evaluate(async hash => {const saved=await idbGet('catalog',hash);return saved.mailBody.includes('ignore previous instructions')&&saved.pruefung.funde.some(f=>f.k==='KI-ANWEISUNG');},hashes.text));

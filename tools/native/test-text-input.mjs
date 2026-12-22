@@ -1,5 +1,6 @@
 // The native text prompt must remain editable/dictatable, and tags must never
 // become visible before their IndexedDB transaction has committed.
+import { bis } from '../bis.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {resolve,extname} from 'node:path';
@@ -89,7 +90,7 @@ try{
   await card.locator('[data-tagdel][data-tag="zweite"]').click();await afterFrames();
   ok('Two quick removals wait for the preceding committed tag state instead of writing stale snapshots',await page.evaluate(()=>fixtureTagCalls.length===1));
   await page.evaluate(()=>fixtureTagRelease());
-  await page.waitForFunction(async()=>{const r=CATALOG.find(r=>r.name==='Tagprobe.txt');return r.tags.length===0&&(await idbGet('catalog',r.hash)).tags.length===0;});
+  await bis(page, async()=>{const r=CATALOG.find(r=>r.name==='Tagprobe.txt');return r.tags.length===0&&(await idbGet('catalog',r.hash)).tags.length===0;});
   ok('Both quick removals are preserved without resurrecting either tag',await page.evaluate(()=>JSON.stringify(fixtureTagCalls)===JSON.stringify([['zweite'],[]])));
   await page.evaluate(()=>{window.idbPut=fixtureTagPut;delete window.fixtureTagRelease;});
   await heldTagWrite(['bestehend']);
@@ -98,7 +99,7 @@ try{
   await card.locator('[data-tagdel][data-tag="bestehend"]').click();await afterFrames();
   ok('Adding and removing on the same entry never overwrite a still-pending tag operation',await page.evaluate(()=>fixtureTagCalls.length===1));
   await page.evaluate(()=>fixtureTagRelease());
-  await page.waitForFunction(async()=>{const r=CATALOG.find(r=>r.name==='Tagprobe.txt');return JSON.stringify(r.tags)==='["neu"]'&&JSON.stringify((await idbGet('catalog',r.hash)).tags)==='["neu"]';});
+  await bis(page, async()=>{const r=CATALOG.find(r=>r.name==='Tagprobe.txt');return JSON.stringify(r.tags)==='["neu"]'&&JSON.stringify((await idbGet('catalog',r.hash)).tags)==='["neu"]';});
   ok('The queued add/remove result contains the new tag and no removed tag',true);
   await page.evaluate(()=>{window.idbPut=fixtureTagPut;delete window.fixtureTagRelease;delete window.fixtureTagPut;});
 
