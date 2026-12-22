@@ -35,7 +35,7 @@ const FA = resolve(arg("--quelle") || join(PB, "../Meine-Familienakte"));
 const git = (...a) => { const r = spawnSync("git", ["-C", FA, ...a], { encoding: "utf8" }); if (r.status !== 0) throw new Error(`git ${a.join(" ")}: ${r.stderr.trim()}`); return r.stdout.trim(); };
 const commit = git("rev-parse", "HEAD");
 if (arg("--commit") && git("rev-parse", arg("--commit") + "^{commit}") !== commit) throw new Error(`Familienakte steht nicht auf ${arg("--commit")} (HEAD ${commit}) – erst auschecken.`);
-if (git("status", "--porcelain", "--", "app", "lib")) throw new Error("Familienakte hat ungespeicherte Änderungen in app/ oder lib/ – der Rahmen wird nur aus einem sauberen Commit gebaut.");
+if (git("status", "--porcelain", "--", "app", "lib", "stapel-werkzeug")) throw new Error("Familienakte hat ungespeicherte Änderungen in app/, lib/ oder stapel-werkzeug/ – der Rahmen wird nur aus einem sauberen Commit gebaut.");
 
 const { build, transform } = await import("esbuild");
 ts = (await import("typescript")).default;
@@ -76,15 +76,17 @@ const plugin = { name: "pb-kalender", setup(b) {
   b.onResolve({ filter: /demo-workspace(\.ts)?$/ }, (a) => a.importer === ARBEITSBEREICH ? undefined : ({ path: ARBEITSBEREICH }));
   b.onLoad({ filter: /[\\/]app[\\/]health-portal\.tsx$/ }, (a) => ({ contents: auszugReminderCenter(readFileSync(a.path, "utf8")), loader: "tsx" }));
 } };
-const r = await build({ entryPoints: [join(QUELLE, "seite.tsx")], bundle: true, format: "iife", target: "es2020", minify: true, legalComments: "none", write: false,
+const r = await build({ entryPoints: [join(QUELLE, "seite.tsx")], bundle: true, format: "iife", target: "es2020", minify: true, legalComments: "none", write: false, outfile: "kalender.js",
   jsx: "automatic", define: { "process.env.NODE_ENV": '"production"' }, banner: { js: banner }, plugins: [plugin], nodePaths: [join(PB, "node_modules")], metafile: true, logLevel: "warning" });
-const js = r.outputFiles[0].text;
+const js = r.outputFiles.find((o) => o.path.endsWith(".js")).text;
+// Stile, die Bausteine der Familienakte selbst mitbringen (seit 2.28.120: stapel-werkzeug/aktiv.css), kommen hinter die Stildatei.
+const bausteinCss = r.outputFiles.filter((o) => o.path.endsWith(".css")).map((o) => o.text.replace(/^\/\*[\s\S]*?\*\/\s*/, "")).join("");
 // Stildatei wie in der Familienakte: Tailwind (gleiche Fassung) mit Grundstil und den Klassen aus den Ansichten und dem Gestell.
 // Tailwind wird aus node_modules dieser App aufgelöst (die Familienakte liegt daneben, nicht in diesem Ordner).
 const tw = await twCompile(readFileSync(join(FA, "app/globals.css"), "utf8"), { base: join(FA, "app"), onDependency() {},
   customCssResolver: async (id) => id === "tailwindcss" ? join(PB, "node_modules/tailwindcss/index.css") : undefined });
 const klassen = new Scanner({ sources: [{ base: FA, pattern: "app/**/*.tsx", negated: false }, { base: QUELLE, pattern: "*.tsx", negated: false }] }).scan().sort();
-const css = `${banner}\n${(await transform(tw.build(klassen), { loader: "css", minify: true, legalComments: "none" })).code}`;
+const css = `${banner}\n${(await transform(tw.build(klassen), { loader: "css", minify: true, legalComments: "none" })).code}${bausteinCss}`;
 mkdirSync(ZIEL, { recursive: true });
 const dateien = {}, gestell = {};
 for (const [f, inhalt] of [["kalender.js", js], ["kalender.css", css]]) { writeFileSync(join(ZIEL, f), inhalt); dateien[f] = sha(Buffer.from(inhalt)); }

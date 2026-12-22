@@ -13,7 +13,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { akteFuerAbgleich, akteNachAbgleichSchreiben, browserVault, readLocalVaultData, updateLocalScheduleStatus } from "@fa/app/local-vault.ts";
 import { AppGlocke, meinKalenderOeffnen } from "@fa/app/mein-kalender.tsx";
-import { KalenderAnmeldeHinweis, useKalenderAutoAbgleich } from "@fa/app/kalender-karte.tsx";
+import { KalenderAnmeldeHinweis, KalenderFragenHost, kalenderJetzt, useKalenderAutoAbgleich } from "@fa/app/kalender-karte.tsx";
+import { aktualisiererSetzen } from "@fa/app/start-aktualisieren.tsx";
 import { anmeldeRueckkehr } from "@fa/app/kalender-anbieter.ts";
 import { NotizFensterHost } from "@fa/app/notiz-knopf.tsx";
 import { MemoryBearbeiten } from "@fa/app/memory-bearbeiten.tsx";
@@ -26,7 +27,7 @@ import { memoryData, STIMMUNGEN } from "@fa/lib/family-memory.ts";
 import type { FamilyRecordUnion, FamilyRelation } from "@fa/lib/family-data-model.ts";
 
 type Stand = { handle: FileSystemDirectoryHandle | null; records: FamilyRecordUnion[]; relations: FamilyRelation[] };
-type Meldung = { kind: "success" | "error"; text: string };
+type Meldung = { kind: "success" | "error" | "info"; text: string; knopf?: { text: string; ereignis: string } };
 const frage = new URLSearchParams(location.search);
 const NUR_GLOCKE = frage.get("nur") === "glocke";
 const kanal = typeof BroadcastChannel === "function" ? new BroadcastChannel("pb-kalender") : null;
@@ -151,6 +152,15 @@ function Seite() {
     return () => { kanal?.removeEventListener("message", an); window.removeEventListener("pb-kalender-neu", an); }; }, [laden]);
   const aktualisieren = useCallback(() => laden(true), [laden]);
   useKalenderAutoAbgleich(NUR_GLOCKE ? null : stand.handle, stand.records, stand.relations, aktualisieren, setMeldung);
+  // Runder Knopf „Aktualisieren“ am Kalender (Familienakte 2.28.106): dort meldet health-portal an, was er tut – hier diese Seite, sonst bliebe er stumm.
+  useEffect(() => {
+    const handle = stand.handle; if (!handle || NUR_GLOCKE) return;
+    aktualisiererSetzen(async () => {
+      try { const k = await kalenderJetzt(handle); await laden(true); setMeldung(k ? { kind: k.fehler ? "error" : "success", text: k.text } : { kind: "info", text: "Kein Kalender verbunden – unten „Kalender verbinden“." }); }
+      catch (g) { setMeldung({ kind: "error", text: `Kalender: ${g instanceof Error ? g.message : String(g)}` }); }
+    });
+    return () => aktualisiererSetzen(null);
+  }, [stand.handle, laden]);
   useEffect(() => { if (!meldung) return; anPB("pb:kalender-meldung", meldung); const t = window.setTimeout(() => setMeldung(null), 8000); return () => window.clearTimeout(t); }, [meldung]);
   // Einstieg aus der Seite darüber: ?tag=JJJJ-MM-TT&id=… (Glocke „Ansehen“), Nachricht pb-kalender-tag.
   useEffect(() => {
@@ -180,7 +190,8 @@ function Seite() {
     <main className="site-main">
       {fehler && <p className="form-error" role="alert" data-pb-kal-fehler>{fehler}</p>}
       <KalenderAnmeldeHinweis vaultHandle={stand.handle} records={stand.records} relations={stand.relations} onRefresh={aktualisieren} onNotice={setMeldung}/>
-      {meldung && <p className={meldung.kind === "success" ? "erledigt-meldung" : "form-error"} role="status" data-pb-kal-meldung>{meldung.text}</p>}
+      <KalenderFragenHost vaultHandle={stand.handle} onRefresh={aktualisieren} onNotice={setMeldung}/>
+      {meldung && <p className={meldung.kind === "error" ? "form-error" : "erledigt-meldung"} role="status" data-pb-kal-meldung>{meldung.text}{meldung.knopf && <> <button type="button" className="text-link" onClick={() => window.dispatchEvent(new Event(meldung.knopf!.ereignis))}>{meldung.knopf.text}</button></>}</p>}
       <ReminderCenter vaultHandle={stand.handle} records={stand.records} relations={stand.relations} documents={[]} focusId={fokus}
         onRefresh={aktualisieren} onGo={geh as never} onNotice={setMeldung as never}/>
       {/* „Alle Tagebucheinträge ›“ im Eingabefenster: in der Familienakte eine eigene Seite, hier ein Kasten (wie in der Privaten Akte). */}
