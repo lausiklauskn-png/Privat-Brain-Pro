@@ -32,7 +32,7 @@ ok('Riegel: meldet die Maske „schon pseudonymisiert“, wird angehalten – ke
 ok('Riegel: fehlt die Angabe ganz (andere Fassung der Maske), wird ebenso angehalten', verdecke(KLAR, {}, (p, text, prof, map) => ({ text, map, leck: null })).gestoppt);
 const AD = '\u00AD', zerlegt = `Sehr geehrte Frau Brink${AD}hoff, Konto DE02 1203 0000${AD} 0000 2020 51, danke Brinkhoff.`;
 const weich = verdecke(zerlegt, { personen: [] });
-ok('weiches Trennzeichen in Name und IBAN: beides ganz verdeckt, auch der Name danach', !/Brink|hoff|DE02|1203/.test(weich.text) && /⟦IBAN-1⟧/.test(weich.text) && !weich.leck && weich.map['⟦NAME-1⟧'] === 'Brinkhoff', JSON.stringify(weich));
+ok('weiches Trennzeichen in Name und IBAN: beides ganz verdeckt, auch der Name danach', !/Brink|hoff|DE02|1203/.test(weich.text) && /⟦IBAN-1⟧/.test(weich.text) && !weich.leck && weich.map['⟦NAME-1⟧'] === `Brink${AD}hoff` && P.rehydrate(weich.text, weich.map) === zerlegt, JSON.stringify(weich));
 for (const [name, z] of [['Nullbreite', '\u200B'], ['Nullbreite Verbinder', '\u200D'], ['Wortverbinder', '\u2060'], ['BOM', '\uFEFF'], ['Schreibrichtung', '\u202E'], ['Isolat', '\u2068'], ['Kennzeichen-Zeichen', '\u{E0041}']]) {
   const r = verdecke(zerlegt.replaceAll(AD, z), { personen: [] }); ok(`${name}: Name und IBAN ganz verdeckt`, !/Brink|hoff|DE02|1203/.test(r.text) && /⟦IBAN-1⟧/.test(r.text), JSON.stringify(r));
 }
@@ -62,7 +62,9 @@ ok('Rückweg: dieselbe Angabe in zwei Schreibweisen – jede kommt so zurück, w
 const nfdText = 'Sehr geehrte Frau Brünkhöfer, schöne Grüße für Brünkhöfer.'.normalize('NFD'), nfdR = verdecke(nfdText, { personen: [] });
 ok('Rückweg: zerlegte Umlaute bleiben zerlegt', zurueck(nfdR) === nfdText && !/nkh/.test(nfdR.text), sagt(nfdR));
 const mitAD = BUNT.replaceAll('ink', 'in\u00ADk'), adR = verdecke(mitAD, { personen: [] });
-ok('Rückweg: nur unsichtbare Zeichen fehlen danach', zurueck(adR) === BUNT, sagt(adR));
+ok('Rückweg byte-gleich: verdeckte Angaben behalten auch unsichtbare Zeichen', zurueck(adR) === mitAD, sagt(adR));
+const aussen = verdecke('Bitte\u00AD lesen: Frau Brink\u00ADhoff\u200B zahlt \u{E0041}heute.', { personen: [] });
+ok('Unsichtbares im übrigen Text geht nicht an die KI (versteckte Anweisungen)', aussen.text === 'Bitte lesen: Frau ⟦NAME-1⟧ zahlt heute.' && zurueck(aussen) === 'Bitte lesen: Frau Brink\u00ADhoff zahlt heute.', sagt(aussen));
 const eins = verdecke('Sehr geehrte Frau Quasten\u2011Brinkhoff, hallo.', { personen: [] }), weiter = (text) => H.sicherVerdecken({ maskieren: M.maskieren, namensTeile: M.namensTeile, P, firmen: S.firmenSchuetzen([FIRMA]), text, profil: { personen: [], stellen: [], nieVerdecken: [FIRMA] }, map: eins.map });
 const A2 = 'Anruf von Quasten-Brinkhoff.', B2 = 'Anruf\u00A0von Quasten\u2011Brinkhoff.', a2 = weiter(A2), b2 = weiter(B2);
 ok('Zuordnung geht im nächsten Text weiter: beide Schreibweisen verdeckt, beide genau zurück', zurueck(a2) === A2 && zurueck(b2) === B2 && !/Quasten|Brinkhoff/.test(a2.text + b2.text) && b2.text.includes(Object.keys(eins.map)[0]) && Object.entries(eins.map).every(([k, w]) => a2.map[k] === w && b2.map[k] === w), sagt(a2) + sagt(b2));
@@ -77,9 +79,15 @@ for (let i = 0; i < 400; i++) {
   if (zurueck(r) !== x || muster(r.text) !== muster(g.text) || r.leck !== g.leck) schief.push(JSON.stringify(x) + ' → ' + sagt(r));
 }
 ok('400 gemischte Texte: Rückweg genau, verdeckt genau dasselbe wie in der geglätteten Fassung', !schief.length, schief.length + ' schief: ' + schief[0]);
+const PERSOENLICH = ['Frau Quasten-Brinkhoff', 'DE02 1203 0000 0000 2020 51', 'post@beispiel-dorf.example', 'Frau Mara Testfeld'], UNS = ['\u00AD', '\u200B', '\u2060', '\u{E0041}', '\uFE0F'], anders2 = [];
+for (let i = 0; i < 400; i++) {
+  let x = ''; for (let j = 0; j < 6; j++) x += PERSOENLICH[zufall(4)].replace(/(?<=[\p{L}\p{N}])(?=[\p{Ll}\p{N}])(?<!F|Fr|Fra)/gu, () => (zufall(5) ? '' : UNS[zufall(5)])) + [', ', '. ', '\n', ' und '][zufall(4)];
+  const r = verdecke(x, { personen: [] }); if (zurueck(r) !== x || r.leck) anders2.push(JSON.stringify(x) + ' → ' + sagt(r));
+}
+ok('Rückweg byte-gleich: 400 Texte mit unsichtbaren Zeichen in Namen, IBAN und Adressen', !anders2.length, anders2.length + ' schief: ' + anders2[0]);
 for (const [z, zn] of [['\u00AD', 'weiches Trennzeichen'], ['\u200B', 'Nullbreite'], ['\u2060\u200B', 'zwei Zeichen']]) {
   const r = verdecke(`Frau Testfeld${z}Probewald ruft an. Mara${z}Testfeld schreibt, Probewald zahlt. Brink${z}hof bleibt ein Wort.`, { personen: ['Mara Testfeld'] });
-  ok(`Nur Unsichtbares zwischen zwei Namen (${zn}): es trennt sie, beide sind verdeckt; im Wort verschwindet es`, !/Testfeld|Probewald|Mara/.test(r.text) && !r.leck && zurueck(r).includes('Mara Testfeld schreibt') && zurueck(r).includes('Brinkhof bleibt'), sagt(r));
+  ok(`Nur Unsichtbares zwischen zwei Namen (${zn}): es trennt sie, beide sind verdeckt; im Wort verschwindet es`, !/Testfeld|Probewald|Mara/.test(r.text) && !r.leck && zurueck(r) === `Frau Testfeld${z}Probewald ruft an. Mara${z}Testfeld schreibt, Probewald zahlt. Brinkhof bleibt ein Wort.`, sagt(r));
 }
 const zeiten = ['\u200B', '\u00AD', '\u034F', '\uFE0F', '\u200B\uFE0F', '\u{E0041}', '\u0301'].map((z) => { const ab = performance.now(); for (const e of ['x', 'Probewald', '']) H.ohneUnsichtbare('Testfeld' + z.repeat(20000) + e); return Math.round(performance.now() - ab); });
 ok('Lange Ketten unsichtbarer Zeichen (20000) laufen nicht fest', Math.max(...zeiten) < 700, zeiten.join(' '));

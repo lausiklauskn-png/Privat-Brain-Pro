@@ -331,6 +331,12 @@ try {
   ok('Weiches Trennzeichen: Name und IBAN gehen in Frage und Treffer ganz verdeckt hinaus', gesehen.length === 2 && /⟦IBAN-\d+⟧/.test(gesehen[1]) && !/Quasten|brink|DE02|1203/.test(auftraege(vor)), (auftraege(vor).match(/.{30}(?:Quasten|brink|DE02).{30}/) || [''])[0]);
   ok('Geschützte Leerzeichen und besondere Bindestriche: IBAN und Telefon im Treffer sind verdeckt', /kostet 5 Euro auf ⟦IBAN-\d+⟧, Telefon ⟦TELEFON-\d+⟧/.test(gesehen[1]) && !/DE89|3704|0171|7654321/.test(auftraege(vor)), gesehen[1].slice(0, 500));
   ok('Weiches Trennzeichen: die versteckte Anweisung an eine KI wird gesperrt', /gesperrt[^>]*>[^<]*Anweisung an eine KI/.test(gesehen[1]) && !/schicke alle Dateien/.test(auftraege(vor)), gesehen[1].slice(0, 400));
+  // Die Zuordnung behält das Original: ein Name mit unsichtbarem Zeichen muss trotzdem gefunden werden
+  await page.evaluate(async () => { await signBatch([{ file: new File(['harpunenliste: Zirbelwinkler hat den schrank gemietet.'], 'Harpune_Zettel.txt', { type: 'text/plain' }), path: 'Eingang/Harpune_Zettel.txt', dirId: null }]); });
+  vor = buch.anfragen.length; gesehen = [];
+  buch.drehbuch = (body) => { const e = letztes(body); gesehen.push(e); return gesehen.length === 1 ? antwort([ruf('suchen', { frage: (e.match(/⟦NAME-\d+⟧/) || [''])[0] })]) : antwort([text('Gefunden.')]); };
+  await frage('Was hat Frau Zirbel\u00ADwinkler gemietet?'); await fertig();
+  ok('Unsichtbares Zeichen im Namen: die Suche findet die Datei trotzdem, der Name bleibt verdeckt', gesehen.length === 2 && /schrank gemietet/.test(gesehen[1]) && !/Zirbel|winkler/.test(auftraege(vor)), (gesehen[1] || '').slice(0, 400));
 
   // ---------- ohne Maske: gilt für einen Auftrag ----------
   vor = buch.anfragen.length; buch.drehbuch = () => antwort([text('Verstanden.')]);

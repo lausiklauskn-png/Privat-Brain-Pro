@@ -10,11 +10,11 @@ const ENT = [H, ".replace(/⟦/g, '(').replace(/⟧/g, ')')", ''], RIEGEL = [H, 
 const ALT_CL = [CL, "=> B.sicher.sicherVerdecken({ maskieren: B.maske.maskieren, namensTeile: B.maske.namensTeile, P, firmen: fs, text, profil: p2, map });", "=> { const r = B.maske.maskieren(P, fs.schuetzen(text), p2, map); return { text: fs.zurueck(ohneMarke(r.text)), map: r.map, leck: r.leck }; };"];
 const ALT_MAIL = [MAIL, 'const roh = source(), src = { body: K.entschaerfen(roh.body), text: K.entschaerfen(roh.text) };', 'const roh = source(), src = roh;'];
 const ALT_MAIL2 = [MAIL, 'K.sicherVerdecken({ maskieren: K.maskieren, namensTeile: K.namensTeile, P, firmen: fs, text, map, profil:', "((o) => { const x = K.maskieren(P, fs.schuetzen(text), o.profil, map); return { ...x, text: fs.zurueck(x.text).replace(/^⟦PSEUDONYMISIERT[^⟧]*⟧\\n?/, '') }; })({ profil:"];
-const GLATT = [H, 'return mitUrschrift(klammern(ohneUnsichtbares(text)), map, (glatt, vorher) => {', 'return ((tu) => tu(ohneUnsichtbare(entschaerfen(text)), map))((glatt, vorher) => {'];
+const GLATT = [H, "return mitUrschrift(klammern(String(text ?? '')), map, (glatt, vorher) => {", 'return ((tu) => tu(ohneUnsichtbare(entschaerfen(text)), map))((glatt, vorher) => {'];
 const FAELLE = [
-  ['Unsichtbares bleibt vor der Maske stehen', [[H, "mitUrschrift(klammern(ohneUnsichtbares(text)), map", "mitUrschrift(klammern(String(text ?? '')), map"], [H, 'const glatt = ohneUnsichtbare,', 'const glatt = (t) => t,']], NODE, 'weiches Trennzeichen in Name und IBAN'],
-  ['Schreibhilfe mit Unsichtbarem', [[H, "mitUrschrift(klammern(ohneUnsichtbares(text)), map", "mitUrschrift(klammern(String(text ?? '')), map"], [H, 'const glatt = ohneUnsichtbare,', 'const glatt = (t) => t,']], POST, 'Soft hyphens: name and account'],
-  ['Direkt mit Unsichtbarem', [[H, "mitUrschrift(klammern(ohneUnsichtbares(text)), map", "mitUrschrift(klammern(String(text ?? '')), map"], [H, 'const glatt = ohneUnsichtbare,', 'const glatt = (t) => t,']], CLAUDE, 'Weiches Trennzeichen: Name und IBAN'],
+  ['Unsichtbares bleibt vor der Maske stehen', [[H, 'const glatt = ohneUnsichtbare,', 'const glatt = (t) => t,']], NODE, 'weiches Trennzeichen in Name und IBAN'],
+  ['Schreibhilfe mit Unsichtbarem', [[H, 'const glatt = ohneUnsichtbare,', 'const glatt = (t) => t,']], POST, 'Soft hyphens: name and account'],
+  ['Direkt mit Unsichtbarem', [[H, 'const glatt = ohneUnsichtbare,', 'const glatt = (t) => t,']], CLAUDE, 'Weiches Trennzeichen: Name und IBAN'],
   ['Besondere Leerzeichen bleiben', [[H, String.raw`.replace(/[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]/g, ' ')`, '']], NODE, 'besonderes Leerzeichen'],
   ['Besondere Bindestriche bleiben', [[H, String.raw`[\u2010-\u2012\u2212\uFE58\uFE63\uFF0D]|`, '']], NODE, 'besonderer Bindestrich'],
   ['Gedankenstrich im Doppelnamen bleibt', [[H, String.raw`|(?<=[\p{L}\p{N}])[\u2013-\u2015](?=[\p{L}\p{N}])`, '']], NODE, 'besonderer Bindestrich U+2013'],
@@ -24,9 +24,9 @@ const FAELLE = [
   ['Nur das weiche Trennzeichen entfernt', [[H, String.raw`\u200B-\u200F`, '']], NODE, 'Nullbreite'],
   ['index.html mit anderer Regel', [[H, String.raw`\u034F`, '']], NODE, 'Wächter: index.html'],
   ['Schreibhilfe prüft nur den rohen Text', [[MAIL, '[source().text, K.entschaerfen(source().text)]', '[source().text]']], POST, 'Soft hyphens: a hidden instruction'],
-  ['Übersetzung mit Unsichtbarem', [[TR, 'window.mitUrschrift?window.mitUrschrift(window.ohneUnsichtbares(fullText()),{},verdecke):verdecke(body,{})', 'verdecke(fullText(),{})']], 'tools/native/test-mail-translation.mjs', 'Soft hyphens: the account number'],
+  ['Übersetzung mit Unsichtbarem', [[TR, 'window.mitUrschrift?window.mitUrschrift(fullText(),{},verdecke):verdecke(body,{})', 'verdecke(fullText(),{})']], 'tools/native/test-mail-translation.mjs', 'Soft hyphens: the account number'],
   ['Übersetzung prüft nur den rohen Text', [[TR, 'if(!findings.length)findings=KiReinigung.textPruefen(klar(fullText()));', '']], 'tools/native/test-mail-translation.mjs', 'Soft hyphens: a hidden instruction'],
-  ['Älteres Postfach mit Unsichtbarem', [[WS, 'mitUrschrift(window.ohneUnsichtbares(voll),{},verdecke)', 'verdecke(voll,{})']], 'tools/e2e-mail-workspace.mjs', 'Weiches Trennzeichen: die Kontonummer'],
+  ['Älteres Postfach mit Unsichtbarem', [[WS, 'mitUrschrift(voll,{},verdecke)', 'verdecke(voll,{})']], 'tools/e2e-mail-workspace.mjs', 'Weiches Trennzeichen: die Kontonummer'],
   ['Direkt prüft nur den rohen Text', [[CL, 'window.ohneUnsichtbare ? window.ohneUnsichtbare(text) : text;', 'text;']], CLAUDE, 'Weiches Trennzeichen: die versteckte Anweisung'],
   ['Suchmeldung nennt den Namen', [[CL, 'Zu dieser Suche steht', 'Zu „${kurz(frage, 80)}“ steht']], CLAUDE, 'Suche ohne Treffer'],
   ['Klartext aus „ohne Maske“ geht noch einmal mit', [[CL, 'if (!offen && Z.g.vorOffen)', 'if (false)']], CLAUDE, 'der nächste Auftrag schickt den Klartext'],
@@ -45,8 +45,8 @@ const FAELLE = [
   ['Nicht entschärft (nur der Riegel hält)', [ENT], NODE, 'drei fremde Platzhalter'],
   ['Text und Zuordnung geglättet (alter Stand)', [GLATT], NODE, 'Rückweg: besondere Striche'],
   ['Schreibhilfe gibt den Entwurf geglättet zurück', [GLATT], POST, 'Way back: an unchanged answer'],
-  ['Übersetzung geglättet', [[TR, 'window.mitUrschrift?window.mitUrschrift(window.ohneUnsichtbares(fullText()),{},verdecke):verdecke(body,{})', 'verdecke(body,{})']], 'tools/native/test-mail-translation.mjs', 'Way back: both spellings'],
-  ['Älteres Postfach geglättet', [[WS, 'window.mitUrschrift?mitUrschrift(window.ohneUnsichtbares(voll),{},verdecke):', '']], 'tools/e2e-mail-workspace.mjs', 'Rückweg: die Telefonnummer'],
+  ['Übersetzung geglättet', [[TR, 'window.mitUrschrift?window.mitUrschrift(fullText(),{},verdecke):verdecke(body,{})', 'verdecke(body,{})']], 'tools/native/test-mail-translation.mjs', 'Way back: both spellings'],
+  ['Älteres Postfach geglättet', [[WS, 'window.mitUrschrift?mitUrschrift(voll,{},verdecke):', '']], 'tools/e2e-mail-workspace.mjs', 'Rückweg: die Telefonnummer'],
   ['Zweite Schreibweise bekommt den ersten Platzhalter', [[H, "else { k = `⟦${typ}-${nummer(typ)}⟧`; map[k] = o; }", '']], NODE, 'dieselbe Angabe in zwei Schreibweisen'],
   ['Frühere Zuordnung bleibt schief', [[H, '[k, glatt(w)]', '[k, w]']], NODE, 'Zuordnung geht im nächsten Text weiter'],
   ['Lage bei zerlegten Umlauten falsch', [[H, 'ab += st.length;', 'ab += n.length;']], NODE, 'Rückweg: zerlegte Umlaute'],
@@ -56,6 +56,8 @@ const FAELLE = [
   ['Teile gelten nicht für den Wunsch', [[MAIL, 'zusatz: [...phones, ...teile]', 'zusatz: phones']], POST, 'Double name only in the wish'],
   ['Teile gelten nicht für die nächste Datei', [[CL, 'if (!p2.zusatz.includes(x)) p2.zusatz.push(x);', '']], CLAUDE, 'Doppelname: ein Teil allein'],
   ['Unsichtbares klebt zwei Namen zusammen', [[H, "? ' ' : ''", "? '' : ''"]], NODE, 'Nur Unsichtbares zwischen zwei Namen'],
+  ['Zuordnung verliert Unsichtbares', [[H, "roh.slice(ort[a], ort[b - 1] + 1)", 'rein.slice(a, b)']], NODE, 'Rückweg byte-gleich'],
+  ['Unsichtbares geht an die KI', [[H, 'aus += rein.slice(lage[p], lage[e]); p = e;', 'aus += original(lage[p], lage[e]); p = e;']], NODE, 'Unsichtbares im übrigen Text'],
   ['Lange Ketten laufen fest', [[H, 'ganz.slice(Math.max(0, ab - 12), ab)', 'ganz.slice(0, ab)'], [H, ']+/gu;', ']/gu;']], NODE, 'Lange Ketten'],
   ['Riegel weg', [RIEGEL], NODE, 'Riegel: meldet die Maske'],
   ['Alte Form [[NAME_1]] nicht entschärft', [[H, "'($1)'", "'[[$1]]'"]], NODE, 'alte Form'],

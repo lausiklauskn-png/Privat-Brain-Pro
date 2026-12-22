@@ -2127,12 +2127,22 @@ function mitUrschrift(roh, karte, tu) {
   const glatt = ohneUnsichtbare, vorher = Object.fromEntries(Object.entries(karte).map(([k, w]) => [k, glatt(w)])), text = glatt(roh);
   const r = tu(text, vorher);
   if (r.gestoppt || (text === roh && Object.keys(karte).every((k) => karte[k] === vorher[k]))) return r;
-  // Lage jedes geglätteten Zeichens im Original: alles 1:1, nur zerlegte Umlaute werden kürzer.
+  // rein: ohne Unsichtbares, so geht der übrige Text hinaus. ort: Lage jedes Zeichens von rein im Original, damit die Zuordnung auch Unsichtbares behält.
+  const rein = ohneUnsichtbares(roh), ort = []; let o = 0, luecke = -1;
+  for (const c of roh) {
+    if (!ohneUnsichtbares(c)) { if (luecke < 0) luecke = o; } else {
+      if (luecke >= 0 && c !== ' ' && rein[ort.length] === ' ') ort.push(luecke);
+      luecke = -1; for (let i = 0; i < c.length; i++) ort.push(o + i);
+    }
+    o += c.length;
+  }
+  const original = (a, b) => (b > a ? roh.slice(ort[a], ort[b - 1] + 1) : '');
+  // Lage jedes geglätteten Zeichens in rein: alles 1:1, nur zerlegte Umlaute werden kürzer.
   const lage = []; let gebaut = '', ab = 0;
-  for (const [st] of roh.matchAll(/\P{M}\p{M}*|\p{M}+/gu)) { const n = st.normalize('NFC'); for (let i = 0; i < n.length; i++) lage.push(ab + (n.length === st.length ? i : 0)); gebaut += n; ab += st.length; }
-  lage.push(roh.length);
+  for (const [st] of rein.matchAll(/\P{M}\p{M}*|\p{M}+/gu)) { const n = st.normalize('NFC'); for (let i = 0; i < n.length; i++) lage.push(ab + (n.length === st.length ? i : 0)); gebaut += n; ab += st.length; }
+  lage.push(rein.length);
   const map = { ...r.map, ...karte }, notfall = { ...r, map };
-  if (gebaut.length !== text.length) return notfall;
+  if (gebaut.length !== text.length || ort.length !== rein.length) return notfall;
   // Ein Stück ab p wiederfinden; die Maske zieht nur Leerzeichen um Umlaute zusammen und schreibt Firmen wie in ihrer Liste.
   const ende = (s, p) => { for (const c of s.split('')) { while (p < text.length && text[p].toLowerCase() !== c.toLowerCase() && /\s/.test(text[p]) && !/\s/.test(c)) p++; if (p >= text.length || (text[p].toLowerCase() !== c.toLowerCase() && !(/\s/.test(c) && /\s/.test(text[p])))) return -1; p++; } return p; };
   const neu = new Set(Object.keys(r.map).filter((k) => !(k in karte))), nummer = (typ) => Math.max(0, ...Object.keys(map).map((k) => (k.startsWith('⟦' + typ + '-') ? parseInt(k.slice(typ.length + 2), 10) || 0 : 0))) + 1;
@@ -2140,7 +2150,7 @@ function mitUrschrift(roh, karte, tu) {
   for (const teil of r.text.split(/(⟦[A-Z][A-Z0-9_]*-\d+⟧)/)) {
     if (/^⟦/.test(teil) && teil in r.map) {
       const e = ende(r.map[teil], p); if (e < 0) return notfall;
-      const o = roh.slice(lage[p], lage[e]); let k = teil;
+      const o = original(lage[p], lage[e]); let k = teil;
       if (glatt(o) === r.map[teil]) { // dieselbe Angabe, andere Schreibweise: eigener Platzhalter, sonst käme beim Zurückführen die falsche
         const typ = teil.slice(1, teil.lastIndexOf('-')), gleich = Object.keys(map).find((x) => map[x] === o && !neu.has(x) && x.startsWith('⟦' + typ + '-'));
         if (gleich) k = gleich; else if (neu.has(teil)) { map[teil] = o; neu.delete(teil); } else { k = `⟦${typ}-${nummer(typ)}⟧`; map[k] = o; }
@@ -2149,7 +2159,7 @@ function mitUrschrift(roh, karte, tu) {
     }
     let rest = teil; const gruppe = /^⟦ICD-/.test(davor) && !text.startsWith(' [', p) && (rest.match(/^ \[[^\]\n]*\]/) || [''])[0]; if (gruppe) { aus += gruppe; rest = rest.slice(gruppe.length); }
     const e = ende(rest, p); if (e < 0) return notfall;
-    aus += roh.slice(lage[p], lage[e]); p = e;
+    aus += rein.slice(lage[p], lage[e]); p = e;
   }
   return p === text.length ? { ...r, text: aus, map } : notfall;
 }

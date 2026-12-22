@@ -98,7 +98,7 @@
       const helpers=window.PBMailAI,body=klar(fullText()),known=helpers?.knownNames?.([src.from,src.to,src.cc].map(klar),klar(src.text))||[];
       const values=[...known,...(helpers?.phoneNumbers?.(body)||[]),...ownWords()];
       const verdecke=(text,map)=>P.pseudonymize(text,{values,map}); // names are recognised in the smoothed text; text and assignment keep the original dashes and spaces
-      masked=window.mitUrschrift?window.mitUrschrift(window.ohneUnsichtbares(fullText()),{},verdecke):verdecke(body,{});preview.textContent=masked.text;
+      masked=window.mitUrschrift?window.mitUrschrift(fullText(),{},verdecke):verdecke(body,{});preview.textContent=masked.text;
       suggestions.replaceChildren();
       const taken=new Set(values.map(s=>String(s).toLocaleLowerCase()));
       const offers=[...new Set((P.suggestNames?.(body)||[]).map(item=>item.name))].filter(name=>!taken.has(name.toLocaleLowerCase())).slice(0,10);
