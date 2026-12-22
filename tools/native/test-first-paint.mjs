@@ -129,7 +129,8 @@ function installFixture(config, takeSnapshot) {
     if (!state.active) return;
     keepNodes();
     const view = takeSnapshot();
-    if (view && state.samples.length < 180) state.samples.push({phase:state.phase, time:performance.now(), frame:state.frameCount++, view});
+    // 180 frames per phase: one total limit was used up before the last stalled adapter on a slow machine, so that phase went unrecorded.
+    if (view && state.samples.filter(sample => sample.phase === state.phase).length < 180) state.samples.push({phase:state.phase, time:performance.now(), frame:state.frameCount++, view});
     requestAnimationFrame(capture);
   };
   requestAnimationFrame(capture);
