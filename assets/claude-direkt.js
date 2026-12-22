@@ -152,7 +152,7 @@
   function torBauen(B, P, profil) {
     const firmen = [...new Set(profil.stellen.map(B.sicher.entschaerfen))], fs = B.sortier.firmenSchuetzen(firmen);
     const p2 = { ...profil, zusatz: [...(profil.zusatz || [])], personen: [...profil.personen], nieVerdecken: [...(profil.nieVerdecken || []), ...firmen] };
-    const verdecke = (text, map) => B.sicher.sicherVerdecken({ maskieren: B.maske.maskieren, namensTeile: B.maske.namensTeile, P, firmen: fs, text, profil: p2, map });
+    const verdecke = (text, map) => B.sicher.sicherVerdecken({ maskieren: B.maske.maskieren, P, firmen: fs, text, profil: p2, map });
     const tor = {
       /** Namen, die ein Text verrät („Sehr geehrte Frau …“), gelten danach in jedem Text dieses Auftrags, auch ohne Anrede (22.12.2026). */
       lernen(text) {

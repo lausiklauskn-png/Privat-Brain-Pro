@@ -7,10 +7,14 @@ import { execFile } from 'node:child_process';
 const H = ['assets/maske-sicher.js', 'www/assets/maske-sicher.js'], MAIL = ['native/native-mail-ai.js', 'www/native-mail-ai.js'], CL = ['assets/claude-direkt.js', 'www/assets/claude-direkt.js'];
 const TR = ['native/native-mail-translation.js', 'www/native-mail-translation.js'], WS = ['assets/mail-workspace.js', 'www/assets/mail-workspace.js'], NODE = 'tools/test-maske-sicher.mjs', POST = 'tools/native/test-mail-ai.mjs', CLAUDE = 'tools/e2e-claude.mjs';
 const ENT = [H, ".replace(/⟦/g, '(').replace(/⟧/g, ')')", ''], RIEGEL = [H, 'if (r.schonPseudonymisiert !== false)', 'if (false)'];
-const ALT_CL = [CL, "=> B.sicher.sicherVerdecken({ maskieren: B.maske.maskieren, namensTeile: B.maske.namensTeile, P, firmen: fs, text, profil: p2, map });", "=> { const r = B.maske.maskieren(P, fs.schuetzen(text), p2, map); return { text: fs.zurueck(ohneMarke(r.text)), map: r.map, leck: r.leck }; };"];
+const ALT_CL = [CL, "=> B.sicher.sicherVerdecken({ maskieren: B.maske.maskieren, P, firmen: fs, text, profil: p2, map });", "=> { const r = B.maske.maskieren(P, fs.schuetzen(text), p2, map); return { text: fs.zurueck(ohneMarke(r.text)), map: r.map, leck: r.leck }; };"];
 const ALT_MAIL = [MAIL, 'const roh = source(), src = { body: K.entschaerfen(roh.body), text: K.entschaerfen(roh.text) };', 'const roh = source(), src = roh;'];
-const ALT_MAIL2 = [MAIL, 'K.sicherVerdecken({ maskieren: K.maskieren, namensTeile: K.namensTeile, P, firmen: fs, text, map, profil:', "((o) => { const x = K.maskieren(P, fs.schuetzen(text), o.profil, map); return { ...x, text: fs.zurueck(x.text).replace(/^⟦PSEUDONYMISIERT[^⟧]*⟧\\n?/, '') }; })({ profil:"];
+const ALT_MAIL2 = [MAIL, 'K.sicherVerdecken({ maskieren: K.maskieren, P, firmen: fs, text, map, profil:', "((o) => { const x = K.maskieren(P, fs.schuetzen(text), o.profil, map); return { ...x, text: fs.zurueck(x.text).replace(/^⟦PSEUDONYMISIERT[^⟧]*⟧\\n?/, '') }; })({ profil:"];
 const GLATT = [H, "return mitUrschrift(klammern(String(text ?? '')), map, (glatt, vorher) => {", 'return ((tu) => tu(ohneUnsichtbare(entschaerfen(text)), map))((glatt, vorher) => {'];
+// Seit Familienakte 2.28.137 schützt die Maske selbst (glätten, fremde Platzhalter, Namensteile). Damit die Hülle allein geprüft wird, steht die Maske
+// in diesen Fällen auf ihrem alten Stand (eigene Schalter der Quelle).
+const MK = ['assets/maske/maske.js', 'www/assets/maske/maske.js'], MASKE_ALT = ['EBNEN_AUS', 'FREMD_AUS', 'LECK_TEILE_AUS'].map((n) => [MK, `const ${n} = () => `, `const ${n} = () => true || `]);
+const ALTE_MASKE = new Set(['Besondere Leerzeichen bleiben', 'Besondere Bindestriche bleiben', 'Schreibhilfe mit Unsichtbarem', 'Gedankenstrich im Doppelnamen bleibt', 'Direkt mit Unsichtbarem', 'Nur das weiche Trennzeichen entfernt', 'Direkt mit besonderem Bindestrich', 'Alter Stand „KI beim Schreiben“ (Maske direkt)', 'Alter Stand „Direkt mit Claude“ (Maske direkt)', 'Alter Stand, Datei-Auszug', 'Nicht entschärft (nur der Riegel hält)', 'Alter Stand, Kopierweg']);
 const FAELLE = [
   ['Unsichtbares bleibt vor der Maske stehen', [[H, 'const glatt = ohneUnsichtbare,', 'const glatt = (t) => t,']], NODE, 'weiches Trennzeichen in Name und IBAN'],
   ['Schreibhilfe mit Unsichtbarem', [[H, 'const glatt = ohneUnsichtbare,', 'const glatt = (t) => t,']], POST, 'Soft hyphens: name and account'],
@@ -19,7 +23,6 @@ const FAELLE = [
   ['Besondere Bindestriche bleiben', [[H, String.raw`[\u2010-\u2012\u2212\uFE58\uFE63\uFF0D]|`, '']], NODE, 'besonderer Bindestrich'],
   ['Gedankenstrich im Doppelnamen bleibt', [[H, String.raw`|(?<=[\p{L}\p{N}])[\u2013-\u2015](?=[\p{L}\p{N}])`, '']], NODE, 'besonderer Bindestrich U+2013'],
   ['Zerlegte Umlaute bleiben zerlegt', [[H, ".normalize('NFC')", '']], NODE, 'zerlegte Umlaute'],
-  ['Schreibhilfe mit geschützten Leerzeichen', [[H, String.raw`.replace(/[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]/g, ' ')`, '']], POST, 'No-break spaces'],
   ['Direkt mit besonderem Bindestrich', [[H, String.raw`[\u2010-\u2012\u2212\uFE58\uFE63\uFF0D]|`, '']], CLAUDE, 'Geschützte Leerzeichen'],
   ['Nur das weiche Trennzeichen entfernt', [[H, String.raw`\u200B-\u200F`, '']], NODE, 'Nullbreite'],
   ['index.html mit anderer Regel', [[H, String.raw`\u034F`, '']], NODE, 'Wächter: index.html'],
@@ -51,25 +54,18 @@ const FAELLE = [
   ['Frühere Zuordnung bleibt schief', [[H, '[k, glatt(w)]', '[k, w]']], NODE, 'Zuordnung geht im nächsten Text weiter'],
   ['Lage bei zerlegten Umlauten falsch', [[H, 'ab += st.length;', 'ab += n.length;']], NODE, 'Rückweg: zerlegte Umlaute'],
   ['mitUrschrift in index.html weicht ab', [[['index.html', 'www/index.html'], 'nummer(typ)}⟧`; map[k] = o;', 'nummer(typ)}⟧`; map[k] =  o;']], NODE, 'Wächter: mitUrschrift'],
-  ['Teile von Doppelnamen bleiben lesbar', [[H, "zusatz: [...p.zusatz, ...teile]", "zusatz: p.zusatz"]], NODE, 'Doppelname, nach Anrede'],
-  ['Teile aus jedem Namen mit Bindestrich', [[H, 'if (offen.has(k)) return false;', 'return true;']], NODE, 'Doppelname: ein Absender mit Bindestrich'],
   ['Teile gelten nicht für den Wunsch', [[MAIL, 'zusatz: [...phones, ...teile]', 'zusatz: phones']], POST, 'Double name only in the wish'],
-  ['Teile gelten nicht für die nächste Datei', [[CL, 'if (!p2.zusatz.includes(x)) p2.zusatz.push(x);', '']], CLAUDE, 'Doppelname: ein Teil allein'],
+  ['Gelerntes gilt nicht für den nächsten Text', [[CL, 'if (!p2.zusatz.includes(x)) p2.zusatz.push(x);', '']], CLAUDE, 'Name ohne Anrede in der Frage'],
   ['Unsichtbares klebt zwei Namen zusammen', [[H, "? ' ' : ''", "? '' : ''"]], NODE, 'Nur Unsichtbares zwischen zwei Namen'],
   ['Zuordnung verliert Unsichtbares', [[H, "roh.slice(ort[a], ort[b - 1] + 1)", 'rein.slice(a, b)']], NODE, 'Rückweg byte-gleich'],
   ['Unsichtbares geht an die KI', [[H, 'aus += rein.slice(lage[p], lage[e]); p = e;', 'aus += original(lage[p], lage[e]); p = e;']], NODE, 'Unsichtbares im übrigen Text'],
-  ['Straßen bleiben lesbar', [[H, 'const nummer = NUMMER_DANACH', 'continue; const nummer = NUMMER_DANACH']], NODE, 'Straßen mit eigenem Straßenwort sind verdeckt'],
-  ['Straße ohne Vorsicht', [[H, "|| (!zusatz && ab === i)) continue;", ") continue;"]], NODE, 'Gewöhnliche Sätze'],
-  ['Beträge als Hausnummer', [[H, ', LUECKE);', ", ' ');"]], NODE, 'Gewöhnliche Sätze'],
-  ['Bremse zu schwach', [[H, 'n < 10 || (n < 14 &&', 'n < 25 || (n < 25 &&']], NODE, 'Viele Bindestriche: die Maske'],
-  ['Bremse nicht zurückgenommen', [[H, 'bremsenZurueck(x).replace', 'x.replace']], NODE, 'Viele Bindestriche: Name'],
-  ['Telefon mit Klammer bleibt', [[H, ', ...telefonStellen(text)]', ']']], NODE, 'Telefonnummern mit Klammer'],
+  ['Straßen bleiben lesbar (Maske der Quelle)', [[MK, 'for (const v of strassenSuchen(text))', 'for (const v of [])']], NODE, 'Straßen mit eigenem Straßenwort sind verdeckt'],
+  ['Telefon mit Klammer bleibt', [[H, 'of telefonStellen(text)', 'of []']], NODE, 'Telefonnummern mit Klammer'],
   ['Telefon ohne Ziffernzahl', [[H, 'n >= 7 && n <= 15', 'n >= 3']], NODE, 'Beträge, Jahre'],
   ['Fehlertext der Maske sichtbar', [[H, "catch { return { text: '', map: o.map || {}, leck: FEHLER", "catch (e) { return { text: '', map: o.map || {}, leck: String(e)"]], NODE, 'Wirft die Maske'],
   ['Überlanges Profil', [[H, '.filter((x) => x.length <= 300)', '']], NODE, 'Überlanger Eintrag'],
   ['Lange Ketten laufen fest', [[H, 'ganz.slice(Math.max(0, ab - 12), ab)', 'ganz.slice(0, ab)'], [H, ']+/gu;', ']/gu;']], NODE, 'Lange Ketten'],
   ['Riegel weg', [RIEGEL], NODE, 'Riegel: meldet die Maske'],
-  ['Alte Form [[NAME_1]] nicht entschärft', [[H, "'($1)'", "'[[$1]]'"]], NODE, 'alte Form'],
   ['Profil nicht entschärft', [[H, '(l || []).map(entschaerfen)', '(l || [])']], NODE, 'Name mit fremden Zeichen im Adressfeld'],
   ['Neuer Weg an der Hülle vorbei', [ALT_CL], NODE, 'Wächter'],
 ];
@@ -80,7 +76,7 @@ const einer = async ([name, eingriffe, probe, zeile]) => {
   try {
     for (const d of ['assets', 'native', 'modules', 'tools', 'vendor', 'www', 'models', 'sbkim', 'index.html', 'package.json', 'pb-caption.js', 'sw.js']) await cp(d, join(k, d), { recursive: true });
     await symlink(join(process.cwd(), 'node_modules'), join(k, 'node_modules'));
-    for (const [dateien, alt, neu] of eingriffe) for (const d of dateien) { const t = await readFile(join(k, d), 'utf8'); if (!t.includes(alt)) { tot++; console.log('TOTER ANKER    ' + name + ' – ' + d); return; } await writeFile(join(k, d), t.replace(alt, () => neu)); }
+    for (const [dateien, alt, neu] of [...eingriffe, ...(ALTE_MASKE.has(name) ? MASKE_ALT : [])]) for (const d of dateien) { const t = await readFile(join(k, d), 'utf8'); if (!t.includes(alt)) { tot++; console.log('TOTER ANKER    ' + name + ' – ' + d); return; } await writeFile(join(k, d), t.replace(alt, () => neu)); }
     const aus = await lauf(k, probe), rot = aus.split('\n').some((z) => /ROT|AssertionError/.test(z) && z.includes(zeile));
     if (rot) { gefangen++; console.log('GEFANGEN       ' + name); } else { durch++; console.log('DURCHGERUTSCHT ' + name + '\n' + aus.split('\n').filter((z) => /ROT|Error/.test(z)).slice(0, 5).join('\n')); }
   } finally { await rm(k, { recursive: true, force: true }); }

@@ -7,6 +7,7 @@ import { execFile } from 'node:child_process';
 const FAELLE = [
   ['Serie an einer Kennung (alter Stand)', 'Serie', 'Serie: jede Folge ist ein eigener Termin', { ALT: '__kalenderSerieAlt' }],
   ['Alte Serienkennung nicht umgehängt', 'Serie nach dem Update', 'Serie, die noch an der alten Kennung hängt', { ALT: '__kalenderSerieAlt' }],
+  ['Zweite Änderung bleibt liegen', 'Zweimal geändert', 'Zweimal hintereinander geändert', { ALT: '__kalenderSerieAlt' }],
   ['Eigene Änderung nicht gemerkt', 'Einmal geändert', 'keine falsche Rückfrage', { ALT: '__kalenderSerieAlt' }],
   ['Neue Kennung archiviert Abgehaktes', 'Neue Kennung', 'eine neue Kennung vergibt', { ALT: '__kalenderSerieAlt,__erledigtMerkerAus' }],
   ['Aktualisieren meldet sich nicht an', 'Knopf Aktualisieren', 'Knopf „Aktualisieren“', {}, [/\{kind:(\w+)\.fehler\?"error":"success",text:\1\.text\}/, '{kind:"info",text:""}']],

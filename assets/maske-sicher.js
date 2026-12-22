@@ -71,79 +71,6 @@ const klammern = (text) => text.replace(/\[\[([A-Z][A-Z0-9_]*_\d+)\]\]/g, '($1)'
 /** Unsichtbares heraus, dann fremde Platzhalter lesbar machen: ⟦NAME-1⟧ → (NAME-1), alte Form [[NAME_1]] → (NAME_1). Zum Erkennen; der Text selbst geht roh in sicherVerdecken. */
 export const entschaerfen = (text) => klammern(ohneUnsichtbare(text));
 
-const ANREDE_VOR = '(?:Herrn?|Frau|Familie|Eheleute|Liebe[rs]?|Hallo|Dr\\.|Prof\\.)\\s+(?:(?:Dr\\.|Prof\\.)\\s+)*';
-const wort = (w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
-/**
- * Teile verdeckter Doppelnamen (Fund Datei-Organizer über HS5, 22.12.2026): „Frau Mara Müller-Lüdtke … Lüdtke zahlt morgen“ ließ „Lüdtke“ ohne
- * Leck lesbar, denn die Maske trennt Namen nur am Leerzeichen. namensTeile (aus der Maske) siebt Feld-, Haupt- und Allerweltswörter aus.
- * Nur, was sicher ein Mensch ist: Vor- und Nachname (nicht das bloß „mögliche“ Wortpaar dieses Textes) oder ein Name nach Anrede – ein
- * Absender wie „Rhein-Main-Verkehrsverbund“ macht nicht überall „Main“ zum Platzhalter.
- */
-export function doppelnamenTeile({ namensTeile, map, text, personen = [], unsicher = [], nie = [] }) {
-  const klein = (l) => new Set(l.map((x) => x.trim().toLowerCase())), offen = klein(unsicher), fest = klein(personen), hier = (n) => new RegExp(`(?<![\\p{L}\\p{N}])${wort(n)}(?![\\p{L}\\p{N}])`, 'iu').test(text);
-  const namen = [...new Set([...personen, ...Object.entries(map).filter(([k]) => /^⟦(?:NAME|PERSON)-\d+⟧$/.test(k)).map(([, w]) => w)])].filter((n) => /\p{L}-\p{L}/u.test(n) && !/[\d@]/.test(n));
-  const sicher = namen.filter((n) => {
-    const w = n.trim().split(/\s+/), k = n.trim().toLowerCase();
-    if (new RegExp(ANREDE_VOR + wort(n.trim()) + '(?![\\p{L}\\p{N}])', 'u').test(text)) return true;
-    if (w.length > 1 && fest.has(k) && hier(n)) return true; // bekannter Mensch, steht in diesem Text
-    if (offen.has(k)) return false;
-    return w.length > 1 ? hier(n) || !w.slice(0, -1).some((x) => x.includes('-')) : !fest.has(k);
-  });
-  const verboten = klein(nie), teile = sicher.flatMap((n) => n.split(/\s+/).filter((w) => w.includes('-')).map((w) => w.replace(/-/g, ' ')));
-  return namensTeile(teile, verboten, new Set([...verboten].flatMap((x) => x.split(/[\s-]+/)).filter((x) => x.length >= 3)), text);
-}
-
-/**
- * Straßen mit eigenem Straßenwort („Karl-Marx-Straße 5“, „Lange Straße 7“, „Straße des 17. Juni 5“, „Platz der Einheit 2“) ließ die gepinnte Maske
- * ohne Leck lesbar, denn sie verlangt das Straßenwort klein (Fund Private Akte und Datei-Organizer über HS5, 22.12.2026). Regel wie strassenSuchen in
- * der Familienakte #471; kommt die Maske mit dieser Regel hier an, kann der Teil weg. Kein verschachteltes Muster: vom Straßenwort aus höchstens
- * 120 Zeichen zurück, Teil für Teil. Rückgabe: Stellen { ab, bis }. Ohne Hausnummer bleibt es lesbar („Karl-Marx-Straße ist gesperrt“).
- */
-const STRASSENWORT = /(?<![\p{L}\p{N}])(?:Straße|Strasse|STRASSE|STRAßE|straße|strasse|Str|STR|str|Weg|WEG|Allee|ALLEE|Platz|PLATZ|Gasse|GASSE|Ring|RING|Damm|DAMM|Ufer|UFER|Chaussee|CHAUSSEE)(?!\p{L})\.?/gu;
-const HAUSNUMMER = '(?!(?:19|20)\\d{2}(?!\\d))\\d{1,4}(?:[ \\t]?[a-zA-Z](?![\\p{L}\\p{N}]))?(?:[ \\t]?[-/][ \\t]?\\d{1,4}[a-zA-Z]?(?![\\p{L}\\p{N}]))?(?![\\p{L}\\p{N}]|[.,:]\\d|\\.[ \\t]*\\p{L}|[ \\t]*(?:%|€|Euro|EUR|Uhr|Prozent|Stück|Meter|km|m|cm|Tage?|Wochen?|Monate?|Jahre?|Stunden?|Minuten?|Personen|Plätze|von|bis)(?![\\p{L}]))';
-const NUMMER_DANACH = new RegExp(`^[ \\t]?${HAUSNUMMER}`, 'u'), ZUSATZ_DANACH = new RegExp(`^[ \\t]+(?:der|des|dem|am|an der|an den|zum|zur|von)[ \\t]+(?:\\d{1,2}\\.[ \\t]+)?\\p{Lu}[\\p{L}-]{1,40}(?:[ \\t]+\\p{Lu}[\\p{L}-]{1,40})?[ \\t]+${HAUSNUMMER}`, 'u');
-const KEIN_VORWORT = new Set('der die das den dem des ein eine einen einem einer eines dieser diese dieses diesen diesem jeder jede jedes im am in an auf auch ab aus bei beim zum zur vom von mit nach und oder unser unsere ihr ihre mein meine sein seine kein keine erster erste zweiter zweite dritter dritte letzter letzte nächster nächste freier freie herr herrn frau familie wohnhaft anschrift adresse straße strasse platz weg etage tel telefon'.split(' '));
-const KEINE_STRASSE = /^(?:arbeits|zahlungs|anlage|tabelle|seite|stufe|woche|punkt|abschnitt|kapitel|rang|sitz|steh|stell|park|raum|zimmer|gleis|halle)$|(?:ungs|eits|ions|täts|dienst|schul|rechts|nummer|datum|zeichen|jahr|tag)$/iu;
-export function strassenStellen(text) {
-  const aus = [];
-  for (const m of text.matchAll(STRASSENWORT)) {
-    const i = m.index, ende = i + m[0].length, nach = text.slice(ende, ende + 140), vor = text.slice(Math.max(0, i - 120), i);
-    let ab = i, teile = 0, woerter = 0;
-    for (let q = vor.length; q > 0 && vor[q - 1] === '-' && teile < 8; teile++) { let k = q - 1; while (k > 0 && /[\p{L}.]/u.test(vor[k - 1])) k--; if (k === q - 1) break; ab = i - (vor.length - k); q = k; }
-    const verbunden = ab < i, erstes = text.slice(ab, i).split('-')[0];
-    for (let q = vor.length - (i - ab); q > 1 && /[ \t]/.test(vor[q - 1]) && woerter < 3; woerter++) {
-      let k = q - 1; while (k > 0 && /[\p{L}.-]/u.test(vor[k - 1])) k--;
-      const w = vor.slice(k, q - 1);
-      if (!/^\p{Lu}[\p{L}.-]*$/u.test(w) || (/[.!?]$/.test(w) && w.length > 4) || KEIN_VORWORT.has(w.toLocaleLowerCase('de')) || (k > 0 && /[\p{N}@_/⟧]/u.test(vor[k - 1]))) break;
-      ab = i - (vor.length - k); q = k;
-    }
-    const nummer = NUMMER_DANACH.exec(nach) || (/^\p{Lu}/u.test(m[0]) ? ZUSATZ_DANACH.exec(nach) : null); if (!nummer) continue;
-    const zusatz = /\p{L}{2}/u.test(nummer[0]);
-    if ((/^\p{Ll}/u.test(m[0]) && !verbunden) || (!zusatz && ab === i)) continue; // „die straße 5“, „auf Platz 1“
-    if (!zusatz && verbunden && !woerter && teile === 1 && KEINE_STRASSE.test(erstes)) continue; // „Arbeits-Platz 3“
-    if (aus.length && aus.at(-1).bis > ab) continue;
-    aus.push({ ab, bis: ende + nummer[0].length, typ: 'ADRESSE' });
-  }
-  return aus;
-}
-
-/**
- * Bindestriche, an denen sich zwei Muster der gepinnten Maske festlaufen: jeder verdoppelt die Rechenzeit, „Rechnung “ und 40 Striche dauerten zwölf
- * Sekunden (gemessen 22.12.2026). Für die Dauer der Maske steht dort ein Zeichen aus dem privaten Bereich, danach wieder der Strich; Längen bleiben.
- * Reihen ab drei Strichen ganz, sonst in einer Wortfolge spätestens jeder vierzehnte, möglichst nicht zwischen zwei Großgeschriebenen (Doppelnamen).
- * Dazu die Lücke vor einem Betrag: „Parkplatz 20,00 EUR“ ist keine Hausnummer.
- */
-const STRICH = '\uE000', LUECKE = '\uE001';
-export function bremsenLoesen(text) {
-  return text.replace(/-{3,}/g, (z) => STRICH.repeat(z.length))
-    .replace(/[\p{L}.-]+(?: [\p{L}.-]+)*/gu, (lauf) => {
-      if (lauf.split('-').length <= 13) return lauf;
-      let n = 0; return lauf.replace(/-/g, (z, i) => { n++; if (n < 10 || (n < 14 && /\p{Lu}/u.test(lauf[i + 1] || ''))) return z; n = 0; return STRICH; });
-    })
-    .replace(/(?<=(?:straße|strasse|str\.|weg|allee|platz|gasse|ring|damm|ufer|chaussee)) (?=\d{1,4}(?:[.,]\d{2})?[ \t]*(?:%|€|Euro|EUR|Uhr|Prozent)(?!\p{L}))/gu, LUECKE);
-}
-const bremsenZurueck = (t) => t.replaceAll(STRICH, '-').replaceAll(LUECKE, ' ');
-
 /**
  * Telefonnummern mit Klammer oder Schrägstrich ohne „Tel.“ davor – „+49 (0) 4321 987654“, „(04321) 987654“, „04321 / 98 76 54“ – kennt weder Modul 25
  * noch die Maske (Fund HS-WPP über HS5, 22.12.2026). Nur mit Vorwahl (+49, 0049, (0…), 0… /) und 7 bis 15 Ziffern; ein Muster ohne Verschachtelung.
@@ -154,45 +81,37 @@ export function telefonStellen(text) {
     .filter((m) => { const n = m[0].replace(/\D/g, '').length; return n >= 7 && n <= 15 && /[(/]/.test(m[0]); }).map((m) => ({ ab: m.index, bis: m.index + m[0].length, typ: 'TELEFON' }));
 }
 
-/** Maske mit allem davor und danach. Straßen und Telefonnummern stehen währenddessen als ⟦S1⟧ da (wie Firmen als ⟦F1⟧), dann als ⟦ADRESSE-n⟧, ⟦TELEFON-n⟧. */
-function maskiereMitSchutz(maskieren, P, text, profil, map) {
+/** Maske mit den Telefonnummern davor und danach: sie stehen währenddessen als ⟦F9001⟧ da (Firmen-Merker, die Maske lässt sie stehen), dann als ⟦TELEFON-n⟧. */
+function maskiereMitTelefon(maskieren, P, text, profil, map) {
   const funde = []; let t = '', p = 0;
-  for (const { ab, bis, typ } of [...strassenStellen(text), ...telefonStellen(text)].sort((a, b) => a.ab - b.ab)) {
-    if (ab < p) continue;
-    const w = text.slice(ab, bis); let i = funde.findIndex((x) => x.w === w && x.typ === typ); if (i < 0) i = funde.push({ w, typ }) - 1; t += text.slice(p, ab) + `⟦S${i + 1}⟧`; p = bis;
-  }
-  const r = maskieren(P, bremsenLoesen(t + text.slice(p)), profil, map);
+  for (const { ab, bis } of telefonStellen(text)) { const w = text.slice(ab, bis); let i = funde.indexOf(w); if (i < 0) i = funde.push(w) - 1; t += text.slice(p, ab) + `⟦F${9001 + i}⟧`; p = bis; if (funde.length > 900) break; }
+  const r = maskieren(P, t + text.slice(p), profil, map, { firmen: true });
   if (!r.map || !(r.schonPseudonymisiert === false)) return r; // hält der Riegel in sicherVerdecken an
-  const neu = Object.fromEntries(Object.entries(r.map).map(([k, w]) => [k, typeof w === 'string' ? bremsenZurueck(w) : w]));
-  const marke = funde.map(({ w, typ }) => {
-    let k = Object.keys(neu).find((x) => neu[x] === w && x.startsWith(`⟦${typ}-`));
-    if (!k) { k = `⟦${typ}-${Math.max(0, ...Object.keys(neu).map((x) => (x.startsWith(`⟦${typ}-`) ? parseInt(x.slice(typ.length + 2), 10) || 0 : 0))) + 1}⟧`; neu[k] = w; }
+  const neu = { ...r.map }, marke = funde.map((w) => {
+    let k = Object.keys(neu).find((x) => neu[x] === w && x.startsWith('⟦TELEFON-'));
+    if (!k) { k = `⟦TELEFON-${Math.max(0, ...Object.keys(neu).map((x) => (x.startsWith('⟦TELEFON-') ? parseInt(x.slice(9), 10) || 0 : 0))) + 1}⟧`; neu[k] = w; }
     return k;
   });
-  const setzen = (x) => (typeof x === 'string' ? bremsenZurueck(x).replace(/⟦S(\d+)⟧/g, (z, i) => marke[i - 1] || z) : x);
+  const setzen = (x) => (typeof x === 'string' ? x.replace(/⟦F(9\d{3})⟧/g, (z, n) => marke[n - 9001] || z) : x);
   return { ...r, text: setzen(r.text), leck: setzen(r.leck), map: neu };
 }
 
 /**
- * Klartext verdecken. namensTeile kommt aus derselben Maske. Rückgabe trägt dazu teile: erkannte Teile von Doppelnamen, die auch in den
- * nächsten Texten eines Auftrags gelten sollen. firmen: { schuetzen, zurueck } aus firmenSchuetzen (setzt eigene Zeichen ⟦F1⟧, darum erst nach dem Entschärfen).
+ * Klartext verdecken. Straßen, Strich-Zeilen und Teile von Doppelnamen kann die Maske seit Familienakte 2.28.137 selbst. Rückgabe trägt dazu teile:
+ * erkannte Doppelnamen; als zusatz mitgegeben gelten sie auch in Texten, die vorher drankommen (Mail und Wunsch). firmen: { schuetzen, zurueck } aus firmenSchuetzen (setzt eigene Zeichen ⟦F1⟧, darum erst nach dem Entschärfen).
  * Rückgabe: { text, map, leck, gestoppt }. gestoppt → text ist leer, map unverändert, leck gesetzt: nichts darf hinaus.
  */
 export function sicherVerdecken(o) {
   // Wirft die Maske, geht nichts hinaus. Ihr Fehlertext kann den Wert selbst enthalten (Fund HS-WPP, 22.12.2026): nie weitergeben, nie protokollieren.
   try { return verdeckenOhneNetz(o); } catch { return { text: '', map: o.map || {}, leck: FEHLER, gestoppt: true }; }
 }
-function verdeckenOhneNetz({ maskieren, namensTeile, P, firmen, text, profil, map = {} }) {
+function verdeckenOhneNetz({ maskieren, P, firmen, text, profil, map = {} }) {
   const liste = (l) => (l || []).map(entschaerfen).filter((x) => x.length <= 300); // länger ist kein Name; ab etwa 10000 Zeichen wirft die Maske
   const p = { ...profil, personen: liste(profil.personen), stellen: liste(profil.stellen), nieVerdecken: liste(profil.nieVerdecken), zusatz: liste(profil.zusatz) };
   return mitUrschrift(klammern(String(text ?? '')), map, (glatt, vorher) => {
-    const roh = klammern(glatt), geschuetzt = firmen.schuetzen(roh); let r = maskiereMitSchutz(maskieren, P, geschuetzt, p, vorher);
+    const r = maskiereMitTelefon(maskieren, P, firmen.schuetzen(klammern(glatt)), p, vorher);
     if (r.schonPseudonymisiert !== false) return { text: '', map, leck: GESTOPPT, gestoppt: true };
-    const teile = namensTeile ? doppelnamenTeile({ namensTeile, map: r.map, text: roh, personen: p.personen, unsicher: r.unsicher, nie: [...p.nieVerdecken, ...p.stellen] }) : [];
-    if (teile.some((x) => new RegExp(`(?<![\\p{L}\\p{N}])${wort(x)}(?![\\p{L}\\p{N}])(?![^⟦⟧]*⟧)`, 'iu').test(r.text))) {
-      r = maskiereMitSchutz(maskieren, P, geschuetzt, { ...p, zusatz: [...p.zusatz, ...teile] }, vorher);
-      if (r.schonPseudonymisiert !== false) return { text: '', map, leck: GESTOPPT, gestoppt: true };
-    }
+    const teile = Object.entries(r.map).filter(([k, w]) => /^⟦(?:NAME|PERSON)-\d+⟧$/.test(k) && /\p{L}-\p{L}/u.test(w) && !/[\d@]/.test(w)).map(([, w]) => w);
     return { text: firmen.zurueck(r.text).replace(/^⟦PSEUDONYMISIERT[^⟧]*⟧\n?/, ''), map: r.map, leck: r.leck, teile, gestoppt: false };
   });
 }
