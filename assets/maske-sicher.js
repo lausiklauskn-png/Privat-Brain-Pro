@@ -64,7 +64,7 @@ export const entschaerfen = (text) => klammern(ohneUnsichtbare(text));
  * 120 Zeichen zurück, Teil für Teil. Rückgabe: Stellen { ab, bis }. Ohne Hausnummer bleibt es lesbar („Karl-Marx-Straße ist gesperrt“).
  */
 const STRASSENWORT = /(?<![\p{L}\p{N}])(?:Straße|Strasse|STRASSE|STRAßE|straße|strasse|Str|STR|str|Weg|WEG|Allee|ALLEE|Platz|PLATZ|Gasse|GASSE|Ring|RING|Damm|DAMM|Ufer|UFER|Chaussee|CHAUSSEE)(?!\p{L})\.?/gu;
-const HAUSNUMMER = '(?!(?:19|20)\\d{2}(?!\\d))\\d{1,4}(?:[ \\t]?[a-zA-Z](?![\\p{L}\\p{N}]))?(?:[ \\t]?[-/][ \\t]?\\d{1,4}[a-zA-Z]?(?![\\p{L}\\p{N}]))?(?![\\p{L}\\p{N}]|[.,:]\\d|\\.[ \\t]*\\p{L}|[ \\t]*(?:%|€|Euro|EUR|Uhr|Prozent|Stück|Meter|km|m|cm|Tage?|Wochen?|Monate?|Jahre?|Stunden?|Minuten?|Personen|Plätze|von|bis)(?![\\p{L}]))';
+const HAUSNUMMER = '(?!(?:19|20)\\d{2}(?!\\d))\\d{1,4}(?:[ \\t]?[a-zA-Z](?![\\p{L}\\p{N}]))?(?:[ \\t]?[-/][ \\t]?\\d{1,4}[a-zA-Z]?(?![\\p{L}\\p{N}]))?(?![\\p{L}\\p{N}]|[.,:](?!\\d{5}[ \\t]+\\p{Lu})\\d|\\.[ \\t]*\\p{L}|[ \\t]*(?:%|€|Euro|EUR|Uhr|Prozent|Stück|Meter|km|m|cm|Tage?|Wochen?|Monate?|Jahre?|Stunden?|Minuten?|Personen|Plätze|von|bis)(?![\\p{L}]))';
 const NUMMER_DANACH = new RegExp(`^[ \\t]?${HAUSNUMMER}`, 'u'), ZUSATZ_DANACH = new RegExp(`^[ \\t]+(?:der|des|dem|am|an der|an den|zum|zur|von)[ \\t]+(?:\\d{1,2}\\.[ \\t]+)?\\p{Lu}[\\p{L}-]{1,40}(?:[ \\t]+\\p{Lu}[\\p{L}-]{1,40})?[ \\t]+${HAUSNUMMER}`, 'u');
 const KEIN_VORWORT = new Set('der die das den dem des ein eine einen einem einer eines dieser diese dieses diesen diesem jeder jede jedes im am in an auf auch ab aus bei beim zum zur vom von mit nach und oder unser unsere ihr ihre mein meine sein seine kein keine erster erste zweiter zweite dritter dritte letzter letzte nächster nächste freier freie herr herrn frau familie wohnhaft anschrift adresse straße strasse platz weg etage tel telefon'.split(' '));
 const KEINE_STRASSE = /^(?:arbeits|zahlungs|anlage|tabelle|seite|stufe|woche|punkt|abschnitt|kapitel|rang|sitz|steh|stell|park|raum|zimmer|gleis|halle)$|(?:ungs|eits|ions|täts|dienst|schul|rechts|nummer|datum|zeichen|jahr|tag)$/iu;
@@ -106,7 +106,7 @@ export function bremsenLoesen(text) {
     })
     .replace(/(?<=(?:straße|strasse|str\.|weg|allee|platz|gasse|ring|damm|ufer|chaussee)) (?=\d{1,4}(?:[.,]\d{2})?[ \t]*(?:%|€|Euro|EUR|Uhr|Prozent)(?!\p{L}))/gu, LUECKE);
 }
-const bremsenZurueck = (t) => t.replaceAll(STRICH, '-').replaceAll(LUECKE, ' ');
+const bremsenZurueck = (t) => t.replaceAll(STRICH, '-').replaceAll(LUECKE, ' ').replaceAll('\uE002', ',');
 
 /**
  * Telefonnummern mit Klammer oder Schrägstrich ohne „Tel.“ davor – „+49 (0) 4321 987654“, „(04321) 987654“, „04321 / 98 76 54“ – kennt weder Modul 25
@@ -118,14 +118,31 @@ export function telefonStellen(text) {
     .filter((m) => { const n = m[0].replace(/\D/g, '').length; return n >= 7 && n <= 15 && /[(/]/.test(m[0]); }).map((m) => ({ ab: m.index, bis: m.index + m[0].length, typ: 'TELEFON' }));
 }
 
+/**
+ * Nachnamen in GROSS nach einer Anrede („Frau Mara TESTFELD“, „Herr VON TESTFELD“, „FRAU TESTFELD“) ließ die Maske lesbar (Fund Private Akte über HS5,
+ * 22.12.2026). Sie gelten als zusatz: überall verdeckt, auch „Testfeld“. Kommt die Maske mit Familienakte #466 hier an und kann es, kann der Teil weg.
+ */
+const KEIN_GROSSNAME = /^(?:UND|ODER|IST|SIND|WAR|HAT|WIRD|DER|DIE|DAS|DEN|DEM|IM|IN|AN|AM|ZU|FÜR|MIT|BITTE|NICHT|ALS|PDF|GMBH|AG|KG|SE)$/;
+export function grossNamen(text, nie = []) {
+  const weg = new Set(nie.map((x) => x.toLowerCase())), aus = new Set();
+  for (const m of text.matchAll(/(?<!\p{L})(?:Herrn?|HERRN?|Frau|FRAU|Familie|FAMILIE|Fam\.|Eheleute|EHELEUTE)[ \t]+((?:\p{Lu}[\p{L}.-]{0,30}[ \t]+|(?:von|van|zu|zur|der|den|de)[ \t]+){0,4}\p{Lu}[\p{Lu}-]{1,40})(?!\p{L})/gu))
+    for (const w of m[1].split(/[ \t]+/)) if (/^\p{Lu}[\p{Lu}-]{2,}$/u.test(w) && !/^(?:VON|VAN|ZUR|DER|DEN|DR|PROF)$/.test(w) && !KEIN_GROSSNAME.test(w) && !weg.has(w.toLowerCase())) aus.add(w);
+  return [...aus];
+}
+
+/** „Lindenweg 17,2. OG“, „Karl-Marx-Straße 5,3. Stock“: die Maske hielt die Hausnummer für eine Kommazahl (ebd.). Für die Dauer der Maske steht dort ein Zeichen aus dem privaten Bereich. */
+const KOMMA = '\uE002';
+const hausKomma = (text) => text.replace(/(?<=(?:straße|strasse|str\.|weg|allee|platz|gasse|ring|damm|ufer|chaussee)[ \t]?\d{1,4}[a-z]?),(?=\d{1,3}(?!\d))(?!00(?!\d))(?!\d+[ \t]*(?:€|Euro|EUR|%|Prozent|Uhr|km|Kilometer|m|cm|Meter|qm|kg|Std|Stunden|Tage|Wochen|Monate|Jahre)(?!\p{L}))/giu, (z, ab) => (/(?:park|stell|sitz|liege|steh)platz[ \t]?\d{1,4}$/i.test(text.slice(Math.max(0, ab - 20), ab)) ? z : KOMMA));
+const kommaZurueck = (x) => (typeof x === 'string' ? x.replaceAll(KOMMA, ',') : x);
+
 /** Maske mit allem davor und danach. Straßen und Telefonnummern stehen währenddessen als ⟦S1⟧ da (wie Firmen als ⟦F1⟧), dann als ⟦ADRESSE-n⟧, ⟦TELEFON-n⟧. */
 function maskiereMitSchutz(maskieren, P, text, profil, map) {
   const funde = []; let t = '', p = 0;
-  for (const { ab, bis, typ } of [...strassenStellen(text), ...telefonStellen(text)].sort((a, b) => a.ab - b.ab)) {
+  for (const { ab, bis, typ } of [...strassenStellen(hausKomma(text)), ...telefonStellen(text)].sort((a, b) => a.ab - b.ab)) {
     if (ab < p) continue;
     const w = text.slice(ab, bis); let i = funde.findIndex((x) => x.w === w && x.typ === typ); if (i < 0) i = funde.push({ w, typ }) - 1; t += text.slice(p, ab) + `⟦S${i + 1}⟧`; p = bis;
   }
-  const r = maskieren(P, bremsenLoesen(t + text.slice(p)), profil, map);
+  const r = maskieren(P, hausKomma(bremsenLoesen(t + text.slice(p))), { ...profil, zusatz: [...(profil.zusatz || []), ...grossNamen(text, profil.nieVerdecken)] }, map);
   if (!r.map || !(r.schonPseudonymisiert === false)) return r; // hält der Riegel in sicherVerdecken an
   const neu = Object.fromEntries(Object.entries(r.map).map(([k, w]) => [k, typeof w === 'string' ? bremsenZurueck(w) : w]));
   const marke = funde.map(({ w, typ }) => {
