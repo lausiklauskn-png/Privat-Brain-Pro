@@ -12,7 +12,7 @@ globalThis.window = globalThis; vm.runInThisContext(readFileSync(join(R, 'module
 const P = globalThis.SbkimPseudonym, M = await lade('assets/maske/maske.js'), S = await lade('assets/sortierkern/ki-sortieren.js'), H = await lade('assets/maske-sicher.js');
 const FIRMA = 'Stadtwerke Beispielstadt GmbH', GEHEIM = /Kowalski|Erika|DE89 ?3704/i;
 const KLAR = `Sehr geehrte Frau Erika Kowalski,\nIBAN DE89 3704 0044 0532 0130 00. Die ${FIRMA} schreibt.`;
-const verdecke = (text, extra = {}, maskieren = M.maskieren) => H.sicherVerdecken({ maskieren, P, firmen: S.firmenSchuetzen([FIRMA]), text, profil: { personen: ['Erika Kowalski'], stellen: [], nieVerdecken: [FIRMA], ...extra } });
+const verdecke = (text, extra = {}, maskieren = M.maskieren) => H.sicherVerdecken({ maskieren, namensTeile: M.namensTeile, P, firmen: S.firmenSchuetzen([FIRMA]), text, profil: { personen: ['Erika Kowalski'], stellen: [], nieVerdecken: [FIRMA], ...extra } });
 
 const direkt = M.maskieren(P, '⟦NAME-1⟧ ⟦NAME-2⟧ ⟦NAME-3⟧\n' + KLAR, { personen: [], stellen: [] }, {});
 if (direkt.schonPseudonymisiert && GEHEIM.test(direkt.text)) console.log('· Die gepinnte Maske allein hat die Lücke noch (Quelle Familienakte) – die Hülle ist nötig.');
@@ -63,7 +63,7 @@ const nfdText = 'Sehr geehrte Frau Brünkhöfer, schöne Grüße für Brünkhöf
 ok('Rückweg: zerlegte Umlaute bleiben zerlegt', zurueck(nfdR) === nfdText && !/nkh/.test(nfdR.text), sagt(nfdR));
 const mitAD = BUNT.replaceAll('ink', 'in\u00ADk'), adR = verdecke(mitAD, { personen: [] });
 ok('Rückweg: nur unsichtbare Zeichen fehlen danach', zurueck(adR) === BUNT, sagt(adR));
-const eins = verdecke('Sehr geehrte Frau Quasten\u2011Brinkhoff, hallo.', { personen: [] }), weiter = (text) => H.sicherVerdecken({ maskieren: M.maskieren, P, firmen: S.firmenSchuetzen([FIRMA]), text, profil: { personen: [], stellen: [], nieVerdecken: [FIRMA] }, map: eins.map });
+const eins = verdecke('Sehr geehrte Frau Quasten\u2011Brinkhoff, hallo.', { personen: [] }), weiter = (text) => H.sicherVerdecken({ maskieren: M.maskieren, namensTeile: M.namensTeile, P, firmen: S.firmenSchuetzen([FIRMA]), text, profil: { personen: [], stellen: [], nieVerdecken: [FIRMA] }, map: eins.map });
 const A2 = 'Anruf von Quasten-Brinkhoff.', B2 = 'Anruf\u00A0von Quasten\u2011Brinkhoff.', a2 = weiter(A2), b2 = weiter(B2);
 ok('Zuordnung geht im nächsten Text weiter: beide Schreibweisen verdeckt, beide genau zurück', zurueck(a2) === A2 && zurueck(b2) === B2 && !/Quasten|Brinkhoff/.test(a2.text + b2.text) && b2.text.includes(Object.keys(eins.map)[0]) && Object.entries(eins.map).every(([k, w]) => a2.map[k] === w && b2.map[k] === w), sagt(a2) + sagt(b2));
 const F2 = `Die ${FIRMA.toUpperCase()} schreibt\u00A0Ihnen: Diagnose: I10.9, Lindenweg\u00A07 in\u00A0Kiel, Haus\u00A0über Nacht.`, f2 = verdecke(F2, { personen: [] });
@@ -77,6 +77,16 @@ for (let i = 0; i < 400; i++) {
   if (zurueck(r) !== x || muster(r.text) !== muster(g.text) || r.leck !== g.leck) schief.push(JSON.stringify(x) + ' → ' + sagt(r));
 }
 ok('400 gemischte Texte: Rückweg genau, verdeckt genau dasselbe wie in der geglätteten Fassung', !schief.length, schief.length + ' schief: ' + schief[0]);
+// Teile verdeckter Doppelnamen (Fund Datei-Organizer über HS5)
+for (const [name, text, extra, weg] of [
+  ['nach Anrede, ohne Profil', 'Frau Mara Müller-Lüdtke bittet um Rückruf. Lüdtke zahlt morgen, Müller nicht.', { personen: [] }, /Müller|Lüdtke/],
+  ['nur der Nachname nach Anrede', 'Sehr geehrte Frau Quasten-Brinkhoff,\ndanke. Brinkhoff kommt, Quasten auch.', { personen: [] }, /Quasten|Brinkhoff/],
+  ['Name aus dem Profil, ohne Anrede', 'Mara Müller-Lüdtke war da. Lüdtke zahlt.', { personen: ['Mara Müller-Lüdtke'] }, /Müller|Lüdtke/],
+  ['mit besonderem Bindestrich', 'Frau Quasten\u2011Brinkhoff. Brinkhoff kommt.', { personen: [] }, /Quasten|Brinkhoff/],
+]) { const r = verdecke(text, extra); ok(`Doppelname, ${name}: auch die einzelnen Teile sind verdeckt, der Rückweg stimmt`, !weg.test(r.text) && !r.leck && zurueck(r) === text, sagt(r)); }
+const amt = verdecke('Rhein-Main-Verkehrsverbund schreibt: Der Main steigt. Kfz-Haftpflicht Versicherung: Die Haftpflicht endet.', { personen: ['Rhein-Main-Verkehrsverbund'] });
+ok('Doppelname: ein Absender mit Bindestrich und ein bloßes Wortpaar machen Allerweltswörter nicht zu Platzhaltern', /Der Main steigt/.test(amt.text) && /Die Haftpflicht endet/.test(amt.text), sagt(amt));
+ok('Doppelname: die Teile gehen für die nächsten Texte mit hinaus', JSON.stringify(verdecke('Frau Mara Müller-Lüdtke ruft an.', { personen: [] }).teile) === '["Müller","Lüdtke"]');
 const rumpf = (t) => (t.match(/function mitUrschrift\([\s\S]*?\n\}/) || [''])[0];
 ok('Wächter: mitUrschrift in index.html ist zeichengleich mit der Hülle', rumpf(seite).length > 500 && rumpf(seite) === rumpf(readFileSync(join(R, 'assets/maske-sicher.js'), 'utf8')));
 const vorbei = [];

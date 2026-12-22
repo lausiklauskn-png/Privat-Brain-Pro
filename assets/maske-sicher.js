@@ -57,16 +57,44 @@ const klammern = (text) => text.replace(/\[\[([A-Z][A-Z0-9_]*_\d+)\]\]/g, '($1)'
 /** Unsichtbares heraus, dann fremde Platzhalter lesbar machen: ⟦NAME-1⟧ → (NAME-1), alte Form [[NAME_1]] → (NAME_1). Zum Erkennen; der Text selbst geht roh in sicherVerdecken. */
 export const entschaerfen = (text) => klammern(ohneUnsichtbare(text));
 
+const ANREDE_VOR = '(?:Herrn?|Frau|Familie|Eheleute|Liebe[rs]?|Hallo|Dr\\.|Prof\\.)\\s+(?:(?:Dr\\.|Prof\\.)\\s+)*';
+const wort = (w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
 /**
- * Klartext verdecken. firmen: { schuetzen, zurueck } aus firmenSchuetzen (setzt eigene Zeichen ⟦F1⟧, darum erst nach dem Entschärfen).
+ * Teile verdeckter Doppelnamen (Fund Datei-Organizer über HS5, 22.12.2026): „Frau Mara Müller-Lüdtke … Lüdtke zahlt morgen“ ließ „Lüdtke“ ohne
+ * Leck lesbar, denn die Maske trennt Namen nur am Leerzeichen. namensTeile (aus der Maske) siebt Feld-, Haupt- und Allerweltswörter aus.
+ * Nur, was sicher ein Mensch ist: Vor- und Nachname (nicht das bloß „mögliche“ Wortpaar dieses Textes) oder ein Name nach Anrede – ein
+ * Absender wie „Rhein-Main-Verkehrsverbund“ macht nicht überall „Main“ zum Platzhalter.
+ */
+export function doppelnamenTeile({ namensTeile, map, text, personen = [], unsicher = [], nie = [] }) {
+  const klein = (l) => new Set(l.map((x) => x.trim().toLowerCase())), offen = klein(unsicher), fest = klein(personen), hier = (n) => new RegExp(`(?<![\\p{L}\\p{N}])${wort(n)}(?![\\p{L}\\p{N}])`, 'iu').test(text);
+  const namen = [...new Set([...personen, ...Object.entries(map).filter(([k]) => /^⟦(?:NAME|PERSON)-\d+⟧$/.test(k)).map(([, w]) => w)])].filter((n) => /\p{L}-\p{L}/u.test(n) && !/[\d@]/.test(n));
+  const sicher = namen.filter((n) => {
+    const w = n.trim().split(/\s+/), k = n.trim().toLowerCase();
+    if (new RegExp(ANREDE_VOR + wort(n.trim()) + '(?![\\p{L}\\p{N}])', 'u').test(text)) return true;
+    if (w.length > 1 && fest.has(k) && hier(n)) return true; // bekannter Mensch, steht in diesem Text
+    if (offen.has(k)) return false;
+    return w.length > 1 ? hier(n) || !w.slice(0, -1).some((x) => x.includes('-')) : !fest.has(k);
+  });
+  const verboten = klein(nie), teile = sicher.flatMap((n) => n.split(/\s+/).filter((w) => w.includes('-')).map((w) => w.replace(/-/g, ' ')));
+  return namensTeile(teile, verboten, new Set([...verboten].flatMap((x) => x.split(/[\s-]+/)).filter((x) => x.length >= 3)), text);
+}
+
+/**
+ * Klartext verdecken. namensTeile kommt aus derselben Maske. Rückgabe trägt dazu teile: erkannte Teile von Doppelnamen, die auch in den
+ * nächsten Texten eines Auftrags gelten sollen. firmen: { schuetzen, zurueck } aus firmenSchuetzen (setzt eigene Zeichen ⟦F1⟧, darum erst nach dem Entschärfen).
  * Rückgabe: { text, map, leck, gestoppt }. gestoppt → text ist leer, map unverändert, leck gesetzt: nichts darf hinaus.
  */
-export function sicherVerdecken({ maskieren, P, firmen, text, profil, map = {} }) {
+export function sicherVerdecken({ maskieren, namensTeile, P, firmen, text, profil, map = {} }) {
   const liste = (l) => (l || []).map(entschaerfen);
   const p = { ...profil, personen: liste(profil.personen), stellen: liste(profil.stellen), nieVerdecken: liste(profil.nieVerdecken), zusatz: liste(profil.zusatz) };
   return mitUrschrift(klammern(String(text ?? '').replace(UNSICHTBAR, '')), map, (glatt, vorher) => {
-    const r = maskieren(P, firmen.schuetzen(klammern(glatt)), p, vorher);
+    const roh = klammern(glatt), geschuetzt = firmen.schuetzen(roh); let r = maskieren(P, geschuetzt, p, vorher);
     if (r.schonPseudonymisiert !== false) return { text: '', map, leck: GESTOPPT, gestoppt: true };
-    return { text: firmen.zurueck(r.text).replace(/^⟦PSEUDONYMISIERT[^⟧]*⟧\n?/, ''), map: r.map, leck: r.leck, gestoppt: false };
+    const teile = namensTeile ? doppelnamenTeile({ namensTeile, map: r.map, text: roh, personen: p.personen, unsicher: r.unsicher, nie: [...p.nieVerdecken, ...p.stellen] }) : [];
+    if (teile.some((x) => new RegExp(`(?<![\\p{L}\\p{N}])${wort(x)}(?![\\p{L}\\p{N}])(?![^⟦⟧]*⟧)`, 'iu').test(r.text))) {
+      r = maskieren(P, geschuetzt, { ...p, zusatz: [...p.zusatz, ...teile] }, vorher);
+      if (r.schonPseudonymisiert !== false) return { text: '', map, leck: GESTOPPT, gestoppt: true };
+    }
+    return { text: firmen.zurueck(r.text).replace(/^⟦PSEUDONYMISIERT[^⟧]*⟧\n?/, ''), map: r.map, leck: r.leck, teile, gestoppt: false };
   });
 }

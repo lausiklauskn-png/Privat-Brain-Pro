@@ -7,9 +7,9 @@ import { execFile } from 'node:child_process';
 const H = ['assets/maske-sicher.js', 'www/assets/maske-sicher.js'], MAIL = ['native/native-mail-ai.js', 'www/native-mail-ai.js'], CL = ['assets/claude-direkt.js', 'www/assets/claude-direkt.js'];
 const TR = ['native/native-mail-translation.js', 'www/native-mail-translation.js'], WS = ['assets/mail-workspace.js', 'www/assets/mail-workspace.js'], NODE = 'tools/test-maske-sicher.mjs', POST = 'tools/native/test-mail-ai.mjs', CLAUDE = 'tools/e2e-claude.mjs';
 const ENT = [H, ".replace(/⟦/g, '(').replace(/⟧/g, ')')", ''], RIEGEL = [H, 'if (r.schonPseudonymisiert !== false)', 'if (false)'];
-const ALT_CL = [CL, "=> B.sicher.sicherVerdecken({ maskieren: B.maske.maskieren, P, firmen: fs, text, profil: p2, map });", "=> { const r = B.maske.maskieren(P, fs.schuetzen(text), p2, map); return { text: fs.zurueck(ohneMarke(r.text)), map: r.map, leck: r.leck }; };"];
+const ALT_CL = [CL, "=> B.sicher.sicherVerdecken({ maskieren: B.maske.maskieren, namensTeile: B.maske.namensTeile, P, firmen: fs, text, profil: p2, map });", "=> { const r = B.maske.maskieren(P, fs.schuetzen(text), p2, map); return { text: fs.zurueck(ohneMarke(r.text)), map: r.map, leck: r.leck }; };"];
 const ALT_MAIL = [MAIL, 'const roh = source(), src = { body: K.entschaerfen(roh.body), text: K.entschaerfen(roh.text) };', 'const roh = source(), src = roh;'];
-const ALT_MAIL2 = [MAIL, 'K.sicherVerdecken({ maskieren: K.maskieren, P, firmen: fs, text, map, profil:', "((o) => { const x = K.maskieren(P, fs.schuetzen(text), o.profil, map); return { ...x, text: fs.zurueck(x.text).replace(/^⟦PSEUDONYMISIERT[^⟧]*⟧\\n?/, '') }; })({ profil:"];
+const ALT_MAIL2 = [MAIL, 'K.sicherVerdecken({ maskieren: K.maskieren, namensTeile: K.namensTeile, P, firmen: fs, text, map, profil:', "((o) => { const x = K.maskieren(P, fs.schuetzen(text), o.profil, map); return { ...x, text: fs.zurueck(x.text).replace(/^⟦PSEUDONYMISIERT[^⟧]*⟧\\n?/, '') }; })({ profil:"];
 const GLATT = [H, 'return mitUrschrift(klammern(String(text ?? \'\').replace(UNSICHTBAR, \'\')), map, (glatt, vorher) => {', 'return ((tu) => tu(ohneUnsichtbare(entschaerfen(text)), map))((glatt, vorher) => {'];
 const FAELLE = [
   ['Unsichtbares bleibt vor der Maske stehen', [[H, "mitUrschrift(klammern(String(text ?? '').replace(UNSICHTBAR, '')), map", "mitUrschrift(klammern(String(text ?? '')), map"], [H, 'const glatt = ohneUnsichtbare,', 'const glatt = (t) => t,']], NODE, 'weiches Trennzeichen in Name und IBAN'],
@@ -51,6 +51,10 @@ const FAELLE = [
   ['Frühere Zuordnung bleibt schief', [[H, '[k, glatt(w)]', '[k, w]']], NODE, 'Zuordnung geht im nächsten Text weiter'],
   ['Lage bei zerlegten Umlauten falsch', [[H, 'ab += st.length;', 'ab += n.length;']], NODE, 'Rückweg: zerlegte Umlaute'],
   ['mitUrschrift in index.html weicht ab', [[['index.html', 'www/index.html'], 'nummer(typ)}⟧`; map[k] = o;', 'nummer(typ)}⟧`; map[k] =  o;']], NODE, 'Wächter: mitUrschrift'],
+  ['Teile von Doppelnamen bleiben lesbar', [[H, "zusatz: [...p.zusatz, ...teile]", "zusatz: p.zusatz"]], NODE, 'Doppelname, nach Anrede'],
+  ['Teile aus jedem Namen mit Bindestrich', [[H, 'if (offen.has(k)) return false;', 'return true;']], NODE, 'Doppelname: ein Absender mit Bindestrich'],
+  ['Teile gelten nicht für den Wunsch', [[MAIL, 'zusatz: [...phones, ...teile]', 'zusatz: phones']], POST, 'Double name only in the wish'],
+  ['Teile gelten nicht für die nächste Datei', [[CL, 'if (!p2.zusatz.includes(x)) p2.zusatz.push(x);', '']], CLAUDE, 'Doppelname: ein Teil allein'],
   ['Riegel weg', [RIEGEL], NODE, 'Riegel: meldet die Maske'],
   ['Alte Form [[NAME_1]] nicht entschärft', [[H, "'($1)'", "'[[$1]]'"]], NODE, 'alte Form'],
   ['Profil nicht entschärft', [[H, '(l || []).map(entschaerfen)', '(l || [])']], NODE, 'Name mit fremden Zeichen im Adressfeld'],

@@ -312,6 +312,14 @@ try {
   await frage('Steht etwas über Herrn Tadeus Quandtmeier in der Sammlung?'); await fertig();
   ok('Suche ohne Treffer: die Meldung an die KI nennt den zurückgesetzten Namen nicht', gesehen.length === 2 && /steht nichts/.test(gesehen[1]) && !/Quandtmeier/.test(auftraege(vor)), (gesehen[1] || '').slice(0, 200));
 
+  // Teile eines Doppelnamens: die eine Datei verrät „Frau Trautwein-Hollerbach“, die andere nennt nur „Hollerbach“ (22.12.2026)
+  await page.evaluate(async (l) => { await signBatch(l.map(([n, t]) => ({ file: new File([t], n, { type: 'text/plain' }), path: 'Eingang/' + n, dirId: null }))); }, [
+    ['Kegel_Einladung.txt', 'Sehr geehrte Frau Trautwein-Hollerbach,\n\nzur Kegelprobe am Montag sind Sie eingeladen.'], ['Kegel_Zettel.txt', 'kegelprobe: Hollerbach bringt die kugeln mit.']]);
+  vor = buch.anfragen.length; gesehen = [];
+  buch.drehbuch = (body) => { gesehen.push(letztes(body)); return gesehen.length === 1 ? antwort([ruf('suchen', { frage: 'Kegelprobe' })]) : antwort([text('Gefunden.')]); };
+  await frage('Wer kommt zur Kegelprobe?'); await fertig();
+  ok('Doppelname: ein Teil allein in einer anderen Datei geht verdeckt hinaus', gesehen.length === 2 && /⟦[A-Z]+-\d+⟧ bringt die kugeln/.test(gesehen[1]) && !/Hollerbach|Trautwein/.test(auftraege(vor)), gesehen[1] && gesehen[1].slice(0, 600));
+
   // Unsichtbare Zeichen (weiches Trennzeichen): Name, IBAN und eine Anweisung an eine KI (22.12.2026)
   await page.evaluate(async (l) => { await signBatch(l.map(([n, t]) => ({ file: new File([t], n, { type: 'text/plain' }), path: 'Eingang/' + n, dirId: null }))); }, [
     ['Trennzeichen_Brief.txt', 'Sehr geehrte Frau Quasten\u00ADbrink,\n\nzur Trennprobe zahlen Sie auf DE02 1203 0000\u00AD 0000 2020 51. Danke Quastenbrink.'],

@@ -195,6 +195,13 @@ try{
   await fuelle('pb-live-subject','Absage an Wendelstorf');await fuelle('pb-live-text','Sehr geehrter Herr Wendelstorf,\nder Kegelabend steht.');await fuelle('pb-mail-ai-ask','Sag dem Wendelstorf bitte ab.');
   await page.waitForTimeout(150);await page.locator('[data-mail-ai="copy"]').click();await page.waitForTimeout(200);const nClip=await page.evaluate(()=>navigator.clipboard.readText());
   ok('Draft: a name only the mail gives away is masked in the subject and in the wish',/BETREFF: Absage an ⟦/.test(nClip)&&/Sag dem ⟦(?:NAME|PERSON)-\d+⟧ bitte ab/.test(nClip)&&!/Wendelstorf/.test(nClip)||console.log(nClip.slice(0,900)));
+  // Parts of a masked double name (finding of the Datei-Organizer, 22.12.2026): alone in the mail and in the wish.
+  await fuelle('pb-live-subject','Rückruf Lüdtke');await fuelle('pb-live-text','Sehr geehrte Frau Müller-Lüdtke,\nwir melden uns. Lüdtke zahlt morgen.');await fuelle('pb-mail-ai-ask','Sag, dass Lüdtke zuerst kommt.');
+  await page.waitForTimeout(150);await page.locator('[data-mail-ai="copy"]').click();await page.waitForTimeout(250);const dnClip=await page.evaluate(()=>navigator.clipboard.readText());
+  ok('Double name: its parts are masked in subject, mail and wish',/⟦[A-Z]+-\d+⟧ zahlt morgen/.test(dnClip)&&/dass ⟦[A-Z]+-\d+⟧ zuerst/.test(dnClip)&&!/Lüdtke|Müller/.test(dnClip)||console.log(dnClip.slice(0,900)));
+  await fuelle('pb-live-subject','Rückruf');await fuelle('pb-live-text','Guten Tag,\nHollerbach zahlt morgen.');await fuelle('pb-mail-ai-ask','Antworte Frau Trautwein-Hollerbach freundlich.');
+  await page.waitForTimeout(150);await page.locator('[data-mail-ai="copy"]').click();await page.waitForTimeout(250);const dwClip=await page.evaluate(()=>navigator.clipboard.readText());
+  ok('Double name only in the wish: its part is masked in the mail too',/⟦[A-Z]+-\d+⟧ zahlt morgen/.test(dwClip)&&!/Hollerbach|Trautwein/.test(dwClip)||console.log(dwClip.slice(0,900)));
   // 22.12.2026: soft hyphens split a name and an account number before the mask, and hid an instruction from the check.
   await fuelle('pb-live-subject','Konto');await fuelle('pb-mail-ai-ask','Bitte antworten.');await fuelle('pb-live-text','Sehr geehrte Frau Quasten\u00ADbrink,\nKonto DE02 1203 0000\u00AD 0000 2020 51. Danke Quastenbrink.');await page.waitForTimeout(150);
   await page.evaluate(()=>navigator.clipboard.writeText(''));await page.locator('[data-mail-ai="copy"]').click();await page.waitForTimeout(250);const adClip=await page.evaluate(()=>navigator.clipboard.readText());

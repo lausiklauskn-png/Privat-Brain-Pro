@@ -151,14 +151,15 @@
   }
   function torBauen(B, P, profil) {
     const firmen = [...new Set(profil.stellen.map(B.sicher.entschaerfen))], fs = B.sortier.firmenSchuetzen(firmen);
-    const p2 = { ...profil, personen: [...profil.personen], nieVerdecken: [...(profil.nieVerdecken || []), ...firmen] };
-    const verdecke = (text, map) => B.sicher.sicherVerdecken({ maskieren: B.maske.maskieren, P, firmen: fs, text, profil: p2, map });
+    const p2 = { ...profil, zusatz: [...(profil.zusatz || [])], personen: [...profil.personen], nieVerdecken: [...(profil.nieVerdecken || []), ...firmen] };
+    const verdecke = (text, map) => B.sicher.sicherVerdecken({ maskieren: B.maske.maskieren, namensTeile: B.maske.namensTeile, P, firmen: fs, text, profil: p2, map });
     const tor = {
       /** Namen, die ein Text verrät („Sehr geehrte Frau …“), gelten danach in jedem Text dieses Auftrags, auch ohne Anrede (22.12.2026). */
       lernen(text) {
         if (!String(text || '').trim()) return;
         const kennt = new Set(p2.personen.map((n) => n.toLowerCase()));
-        for (const [k, w] of Object.entries(verdecke(text, {}).map)) if (/^⟦(?:NAME|PERSON)-\d+⟧$/.test(k) && w.trim().length >= 3 && !kennt.has(w.toLowerCase())) p2.personen.push(w);
+        const r = verdecke(text, {}); for (const x of r.teile || []) if (!p2.zusatz.includes(x)) p2.zusatz.push(x);   // „Lüdtke“ aus „Müller-Lüdtke“
+        for (const [k, w] of Object.entries(r.map)) if (/^⟦(?:NAME|PERSON)-\d+⟧$/.test(k) && w.trim().length >= 3 && !kennt.has(w.toLowerCase())) p2.personen.push(w);
       },
       verdecken: verdecke,
       zurueck(text, map) { const r = B.maske.zurueckfuehren(P, text, map); return { text: ohneMarke(r.text), offen: r.offen }; },
