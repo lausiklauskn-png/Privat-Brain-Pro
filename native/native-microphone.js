@@ -200,16 +200,24 @@
         if (track !== undefined || !chosen) return original.apply(this, arguments);
         const recognizer = this;
         const finish = (kind) => { try { recognizer.dispatchEvent(new Event(kind)); } catch {} };
+        // 22.12.2026: stop()/abort() before the microphone is open used to get lost, and it listened anyway afterwards.
+        let given = false;
+        const own = () => { given = true; };
+        recognizer.stop = own; recognizer.abort = own;
+        const release = () => { if (recognizer.stop === own) delete recognizer.stop; if (recognizer.abort === own) delete recognizer.abort; };
         (async () => {
           if (!items) await load();
+          if (given) { release(); finish('end'); return; }
           const device = present();
-          if (!device) { note(copy().missing.replace('{name}', chosen.name)); finish('end'); paint(); return; }
+          if (!device) { note(copy().missing.replace('{name}', chosen.name)); release(); finish('end'); paint(); return; }
           let stream;
           try { stream = await media.getUserMedia({audio:{deviceId:{exact:device.id}}}); }
           catch (error) {
             if (/NotFound|Overconstrained/.test(error?.name || '')) note(copy().missing.replace('{name}', chosen.name));
-            finish('error'); finish('end'); return;
+            release(); if (!given) finish('error'); finish('end'); return;
           }
+          release();
+          if (given) { for (const t of stream.getTracks()) t.stop(); finish('end'); return; }
           const audio = stream.getAudioTracks()[0];
           recognizer.addEventListener('end', () => { for (const t of stream.getTracks()) t.stop(); }, {once:true});
           try { original.call(recognizer, audio); }

@@ -104,5 +104,20 @@ try{
     ok('Android im Kalender, Stopp während der Mikrofon-Suche: hört gar nicht erst zu',await page.evaluate(()=>mik.starts===0));
     await page.evaluate(()=>{mik.liste=null;window.griff=PBDiktat.sitzung('de-DE',()=>{},()=>{});});await da(page,()=>!!mik.liste);await page.evaluate(()=>mik.liste?.());
     ok('Android ohne Stopp: hört zu (die Probe misst etwas)',await da(page,()=>mik.starts===1));await ctx.close();}
+  /* 7 · Browser mit fest gewähltem Mikrofon (native-microphone.js) */
+  {const ctx=await browser.newContext(),page=await ctx.newPage(),url=`http://127.0.0.1:${server.address().port}/`;
+    await page.route('**/*',r=>r.request().url().startsWith(url)?r.continue():r.abort());
+    await page.addInitScript(()=>{
+      localStorage.setItem('pb_microphone_v1',JSON.stringify({id:'g1',name:'Funkgerät',kind:'other'}));
+      const m=window.mik={verlangt:0,starts:0,enden:0,spuren:[],auf:null};
+      window.SpeechRecognition=class extends EventTarget{start(){m.starts++;}stop(){this.dispatchEvent(new Event('end'));}abort(){this.stop();}};window.webkitSpeechRecognition=undefined;
+      Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{enumerateDevices:async()=>[{kind:'audioinput',deviceId:'g1',label:'Funkgerät'}],addEventListener(){},getUserMedia:()=>{m.verlangt++;return new Promise(g=>{m.auf=()=>{
+        const z=new AudioContext().createMediaStreamDestination();m.spuren.push(...z.stream.getTracks());g(z.stream);};});}}});
+      window.neu=()=>{const r=new SpeechRecognition();r.addEventListener('end',()=>m.enden++);r.start();return r;};});
+    await page.goto(url);await page.waitForFunction(()=>window.PBMicrophone&&window.PBWorkspace);
+    await page.evaluate(()=>{window.r1=neu();});const eins=await da(page,()=>mik.verlangt===1);await page.evaluate(()=>{r1.stop();mik.auf?.();});await ruhe(page);
+    ok('Browser mit gewähltem Mikrofon, Stopp vor dem Öffnen: hört nicht zu, Mikrofon zu',eins&&await page.evaluate(()=>mik.starts===0&&mik.enden===1&&mik.spuren.length===1&&mik.spuren.every(t=>t.readyState==='ended')),await page.evaluate(()=>({...mik,spuren:mik.spuren.map(t=>t.readyState)})));
+    await page.evaluate(()=>{window.r2=neu();});await da(page,()=>mik.verlangt===2);await page.evaluate(()=>mik.auf());const hoert=await da(page,()=>mik.starts===1);await page.evaluate(()=>r2.stop());
+    ok('Browser, gewöhnlicher Stopp: hörte zu, danach zu',hoert&&await page.evaluate(()=>mik.spuren.every(t=>t.readyState==='ended')));await ctx.close();}
 }finally{await browser?.close();server.close();}
 console.log(`${gruen} grün · ${rot} ROT`);process.exit(rot?1:0);

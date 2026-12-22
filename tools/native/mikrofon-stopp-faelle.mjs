@@ -11,4 +11,5 @@ export const FAELLE=[
   {name:'Testfeld: „Fertig“ während der Abfrage wirkungslos',datei:E,suche:"erlaubnis('testfeld', (g) => { aufn = g; })",ersatz:"erlaubnis('testfeld', () => {})",zeile:'Testfeld, während der Abfrage: „Fertig“'},
   {name:'Android hört nach dem Stopp doch zu',datei:S,suche:'if (frueh) return;',ersatz:'',zeile:'Android, Stopp während der Mikrofon-Suche'},
   {name:'Android im Kalender hört nach dem Stopp doch zu',datei:S,suche:'if (aus) return;   // inzwischen',ersatz:'   // inzwischen',zeile:'Android im Kalender, Stopp'},
+  {name:'Browser mit gewähltem Mikrofon hört nach dem Stopp doch zu',datei:'native-microphone.js',suche:'recognizer.stop = own; recognizer.abort = own;',ersatz:'',zeile:'Browser mit gewähltem Mikrofon, Stopp'},
 ];
