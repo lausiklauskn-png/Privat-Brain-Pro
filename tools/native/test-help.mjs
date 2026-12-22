@@ -53,7 +53,7 @@ async function fixture(touch=false){
       ProDevice:{async getInfo(){return{platform:'android',versionName:'fixture'};}},
       ProVault:{async state(){return{configured:false,unlocked:false,attachments:0,attachmentBytes:0};}},
       ProLinks:{async open({url}){fixtureLinks.push(url);return{ok:true};}},
-      ProProtect:{async state(){return{configured:false,unlocked:false,auto:false,keys:{}};}},
+      ProProtect:{async state(){window.pbProtectReads=(window.pbProtectReads||0)+1;return{configured:false,unlocked:false,auto:false,keys:{}};}},
       ProSemantic:{async getState(){return{installed:false,running:false,present:0,total:1024,crashes:0};}},
       ProFolders:{
         async state(){return{enabled:false,name:''};},
@@ -141,6 +141,9 @@ try{
   ok('A provider-key warning stays visible while the key instructions are collapsed',await page.locator('.pb-ai-key-warn').isVisible()&&await page.locator('.pb-ai-key-warn').evaluate(node=>!node.closest('[data-pb-help-content]'))&&await region(page,'key-instructions').evaluate(node=>node.hidden));
   await page.locator('#aiKey').fill('');await page.locator('#aiProvider').selectOption('');
   await toggle(page,'protection').click();
+  // Three seconds after start native-protect.js redraws this card by itself; until the next frame it has no help button. That redraw
+  // must be over first, otherwise it lands between the separate reads below (once red on 2026-12-22). Reads: start, then the timer.
+  await page.waitForFunction(()=>window.pbProtectReads>=2);await layoutReady(page);
   await page.evaluate(async()=>{window.helpOldProtection=document.querySelector('[data-pb-help-toggle=protection]');await PBSchutz.refresh();});
   await page.waitForFunction(()=>{const button=document.querySelector('[data-pb-help-toggle=protection]');return button&&button!==helpOldProtection&&button.getAttribute('aria-expanded')==='true';});
   ok('A real protection-card rebuild remounts connected help and preserves its requested open state',await region(page,'protection').isVisible()&&await toggle(page,'protection').evaluate(button=>button.closest('#schutzPlace')?.contains(document.getElementById(button.getAttribute('aria-controls'))))&&await page.locator('#schutzPlace>.pb-schutz-line').evaluateAll(nodes=>nodes.length>=4&&nodes.every(node=>!node.closest('[data-pb-help-content]'))));
