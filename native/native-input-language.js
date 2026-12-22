@@ -85,9 +85,9 @@
   }
   function positionQuick() {
     if(!quickMenu?.open)return;
-    const anchor=quickButton.getBoundingClientRect(),width=quickPopup.getBoundingClientRect().width,margin=8;
-    quickPopup.style.left=Math.max(margin,Math.min(anchor.left,document.documentElement.clientWidth-margin-width))+'px';
-    const below=Math.max(0,innerHeight-anchor.bottom-margin-4),above=Math.max(0,anchor.top-margin-4),upward=below<180&&above>below;
+    const anchor=quickButton.getBoundingClientRect(),width=quickPopup.getBoundingClientRect().width,margin=8,rand=window.PBRand?.() || { oben: 0, rechts: 0, unten: 0, links: 0 };
+    quickPopup.style.left=Math.max(margin+rand.links,Math.min(anchor.left,document.documentElement.clientWidth-margin-rand.rechts-width))+'px';
+    const below=Math.max(0,innerHeight-rand.unten-anchor.bottom-margin-4),above=Math.max(0,anchor.top-rand.oben-margin-4),upward=below<180&&above>below;
     quickPopup.style.maxHeight=Math.max(1,upward?above:below)+'px';
     quickPopup.style.top=upward?'auto':(anchor.bottom+4)+'px';quickPopup.style.bottom=upward?(innerHeight-anchor.top+4)+'px':'auto';
   }

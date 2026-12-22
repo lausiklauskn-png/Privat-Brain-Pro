@@ -135,7 +135,7 @@
     item.onclick=()=>handoff(method);menu.append(item);
   }
   viewer.append(menu);
-  viewer.addEventListener('contextmenu',event=>{if(!active)return;event.preventDefault();menu.hidden=false;menu.style.left=Math.max(0,Math.min(event.clientX,innerWidth-220))+'px';menu.style.top=Math.max(0,Math.min(event.clientY,innerHeight-120))+'px';menu.querySelector('button').focus();});
+  viewer.addEventListener('contextmenu',event=>{if(!active)return;event.preventDefault();menu.hidden=false;const rand=window.PBRand?.() || { oben: 0, rechts: 0, unten: 0, links: 0 };menu.style.left=Math.max(rand.links,Math.min(event.clientX,innerWidth-rand.rechts-220))+'px';menu.style.top=Math.max(rand.oben,Math.min(event.clientY,innerHeight-rand.unten-120))+'px';menu.querySelector('button').focus();});
   viewer.addEventListener('click',event=>{if(!menu.contains(event.target))menu.hidden=true;});
   window.showBlob=open;
   window.openLightbox=async hash=>{

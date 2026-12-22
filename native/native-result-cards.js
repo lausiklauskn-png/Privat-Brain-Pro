@@ -38,10 +38,10 @@
   }
   function position(){
     if(!active?.isConnected||!popup||popup.hidden){close();return;}
-    const anchor=active.getBoundingClientRect(),box=popup.getBoundingClientRect(),gap=8;
-    const left=Math.max(gap,Math.min(anchor.left,innerWidth-box.width-gap));
+    const anchor=active.getBoundingClientRect(),box=popup.getBoundingClientRect(),gap=8,rand=window.PBRand?.() || { oben: 0, rechts: 0, unten: 0, links: 0 };
+    const left=Math.max(gap+rand.links,Math.min(anchor.left,innerWidth-rand.rechts-box.width-gap));
     const below=anchor.bottom+5,above=anchor.top-box.height-5;
-    const top=Math.max(gap,Math.min(below+box.height<=innerHeight-gap?below:above,innerHeight-box.height-gap));
+    const top=Math.max(gap+rand.oben,Math.min(below+box.height<=innerHeight-rand.unten-gap?below:above,innerHeight-rand.unten-box.height-gap));
     const x=Math.round(left)+'px',y=Math.round(top)+'px';
     if(popup.style.left!==x)popup.style.left=x;if(popup.style.top!==y)popup.style.top=y;
   }

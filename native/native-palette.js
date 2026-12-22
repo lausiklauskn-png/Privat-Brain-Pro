@@ -37,8 +37,9 @@
     function position() {
       if (popup.hidden) return;
       const viewport = window.visualViewport;
-      const width = viewport?.width || document.documentElement.clientWidth, height = viewport?.height || innerHeight;
-      const leftEdge = (viewport?.offsetLeft || 0) + 8, topEdge = (viewport?.offsetTop || 0) + 8;
+      const rand = window.PBRand?.() || { oben: 0, rechts: 0, unten: 0, links: 0 };
+      const width = (viewport?.width || document.documentElement.clientWidth) - rand.links - rand.rechts, height = (viewport?.height || innerHeight) - rand.oben - rand.unten;
+      const leftEdge = (viewport?.offsetLeft || 0) + rand.links + 8, topEdge = (viewport?.offsetTop || 0) + rand.oben + 8;
       popup.style.maxWidth = Math.max(0, width - 16) + 'px'; popup.style.maxHeight = Math.max(0, height - 16) + 'px';
       const anchor = trigger.getBoundingClientRect(), box = popup.getBoundingClientRect();
       const left = Math.max(leftEdge, Math.min(anchor.right - box.width, leftEdge + width - 16 - box.width));

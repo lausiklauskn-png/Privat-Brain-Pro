@@ -77,9 +77,9 @@
   }
   function place(box) {
     if (!box.open) return;
-    const pop = box.querySelector(':scope>.pb-pop'), a = box.getBoundingClientRect(), width = pop.getBoundingClientRect().width, m = 8;
-    pop.style.left = Math.max(m, Math.min(a.left, document.documentElement.clientWidth - m - width)) + 'px';
-    const below = Math.max(0, innerHeight - a.bottom - m - 4), above = Math.max(0, a.top - m - 4), up = below < 180 && above > below;
+    const pop = box.querySelector(':scope>.pb-pop'), a = box.getBoundingClientRect(), width = pop.getBoundingClientRect().width, m = 8, rand = window.PBRand?.() || { oben: 0, rechts: 0, unten: 0, links: 0 };
+    pop.style.left = Math.max(m + rand.links, Math.min(a.left, document.documentElement.clientWidth - m - rand.rechts - width)) + 'px';
+    const below = Math.max(0, innerHeight - rand.unten - a.bottom - m - 4), above = Math.max(0, a.top - rand.oben - m - 4), up = below < 180 && above > below;
     pop.style.maxHeight = Math.max(1, up ? above : below) + 'px';
     pop.style.top = up ? 'auto' : (a.bottom + 4) + 'px'; pop.style.bottom = up ? (innerHeight - a.top + 4) + 'px' : 'auto';
   }

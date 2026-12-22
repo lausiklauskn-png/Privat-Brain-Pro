@@ -1,0 +1,27 @@
+/* EIN Abstandswert zu den Leisten des Geräts (Klaus' Wunsch über HS5, 22.12.2026): Drei-Tasten-Leiste (hoch unten, quer am Handy seitlich),
+   Wischleiste, Statusleiste, Aussparung. env() liefert ihn in neuer WebView, Capacitor (SystemBars) setzt dazu --safe-area-inset-*.
+   Alles, was am Rand klebt, nimmt nur --pb-rand-*; Skripte nehmen window.PBRand() (native/native-rand.js). Zuletzt geladen.
+   Dateien, die auch ohne diese hier laufen (Web-App, Klone), schreiben var(--pb-rand-…, env(…)). */
+:root {
+  --pb-rand-oben:max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px));
+  --pb-rand-rechts:max(env(safe-area-inset-right,0px),var(--safe-area-inset-right,0px));
+  --pb-rand-unten:max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px));
+  --pb-rand-links:max(env(safe-area-inset-left,0px),var(--safe-area-inset-left,0px));
+}
+/* Seite: body hält oben und unten frei, .wrap die Seiten (vorher setzte design-layout.css den rechten Rand fest, unten zählte doppelt). */
+html[data-pb-theme] body { padding-top:var(--pb-rand-oben); padding-bottom:var(--pb-rand-unten); }
+html[data-pb-theme] body .wrap { height:calc(100dvh - var(--pb-rand-oben) - var(--pb-rand-unten)); padding-right:calc(16px + var(--pb-rand-rechts)); padding-bottom:12px; padding-left:calc(16px + var(--pb-rand-links)); }
+@media(max-width:650px) { html[data-pb-theme] body .wrap { padding-right:calc(8px + var(--pb-rand-rechts)); padding-bottom:8px; padding-left:calc(8px + var(--pb-rand-links)); } }
+/* Meldungen */
+.toast { bottom:calc(20px + var(--pb-rand-unten)); max-width:min(90vw,calc(100vw - 24px - 2*max(var(--pb-rand-links),var(--pb-rand-rechts)))); }
+.pb-stapel-meldung { left:calc(12px + var(--pb-rand-links)); bottom:calc(14px + var(--pb-rand-unten)); }
+/* Fenster und Unterblätter */
+.modal-bg { padding:calc(16px + var(--pb-rand-oben)) calc(16px + var(--pb-rand-rechts)) calc(16px + var(--pb-rand-unten)) calc(16px + var(--pb-rand-links)); }
+.modal-bg>.modal { max-height:min(86vh,calc(100dvh - 32px - var(--pb-rand-oben) - var(--pb-rand-unten))); }
+dialog:modal { inset:var(--pb-rand-oben) var(--pb-rand-rechts) var(--pb-rand-unten) var(--pb-rand-links); max-width:calc(100vw - 16px - var(--pb-rand-links) - var(--pb-rand-rechts)); max-height:min(90dvh,calc(100dvh - 16px - var(--pb-rand-oben) - var(--pb-rand-unten))); overflow:auto; }
+#lightboxBg { padding:calc(18px + var(--pb-rand-oben)) calc(18px + var(--pb-rand-rechts)) calc(18px + var(--pb-rand-unten)) calc(18px + var(--pb-rand-links)); }
+#lightboxImg { max-width:100%; max-height:min(78vh,calc(100dvh - 150px - var(--pb-rand-oben) - var(--pb-rand-unten))); min-height:0; }
+.native-file-viewer,.pb-tool-frame { padding:var(--pb-rand-oben) var(--pb-rand-rechts) var(--pb-rand-unten) var(--pb-rand-links); box-sizing:border-box; }
+/* Rand statt Innenabstand: der klebende Kopf bleibt beim Blättern unter der Statusleiste stehen. */
+.pb-stapel-fenster { border:solid transparent; border-width:var(--pb-rand-oben) var(--pb-rand-rechts) var(--pb-rand-unten) var(--pb-rand-links); padding:10px 14px 20px; }
+.pb-kal-glocke-rahmen { top:var(--pb-rand-oben); right:auto; left:var(--pb-rand-links); width:calc(100% - var(--pb-rand-links) - var(--pb-rand-rechts)); }

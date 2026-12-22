@@ -103,6 +103,8 @@ html = html.replace('</head>', '<link rel="stylesheet" href="pb-bildbeschreibung
 html = html.replace('</body>', '<script src="pb-3d.js"></script>\n<script src="pb-zielordner.js"></script>\n</body>');
 html = html.replace('</head>', '<link rel="stylesheet" href="pb-3d.css">\n<link rel="stylesheet" href="pb-zielordner.css">\n</head>');
 html = html.replace('</head>', '<link rel="stylesheet" href="result-cards.css">\n<link rel="stylesheet" href="result-previews.css">\n</head>');
+// Ein Abstandswert zu den Leisten des Geräts (Drei-Tasten-Leiste …): Werte und Regeln zuletzt, PBRand() vor allen Skripten, die Listen hinstellen.
+html = html.replace('</head>', '<link rel="stylesheet" href="handyleiste.css">\n<script src="native-rand.js"></script>\n</head>');
 if (!html.includes('<script src="assets/live-mail.js')) throw new Error('Review native mail adapter injection after source changes');
 html = html.replace(/<script src="assets\/live-mail\.js/, '<script src="native-mail.js"></script>\n<script src="native-mail-view.js"></script>\n<script src="native-mail-folders.js"></script>\n<script src="assets/live-mail.js');
 // The app-owned status initializer must accept the native local asset origin.
@@ -161,7 +163,7 @@ await bundleOcrAssets(out);
 await bundleFilms(out);   // Anleitungsvideo fest in der App (filme/), geprüft gegen film-pins.json
 for (const name of ['native-ocr.js', 'native-ocr.css', 'ocr-notices.html']) await cp(join(root, 'native', name), join(out, name));
 await cp(join(root, 'native/lesekern'), join(out, 'lesekern'), { recursive: true });
-for (const name of ['native-lesekern.js', 'native-stapel.js', 'native-stapel.css']) await cp(join(root, 'native', name), join(out, name));
+for (const name of ['native-lesekern.js', 'native-stapel.js', 'native-stapel.css', 'handyleiste.css', 'native-rand.js']) await cp(join(root, 'native', name), join(out, name));
 await cp(join(root, 'native/ocr-licenses'), join(out, 'ocr-licenses'), { recursive: true });
 // The same fixed hashes and sources for loading the model with the switch in the app.
 await cp(join(root, 'native/tool-icons'), join(out, 'tool-icons'), { recursive: true });   // own icons of the tools (☰)

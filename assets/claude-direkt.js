@@ -689,7 +689,8 @@
   /* ---------- verschieben (Fenster am Kopf, Knopf an sich selbst), Platz je Gerät gemerkt ---------- */
   function ortAnwenden(e, ort) {
     if (!ort) { e.style.left = ''; e.style.top = ''; e.style.right = ''; e.style.bottom = ''; return; }
-    const b = e.getBoundingClientRect(), x = Math.max(8 - b.width + 72, Math.min(ort.x, innerWidth - 72)), y = Math.max(8, Math.min(ort.y, innerHeight - 48));
+    const rand = window.PBRand?.() || { oben: 0, rechts: 0, unten: 0, links: 0 }; // Leisten des Geräts
+    const b = e.getBoundingClientRect(), x = Math.max(8 - b.width + 72 + rand.links, Math.min(ort.x, innerWidth - 72 - rand.rechts)), y = Math.max(8 + rand.oben, Math.min(ort.y, innerHeight - 48 - rand.unten));
     e.style.left = x + 'px'; e.style.top = y + 'px'; e.style.right = 'auto'; e.style.bottom = 'auto';
   }
   function griffBinden(griff, ziel, lies2, setz, fertig, nichtAuf) {
