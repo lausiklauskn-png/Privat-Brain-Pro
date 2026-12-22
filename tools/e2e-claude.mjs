@@ -97,6 +97,15 @@ try {
   await fenster.locator('[data-pb-ki-kopieren]').click(); await ruhig();
   const kFremd = await zwischenablage();
   ok('Kopierweg: fremde Kopfzeile schaltet die Maske nicht ab', /⟦IBAN-1⟧/.test(kFremd) && !/Mustermann|DE02 ?1203/.test(kFremd), kFremd.slice(0, 200));
+  await page.evaluate(async () => { await signBatch([{ file: new File(['Hallo.\n'.repeat(600) + '\nSehr geehrter Herr Wendelstorf,\nder Kegelabend fällt aus.\n' + 'Ende.\n'.repeat(600)], 'Kegelabend.txt', { type: 'text/plain' }), path: 'Eingang/Kegelabend.txt', dirId: null }]); });
+  await page.waitForFunction(() => CATALOG.every((r) => r.kern && r.kern.v === PBSortierkern.fassung), null, { timeout: 30000 });
+  const nurDatei = await page.evaluate(() => { const r = CATALOG.find((x) => x.name === 'Kegelabend.txt'); r.summary = ''; return !JSON.stringify({ ...r, vector: null, evec: null, tf: null }).includes('Wendelstorf'); });
+  ok('Selbst-Riegel: nur die Datei selbst kennt den Namen, der Katalog nicht', nurDatei);
+  await fenster.locator('[data-pb-ki-auftrag]').fill('Bitte sag Wendelstorf, dass ich trotzdem komme.'); await dazulegen('Kegelabend', 'Kegelabend');
+  await fenster.locator('[data-pb-ki-kopieren]').click(); await ruhig();
+  const kName = await zwischenablage();
+  ok('Kopierweg: ein Name ohne Anrede, den nur die dazugelegte Datei verrät, ist auch im Auftrag verdeckt', /^Bitte sag ⟦(?:NAME|PERSON)-\d+⟧, dass/.test(kName) && /Kegelabend fällt aus/.test(kName) && !/Wendelstorf/.test(kName), kName.slice(0, 200));
+  await fenster.locator('[data-pb-ki-datei] button').first().click();
   await fenster.locator('[data-pb-ki-auftrag]').fill('Schreib Herrn Max Mustermann, Lindenweg 3, kurz, dass der Abschlag der Stadtwerke bezahlt ist.');
   await dazulegen('Abschlag', 'Abschlag_November'); await dazulegen('Fitnessstudio', 'Notiz_KI'); await dazulegen('Arztbrief', 'Arztbrief_Befund');
   ok('Dazugelegt: drei Einträge als D01 bis D03', await fenster.locator('[data-pb-ki-datei]').count() === 3 && /D01/.test(await fenster.locator('[data-pb-ki-datei]').first().textContent()));
@@ -285,12 +294,35 @@ try {
   ok('Fremde Platzhalter in der Frage: Name und IBAN gehen verdeckt hinaus', buch.anfragen.length - vor === 2 && !OFFEN.test(JSON.stringify(buch.anfragen[vor].body.messages)) && /⟦IBAN-\d+⟧/.test(fremdBody), fremdBody.slice(0, 300));
   ok('Fremde Platzhalter in einer Datei: der gelesene Auszug geht verdeckt hinaus', /Regatta_Fremdzeichen[\s\S]*⟦IBAN-\d+⟧/.test(letztes(buch.anfragen[vor + 1].body)) && !OFFEN.test(letztes(buch.anfragen[vor + 1].body)), letztes(buch.anfragen[vor + 1].body).slice(0, 300));
 
+  // ---------- Vier weitere Wege für Klartext (Befund Workflow PDF Pro über HS5, 22.12.2026) ----------
+  const auftraege = (ab) => JSON.stringify(buch.anfragen.slice(ab).map((a) => a.body.messages));
+  await page.evaluate(async (l) => { await signBatch(l.map(([n, t]) => ({ file: new File([t], n, { type: 'text/plain' }), path: 'Eingang/' + n, dirId: null }))); }, [
+    ['Zettel_Brinkhoff_Vereinsfest.txt', 'liste für das fest\n\n- grill aus dem schuppen holen\n- bänke bringt Brinkhoff mit\n- getränke bestellen für das vereinsfest\n'],
+    ['Einladung_Vereinsfest.txt', 'Sehr geehrte Frau Brinkhoff,\n\nzum Vereinsfest am 12.06.2027 laden wir herzlich ein.\n\nDer Vorstand'],
+  ]);
+  await page.waitForFunction(() => CATALOG.every((r) => r.kern && r.kern.v === PBSortierkern.fassung), null, { timeout: 30000 });
+  vor = buch.anfragen.length; gesehen = [];
+  buch.drehbuch = (body) => { gesehen.push(letztes(body)); return gesehen.length === 1 ? antwort([ruf('suchen', { frage: 'Vereinsfest' })]) : antwort([text('Gefunden.')]); };
+  ok('Selbst-Riegel: als Absender ist der Name nicht bekannt', await page.evaluate(() => !CATALOG.some((r) => /Brinkhoff/.test((r.kern && r.kern.absender) || ''))), await page.evaluate(() => CATALOG.map((r) => (r.kern && r.kern.absender) || '').filter((x) => /Brinkhoff/.test(x)).join(' | ')));
+  await frage('Was bringt Brinkhoff mit?'); await fertig();
+  ok('Name ohne Anrede in der Frage: die Sammlung verrät ihn, er geht verdeckt hinaus', /⟦(?:NAME|PERSON)-\d+⟧ mit/.test(gesehen[0]) && !/Brinkhoff/.test(gesehen[0]), gesehen[0].slice(0, 200));
+  ok('Dateiname und Lage: kein Name lesbar, auch wenn nur die andere Datei ihn verrät', buch.anfragen.length - vor === 2 && /Titel: Zettel_⟦(?:NAME|PERSON)-\d+⟧_/.test(gesehen[1]) && /grill/.test(gesehen[1]) && !/Brinkhoff/.test(gesehen[1]), gesehen[1].slice(0, 400));
+  vor = buch.anfragen.length; gesehen = [];
+  buch.drehbuch = (body) => { const e = letztes(body); gesehen.push(e); return gesehen.length === 1 ? antwort([ruf('suchen', { frage: `Xylofonkonzert ${(e.match(/⟦NAME-\d+⟧/) || [''])[0]}` })]) : antwort([text('Nichts da.')]); };
+  await frage('Steht etwas über Herrn Tadeus Quandtmeier in der Sammlung?'); await fertig();
+  ok('Suche ohne Treffer: die Meldung an die KI nennt den zurückgesetzten Namen nicht', gesehen.length === 2 && /steht nichts/.test(gesehen[1]) && !/Quandtmeier/.test(auftraege(vor)), (gesehen[1] || '').slice(0, 200));
+
   // ---------- ohne Maske: gilt für einen Auftrag ----------
   vor = buch.anfragen.length; buch.drehbuch = () => antwort([text('Verstanden.')]);
   await fenster.locator('[data-pb-claude-offen]').check();
   await frage('Mein Name ist Max Mustermann.'); await fertig();
   ok('Ohne Maske geht die Frage lesbar hinaus', /Max Mustermann/.test(letztes(buch.anfragen[vor].body)));
   ok('Danach steht der Haken wieder auf „mit Maske“', !(await fenster.locator('[data-pb-claude-offen]').isChecked()));
+
+  vor = buch.anfragen.length;
+  await frage('Und jetzt wieder mit Maske: was habe ich zuletzt gefragt?'); await fertig();
+  ok('Nach „ohne Maske“: der nächste Auftrag schickt den Klartext nicht noch einmal mit', buch.anfragen.length - vor === 1 && !/Mustermann/.test(auftraege(vor)), (auftraege(vor).match(/.{40}Mustermann.{20}/) || [''])[0]);
+  ok('Nach „ohne Maske“: das Gespräch davor (mit Maske) bleibt erhalten, und das Fenster sagt es', /steht nichts in der Sammlung/.test(auftraege(vor)) && (await beitraege('meldung')).some((m) => /ohne Maske/.test(m)));
 
   // ---------- Grenze je Auftrag ----------
   vor = buch.anfragen.length; gesehen = [];

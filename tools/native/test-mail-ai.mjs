@@ -191,6 +191,10 @@ try{
   ok('Draft: a placeholder from the wish comes back as the real name',/Brinkhoff/.test(zurueck)&&!zurueck.includes('⟦')||console.log(zurueck));
   const wPunkte=await page.locator('[data-kennung]').evaluateAll(l=>l.map(x=>x.dataset.kennung));
   ok('Draft: a link from the wish is not reported as new',wPunkte.length>0&&!wPunkte.includes('NEUER-LINK')||console.log(wPunkte));
+  // Same check for the subject and for a name in the wish that only the mail gives away (finding of Workflow PDF Pro, 22.12.2026).
+  await fuelle('pb-live-subject','Absage an Wendelstorf');await fuelle('pb-live-text','Sehr geehrter Herr Wendelstorf,\nder Kegelabend steht.');await fuelle('pb-mail-ai-ask','Sag dem Wendelstorf bitte ab.');
+  await page.waitForTimeout(150);await page.locator('[data-mail-ai="copy"]').click();await page.waitForTimeout(200);const nClip=await page.evaluate(()=>navigator.clipboard.readText());
+  ok('Draft: a name only the mail gives away is masked in the subject and in the wish',/BETREFF: Absage an ⟦/.test(nClip)&&/Sag dem ⟦(?:NAME|PERSON)-\d+⟧ bitte ab/.test(nClip)&&!/Wendelstorf/.test(nClip)||console.log(nClip.slice(0,900)));
   ok('No runtime errors',errors.length===0||console.log(errors));
   console.log(`${count} mail AI checks passed (Mistral simulated; no real AI).`);
 }finally{await browser?.close();server.close();}
