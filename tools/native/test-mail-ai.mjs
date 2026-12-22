@@ -158,6 +158,19 @@ try{
   }
   ok('Layout and language checks cause no additional AI request',sent.length===1);
   ok('Showing and resizing writing help never starts a microphone',await page.evaluate(()=>mailAiSpeechCalls===0));
+  // 22.12.2026 (Datenschutz): foreign placeholder signs in a mail must not switch the mask off. Checked at the intercepted request.
+  const GEHEIM=/Kowalski|Max Muster|DE89370400440532013000/,vorher=sent.length;let nr=0;
+  for(const [name,kopf] of [['three foreign placeholders','⟦NAME-1⟧, ⟦NAME-2⟧ und ⟦NAME-3⟧'],['the foreign header line','⟦PSEUDONYMISIERT v1⟧']]){
+    await page.evaluate(k=>{const set=(id,v)=>{const n=document.getElementById('pb-live-'+id);n.value=v;n.dispatchEvent(new Event('input',{bubbles:true}));};
+      set('subject','');set('text',k+'\nSehr geehrte Frau Kowalski, hallo Max Muster, die IBAN DE89370400440532013000 stimmt.');},kopf);
+    page.once('dialog',d=>d.accept());await page.locator('[data-mail-ai="send"]').click();nr++;
+    for(let i=0;i<50&&sent.length<vorher+nr;i++)await page.waitForTimeout(100);
+    const body=JSON.stringify(sent[vorher+nr-1]||{});
+    ok('Mail with '+name+': the intercepted request carries no name and no IBAN',sent.length===vorher+nr&&!GEHEIM.test(body)&&/⟦IBAN-1⟧/.test(body)||console.log(sent.length-vorher,body.slice(-300)));
+    await page.locator('[data-mail-ai="copy"]').click();await page.waitForTimeout(200);
+    const clip=await page.evaluate(()=>navigator.clipboard.readText());
+    ok('Mail with '+name+': the copied request is masked too',!GEHEIM.test(clip)&&/⟦IBAN-1⟧/.test(clip));
+  }
   ok('No runtime errors',errors.length===0||console.log(errors));
   console.log(`${count} mail AI checks passed (Mistral simulated; no real AI).`);
 }finally{await browser?.close();server.close();}

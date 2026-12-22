@@ -39,8 +39,15 @@ Im Schreiben-Fenster steht **🤖 KI** (`native/native-mail-ai.js`). Es öffnet:
 gesendet. Steht im Text eine Anweisung an eine KI (etwa in einer zitierten fremden Mail), hält die App einmal an
 (`KiReinigung`, wie bei der Datei-KI). Anhänge gehen nie an die KI. Die Zuordnung Platzhalter → Klartext bleibt im Gerät.
 
+## Fremde Platzhalter (22.12.2026)
+
+Stehen in einer Mail schon Zeichen wie ⟦NAME-1⟧ oder ⟦PSEUDONYMISIERT v1⟧, hielt die Maske den ganzen Text für verdeckt. Jetzt werden
+sie vorher zu runden Klammern (`assets/maske-sicher.js`); im Auftrag steht dann (NAME-1). Übernimmst du die Antwort, steht es auch in der
+Mail so. Hält die Maske den Text trotzdem für verdeckt, geht nichts hinaus.
+
 ## Grenzen
 
+- **Offen:** Das Feld „Was soll in der Mail stehen?“ (nur Entwurf) wird nicht verdeckt; Namen darin sieht die KI. „Was sieht die KI?“ zeigt es.
 - Was kein festes Muster hat (Straße, Ort, „die Chefin in Kiel“), bleibt stehen, bis es in der Liste steht oder markiert wird.
   Deshalb zeigt die App immer, was die KI sieht.
 - Die Liste gilt für die offene Mail; sie wird nicht gespeichert.

@@ -1,0 +1,37 @@
+// Probe maske-sicher.js (Datenschutz-Befund 22.12.2026): fremde Platzhalter ⟦…⟧ dürfen die Maske nicht abschalten. Echtes Modul 25,
+// echte Maske (assets/maske/), echte Firmenregel; nur erfundene Angaben. Dazu der Wächter: kein KI-Weg dieser App ruft maskieren()
+// an der Hülle vorbei auf. Die abgefangenen Anfragen prüfen tools/native/test-mail-ai.mjs und tools/e2e-claude.mjs.
+import { readFileSync, readdirSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import vm from 'node:vm';
+const R = resolve(process.env.PB_ROOT || new URL('..', import.meta.url).pathname), lade = (p) => import(pathToFileURL(join(R, p)).href);
+let n = 0, rot = 0;
+const ok = (name, wert, info = '') => { console.log((wert ? '✓ ' : '✗ ROT: ') + name + (wert ? '' : ' – ' + String(info).slice(0, 220))); wert ? n++ : rot++; };
+globalThis.window = globalThis; vm.runInThisContext(readFileSync(join(R, 'modules/25_pseudonym.js'), 'utf8')); // gleicher Bereich: Modul 25 prüft auf RegExp
+const P = globalThis.SbkimPseudonym, M = await lade('assets/maske/maske.js'), S = await lade('assets/sortierkern/ki-sortieren.js'), H = await lade('assets/maske-sicher.js');
+const FIRMA = 'Stadtwerke Beispielstadt GmbH', GEHEIM = /Kowalski|Erika|DE89 ?3704/i;
+const KLAR = `Sehr geehrte Frau Erika Kowalski,\nIBAN DE89 3704 0044 0532 0130 00. Die ${FIRMA} schreibt.`;
+const verdecke = (text, extra = {}, maskieren = M.maskieren) => H.sicherVerdecken({ maskieren, P, firmen: S.firmenSchuetzen([FIRMA]), text, profil: { personen: ['Erika Kowalski'], stellen: [], nieVerdecken: [FIRMA], ...extra } });
+
+const direkt = M.maskieren(P, '⟦NAME-1⟧ ⟦NAME-2⟧ ⟦NAME-3⟧\n' + KLAR, { personen: [], stellen: [] }, {});
+if (direkt.schonPseudonymisiert && GEHEIM.test(direkt.text)) console.log('· Die gepinnte Maske allein hat die Lücke noch (Quelle Familienakte) – die Hülle ist nötig.');
+for (const [name, text] of [
+  ['drei fremde Platzhalter', '⟦NAME-1⟧ ⟦NAME-2⟧ ⟦NAME-3⟧\n' + KLAR],
+  ['fremde Kopfzeile ⟦PSEUDONYMISIERT v1⟧', '⟦PSEUDONYMISIERT v1⟧\n' + KLAR],
+  ['Leerzeichen und Zeilen vor der Kopfzeile', '\n \t⟦PSEUDONYMISIERT⟧ ' + KLAR],
+  ['einzelnes ⟧ am Ende (macht die Leckprüfung blind)', KLAR + ' ⟧'],
+  ['alles in ⟦ … ⟧ eingepackt', '⟦' + KLAR + '⟧'],
+  ['alte Form [[NAME_1]]', '[[NAME_1]] [[NAME_2]] [[KOWALSKI_3]]\n' + KLAR],
+]) { const r = verdecke(text); ok(`${name}: Name und IBAN verdeckt, Firma lesbar, kein Leck`, !r.gestoppt && !r.leck && !GEHEIM.test(r.text) && r.text.includes(FIRMA) && /⟦IBAN-1⟧/.test(r.text), JSON.stringify(r)); }
+const ohne = verdecke(KLAR), fs = S.firmenSchuetzen([FIRMA]), alt = M.maskieren(P, fs.schuetzen(KLAR), { personen: ['Erika Kowalski'], stellen: [], nieVerdecken: [FIRMA] }, {});
+ok('Gewöhnlicher Text: dasselbe Ergebnis wie bisher', M.MARKE + '\n' + ohne.text === fs.zurueck(alt.text) && JSON.stringify(ohne.map) === JSON.stringify(alt.map), ohne.text);
+ok('Name mit fremden Zeichen im Adressfeld wird trotzdem verdeckt', !/quastenbrink/i.test(verdecke('Gruß an quastenbrink ⟦X-1⟧ heute', { personen: ['quastenbrink ⟦X-1⟧'] }).text));
+const riegel = verdecke(KLAR, {}, (p, text, prof, map) => ({ text, map, leck: null, schonPseudonymisiert: true }));
+ok('Riegel: meldet die Maske „schon pseudonymisiert“, wird angehalten – kein Text, ein Leck', riegel.gestoppt && riegel.text === '' && !!riegel.leck, JSON.stringify(riegel));
+ok('Riegel: fehlt die Angabe ganz (andere Fassung der Maske), wird ebenso angehalten', verdecke(KLAR, {}, (p, text, prof, map) => ({ text, map, leck: null })).gestoppt);
+const vorbei = [];
+for (const ordner of ['assets', 'native', 'modules']) for (const f of readdirSync(join(R, ordner))) if (/\.m?js$/.test(f) && f !== 'maske-sicher.js' && /\bmaskieren\(/.test(readFileSync(join(R, ordner, f), 'utf8'))) vorbei.push(ordner + '/' + f);
+if (/\bmaskieren\(/.test(readFileSync(join(R, 'index.html'), 'utf8'))) vorbei.push('index.html');
+ok('Wächter: kein KI-Weg ruft maskieren() an der Hülle vorbei auf', !vorbei.length, vorbei.join(', '));
+console.log(`Maske sicher: ${n} grün · ${rot} ROT`); process.exit(rot ? 1 : 0);

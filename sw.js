@@ -37,6 +37,7 @@ const SHELL = [
   "./assets/claudekern/werkzeuge.js",
   "./assets/claudekern/lauf.js",
   "./assets/claudekern/schluessel.js",
+  "./assets/maske-sicher.js",
   "./assets/maske/maske.js",
   "./assets/maske/namensmuster.js",
   "./assets/maske/ki-auftrag.js",

@@ -82,8 +82,8 @@
   let K = null;
   // Klaus 01.12.2026 (Gesamtplan 3.1): the mask of Familienakte (assets/maske/, pinned) on top of Modul 25 – first name alone,
   // OCR streets, number plates; companies, authorities and professions are no leak (echteLecks, like the Datei-Organizer).
-  const kernLaden = Promise.all([import('./assets/pseudokern/rueckweg.js'), import('./assets/sortierkern/ki-sortieren.js'), import('./assets/maske/maske.js')])
-    .then(([r, k, m]) => { K = { rueckwegPruefen: r.rueckwegPruefen, firmenBleiben: k.firmenBleiben, firmenSchuetzen: k.firmenSchuetzen, echteLecks: k.echteLecks, maskieren: m.maskieren, MARKE: m.MARKE }; return K; })
+  const kernLaden = Promise.all([import('./assets/pseudokern/rueckweg.js'), import('./assets/sortierkern/ki-sortieren.js'), import('./assets/maske/maske.js'), import('./assets/maske-sicher.js')])
+    .then(([r, k, m, s]) => { K = { rueckwegPruefen: r.rueckwegPruefen, firmenBleiben: k.firmenBleiben, firmenSchuetzen: k.firmenSchuetzen, echteLecks: k.echteLecks, maskieren: m.maskieren, sicherVerdecken: s.sicherVerdecken, entschaerfen: s.entschaerfen }; return K; })
     .catch(() => null);
   const make = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const button = (key, fn) => { const b = make('button', 'ghost', t(key)); b.type = 'button'; b.dataset.mailAi = key; b.onclick = fn; return b; };
@@ -164,24 +164,27 @@
       questionsClear.textContent = questions.value.trim() && window.SbkimPseudonym ? window.SbkimPseudonym.rehydrate(questions.value, map || {}) : '';
     }
     function mask() {
-      const src = source(), P = window.SbkimPseudonym;
+      const P = window.SbkimPseudonym;
       if (!P || !K) { masked = null; preview.textContent = '—'; who({}); return null; }
-      const known = knownNames([field('to')?.value, field('cc')?.value, field('bcc')?.value], src.body);
+      // 22.12.2026: foreign placeholder signs ⟦…⟧ in a mail made the mask skip the whole text. Defused first, everywhere the same.
+      const roh = source(), src = { subject: K.entschaerfen(roh.subject), body: K.entschaerfen(roh.body), text: K.entschaerfen(roh.text) };
+      const eigene = ownWords().map(K.entschaerfen);
+      const known = knownNames([field('to')?.value, field('cc')?.value, field('bcc')?.value].map(K.entschaerfen), src.body);
       // Companies and authorities stay readable (like the Datei-Organizer); people, numbers and addresses are masked.
-      let firmen = K.firmenBleiben([...known, ...ownWords()].filter(n => !ownWords().includes(n)));
+      let firmen = K.firmenBleiben([...known, ...eigene].filter(n => !eigene.includes(n)));
       const firm = new Set(firmen.map(f => f.toLowerCase()));
-      const values = [...known.filter(n => !firm.has(n.toLowerCase())), ...ownWords()], phones = phoneNumbers(src.text);
+      const values = [...known.filter(n => !firm.has(n.toLowerCase())), ...eigene], phones = phoneNumbers(src.text);
       const bauen = extra => {
         const fs = K.firmenSchuetzen(firmen);
-        const r = K.maskieren(P, fs.schuetzen(src.text), { personen: [...values, ...extra], stellen: [], nieVerdecken: firmen, zusatz: phones }, {});
-        let text = fs.zurueck(r.text); if (text.startsWith(K.MARKE + '\n')) text = text.slice(K.MARKE.length + 1);
-        return { text, map: r.map, lecks: K.echteLecks(text, r.map, firmen) };
+        const r = K.sicherVerdecken({ maskieren: K.maskieren, P, firmen: fs, text: src.text, profil: { personen: [...values, ...extra], stellen: [], nieVerdecken: firmen, zusatz: phones } });
+        if (r.gestoppt) return { gestoppt: true, text: '', map: {}, lecks: [r.leck] };
+        return { text: r.text, map: r.map, lecks: K.echteLecks(r.text, r.map, firmen) };
       };
       // Like the Datei-Organizer (Klaus 29.11.): what the check still finds is masked too (at most three rounds); a company that
       // contains it loses its protection. Only what still shows after that stops the request.
       if (src.text.trim()) {
         let extra = [], m = bauen(extra);
-        for (let runde = 0; runde < 3 && m.lecks.length; runde++) {
+        for (let runde = 0; runde < 3 && !m.gestoppt && m.lecks.length; runde++) {
           const neu = m.lecks.filter(x => !extra.includes(x) || firmen.some(f => f.includes(x)));
           if (!neu.length) break;
           extra = [...new Set([...extra, ...neu])]; firmen = firmen.filter(f => !neu.some(n => f.includes(n)));
@@ -189,7 +192,7 @@
         }
         masked = m;
       } else masked = null;
-      preview.textContent = masked ? request(masked) : t('empty');
+      preview.textContent = masked?.gestoppt ? t('leak') + ' (' + masked.lecks[0] + ')' : masked ? request(masked) : t('empty');
       who(masked?.map);
       chips.replaceChildren(make('span', 'mail-muted', t('suggest')));
       const taken = new Set([...values, ...firmen, ...Object.values(masked?.map || {})].map(v => String(v).trim().toLowerCase()));

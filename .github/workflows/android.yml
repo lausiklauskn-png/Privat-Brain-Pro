@@ -69,6 +69,7 @@ jobs:
           node tools/native/test-organizer-eingang.mjs
           node tools/native/gegenprobe-knopf-ziel.mjs
           node tools/native/gegenprobe-organizer-eingang.mjs
+          node tools/gegenprobe-maske-sicher.mjs
   validate:
     runs-on: ubuntu-24.04
     steps:

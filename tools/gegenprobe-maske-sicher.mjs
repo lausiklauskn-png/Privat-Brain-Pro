@@ -1,0 +1,39 @@
+// Gegenprobe zum Schutz vor fremden Platzhaltern (maske-sicher.js): je Fall ein Eingriff in einer Wegwerf-Kopie (Quellen und www/), dann
+// die Proben; die genannte Zeile muss ROT werden. Aufruf: node tools/gegenprobe-maske-sicher.mjs (gebautes www/, CB_CHROMIUM)
+import { cp, readFile, writeFile, rm, mkdtemp, symlink } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { execFile } from 'node:child_process';
+const H = ['assets/maske-sicher.js', 'www/assets/maske-sicher.js'], MAIL = ['native/native-mail-ai.js', 'www/native-mail-ai.js'], CL = ['assets/claude-direkt.js', 'www/assets/claude-direkt.js'];
+const NODE = 'tools/test-maske-sicher.mjs', POST = 'tools/native/test-mail-ai.mjs', CLAUDE = 'tools/e2e-claude.mjs';
+const ENT = [H, ".replace(/⟦/g, '(').replace(/⟧/g, ')')", ''], RIEGEL = [H, 'if (r.schonPseudonymisiert !== false)', 'if (false)'];
+const ALT_CL = [CL, "return B.sicher.sicherVerdecken({ maskieren: B.maske.maskieren, P, firmen: fs, text, profil: p2, map });", "const r = B.maske.maskieren(P, fs.schuetzen(text), p2, map); return { text: fs.zurueck(ohneMarke(r.text)), map: r.map, leck: r.leck };"];
+const ALT_MAIL = [MAIL, 'const roh = source(), src = { subject: K.entschaerfen(roh.subject), body: K.entschaerfen(roh.body), text: K.entschaerfen(roh.text) };', 'const src = source();'];
+const ALT_MAIL2 = [MAIL, 'const r = K.sicherVerdecken({ maskieren: K.maskieren, P, firmen: fs, text: src.text, profil: { personen: [...values, ...extra], stellen: [], nieVerdecken: firmen, zusatz: phones } });', 'const r = K.maskieren(P, fs.schuetzen(src.text), { personen: [...values, ...extra], stellen: [], nieVerdecken: firmen, zusatz: phones }, {}); r.text = fs.zurueck(r.text).replace(/^⟦PSEUDONYMISIERT[^⟧]*⟧\\n?/, "");'];
+const FAELLE = [
+  ['Alter Stand „KI beim Schreiben“ (Maske direkt)', [ALT_MAIL, ALT_MAIL2], POST, 'three foreign placeholders: the intercepted request'],
+  ['Alter Stand „Direkt mit Claude“ (Maske direkt)', [ALT_CL], CLAUDE, 'Fremde Platzhalter in der Frage'],
+  ['Alter Stand, Datei-Auszug', [ALT_CL], CLAUDE, 'Fremde Platzhalter in einer Datei'],
+  ['Alter Stand, Kopierweg', [ALT_CL], CLAUDE, 'Kopierweg: fremde Kopfzeile'],
+  ['Nicht entschärft (nur der Riegel hält)', [ENT], NODE, 'drei fremde Platzhalter'],
+  ['Riegel weg', [RIEGEL], NODE, 'Riegel: meldet die Maske'],
+  ['Alte Form [[NAME_1]] nicht entschärft', [[H, "'($1)'", "'[[$1]]'"]], NODE, 'alte Form'],
+  ['Profil nicht entschärft', [[H, '(l || []).map(entschaerfen)', '(l || [])']], NODE, 'Name mit fremden Zeichen im Adressfeld'],
+  ['Neuer Weg an der Hülle vorbei', [ALT_CL], NODE, 'Wächter'],
+];
+const lauf = (cwd, probe) => new Promise((res) => execFile(process.execPath, [probe], { cwd, env: { ...process.env, PB_ROOT: cwd }, timeout: 170000, maxBuffer: 1 << 26 }, (e, so, se) => res(String(so) + String(se))));
+let gefangen = 0, durch = 0, tot = 0;
+const einer = async ([name, eingriffe, probe, zeile]) => {
+  const k = await mkdtemp(join(tmpdir(), 'gp-maske-'));
+  try {
+    for (const d of ['assets', 'native', 'modules', 'tools', 'vendor', 'www', 'models', 'sbkim', 'index.html', 'package.json', 'pb-caption.js', 'sw.js']) await cp(d, join(k, d), { recursive: true });
+    await symlink(join(process.cwd(), 'node_modules'), join(k, 'node_modules'));
+    for (const [dateien, alt, neu] of eingriffe) for (const d of dateien) { const t = await readFile(join(k, d), 'utf8'); if (!t.includes(alt)) { tot++; console.log('TOTER ANKER    ' + name + ' – ' + d); return; } await writeFile(join(k, d), t.replace(alt, () => neu)); }
+    const aus = await lauf(k, probe), rot = aus.split('\n').some((z) => /ROT|AssertionError/.test(z) && z.includes(zeile));
+    if (rot) { gefangen++; console.log('GEFANGEN       ' + name); } else { durch++; console.log('DURCHGERUTSCHT ' + name + '\n' + aus.split('\n').filter((z) => /ROT|Error/.test(z)).slice(0, 5).join('\n')); }
+  } finally { await rm(k, { recursive: true, force: true }); }
+};
+const warte = FAELLE.filter(([n]) => !process.env.NUR_FALL || n.includes(process.env.NUR_FALL));
+await Promise.all([1, 2, 3].map(async () => { while (warte.length) await einer(warte.shift()); })); // drei Kopien nebeneinander
+console.log(`Gegenprobe Maske sicher: ${gefangen} gefangen · ${durch} durchgerutscht · ${tot} tote Anker`);
+process.exit(durch || tot ? 1 : 0);

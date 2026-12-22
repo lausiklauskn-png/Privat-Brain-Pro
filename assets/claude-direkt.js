@@ -127,8 +127,8 @@
   function laden() {
     if (!bausteine) bausteine = Promise.all([
       import(pfad('claudekern/lauf.js')), import(pfad('claudekern/kosten.js')), import(pfad('claudekern/werkzeuge.js')), import(pfad('claudekern/schluessel.js')),
-      import(pfad('maske/maske.js')), import(pfad('sortierkern/ki-sortieren.js')), import(pfad('pseudokern/rueckweg.js')),
-    ]).then(([lauf, kosten, werkzeuge, schluessel, maske, sortier, rueckweg]) => ({ lauf, kosten, werkzeuge, schluessel, maske, sortier, rueckweg }))
+      import(pfad('maske/maske.js')), import(pfad('sortierkern/ki-sortieren.js')), import(pfad('pseudokern/rueckweg.js')), import(pfad('maske-sicher.js')),
+    ]).then(([lauf, kosten, werkzeuge, schluessel, maske, sortier, rueckweg, sicher]) => ({ lauf, kosten, werkzeuge, schluessel, maske, sortier, rueckweg, sicher }))
       .catch((e) => { bausteine = null; throw e; });
     return bausteine;
   }
@@ -148,10 +148,10 @@
     return { personen: alle.filter((n) => !fest.has(n.toLowerCase())), stellen: firmen, nieVerdecken: [] };
   }
   function torBauen(B, P, profil) {
-    const firmen = [...new Set(profil.stellen)], fs = B.sortier.firmenSchuetzen(firmen);
+    const firmen = [...new Set(profil.stellen.map(B.sicher.entschaerfen))], fs = B.sortier.firmenSchuetzen(firmen);
     const p2 = { ...profil, nieVerdecken: [...(profil.nieVerdecken || []), ...firmen] };
     return {
-      verdecken(text, map) { const r = B.maske.maskieren(P, fs.schuetzen(text), p2, map); return { text: fs.zurueck(ohneMarke(r.text)), map: r.map, leck: r.leck }; },
+      verdecken(text, map) { return B.sicher.sicherVerdecken({ maskieren: B.maske.maskieren, P, firmen: fs, text, profil: p2, map }); },
       zurueck(text, map) { const r = B.maske.zurueckfuehren(P, text, map); return { text: ohneMarke(r.text), offen: r.offen }; },
       pruefen(antwort, klar, map, gesendet) {
         return B.rueckweg.rueckwegPruefen(antwort, klar, map, gesendet).filter((x) => x.stufe !== 'ok' && x.kennung !== 'PLATZHALTER-UEBRIG' && x.kennung !== 'PLATZHALTER-FEHLT').map((x) => x.satz);
