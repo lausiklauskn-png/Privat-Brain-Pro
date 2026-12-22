@@ -40,7 +40,7 @@ for (const c of [0xA0, 0x202F, 0x2009, 0x2007, 0x205F, 0x3000]) {
   const z = String.fromCodePoint(c), r = verdecke(`Sehr geehrte Frau${z}Brinkhoff, Tel. 0171${z}765${z}43${z}21, IBAN DE02${z}1203${z}0000${z}0000${z}2020${z}51. Danke Brinkhoff.`, { personen: [] });
   ok(`besonderes Leerzeichen U+${c.toString(16)}: Name, Telefon und IBAN ganz verdeckt`, !/Brinkhoff|0171|765|DE02|1203/.test(r.text) && /⟦IBAN-1⟧/.test(r.text) && /⟦TELEFON-1⟧/.test(r.text) && !r.leck, JSON.stringify(r));
 }
-for (const c of [0x2010, 0x2011, 0x2012, 0x2212, 0x2013]) {
+for (const c of [0x2010, 0x2011, 0x2012, 0x2212, 0xFE63, 0xFF0D, 0x2013]) {
   const z = String.fromCodePoint(c), r = verdecke(`Sehr geehrte Frau Quasten${z}Brinkhoff, Telefon 0171${z}7654321. Danke Quasten${z}Brinkhoff.`, { personen: [] });
   ok(`besonderer Bindestrich U+${c.toString(16)}: Doppelname und Telefon ganz verdeckt`, !/Quasten|Brinkhoff|0171|7654321/.test(r.text) && !r.leck, JSON.stringify(r));
 }
