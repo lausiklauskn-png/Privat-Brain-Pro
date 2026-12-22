@@ -29,6 +29,8 @@ Im Schreiben-Fenster steht **🤖 KI** (`native/native-mail-ai.js`). Es öffnet:
 **Verdeckt wird** (Modul 25, byte-1:1, dazu der App-Teil):
 - neuer Text, zitierte oder weitergeleitete Mail und Betreff;
 - E-Mail-Adressen, Telefonnummern, IBAN, Beträge, Rechnungsnummern, Daten, Schlüssel (Modul 25);
+- Angaben mit geschützten Leerzeichen oder besonderen Bindestrichen („DE02 1203 …“). Vereinheitlicht wird nur zum Erkennen; der
+  übrige Text bleibt, wie er ist, und beim Zurücksetzen steht jede Angabe wieder genau so da. Nur unsichtbare Zeichen fehlen danach;
 - Telefonnummern mit Leerzeichen oder Schrägstrich („0171 1234567“, „+49 30 / 123456“), die Modul 25 nicht erkennt;
 - Namen aus An, Cc und Bcc, aus „Am … schrieb …“- und „Von:/An:“-Zeilen im Zitat, und „Max Muster“, wenn eine
   Adresse wie `max.muster@…` vorkommt;

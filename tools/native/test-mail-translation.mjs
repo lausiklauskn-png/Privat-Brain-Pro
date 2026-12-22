@@ -122,6 +122,15 @@ try{
   ok('Soft hyphens: the account number is fully masked before translation',/⟦IBAN-\d+⟧/.test(adPreview)&&!/DE02|1203/.test(adPreview)||console.log(adPreview));
   await panel.locator('[data-mail-translate=send]').click();const adHalt=await page.locator('#kiHaltOv').waitFor({timeout:5000}).then(()=>true,()=>false);if(adHalt)await page.locator('#kiHaltOv [data-ki-nein]').click();
   ok('Soft hyphens: a hidden instruction is stopped before translation',adHalt&&sent.length===1);
+  // Way back (22.12.2026): smoothing is only for recognising; an answer that changes nothing shows exactly the mail text.
+  const bunt='Hallo,\nKonto DE02\u00A01203\u00A00000\u00A00000\u00A02020\u00A051 oder DE02 1203 0000 0000 2020 51, zum\u00A0Beispiel am 3.\u00A0Mai, E\u2011Mail reicht.';
+  await page.evaluate(text=>{CATALOG.find(r=>r.hash===translationFixtureHashes[0]).mailBody=text;},bunt);
+  await reader.locator('.mail-back').first().click();await page.locator('[data-mail-id="'+'8'.repeat(64)+'"]').click();await reader.locator(':scope>pre.mail-text',{hasText:'Beispiel am'}).waitFor();
+  reader=page.locator('#pb-mail-reader');panel=reader.locator('.pb-mail-translation');await openPanel(reader,panel);await chooseRoute(panel,'own');
+  await panel.locator('[data-mail-translate=copy]').click();await page.waitForTimeout(300);const buntPreview=await panel.locator('.pb-mail-translation-preview').textContent();
+  await panel.locator('.pb-mail-translation-manual').evaluate(d=>{d.open=true;});await panel.locator('[data-mail-translate=answer]').fill(buntPreview);await panel.locator('[data-mail-translate=show]').click();
+  await panel.locator('[data-mail-translate=result]').filter({hasText:'Beispiel'}).waitFor();const buntResult=await panel.locator('[data-mail-translate=result]').textContent();
+  ok('Way back: both spellings of the account number are masked and return byte for byte',!/DE02|1203/.test(buntPreview)&&buntResult.endsWith(bunt)||console.log(JSON.stringify([buntPreview,buntResult])));
   ok('Cloud translation causes no unhandled app errors or unrelated network calls',errors.length===0&&external.length===0);
   await context.close();
 

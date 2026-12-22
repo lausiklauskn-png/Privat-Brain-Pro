@@ -16,8 +16,46 @@ export const UNSICHTBAR = /[\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180B-\u1
 export const ohneUnsichtbare = (text) => String(text ?? '').replace(UNSICHTBAR, '').replace(/[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]/g, ' ').replace(/[\u2028\u2029\u0085]/g, '\n')
   .replace(/[\u2010-\u2012\u2212\uFE58\uFE63\uFF0D]|(?<=[\p{L}\p{N}])[\u2013-\u2015](?=[\p{L}\p{N}])/gu, '-').normalize('NFC');
 
-/** Unsichtbares heraus, dann fremde Platzhalter lesbar machen: ⟦NAME-1⟧ → (NAME-1), alte Form [[NAME_1]] → (NAME_1). Sonst bleibt jedes Zeichen stehen. */
-export const entschaerfen = (text) => ohneUnsichtbare(text).replace(/\[\[([A-Z][A-Z0-9_]*_\d+)\]\]/g, '($1)').replace(/⟦/g, '(').replace(/⟧/g, ')');
+/**
+ * Geglättet wird nur zum Erkennen (Präzisierung HS-WPP über HS5, 22.12.2026): Text und Zuordnung behalten die besonderen Striche und
+ * Leerzeichen des Originals, sonst veränderte der Rückweg Entwürfe und Dokumente. tu(glatterText, glatteZuordnung) verdeckt und gibt
+ * { text, map, … } zurück; hier kommt das Original wieder an seine Stelle. roh: ohne unsichtbare Zeichen und ohne fremde ⟦⟧. Lässt sich
+ * das Ergebnis nicht Zeichen für Zeichen zuordnen, gilt die geglättete Fassung. Gleiche Funktion in index.html (Wächter vergleicht).
+ */
+export function mitUrschrift(roh, karte, tu) {
+  const glatt = ohneUnsichtbare, vorher = Object.fromEntries(Object.entries(karte).map(([k, w]) => [k, glatt(w)])), text = glatt(roh);
+  const r = tu(text, vorher);
+  if (r.gestoppt || (text === roh && Object.keys(karte).every((k) => karte[k] === vorher[k]))) return r;
+  // Lage jedes geglätteten Zeichens im Original: alles 1:1, nur zerlegte Umlaute werden kürzer.
+  const lage = []; let gebaut = '', ab = 0;
+  for (const [st] of roh.matchAll(/\P{M}\p{M}*|\p{M}+/gu)) { const n = st.normalize('NFC'); for (let i = 0; i < n.length; i++) lage.push(ab + (n.length === st.length ? i : 0)); gebaut += n; ab += st.length; }
+  lage.push(roh.length);
+  const map = { ...r.map, ...karte }, notfall = { ...r, map };
+  if (gebaut.length !== text.length) return notfall;
+  // Ein Stück ab p wiederfinden; die Maske zieht nur Leerzeichen um Umlaute zusammen und schreibt Firmen wie in ihrer Liste.
+  const ende = (s, p) => { for (const c of s.split('')) { while (p < text.length && text[p].toLowerCase() !== c.toLowerCase() && /\s/.test(text[p]) && !/\s/.test(c)) p++; if (p >= text.length || (text[p].toLowerCase() !== c.toLowerCase() && !(/\s/.test(c) && /\s/.test(text[p])))) return -1; p++; } return p; };
+  const neu = new Set(Object.keys(r.map).filter((k) => !(k in karte))), nummer = (typ) => Math.max(0, ...Object.keys(map).map((k) => (k.startsWith('⟦' + typ + '-') ? parseInt(k.slice(typ.length + 2), 10) || 0 : 0))) + 1;
+  let aus = '', p = 0, davor = '';
+  for (const teil of r.text.split(/(⟦[A-Z][A-Z0-9_]*-\d+⟧)/)) {
+    if (/^⟦/.test(teil) && teil in r.map) {
+      const e = ende(r.map[teil], p); if (e < 0) return notfall;
+      const o = roh.slice(lage[p], lage[e]); let k = teil;
+      if (glatt(o) === r.map[teil]) { // dieselbe Angabe, andere Schreibweise: eigener Platzhalter, sonst käme beim Zurückführen die falsche
+        const typ = teil.slice(1, teil.lastIndexOf('-')), gleich = Object.keys(map).find((x) => map[x] === o && !neu.has(x) && x.startsWith('⟦' + typ + '-'));
+        if (gleich) k = gleich; else if (neu.has(teil)) { map[teil] = o; neu.delete(teil); } else { k = `⟦${typ}-${nummer(typ)}⟧`; map[k] = o; }
+      }
+      aus += k; p = e; davor = k; continue;
+    }
+    let rest = teil; const gruppe = /^⟦ICD-/.test(davor) && !text.startsWith(' [', p) && (rest.match(/^ \[[^\]\n]*\]/) || [''])[0]; if (gruppe) { aus += gruppe; rest = rest.slice(gruppe.length); }
+    const e = ende(rest, p); if (e < 0) return notfall;
+    aus += roh.slice(lage[p], lage[e]); p = e;
+  }
+  return p === text.length ? { ...r, text: aus, map } : notfall;
+}
+
+const klammern = (text) => text.replace(/\[\[([A-Z][A-Z0-9_]*_\d+)\]\]/g, '($1)').replace(/⟦/g, '(').replace(/⟧/g, ')');
+/** Unsichtbares heraus, dann fremde Platzhalter lesbar machen: ⟦NAME-1⟧ → (NAME-1), alte Form [[NAME_1]] → (NAME_1). Zum Erkennen; der Text selbst geht roh in sicherVerdecken. */
+export const entschaerfen = (text) => klammern(ohneUnsichtbare(text));
 
 /**
  * Klartext verdecken. firmen: { schuetzen, zurueck } aus firmenSchuetzen (setzt eigene Zeichen ⟦F1⟧, darum erst nach dem Entschärfen).
@@ -26,7 +64,9 @@ export const entschaerfen = (text) => ohneUnsichtbare(text).replace(/\[\[([A-Z][
 export function sicherVerdecken({ maskieren, P, firmen, text, profil, map = {} }) {
   const liste = (l) => (l || []).map(entschaerfen);
   const p = { ...profil, personen: liste(profil.personen), stellen: liste(profil.stellen), nieVerdecken: liste(profil.nieVerdecken), zusatz: liste(profil.zusatz) };
-  const r = maskieren(P, firmen.schuetzen(entschaerfen(text)), p, map);
-  if (r.schonPseudonymisiert !== false) return { text: '', map, leck: GESTOPPT, gestoppt: true };
-  return { text: firmen.zurueck(r.text).replace(/^⟦PSEUDONYMISIERT[^⟧]*⟧\n?/, ''), map: r.map, leck: r.leck, gestoppt: false };
+  return mitUrschrift(klammern(String(text ?? '').replace(UNSICHTBAR, '')), map, (glatt, vorher) => {
+    const r = maskieren(P, firmen.schuetzen(klammern(glatt)), p, vorher);
+    if (r.schonPseudonymisiert !== false) return { text: '', map, leck: GESTOPPT, gestoppt: true };
+    return { text: firmen.zurueck(r.text).replace(/^⟦PSEUDONYMISIERT[^⟧]*⟧\n?/, ''), map: r.map, leck: r.leck, gestoppt: false };
+  });
 }

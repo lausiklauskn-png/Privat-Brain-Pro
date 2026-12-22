@@ -45,12 +45,40 @@ for (const c of [0x2010, 0x2011, 0x2012, 0x2212, 0xFE63, 0xFF0D, 0x2013]) {
   ok(`besonderer Bindestrich U+${c.toString(16)}: Doppelname und Telefon ganz verdeckt`, !/Quasten|Brinkhoff|0171|7654321/.test(r.text) && !r.leck, JSON.stringify(r));
 }
 const nfd = verdecke('Sehr geehrte Frau Brünkhöfer, danke Brünkhöfer.'.normalize('NFD'), { personen: [] });
-ok('zerlegte Umlaute (aus PDFs): der Name ist ganz verdeckt', !/nkh|fer/.test(nfd.text) && nfd.map['⟦NAME-1⟧'] === 'Brünkhöfer', JSON.stringify(nfd));
+ok('zerlegte Umlaute (aus PDFs): der Name ist ganz verdeckt', !/nkh|fer/.test(nfd.text) && nfd.map['⟦NAME-1⟧'].normalize('NFC') === 'Brünkhöfer', JSON.stringify(nfd));
 const SICHTBAR = 'Größe – 5 € für Łódź, Привет Welt 😀 é\n\tneue Zeile - „so“ … 10 % § 5';
 ok('sichtbare Zeichen bleiben: Umlaute, ß, freier Gedankenstrich, Euro, Emoji, Kyrillisch, Zeilen', H.ohneUnsichtbare(SICHTBAR) === SICHTBAR);
-const seite = readFileSync(join(R, 'index.html'), 'utf8'), quelle = (seite.match(/function ohneUnsichtbare\(text\)\{[\s\S]*?; \}/) || ['function ohneUnsichtbare(){return ""}'])[0], dort = vm.runInThisContext(`(${quelle})`);
+const seite = readFileSync(join(R, 'index.html'), 'utf8'), quelle = (seite.match(/function ohneUnsichtbares\(text\)\{[^\n]*\nfunction ohneUnsichtbare\(text\)\{[\s\S]*?; \}/) || ['function ohneUnsichtbare(){return ""}'])[0], dort = vm.runInThisContext(`(() => { ${quelle}; return ohneUnsichtbare; })()`);
 const anders = []; for (let c = 0; c < 0xE0100; c++) { if (c >= 0xD800 && c < 0xE000) continue; const z = `a${String.fromCodePoint(c)}b ${String.fromCodePoint(c)} `; if (dort(z) !== H.ohneUnsichtbare(z)) anders.push(c.toString(16)); }
 ok('Wächter: index.html bereinigt jedes Zeichen genau wie die Hülle', !anders.length, anders.slice(0, 10).join(' '));
+// Rückweg (Präzisierung HS-WPP über HS5): geglättet wird nur zum Erkennen; Text und Zuordnung behalten das Original, Byte für Byte.
+const zurueck = (r) => P.rehydrate(r.text, r.map), sagt = (r) => JSON.stringify({ t: r.text, m: r.map });
+const BUNT = 'Sehr geehrte Frau Quasten\u2011Brinkhoff,\nIBAN DE02\u00A01203\u00A00000\u00A00000\u00A02020\u00A051, Tel. 0171\u2011765\u202F43\u202F21 – zum\u00A0Beispiel am 3.\u00A0Mai, 10\u202F% von 5\u00A0€, E\u2011Mail\u2028Seite 3–5, S\u2010Bahn.\nDanke, Quasten\u2011Brinkhoff';
+const bunt = verdecke(BUNT, { personen: [] });
+ok('Rückweg: besondere Striche und Leerzeichen kommen Byte für Byte zurück', zurueck(bunt) === BUNT, sagt(bunt));
+ok('Rückweg: dabei ist alles Persönliche verdeckt, der übrige Text geht unverändert hinaus', !bunt.leck && !/Quasten|Brinkhoff|DE02|1203|0171|765/.test(bunt.text) && bunt.text.includes('zum\u00A0Beispiel am 3.\u00A0Mai, 10\u202F% von 5\u00A0€, E\u2011Mail\u2028Seite 3–5'), sagt(bunt));
+const ZWEI = 'IBAN DE02\u00A01203\u00A00000\u00A00000\u00A02020\u00A051 oder DE02 1203 0000 0000 2020 51. Frau Quasten\u2011Brinkhoff, danke Quasten-Brinkhoff.', zwei = verdecke(ZWEI, { personen: [] });
+ok('Rückweg: dieselbe Angabe in zwei Schreibweisen – jede kommt so zurück, wie sie dastand', zurueck(zwei) === ZWEI && !/DE02|1203|Quasten|Brinkhoff/.test(zwei.text), sagt(zwei));
+const nfdText = 'Sehr geehrte Frau Brünkhöfer, schöne Grüße für Brünkhöfer.'.normalize('NFD'), nfdR = verdecke(nfdText, { personen: [] });
+ok('Rückweg: zerlegte Umlaute bleiben zerlegt', zurueck(nfdR) === nfdText && !/nkh/.test(nfdR.text), sagt(nfdR));
+const mitAD = BUNT.replaceAll('ink', 'in\u00ADk'), adR = verdecke(mitAD, { personen: [] });
+ok('Rückweg: nur unsichtbare Zeichen fehlen danach', zurueck(adR) === BUNT, sagt(adR));
+const eins = verdecke('Sehr geehrte Frau Quasten\u2011Brinkhoff, hallo.', { personen: [] }), weiter = (text) => H.sicherVerdecken({ maskieren: M.maskieren, P, firmen: S.firmenSchuetzen([FIRMA]), text, profil: { personen: [], stellen: [], nieVerdecken: [FIRMA] }, map: eins.map });
+const A2 = 'Anruf von Quasten-Brinkhoff.', B2 = 'Anruf\u00A0von Quasten\u2011Brinkhoff.', a2 = weiter(A2), b2 = weiter(B2);
+ok('Zuordnung geht im nächsten Text weiter: beide Schreibweisen verdeckt, beide genau zurück', zurueck(a2) === A2 && zurueck(b2) === B2 && !/Quasten|Brinkhoff/.test(a2.text + b2.text) && b2.text.includes(Object.keys(eins.map)[0]) && Object.entries(eins.map).every(([k, w]) => a2.map[k] === w && b2.map[k] === w), sagt(a2) + sagt(b2));
+const F2 = `Die ${FIRMA.toUpperCase()} schreibt\u00A0Ihnen: Diagnose: I10.9, Lindenweg\u00A07 in\u00A0Kiel, Haus\u00A0über Nacht.`, f2 = verdecke(F2, { personen: [] });
+ok('Rückweg mit Firma, Diagnose und Straße: genau das Original, die Gruppe steht nur im Auftrag', zurueck(f2).replace(/ \[Kreislauf\]/, '') === F2 && /⟦ICD-1⟧ \[Kreislauf\]/.test(f2.text) && !/Lindenweg/.test(f2.text), sagt(f2));
+// Viele zufällige Mischungen: nie ein anderer Rückweg, nie mehr lesbar als bei der geglätteten Fassung.
+let saat = 7; const zufall = (k) => (saat = (saat * 48271) % 2147483647) % k, WERTE = ['Frau Quasten-Brinkhoff', 'Quasten-Brinkhoff', 'DE02 1203 0000 0000 2020 51', 'Tel. 0171 765 43 21', 'Herrn Jörg Dünnebier', 'Lindenweg 7', 'post@beispiel-dorf.example', 'am 3. Mai', '5 €', 'für - und', 'E-Mail', FIRMA], schief = [];
+for (let i = 0; i < 400; i++) {
+  let x = ''; for (let j = 0; j < 9; j++) x += WERTE[zufall(WERTE.length)] + [', ', '. ', '\n', ' und '][zufall(4)];
+  x = x.replace(/ /g, (c) => ['\u00A0', '\u202F', ' ', ' '][zufall(4)]).replace(/-/g, (c) => ['\u2011', '\u2010', '-'][zufall(3)]); if (zufall(3) === 0) x = x.normalize('NFD');
+  const r = verdecke(x, { personen: [] }), g = verdecke(H.ohneUnsichtbare(x), { personen: [] }), muster = (t) => H.ohneUnsichtbare(t).replace(/-\d+⟧/g, '⟧');
+  if (zurueck(r) !== x || muster(r.text) !== muster(g.text) || r.leck !== g.leck) schief.push(JSON.stringify(x) + ' → ' + sagt(r));
+}
+ok('400 gemischte Texte: Rückweg genau, verdeckt genau dasselbe wie in der geglätteten Fassung', !schief.length, schief.length + ' schief: ' + schief[0]);
+const rumpf = (t) => (t.match(/function mitUrschrift\([\s\S]*?\n\}/) || [''])[0];
+ok('Wächter: mitUrschrift in index.html ist zeichengleich mit der Hülle', rumpf(seite).length > 500 && rumpf(seite) === rumpf(readFileSync(join(R, 'assets/maske-sicher.js'), 'utf8')));
 const vorbei = [];
 for (const ordner of ['assets', 'native', 'modules']) for (const f of readdirSync(join(R, ordner))) if (/\.m?js$/.test(f) && f !== 'maske-sicher.js' && /\bmaskieren\(/.test(readFileSync(join(R, ordner, f), 'utf8'))) vorbei.push(ordner + '/' + f);
 if (/\bmaskieren\(/.test(readFileSync(join(R, 'index.html'), 'utf8'))) vorbei.push('index.html');

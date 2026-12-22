@@ -83,7 +83,7 @@
   // Klaus 01.12.2026 (Gesamtplan 3.1): the mask of Familienakte (assets/maske/, pinned) on top of Modul 25 – first name alone,
   // OCR streets, number plates; companies, authorities and professions are no leak (echteLecks, like the Datei-Organizer).
   const kernLaden = Promise.all([import('./assets/pseudokern/rueckweg.js'), import('./assets/sortierkern/ki-sortieren.js'), import('./assets/maske/maske.js'), import('./assets/maske-sicher.js')])
-    .then(([r, k, m, s]) => { K = { rueckwegPruefen: r.rueckwegPruefen, firmenBleiben: k.firmenBleiben, firmenSchuetzen: k.firmenSchuetzen, echteLecks: k.echteLecks, maskieren: m.maskieren, sicherVerdecken: s.sicherVerdecken, entschaerfen: s.entschaerfen }; return K; })
+    .then(([r, k, m, s]) => { K = { rueckwegPruefen: r.rueckwegPruefen, firmenBleiben: k.firmenBleiben, firmenSchuetzen: k.firmenSchuetzen, echteLecks: k.echteLecks, maskieren: m.maskieren, sicherVerdecken: s.sicherVerdecken, entschaerfen: s.entschaerfen, glatt: s.ohneUnsichtbare }; return K; })
     .catch(() => null);
   const make = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const button = (key, fn) => { const b = make('button', 'ghost', t(key)); b.type = 'button'; b.dataset.mailAi = key; b.onclick = fn; return b; };
@@ -169,10 +169,10 @@
       const P = window.SbkimPseudonym;
       if (!P || !K) { masked = null; preview.textContent = '—'; who({}); return null; }
       // 22.12.2026: foreign placeholder signs ⟦…⟧ in a mail made the mask skip the whole text. Defused first, everywhere the same.
-      const roh = source(), src = { subject: K.entschaerfen(roh.subject), body: K.entschaerfen(roh.body), text: K.entschaerfen(roh.text) };
+      const roh = source(), src = { body: K.entschaerfen(roh.body), text: K.entschaerfen(roh.text) }; // smoothed, only to recognise names; the original goes into the mask
       const eigene = ownWords().map(K.entschaerfen);
       // 22.12.2026: the wish („Was soll in der Mail stehen?“) went out unmasked. Only a draft uses it; same mask, same assignment.
-      const wunsch = kind() === 'draft' ? K.entschaerfen(ask.value.trim().slice(0, 600)) : '';
+      const wunschRoh = kind() === 'draft' ? ask.value.trim().slice(0, 600) : '', wunsch = K.entschaerfen(wunschRoh);
       const known = knownNames([field('to')?.value, field('cc')?.value, field('bcc')?.value].map(K.entschaerfen), src.body + '\n' + wunsch);
       // Companies and authorities stay readable (like the Datei-Organizer); people, numbers and addresses are masked.
       let firmen = K.firmenBleiben([...known, ...eigene].filter(n => !eigene.includes(n)));
@@ -181,10 +181,10 @@
       const bauen = extra => {
         const fs = K.firmenSchuetzen(firmen);
         const verdecke = (text, map) => K.sicherVerdecken({ maskieren: K.maskieren, P, firmen: fs, text, map, profil: { personen: [...values, ...extra], stellen: [], nieVerdecken: firmen, zusatz: phones } });
-        const r = verdecke(src.text, {}), w = wunsch && !r.gestoppt ? verdecke(wunsch, r.map) : { text: '', map: r.map };
+        const r = verdecke(roh.text, {}), w = wunsch && !r.gestoppt ? verdecke(wunschRoh, r.map) : { text: '', map: r.map };
         if (r.gestoppt || w.gestoppt) return { gestoppt: true, text: '', wunsch: '', map: {}, lecks: [r.leck || w.leck] };
         // Checked together: a name that only the wish gives away must not stay readable in the mail either.
-        return { text: r.text, wunsch: w.text, map: w.map, lecks: K.echteLecks(r.text + '\n' + w.text, w.map, firmen) };
+        return { text: r.text, wunsch: w.text, map: w.map, lecks: K.echteLecks(K.glatt(r.text + '\n' + w.text), Object.fromEntries(Object.entries(w.map).map(([k, v]) => [k, K.glatt(v)])), firmen) };
       };
       // Like the Datei-Organizer (Klaus 29.11.): what the check still finds is masked too (at most three rounds); a company that
       // contains it loses its protection. Only what still shows after that stops the request.
@@ -201,7 +201,7 @@
       preview.textContent = masked?.gestoppt ? t('leak') + ' (' + masked.lecks[0] + ')' : masked ? request(masked) : t('empty');
       who(masked?.map);
       chips.replaceChildren(make('span', 'mail-muted', t('suggest')));
-      const taken = new Set([...values, ...firmen, ...Object.values(masked?.map || {})].map(v => String(v).trim().toLowerCase()));
+      const taken = new Set([...values, ...firmen, ...Object.values(masked?.map || {})].map(v => K.glatt(v).trim().toLowerCase()));
       const offers = [...new Set((P.suggestNames?.(src.text + '\n' + wunsch) || []).map(s => s.name))].filter(n => !taken.has(n.toLowerCase())).slice(0, 12);
       for (const name of offers) { const c = make('button', 'mail-ai-chip', '+ ' + name); c.type = 'button'; c.onclick = () => { names.value = (names.value.trim() ? names.value.trim() + '\n' : '') + name; mask(); }; chips.append(c); }
       chips.hidden = !offers.length;
