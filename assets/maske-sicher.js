@@ -11,9 +11,12 @@ export const GESTOPPT = 'Platzhalterzeichen ⟦…⟧ im Text';
 
 /** Unsichtbare Zeichen entfernen. Dieselbe Regel steht als ohneUnsichtbare() in index.html (für die Fenster ohne diese Hülle; Wächter vergleicht). */
 export const UNSICHTBAR = /[\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180B-\u180E\u200B-\u200F\u202A-\u202E\u2060-\u206F\u3164\uFE00-\uFE0F\uFEFF\uFFA0\uFFF9-\uFFFB\u{E0000}-\u{E007F}]/gu;
+/** Steht nur Unsichtbares zwischen zwei großgeschriebenen Wörtern („Mara[ZWSP]Testfeld“), trennt es sie: Leerzeichen statt Zusammenkleben – sonst
+ *  erkannte die Maske beide Namen nicht mehr (22.12.2026). Im Wort („Brink[AD]hoff“) verschwindet es. */
+export const ohneUnsichtbares = (text) => String(text ?? '').replace(/(?<=\p{L}\p{M}*\p{Ll}\p{M}*)[\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180B-\u180E\u200B-\u200F\u202A-\u202E\u2060-\u206F\u3164\uFE00-\uFE0F\uFEFF\uFFA0\uFFF9-\uFFFB\u{E0000}-\u{E007F}]+(?=\p{Lu}\p{M}*\p{Ll})/gu, ' ').replace(UNSICHTBAR, '');
 /** Dazu: geschützte und schmale Leerzeichen → Leerzeichen, besondere Bindestriche → „-“ (Gedankenstrich nur zwischen Buchstaben/Ziffern),
  *  zerlegte Umlaute zusammensetzen. Sonst blieben Telefon, IBAN („DE02&nbsp;1203 …“) und Doppelnamen ohne Leck lesbar (Fund Datei-Organizer). */
-export const ohneUnsichtbare = (text) => String(text ?? '').replace(UNSICHTBAR, '').replace(/[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]/g, ' ').replace(/[\u2028\u2029\u0085]/g, '\n')
+export const ohneUnsichtbare = (text) => ohneUnsichtbares(text).replace(/[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]/g, ' ').replace(/[\u2028\u2029\u0085]/g, '\n')
   .replace(/[\u2010-\u2012\u2212\uFE58\uFE63\uFF0D]|(?<=[\p{L}\p{N}])[\u2013-\u2015](?=[\p{L}\p{N}])/gu, '-').normalize('NFC');
 
 /**
@@ -87,7 +90,7 @@ export function doppelnamenTeile({ namensTeile, map, text, personen = [], unsich
 export function sicherVerdecken({ maskieren, namensTeile, P, firmen, text, profil, map = {} }) {
   const liste = (l) => (l || []).map(entschaerfen);
   const p = { ...profil, personen: liste(profil.personen), stellen: liste(profil.stellen), nieVerdecken: liste(profil.nieVerdecken), zusatz: liste(profil.zusatz) };
-  return mitUrschrift(klammern(String(text ?? '').replace(UNSICHTBAR, '')), map, (glatt, vorher) => {
+  return mitUrschrift(klammern(ohneUnsichtbares(text)), map, (glatt, vorher) => {
     const roh = klammern(glatt), geschuetzt = firmen.schuetzen(roh); let r = maskieren(P, geschuetzt, p, vorher);
     if (r.schonPseudonymisiert !== false) return { text: '', map, leck: GESTOPPT, gestoppt: true };
     const teile = namensTeile ? doppelnamenTeile({ namensTeile, map: r.map, text: roh, personen: p.personen, unsicher: r.unsicher, nie: [...p.nieVerdecken, ...p.stellen] }) : [];

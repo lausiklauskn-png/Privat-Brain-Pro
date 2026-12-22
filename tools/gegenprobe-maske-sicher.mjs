@@ -10,11 +10,11 @@ const ENT = [H, ".replace(/⟦/g, '(').replace(/⟧/g, ')')", ''], RIEGEL = [H, 
 const ALT_CL = [CL, "=> B.sicher.sicherVerdecken({ maskieren: B.maske.maskieren, namensTeile: B.maske.namensTeile, P, firmen: fs, text, profil: p2, map });", "=> { const r = B.maske.maskieren(P, fs.schuetzen(text), p2, map); return { text: fs.zurueck(ohneMarke(r.text)), map: r.map, leck: r.leck }; };"];
 const ALT_MAIL = [MAIL, 'const roh = source(), src = { body: K.entschaerfen(roh.body), text: K.entschaerfen(roh.text) };', 'const roh = source(), src = roh;'];
 const ALT_MAIL2 = [MAIL, 'K.sicherVerdecken({ maskieren: K.maskieren, namensTeile: K.namensTeile, P, firmen: fs, text, map, profil:', "((o) => { const x = K.maskieren(P, fs.schuetzen(text), o.profil, map); return { ...x, text: fs.zurueck(x.text).replace(/^⟦PSEUDONYMISIERT[^⟧]*⟧\\n?/, '') }; })({ profil:"];
-const GLATT = [H, 'return mitUrschrift(klammern(String(text ?? \'\').replace(UNSICHTBAR, \'\')), map, (glatt, vorher) => {', 'return ((tu) => tu(ohneUnsichtbare(entschaerfen(text)), map))((glatt, vorher) => {'];
+const GLATT = [H, 'return mitUrschrift(klammern(ohneUnsichtbares(text)), map, (glatt, vorher) => {', 'return ((tu) => tu(ohneUnsichtbare(entschaerfen(text)), map))((glatt, vorher) => {'];
 const FAELLE = [
-  ['Unsichtbares bleibt vor der Maske stehen', [[H, "mitUrschrift(klammern(String(text ?? '').replace(UNSICHTBAR, '')), map", "mitUrschrift(klammern(String(text ?? '')), map"], [H, 'const glatt = ohneUnsichtbare,', 'const glatt = (t) => t,']], NODE, 'weiches Trennzeichen in Name und IBAN'],
-  ['Schreibhilfe mit Unsichtbarem', [[H, "mitUrschrift(klammern(String(text ?? '').replace(UNSICHTBAR, '')), map", "mitUrschrift(klammern(String(text ?? '')), map"], [H, 'const glatt = ohneUnsichtbare,', 'const glatt = (t) => t,']], POST, 'Soft hyphens: name and account'],
-  ['Direkt mit Unsichtbarem', [[H, "mitUrschrift(klammern(String(text ?? '').replace(UNSICHTBAR, '')), map", "mitUrschrift(klammern(String(text ?? '')), map"], [H, 'const glatt = ohneUnsichtbare,', 'const glatt = (t) => t,']], CLAUDE, 'Weiches Trennzeichen: Name und IBAN'],
+  ['Unsichtbares bleibt vor der Maske stehen', [[H, "mitUrschrift(klammern(ohneUnsichtbares(text)), map", "mitUrschrift(klammern(String(text ?? '')), map"], [H, 'const glatt = ohneUnsichtbare,', 'const glatt = (t) => t,']], NODE, 'weiches Trennzeichen in Name und IBAN'],
+  ['Schreibhilfe mit Unsichtbarem', [[H, "mitUrschrift(klammern(ohneUnsichtbares(text)), map", "mitUrschrift(klammern(String(text ?? '')), map"], [H, 'const glatt = ohneUnsichtbare,', 'const glatt = (t) => t,']], POST, 'Soft hyphens: name and account'],
+  ['Direkt mit Unsichtbarem', [[H, "mitUrschrift(klammern(ohneUnsichtbares(text)), map", "mitUrschrift(klammern(String(text ?? '')), map"], [H, 'const glatt = ohneUnsichtbare,', 'const glatt = (t) => t,']], CLAUDE, 'Weiches Trennzeichen: Name und IBAN'],
   ['Besondere Leerzeichen bleiben', [[H, String.raw`.replace(/[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]/g, ' ')`, '']], NODE, 'besonderes Leerzeichen'],
   ['Besondere Bindestriche bleiben', [[H, String.raw`[\u2010-\u2012\u2212\uFE58\uFE63\uFF0D]|`, '']], NODE, 'besonderer Bindestrich'],
   ['Gedankenstrich im Doppelnamen bleibt', [[H, String.raw`|(?<=[\p{L}\p{N}])[\u2013-\u2015](?=[\p{L}\p{N}])`, '']], NODE, 'besonderer Bindestrich U+2013'],
@@ -55,6 +55,7 @@ const FAELLE = [
   ['Teile aus jedem Namen mit Bindestrich', [[H, 'if (offen.has(k)) return false;', 'return true;']], NODE, 'Doppelname: ein Absender mit Bindestrich'],
   ['Teile gelten nicht für den Wunsch', [[MAIL, 'zusatz: [...phones, ...teile]', 'zusatz: phones']], POST, 'Double name only in the wish'],
   ['Teile gelten nicht für die nächste Datei', [[CL, 'if (!p2.zusatz.includes(x)) p2.zusatz.push(x);', '']], CLAUDE, 'Doppelname: ein Teil allein'],
+  ['Unsichtbares klebt zwei Namen zusammen', [[H, ", ' ').replace(UNSICHTBAR, '')", ", '').replace(UNSICHTBAR, '')"]], NODE, 'Nur Unsichtbares zwischen zwei Namen'],
   ['Riegel weg', [RIEGEL], NODE, 'Riegel: meldet die Maske'],
   ['Alte Form [[NAME_1]] nicht entschärft', [[H, "'($1)'", "'[[$1]]'"]], NODE, 'alte Form'],
   ['Profil nicht entschärft', [[H, '(l || []).map(entschaerfen)', '(l || [])']], NODE, 'Name mit fremden Zeichen im Adressfeld'],

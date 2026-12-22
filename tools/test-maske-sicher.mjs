@@ -49,7 +49,7 @@ ok('zerlegte Umlaute (aus PDFs): der Name ist ganz verdeckt', !/nkh|fer/.test(nf
 const SICHTBAR = 'Größe – 5 € für Łódź, Привет Welt 😀 é\n\tneue Zeile - „so“ … 10 % § 5';
 ok('sichtbare Zeichen bleiben: Umlaute, ß, freier Gedankenstrich, Euro, Emoji, Kyrillisch, Zeilen', H.ohneUnsichtbare(SICHTBAR) === SICHTBAR);
 const seite = readFileSync(join(R, 'index.html'), 'utf8'), quelle = (seite.match(/function ohneUnsichtbares\(text\)\{[^\n]*\nfunction ohneUnsichtbare\(text\)\{[\s\S]*?; \}/) || ['function ohneUnsichtbare(){return ""}'])[0], dort = vm.runInThisContext(`(() => { ${quelle}; return ohneUnsichtbare; })()`);
-const anders = []; for (let c = 0; c < 0xE0100; c++) { if (c >= 0xD800 && c < 0xE000) continue; const z = `a${String.fromCodePoint(c)}b ${String.fromCodePoint(c)} `; if (dort(z) !== H.ohneUnsichtbare(z)) anders.push(c.toString(16)); }
+const anders = []; for (const x of ['Mara\u200BTestfeld', 'Jo\u0308rg\u00ADTestfeld', 'e\u00ADMail', 'Brink\u00ADhoff', 'A\u200BB', 'ab\u00ADCD']) if (dort(x) !== H.ohneUnsichtbare(x)) anders.push(x); for (let c = 0; c < 0xE0100; c++) { if (c >= 0xD800 && c < 0xE000) continue; const z = `a${String.fromCodePoint(c)}b ${String.fromCodePoint(c)} `; if (dort(z) !== H.ohneUnsichtbare(z)) anders.push(c.toString(16)); }
 ok('Wächter: index.html bereinigt jedes Zeichen genau wie die Hülle', !anders.length, anders.slice(0, 10).join(' '));
 // Rückweg (Präzisierung HS-WPP über HS5): geglättet wird nur zum Erkennen; Text und Zuordnung behalten das Original, Byte für Byte.
 const zurueck = (r) => P.rehydrate(r.text, r.map), sagt = (r) => JSON.stringify({ t: r.text, m: r.map });
@@ -77,6 +77,10 @@ for (let i = 0; i < 400; i++) {
   if (zurueck(r) !== x || muster(r.text) !== muster(g.text) || r.leck !== g.leck) schief.push(JSON.stringify(x) + ' → ' + sagt(r));
 }
 ok('400 gemischte Texte: Rückweg genau, verdeckt genau dasselbe wie in der geglätteten Fassung', !schief.length, schief.length + ' schief: ' + schief[0]);
+for (const [z, zn] of [['\u00AD', 'weiches Trennzeichen'], ['\u200B', 'Nullbreite'], ['\u2060\u200B', 'zwei Zeichen']]) {
+  const r = verdecke(`Frau Testfeld${z}Probewald ruft an. Mara${z}Testfeld schreibt, Probewald zahlt. Brink${z}hof bleibt ein Wort.`, { personen: ['Mara Testfeld'] });
+  ok(`Nur Unsichtbares zwischen zwei Namen (${zn}): es trennt sie, beide sind verdeckt; im Wort verschwindet es`, !/Testfeld|Probewald|Mara/.test(r.text) && !r.leck && zurueck(r).includes('Mara Testfeld schreibt') && zurueck(r).includes('Brinkhof bleibt'), sagt(r));
+}
 // Teile verdeckter Doppelnamen (Fund Datei-Organizer über HS5)
 for (const [name, text, extra, weg] of [
   ['nach Anrede, ohne Profil', 'Frau Mara Müller-Lüdtke bittet um Rückruf. Lüdtke zahlt morgen, Müller nicht.', { personen: [] }, /Müller|Lüdtke/],
