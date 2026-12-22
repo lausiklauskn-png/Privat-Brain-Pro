@@ -783,6 +783,16 @@
     new MutationObserver(() => { kastenZeichnen(); knopfZeichnen(); zeichnen(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
     const eu = document.getElementById('euOnly'); if (eu) eu.addEventListener('change', () => setTimeout(() => { kastenZeichnen(); zeichnen(); }, 0));
   }
-  window.PBClaude = { oeffnen, schliessen, senden, zustand: () => ({ laeuft: Z.laeuft || Z.k.laeuft, beitraege: Z.beitraege.length, schluessel: !!Z.schluessel, weg: Z.weg, stufe: Z.stufe }) };
+  /** Für andere KI-Fenster der App („KI zu einer Datei“): Texte mit derselben Maske und gemeinsamer Zuordnung verdecken (22.12.2026).
+   *  Rückgabe { texte, leck, zurueck(antwort) → { text, hinweise } }. leck gesetzt → nichts darf hinaus. */
+  async function verdecken(klar) {
+    const P = window.SbkimPseudonym;
+    if (!P) return { texte: [], leck: t('maskeFehlt'), zurueck: null };
+    const B = await laden(), tor = torBauen(B, P, profilBauen(B)); let map = {}, leck = null;
+    tor.lernen(stellenZu(klar[0])); for (const x of klar) tor.lernen(x);
+    const texte = klar.map((x) => { const r = tor.verdecken(x, map); map = r.map; if (r.leck) leck = leck || `„${r.leck}“ ließ sich nicht verdecken.`; return r.text; });
+    return { texte: leck ? [] : texte, leck, zurueck: (antwort) => { const r = tor.zurueck(antwort, map); return { text: r.text, hinweise: Object.keys(map).length ? tor.pruefen(antwort, r.text, map, texte.join('\n')) : [] }; } };
+  }
+  window.PBClaude = { oeffnen, verdecken, schliessen, senden, zustand: () => ({ laeuft: Z.laeuft || Z.k.laeuft, beitraege: Z.beitraege.length, schluessel: !!Z.schluessel, weg: Z.weg, stufe: Z.stufe }) };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
