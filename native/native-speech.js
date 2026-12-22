@@ -104,7 +104,7 @@
      aus dem Familienbüro, native/pb-android-diktat.js). Das Mikrofon aus den Einstellungen (native-microphone.js) wird weitergereicht:
      gesucht wird dasselbe Gerät (Art und Name) in der Liste des Plugins. Ein gewähltes, aber nicht verbundenes Mikrofon wird gemeldet,
      nie still ersetzt (wie beim Diktat mit Fenster). */
-  let android = null;
+  let android = null, frueh = false;
   const ART = { bluetooth: 'bluetooth', usb: 'usb', wired: 'kabel' };
   async function androidMikrofon() {
     const wahl = window.PBMicrophone?.choice?.() || {}, id = String(wahl.input || '');
@@ -133,14 +133,16 @@
   async function dictate(mic, field) {
     // Nachtsitzung 01.12.2026: ein zweiter Tipp beendet das Zuhören von Whisper (native-spracherkennung.js).
     if (android) { android.stopp(); return; }
-    if (busy) { window.PBSpracherkennung?.stopp?.(); return; }
+    if (busy) { frueh = true; window.PBSpracherkennung?.stopp?.(); return; }
     if (!eligible(field)) return;
     const saved = snapshot(field);
-    busy = true; mic.dataset.speaking = 'true'; mic.setAttribute('aria-busy', 'true'); paint(mic, field);
+    busy = true; frueh = false; mic.dataset.speaking = 'true'; mic.setAttribute('aria-busy', 'true'); paint(mic, field);
     try {
       const language = window.PBInputLanguage?.locale?.(field) || LANG[lang()];
       if (window.PBSpracherkennung?.android?.() && window.PBAndroidDiktat?.androidMoeglich?.()) {
-        await androidHoeren(field, saved, language, await androidMikrofon());
+        const mikrofon = await androidMikrofon();
+        if (frueh) return;   // zweiter Tipp, während das Mikrofon noch gesucht wurde: gar nicht erst zuhören
+        await androidHoeren(field, saved, language, mikrofon);
         return;
       }
       // „Auf dem Gerät“ gewählt: Whisper hört; geht dabei etwas schief, hört wieder das System (fail-soft).
@@ -251,6 +253,7 @@
       try {
         if (window.PBSpracherkennung?.android?.() && window.PBAndroidDiktat?.androidMoeglich?.()) {
           const mikrofon = await androidMikrofon();
+          if (aus) return;   // inzwischen beendet: nicht mehr zuhören
           android = window.PBAndroidDiktat.androidHoeren(language, {
             beiText(text) { beiText(String(text).slice(0, 2000)); },
             beiEnde(fehler) { android = null; ende(fehler === 'nicht-da' ? 'service-not-allowed' : fehler === 'not-allowed' ? 'not-allowed' : null); },

@@ -81,16 +81,40 @@
     if (!K || !bereitGeprueft || E.weg !== 'geraet') return false;
     return K.SE.wegFuer(sprache || 'de', { ...E, weg: 'geraet' }, da[E.stufe]) === 'geraet';
   }
+  /* Aufnahme mit sicherem Ende (Befund WPP/FA/DO/PA, 22.12.2026; Vorlage Workflow PDF Pro native-sprache.mjs). Der gepinnte Sprach-Kern
+     verschluckt einen Stopp, der kommt, bevor das Mikrofon offen ist: danach blieb es AN und nichts wurde je fertig. Hier: Stopp vor dem
+     Öffnen beendet sofort (leerer Ton = „nichts gehört“), und ein Mikrofon, das danach noch aufgeht, geht im selben Augenblick wieder zu.
+     Scheitert der Kern nach dem Öffnen, geht es ebenfalls zu. */
+  function aufnehmenSicher(o = {}) {
+    const medien = navigator.mediaDevices; let zu = false, strom = null, leer;
+    const schliessen = (s) => { if (s) for (const t of s.getTracks()) t.stop(); };
+    const vorher = new Promise((gut) => { leer = () => gut({ audio: new Float32Array(0), rate: 16000, sek: 0 }); });
+    const kern = K.SE.aufnehmen({ ...o, medien: medien && typeof medien.getUserMedia === 'function' ? { getUserMedia: async (c) => {
+      const s = await medien.getUserMedia(c);
+      if (zu) { schliessen(s); throw new DOMException('beendet', 'AbortError'); }
+      strom = s; return s; } } : undefined });
+    kern.fertig.catch(() => schliessen(strom));   /* nach einem frühen Stopp wartet sonst niemand mehr darauf */
+    return { fertig: Promise.race([kern.fertig, vorher]), stopp: () => { zu = true; if (strom) kern.stopp(); else leer(); } };
+  }
+  /** Die Erlaubnis-Abfrage, abbrechbar: true/false = Antwort, null = inzwischen gestoppt. setzen(griff) bekommt den Griff zum Stoppen. */
+  function erlaubnis(wo, setzen) {
+    return new Promise((gut, schlecht) => {
+      setzen({ stop: () => gut(null), stopp: () => gut(null) });
+      K.MA.mikroErlaubnis({ wo, schluessel: WEITER, vorher: K.SE.freigeben }).then(gut, schlecht);
+    });
+  }
   /** Erkennt mit Whisper. Zurück: Text ('' = nichts gehört). Wirft bei Fehlern (dann hört das System). */
   async function erkennen({ language = 'de-DE', anker } = {}) {
-    const { SE, MA } = K;
-    if (!(await MA.mikroErlaubnis({ wo: 'diktat', schluessel: WEITER, vorher: SE.freigeben }))) throw Object.assign(new Error('not-allowed'), { code: 'not-allowed' });
+    const { SE } = K; let warten = null;
+    const darf = await erlaubnis('diktat', (g) => { lauf = warten = g; }).finally(() => { if (lauf === warten) lauf = null; });
+    if (darf === null) return '';   /* während der Abfrage gestoppt: das Mikrofon geht nicht mehr auf */
+    if (!darf) throw Object.assign(new Error('not-allowed'), { code: 'not-allowed' });
     const phase = { hoert: L('Hört zu …', 'Listening …'), laedt: L('Modell lädt …', 'Model is loading …'), erkennt: L('Modell erkennt …', 'Model is recognising …') };
     /* Klaus 02.12.2026 (Gerätetest Private Akte: „Modell erkennt … 485 s“): der Kern kehrt beim Erkennen manchmal nicht zurück und lässt
        sich dort nicht anhalten. Nach GRENZE löst sich das Diktat vom Kern (späte Antworten zählen nicht), die Anzeige geht weg, und
        native-speech.js lässt das System zuhören. Laden hat keine Grenze (der erste Download darf dauern). */
     let los = false, grenze = null, ende = null;
-    const Klasse = SE.geraetErkennung({ stufe: E.stufe, beiPhase: (p) => { if (los) return; denkt(anker, phase[p] || '');
+    const Klasse = SE.geraetErkennung({ stufe: E.stufe, aufnahme: aufnehmenSicher, beiPhase: (p) => { if (los) return; denkt(anker, phase[p] || '');
       if (p === 'erkennt') { clearTimeout(grenze); grenze = setTimeout(() => ende && ende(), ERKENNT_GRENZE()); } } });
     return await new Promise((gut, schlecht) => {
       const r = new Klasse(); r.lang = language; let text = '', fehler = null;
@@ -98,7 +122,7 @@
         schlecht(Object.assign(new Error('zu-lange'), { code: 'zu-lange' })); };
       r.onresult = (ev) => { if (!los) text = String(ev.results[0][0].transcript || ''); };
       r.onerror = (ev) => { if (!los && ev.error !== 'no-speech') fehler = Object.assign(new Error(ev.message || ev.error), { code: ev.error }); };
-      r.onend = () => { if (los) return; los = true; clearTimeout(grenze); lauf = null; denkt(anker, ''); if (fehler) schlecht(fehler); else gut(text); };
+      r.onend = () => { if (los) return; los = true; clearTimeout(grenze); if (lauf === r) lauf = null; denkt(anker, ''); if (fehler) schlecht(fehler); else gut(text); };
       lauf = r; r.start();
     });
   }
@@ -203,7 +227,7 @@
   /* ---------- Testfeld ---------- */
   let aufn = null, andrTest = null;
   async function testLos(weg) {
-    const { SE, MA } = K; if (T.laeuft) return;
+    const { SE } = K; if (T.laeuft) return;
     const f = rumpf.querySelector('[data-sr-eigen]'); if (f) T.eigen = f.value;
     const sp = T.sprache || (spr() === 'de' ? 'de' : spr()), satz = T.eigen != null ? T.eigen : SE.probesatz(sp, T.nr, 'kueche');
     if (!satz.trim()) { note(L('Bitte zuerst einen Satz eintragen.', 'Please enter a sentence first.')); return; }
@@ -226,9 +250,11 @@
       T.laeuft = ''; zeichne(); return;
     }
     const stufen = FOLGE.filter((y) => da[y]); if (!stufen.length) return;
-    if (!(await MA.mikroErlaubnis({ wo: 'testfeld', schluessel: WEITER, vorher: SE.freigeben }))) { note(L('Ohne Mikrofon-Erlaubnis geht es nicht.', 'It does not work without microphone permission.')); return; }
-    T.laeuft = 'whisper-hoert'; T.offen = true; zeichne();
-    aufn = SE.aufnehmen({ maxSek: 60, stilleEnde: Infinity });   /* hört bis „Fertig“ */
+    T.laeuft = 'whisper-hoert'; T.offen = true; zeichne();   /* schon jetzt: „Fertig“ wirkt auch während der Abfrage, ein zweiter Tipp startet nichts doppelt */
+    let darf = false; try { darf = await erlaubnis('testfeld', (g) => { aufn = g; }); } catch { /* gilt als Nein */ }
+    aufn = null;
+    if (!darf) { T.laeuft = ''; zeichne(); if (darf === false) note(L('Ohne Mikrofon-Erlaubnis geht es nicht.', 'It does not work without microphone permission.')); return; }
+    aufn = aufnehmenSicher({ maxSek: 60, stilleEnde: Infinity });   /* hört bis „Fertig“ */
     let ton; try { ton = await aufn.fertig; } catch (e) { aufn = null; T.laeuft = ''; zeichne(); note(String(e?.message || e)); return; }
     aufn = null; T.laeuft = 'rechnet'; zeichne();
     for (const x of stufen) {
