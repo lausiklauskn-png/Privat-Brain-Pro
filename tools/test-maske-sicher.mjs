@@ -36,9 +36,21 @@ ok('weiches Trennzeichen in Name und IBAN: beides ganz verdeckt, auch der Name d
 for (const [name, z] of [['Nullbreite', '\u200B'], ['Nullbreite Verbinder', '\u200D'], ['Wortverbinder', '\u2060'], ['BOM', '\uFEFF'], ['Schreibrichtung', '\u202E'], ['Isolat', '\u2068'], ['Kennzeichen-Zeichen', '\u{E0041}']]) {
   const r = verdecke(zerlegt.replaceAll(AD, z), { personen: [] }); ok(`${name}: Name und IBAN ganz verdeckt`, !/Brink|hoff|DE02|1203/.test(r.text) && /⟦IBAN-1⟧/.test(r.text), JSON.stringify(r));
 }
-ok('sichtbare Zeichen bleiben: Umlaute, ß, Bindestrich, Euro, Emoji, Kyrillisch, geschütztes Leerzeichen', H.ohneUnsichtbare('Größe – 5 € für Łódź, Привет\u00A0Welt 😀 e\u0301') === 'Größe – 5 € für Łódź, Привет\u00A0Welt 😀 e\u0301');
-const seite = readFileSync(join(R, 'index.html'), 'utf8'), regel = (seite.match(/function ohneUnsichtbare\(text\)\{ return String\(text\?\?""\)\.replace\((\/.+\/gu),""\); \}/) || [])[1];
-ok('Wächter: index.html entfernt genau dieselben Zeichen wie die Hülle', regel === String(H.UNSICHTBAR), regel);
+for (const c of [0xA0, 0x202F, 0x2009, 0x2007, 0x205F, 0x3000]) {
+  const z = String.fromCodePoint(c), r = verdecke(`Sehr geehrte Frau${z}Brinkhoff, Tel. 0171${z}765${z}43${z}21, IBAN DE02${z}1203${z}0000${z}0000${z}2020${z}51. Danke Brinkhoff.`, { personen: [] });
+  ok(`besonderes Leerzeichen U+${c.toString(16)}: Name, Telefon und IBAN ganz verdeckt`, !/Brinkhoff|0171|765|DE02|1203/.test(r.text) && /⟦IBAN-1⟧/.test(r.text) && /⟦TELEFON-1⟧/.test(r.text) && !r.leck, JSON.stringify(r));
+}
+for (const c of [0x2010, 0x2011, 0x2012, 0x2212, 0x2013]) {
+  const z = String.fromCodePoint(c), r = verdecke(`Sehr geehrte Frau Quasten${z}Brinkhoff, Telefon 0171${z}7654321. Danke Quasten${z}Brinkhoff.`, { personen: [] });
+  ok(`besonderer Bindestrich U+${c.toString(16)}: Doppelname und Telefon ganz verdeckt`, !/Quasten|Brinkhoff|0171|7654321/.test(r.text) && !r.leck, JSON.stringify(r));
+}
+const nfd = verdecke('Sehr geehrte Frau Brünkhöfer, danke Brünkhöfer.'.normalize('NFD'), { personen: [] });
+ok('zerlegte Umlaute (aus PDFs): der Name ist ganz verdeckt', !/nkh|fer/.test(nfd.text) && nfd.map['⟦NAME-1⟧'] === 'Brünkhöfer', JSON.stringify(nfd));
+const SICHTBAR = 'Größe – 5 € für Łódź, Привет Welt 😀 é\n\tneue Zeile - „so“ … 10 % § 5';
+ok('sichtbare Zeichen bleiben: Umlaute, ß, freier Gedankenstrich, Euro, Emoji, Kyrillisch, Zeilen', H.ohneUnsichtbare(SICHTBAR) === SICHTBAR);
+const seite = readFileSync(join(R, 'index.html'), 'utf8'), quelle = (seite.match(/function ohneUnsichtbare\(text\)\{[\s\S]*?; \}/) || ['function ohneUnsichtbare(){return ""}'])[0], dort = vm.runInThisContext(`(${quelle})`);
+const anders = []; for (let c = 0; c < 0xE0100; c++) { if (c >= 0xD800 && c < 0xE000) continue; const z = `a${String.fromCodePoint(c)}b ${String.fromCodePoint(c)} `; if (dort(z) !== H.ohneUnsichtbare(z)) anders.push(c.toString(16)); }
+ok('Wächter: index.html bereinigt jedes Zeichen genau wie die Hülle', !anders.length, anders.slice(0, 10).join(' '));
 const vorbei = [];
 for (const ordner of ['assets', 'native', 'modules']) for (const f of readdirSync(join(R, ordner))) if (/\.m?js$/.test(f) && f !== 'maske-sicher.js' && /\bmaskieren\(/.test(readFileSync(join(R, ordner, f), 'utf8'))) vorbei.push(ordner + '/' + f);
 if (/\bmaskieren\(/.test(readFileSync(join(R, 'index.html'), 'utf8'))) vorbei.push('index.html');
