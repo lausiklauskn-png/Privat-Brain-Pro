@@ -10,10 +10,11 @@
 export const GESTOPPT = 'Platzhalterzeichen ⟦…⟧ im Text';
 
 /** Unsichtbare Zeichen entfernen. Dieselbe Regel steht als ohneUnsichtbare() in index.html (für die Fenster ohne diese Hülle; Wächter vergleicht). */
-export const UNSICHTBAR = /[\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180B-\u180E\u200B-\u200F\u202A-\u202E\u2060-\u206F\u3164\uFE00-\uFE0F\uFEFF\uFFA0\uFFF9-\uFFFB\u{E0000}-\u{E007F}]/gu;
+export const UNSICHTBAR = /[\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180B-\u180E\u200B-\u200F\u202A-\u202E\u2060-\u206F\u3164\uFE00-\uFE0F\uFEFF\uFFA0\uFFF9-\uFFFB\u{E0000}-\u{E007F}]+/gu;
 /** Steht nur Unsichtbares zwischen zwei großgeschriebenen Wörtern („Mara[ZWSP]Testfeld“), trennt es sie: Leerzeichen statt Zusammenkleben – sonst
- *  erkannte die Maske beide Namen nicht mehr (22.12.2026). Im Wort („Brink[AD]hoff“) verschwindet es. */
-export const ohneUnsichtbares = (text) => String(text ?? '').replace(/(?<=\p{L}\p{M}*\p{Ll}\p{M}*)[\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180B-\u180E\u200B-\u200F\u202A-\u202E\u2060-\u206F\u3164\uFE00-\uFE0F\uFEFF\uFFA0\uFFF9-\uFFFB\u{E0000}-\u{E007F}]+(?=\p{Lu}\p{M}*\p{Ll})/gu, ' ').replace(UNSICHTBAR, '');
+ *  erkannte die Maske beide Namen nicht mehr (22.12.2026). Im Wort („Brink[AD]hoff“) verschwindet es.
+ *  Ein Durchgang mit EINER Zeichenklasse und kurzem Blick daneben: ein Rückblick im Ausdruck lief bei 20000 Zeichen acht Sekunden (Hinweis FA). */
+export const ohneUnsichtbares = (text) => String(text ?? '').replace(UNSICHTBAR, (z, ab, ganz) => /\p{L}\p{M}*\p{Ll}\p{M}*$/u.test(ganz.slice(Math.max(0, ab - 12), ab)) && /^\p{Lu}\p{M}*\p{Ll}/u.test(ganz.slice(ab + z.length, ab + z.length + 12)) ? ' ' : '');
 /** Dazu: geschützte und schmale Leerzeichen → Leerzeichen, besondere Bindestriche → „-“ (Gedankenstrich nur zwischen Buchstaben/Ziffern),
  *  zerlegte Umlaute zusammensetzen. Sonst blieben Telefon, IBAN („DE02&nbsp;1203 …“) und Doppelnamen ohne Leck lesbar (Fund Datei-Organizer). */
 export const ohneUnsichtbare = (text) => ohneUnsichtbares(text).replace(/[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]/g, ' ').replace(/[\u2028\u2029\u0085]/g, '\n')

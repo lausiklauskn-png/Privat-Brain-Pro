@@ -1,6 +1,6 @@
 // Gegenprobe zu test-handyleiste.mjs: Wegwerf-Kopie von www/, je Fall ein Eingriff, die genannte Zeile muss ROT werden (nur die passende Lage).
 // Aufruf: node tools/native/gegenprobe-handyleiste.mjs   (gebautes www/, CB_CHROMIUM; NUR_FALL=<Teil des Namens>)
-import { cp, readFile, writeFile, rm, mkdtemp } from 'node:fs/promises';
+import { mkdir, cp, readFile, writeFile, rm, mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFile } from 'node:child_process';
@@ -24,6 +24,12 @@ const FAELLE = [
   ['Listen im Explorer kennen die Leisten nicht', 'pb-arrange.js', 'document.documentElement.clientWidth - m - rand.rechts - width', 'document.documentElement.clientWidth - m - width', RECHTS, 'aufgeklappte Listen'],
   ['PBRand() liefert nichts', 'native-rand.js', "unten: n('paddingBottom')", 'unten: 0', HOCH, 'PBRand()'],
 ];
+// Teil 0: Quellen und Paket (eigene Kopie der drei Dateien)
+const PAKET = [
+  ['Paket wieder mit cover', 'www/index.html', 'initial-scale=1">', 'initial-scale=1, viewport-fit=cover">', 'Paket: die App-Seite'],
+  ['Capacitor polstert zusätzlich', 'capacitor.config.json', '"disable"', '"css"', 'Paket: Capacitor'],
+  ['FensterRaender wird nicht aufgerufen', 'android/app/src/main/java/de/familyprojekt/privatebrain/pro/MainActivity.java', '.getMethod("anInhalt"', '.getMethod("nichts"', 'Paket: FensterRaender'],
+];
 const quelle = join(process.cwd(), 'www'); let gefangen = 0, durch = 0, tot = 0;
 const einer = async ([name, datei, alt, neu, lage, zeile]) => {
   const kopie = await mkdtemp(join(tmpdir(), 'gp-leiste-'));
@@ -35,6 +41,16 @@ const einer = async ([name, datei, alt, neu, lage, zeile]) => {
     else { durch++; console.log('DURCHGERUTSCHT ' + name + '\n' + aus.split('\n').filter((z) => /ROT|Error/.test(z)).slice(0, 4).join('\n')); }
   } finally { await rm(kopie, { recursive: true, force: true }); }
 };
+for (const [name, datei, alt, neu, zeile] of PAKET) {
+  if (process.env.NUR_FALL && !process.env.NUR_FALL.split('|').some((x) => name.includes(x))) continue;
+  const k = await mkdtemp(join(tmpdir(), 'gp-paket-'));
+  try {
+    for (const d of ['www/index.html', 'index.html', ...PAKET.map((x) => x[1])]) { await mkdir(join(k, d, '..'), { recursive: true }); await cp(d, join(k, d)); }
+    const t = await readFile(join(k, datei), 'utf8'); if (!t.includes(alt)) { tot++; console.log('TOTER ANKER    ' + name); continue; } await writeFile(join(k, datei), t.replace(alt, () => neu));
+    const aus = await new Promise((r) => execFile(process.execPath, ['tools/native/test-handyleiste.mjs'], { env: { ...process.env, PB_ROOT: k, PB_WEB_ROOT: join(k, 'www'), NUR: 'Paket' }, timeout: 60000 }, (e, so, se) => r(so + se)));
+    if (aus.split('\n').some((z) => z.startsWith('✗ ROT') && z.includes(zeile))) { gefangen++; console.log('GEFANGEN       ' + name); } else { durch++; console.log('DURCHGERUTSCHT ' + name + '\n' + aus.slice(0, 400)); }
+  } finally { await rm(k, { recursive: true, force: true }); }
+}
 const offen = FAELLE.filter(([n]) => !process.env.NUR_FALL || process.env.NUR_FALL.split('|').some((x) => n.includes(x)));
 await Promise.all([0, 1, 2].map(async () => { for (let f; (f = offen.shift());) await einer(f); }));
 console.log(`Gegenprobe Leisten des Geräts: ${gefangen} gefangen · ${durch} durchgerutscht · ${tot} tote Anker`);

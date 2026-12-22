@@ -81,6 +81,8 @@ for (const [z, zn] of [['\u00AD', 'weiches Trennzeichen'], ['\u200B', 'Nullbreit
   const r = verdecke(`Frau Testfeld${z}Probewald ruft an. Mara${z}Testfeld schreibt, Probewald zahlt. Brink${z}hof bleibt ein Wort.`, { personen: ['Mara Testfeld'] });
   ok(`Nur Unsichtbares zwischen zwei Namen (${zn}): es trennt sie, beide sind verdeckt; im Wort verschwindet es`, !/Testfeld|Probewald|Mara/.test(r.text) && !r.leck && zurueck(r).includes('Mara Testfeld schreibt') && zurueck(r).includes('Brinkhof bleibt'), sagt(r));
 }
+const zeiten = ['\u200B', '\u00AD', '\u034F', '\uFE0F', '\u200B\uFE0F', '\u{E0041}', '\u0301'].map((z) => { const ab = performance.now(); for (const e of ['x', 'Probewald', '']) H.ohneUnsichtbare('Testfeld' + z.repeat(20000) + e); return Math.round(performance.now() - ab); });
+ok('Lange Ketten unsichtbarer Zeichen (20000) laufen nicht fest', Math.max(...zeiten) < 700, zeiten.join(' '));
 // Teile verdeckter Doppelnamen (Fund Datei-Organizer über HS5)
 for (const [name, text, extra, weg] of [
   ['nach Anrede, ohne Profil', 'Frau Mara Müller-Lüdtke bittet um Rückruf. Lüdtke zahlt morgen, Müller nicht.', { personen: [] }, /Müller|Lüdtke/],

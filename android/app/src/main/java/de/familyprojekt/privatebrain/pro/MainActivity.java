@@ -46,6 +46,13 @@ public class MainActivity extends BridgeActivity {
             } catch (Throwable e) { /* ohne den Update-Teil bleibt der GitHub-Weg */ }
         }
         super.onCreate(state);
+        // Statusleiste, Handy-Tasten, Fensterleiste, Tastatur: gemeinsame Klasse aller Pro-Apps (tools/native/fenster-nachziehen.mjs), Capacitors
+        // eigener Weg ist aus (capacitor.config.json). Per Reflexion: Familienakte und Private Akte übernehmen dieses Paket ohne die Klasse
+        // und setzen ihre Ränder selbst.
+        if (getClass() == MainActivity.class) {
+            try { Class.forName("de.familyprojekt.fenster.FensterRaender").getMethod("anInhalt", android.app.Activity.class).invoke(null, this); }
+            catch (ReflectiveOperationException e) { throw new IllegalStateException("FensterRaender fehlt im Paket", e); }
+        }
         google = new GmailAuthorization(this);
         // Leitfaden § 1.8 (Klaus 2026-10-29, wie BookLedgerPro): die WebView übernimmt sonst Androids Systemschrift (textZoom) und
         // startet größer als die PWA. Die App startet bei 100 %; größer macht man sie mit „A··A“ im Kopf (nur die Schrift wächst).

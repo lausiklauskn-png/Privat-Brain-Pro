@@ -1,7 +1,9 @@
 // Probe „Leisten des Geräts“ (Klaus' Wunsch über HS5, 22.12.2026): Drei-Tasten-Leiste hoch und quer (rechts, links), Wischleiste, offene
 // Tastatur, Klapphandy zu und auf, Tablet. Kein Bedienelement, keine Meldung, kein Fenster und keine letzte Zeile liegt unter den Leisten.
 // Die Ränder stellt CDP (Emulation.setSafeAreaInsetsOverride); die Tastatur ist ein niedrigeres Fenster ohne unteren Rand (so macht es
-// Capacitor SystemBars). Postfach gestellt wie in test-mail-ebenen.mjs, nur erfundene Angaben. Kein echtes Gerät. NUR=hoch wählt Lagen.
+// Capacitor SystemBars). Postfach gestellt wie in test-mail-ebenen.mjs, nur erfundene Angaben. Kein echtes Gerät.
+// Gemessen wird der Schutz im Browser und im Rahmen (Seite mit viewport-fit=cover). Im Android-Paket hält FensterRaender.java die Seite frei; dass
+// Paket, Einstellung und Aufruf dazu passen, prüft Teil 0 am Quelltext – die Wirkung am Fenster nur Emulator oder Gerät. NUR=hoch wählt Lagen.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { resolve, extname, sep } from 'node:path';
@@ -13,13 +15,19 @@ const stellen = quelle.slice(ab + 14, bis).trim().replace(/;$/, '');
 const server = createServer(async (req, res) => {
   const p = resolve(root, '.' + new URL(req.url, 'http://local').pathname.replace(/\/$/, '/index.html'));
   if (!p.startsWith(root + sep)) { res.writeHead(403).end(); return; }
-  try { const d = await readFile(p); res.writeHead(200, { 'content-type': TYP[extname(p)] || 'application/octet-stream' }).end(d); } catch { res.writeHead(404).end(); }
+  try { let d = await readFile(p); if (p === resolve(root, 'index.html')) d = String(d).replace('initial-scale=1">', 'initial-scale=1, viewport-fit=cover">'); res.writeHead(200, { 'content-type': TYP[extname(p)] || 'application/octet-stream' }).end(d); } catch { res.writeHead(404).end(); }
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const url = `http://127.0.0.1:${server.address().port}/`;
 const browser = await chromium.launch({ executablePath: process.env.CB_CHROMIUM || '/usr/bin/chromium', args: ['--no-sandbox'] });
 let gruen = 0, rot = 0;
 const ok = (name, wert, info = '') => { if (wert) { console.log('✓ ' + name); gruen++; } else { console.log('✗ ROT: ' + name + ' – ' + String(info).slice(0, 420)); rot++; } };
+if (!process.env.NUR || process.env.NUR === 'Paket') {
+  const w = process.env.PB_ROOT || '.', lies = (p) => readFile(resolve(w, p), 'utf8'), www = await readFile(resolve(root, 'index.html'), 'utf8'), kap = JSON.parse(await lies('capacitor.config.json')), akt = await lies('android/app/src/main/java/de/familyprojekt/privatebrain/pro/MainActivity.java');
+  ok('Paket: die App-Seite verlangt kein viewport-fit=cover, die Web-App schon', /name="viewport" content="width=device-width, initial-scale=1"/.test(www) && /viewport-fit=cover/.test(await lies('index.html')));
+  ok('Paket: Capacitor setzt keinen eigenen Abstand (sonst doppelt)', kap.plugins.SystemBars?.insetsHandling === 'disable', JSON.stringify(kap.plugins));
+  ok('Paket: FensterRaender läuft nach super.onCreate, nur in dieser App selbst', /super\.onCreate\(state\);[^{]*if \(getClass\(\) == MainActivity\.class\) \{\s*try \{ Class\.forName\("de\.familyprojekt\.fenster\.FensterRaender"\)\.getMethod\("anInhalt"/.test(akt));
+}
 const LAGEN = [
   ['hoch, drei Tasten', 360, 740, { top: 24, right: 0, bottom: 48, left: 0 }],
   ['quer, Tasten rechts', 740, 360, { top: 24, right: 48, bottom: 0, left: 0 }],

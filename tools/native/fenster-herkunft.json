@@ -1,0 +1,9 @@
+{
+ "quelle": "lausiklauskn-png/Workflow-PDF-Pro",
+ "commit": "69f31f32317cd6046664672cc60131d62bdf9f96",
+ "werkzeug": "tools/native/fenster-nachziehen.mjs",
+ "dateien": {
+  "android/app/src/main/java/de/familyprojekt/fenster/FensterRaender.java": "64dca4481cfa50cc65c6c484a08bfc61fd1197e6ef81e9fcee22977ae511b2e7",
+  "android/app/src/test/java/de/familyprojekt/fenster/FensterRaenderTest.java": "853bf8214e784cb55d95dfdf0bdeed8ca901df81a3fe70d499fee26e8ed9c2dc"
+ }
+}

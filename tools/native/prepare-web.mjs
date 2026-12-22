@@ -103,6 +103,10 @@ html = html.replace('</head>', '<link rel="stylesheet" href="pb-bildbeschreibung
 html = html.replace('</body>', '<script src="pb-3d.js"></script>\n<script src="pb-zielordner.js"></script>\n</body>');
 html = html.replace('</head>', '<link rel="stylesheet" href="pb-3d.css">\n<link rel="stylesheet" href="pb-zielordner.css">\n</head>');
 html = html.replace('</head>', '<link rel="stylesheet" href="result-cards.css">\n<link rel="stylesheet" href="result-previews.css">\n</head>');
+// Im Paket ohne viewport-fit=cover: Android hält die Seite selbst von Tasten und Leisten frei (FensterRaender.java); --sicher-* ist dort 0
+// und schützt nur noch im Browser und im Rahmen einer anderen App.
+if (html.split(', viewport-fit=cover">').length !== 2) throw new Error('Review viewport after source changes');
+html = html.replace(', viewport-fit=cover">', '">');
 // Ein Abstandswert zu den Leisten des Geräts (Drei-Tasten-Leiste …): Werte und Regeln zuletzt, PBRand() vor allen Skripten, die Listen hinstellen.
 html = html.replace('</head>', '<link rel="stylesheet" href="handyleiste.css">\n<script src="native-rand.js"></script>\n</head>');
 if (!html.includes('<script src="assets/live-mail.js')) throw new Error('Review native mail adapter injection after source changes');
