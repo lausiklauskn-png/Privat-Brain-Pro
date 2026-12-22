@@ -108,10 +108,20 @@ export function bremsenLoesen(text) {
 }
 const bremsenZurueck = (t) => t.replaceAll(STRICH, '-').replaceAll(LUECKE, ' ');
 
-/** Maske mit beidem davor und danach. Straßen stehen währenddessen als ⟦S1⟧ da (wie Firmen als ⟦F1⟧) und werden dann ⟦ADRESSE-n⟧. */
+/**
+ * Telefonnummern mit Klammer oder Schrägstrich ohne „Tel.“ davor – „+49 (0) 4321 987654“, „(04321) 987654“, „04321 / 98 76 54“ – kennt weder Modul 25
+ * noch die Maske (Fund HS-WPP über HS5, 22.12.2026). Nur mit Vorwahl (+49, 0049, (0…), 0… /) und 7 bis 15 Ziffern; ein Muster ohne Verschachtelung.
+ * Nie mitten in einer Ziffernfolge anfangen: „DE89 3704 0044 0532 …“ bleibt eine IBAN.
+ */
+export function telefonStellen(text) {
+  return [...text.matchAll(/(?<![\p{L}\p{N}.,+/-])(?:\+[1-9]|\(0|(?<!\d )(?:00[1-9]|0[1-9]\d{1,4} ?\/))[\d ()/-]{4,28}\d(?!\d|[.,]\d)/gu)]
+    .filter((m) => { const n = m[0].replace(/\D/g, '').length; return n >= 7 && n <= 15 && /[(/]/.test(m[0]); }).map((m) => ({ ab: m.index, bis: m.index + m[0].length, typ: 'TELEFON' }));
+}
+
+/** Maske mit allem davor und danach. Straßen und Telefonnummern stehen währenddessen als ⟦S1⟧ da (wie Firmen als ⟦F1⟧), dann als ⟦ADRESSE-n⟧, ⟦TELEFON-n⟧. */
 function maskiereMitSchutz(maskieren, P, text, profil, map) {
   const funde = []; let t = '', p = 0;
-  for (const { ab, bis, typ } of strassenStellen(text)) {
+  for (const { ab, bis, typ } of [...strassenStellen(text), ...telefonStellen(text)].sort((a, b) => a.ab - b.ab)) {
     if (ab < p) continue;
     const w = text.slice(ab, bis); let i = funde.findIndex((x) => x.w === w && x.typ === typ); if (i < 0) i = funde.push({ w, typ }) - 1; t += text.slice(p, ab) + `⟦S${i + 1}⟧`; p = bis;
   }

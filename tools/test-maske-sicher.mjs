@@ -94,6 +94,12 @@ let strichRot = ''; for (const x of STRICHE) { const ab = performance.now(), r =
 ok('Viele Bindestriche: die Maske läuft nicht fest', Math.max(...strichZeit) < 1500, strichZeit.join(' '));
 ok('Viele Bindestriche: Name verdeckt, der Text kommt genau zurück', !strichRot, strichRot);
 ok('Doppelnamen in einer langen Zeile bleiben als Ganzes erkannt', !/Müller|Lüdtke/.test(verdecke('E-Mail-Liste, Erst-Kontakt und Zweit-Kontakt, dann Vor-Ort-Termin mit Rück-Ruf und Nach-Weis bei Frau Mara Müller-Lüdtke am Mittwoch', { personen: [] }).text));
+// Telefon mit Klammer oder Schrägstrich, ohne „Tel.“ (Fund HS-WPP über HS5, 22.12.2026)
+const TELE = ['+49 (0) 4321 987654', '(04321) 987654', '0049 (0) 171 9876543', '+49 (4321) 987654', '04321 / 98 76 54', '(0 43 21) 98 76 54', '+49 (0)4321-98765-0', '04321/987654'], offenT = [];
+for (const n2 of TELE) for (const x of [`Bitte ruf ${n2} an, danke.`, `Erreichbar: ${n2}`, `${n2}\n12345 Beispielstadt`, `Unter ${n2}.`]) { const r = verdecke(x, { personen: [] }), z = verdecke('Noch einmal: ' + n2, { personen: [] }); if (r.leck || zurueck(r) !== x || !/⟦TELEFON-1⟧/.test(r.text) || /4321|43 21|987|171/.test(r.text) || /4321|43 21/.test(z.text)) offenT.push(x + ' → ' + sagt(r)); }
+ok('Telefonnummern mit Klammer oder Schrägstrich sind auch ohne „Tel.“ verdeckt', !offenT.length, offenT.length + ' offen: ' + offenT[0]);
+const KEINT = ['Betrag (04) 100,00 EUR', 'im Jahr (1998) 2001', 'Siehe (0) 12 34', 'Stand 01.02.2027 / 12345 Stück', 'Seite 04/12 von 98'], zuVielT = KEINT.filter((x) => /TELEFON/.test(verdecke(x, { personen: [] }).text));
+ok('Beträge, Jahre und Seitenzahlen werden keine Telefonnummer', !zuVielT.length, zuVielT.join(' | '));
 ok('Wächter: mitUrschrift in index.html ist zeichengleich mit der Hülle', rumpf(seite).length > 500 && rumpf(seite) === rumpf(readFileSync(join(R, 'assets/maske-sicher.js'), 'utf8')));
 const vorbei = [];
 for (const ordner of ['assets', 'native', 'modules']) for (const f of readdirSync(join(R, ordner))) if (/\.m?js$/.test(f) && f !== 'maske-sicher.js' && /\bmaskieren\(/.test(readFileSync(join(R, ordner, f), 'utf8'))) vorbei.push(ordner + '/' + f);

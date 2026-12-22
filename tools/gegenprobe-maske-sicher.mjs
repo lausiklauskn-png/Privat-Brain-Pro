@@ -56,6 +56,8 @@ const FAELLE = [
   ['Beträge als Hausnummer', [[H, ', LUECKE);', ", ' ');"]], NODE, 'Gewöhnliche Sätze'],
   ['Bremse zu schwach', [[H, 'n < 10 || (n < 14 &&', 'n < 25 || (n < 25 &&']], NODE, 'Viele Bindestriche: die Maske'],
   ['Bremse nicht zurückgenommen', [[H, 'bremsenZurueck(x).replace', 'x.replace']], NODE, 'Viele Bindestriche: Name'],
+  ['Telefon mit Klammer bleibt', [[H, ', ...telefonStellen(text)]', ']']], NODE, 'Telefonnummern mit Klammer'],
+  ['Telefon ohne Ziffernzahl', [[H, 'n >= 7 && n <= 15', 'n >= 3']], NODE, 'Beträge, Jahre'],
   ['Riegel weg', [RIEGEL], NODE, 'Riegel: meldet die Maske'],
   ['Alte Form [[NAME_1]] nicht entschärft', [[H, "'($1)'", "'[[$1]]'"]], NODE, 'alte Form'],
   ['Profil nicht entschärft', [[H, '(l || []).map(entschaerfen)', '(l || [])']], NODE, 'Name mit fremden Zeichen im Adressfeld'],
