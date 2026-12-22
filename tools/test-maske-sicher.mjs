@@ -30,6 +30,15 @@ ok('Name mit fremden Zeichen im Adressfeld wird trotzdem verdeckt', !/quastenbri
 const riegel = verdecke(KLAR, {}, (p, text, prof, map) => ({ text, map, leck: null, schonPseudonymisiert: true }));
 ok('Riegel: meldet die Maske „schon pseudonymisiert“, wird angehalten – kein Text, ein Leck', riegel.gestoppt && riegel.text === '' && !!riegel.leck, JSON.stringify(riegel));
 ok('Riegel: fehlt die Angabe ganz (andere Fassung der Maske), wird ebenso angehalten', verdecke(KLAR, {}, (p, text, prof, map) => ({ text, map, leck: null })).gestoppt);
+const AD = '\u00AD', zerlegt = `Sehr geehrte Frau Brink${AD}hoff, Konto DE02 1203 0000${AD} 0000 2020 51, danke Brinkhoff.`;
+const weich = verdecke(zerlegt, { personen: [] });
+ok('weiches Trennzeichen in Name und IBAN: beides ganz verdeckt, auch der Name danach', !/Brink|hoff|DE02|1203/.test(weich.text) && /⟦IBAN-1⟧/.test(weich.text) && !weich.leck && weich.map['⟦NAME-1⟧'] === 'Brinkhoff', JSON.stringify(weich));
+for (const [name, z] of [['Nullbreite', '\u200B'], ['Nullbreite Verbinder', '\u200D'], ['Wortverbinder', '\u2060'], ['BOM', '\uFEFF'], ['Schreibrichtung', '\u202E'], ['Isolat', '\u2068'], ['Kennzeichen-Zeichen', '\u{E0041}']]) {
+  const r = verdecke(zerlegt.replaceAll(AD, z), { personen: [] }); ok(`${name}: Name und IBAN ganz verdeckt`, !/Brink|hoff|DE02|1203/.test(r.text) && /⟦IBAN-1⟧/.test(r.text), JSON.stringify(r));
+}
+ok('sichtbare Zeichen bleiben: Umlaute, ß, Bindestrich, Euro, Emoji, Kyrillisch, geschütztes Leerzeichen', H.ohneUnsichtbare('Größe – 5 € für Łódź, Привет\u00A0Welt 😀 e\u0301') === 'Größe – 5 € für Łódź, Привет\u00A0Welt 😀 e\u0301');
+const seite = readFileSync(join(R, 'index.html'), 'utf8'), regel = (seite.match(/function ohneUnsichtbare\(text\)\{ return String\(text\?\?""\)\.replace\((\/.+\/gu),""\); \}/) || [])[1];
+ok('Wächter: index.html entfernt genau dieselben Zeichen wie die Hülle', regel === String(H.UNSICHTBAR), regel);
 const vorbei = [];
 for (const ordner of ['assets', 'native', 'modules']) for (const f of readdirSync(join(R, ordner))) if (/\.m?js$/.test(f) && f !== 'maske-sicher.js' && /\bmaskieren\(/.test(readFileSync(join(R, ordner, f), 'utf8'))) vorbei.push(ordner + '/' + f);
 if (/\bmaskieren\(/.test(readFileSync(join(R, 'index.html'), 'utf8'))) vorbei.push('index.html');

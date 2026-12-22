@@ -5,12 +5,22 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFile } from 'node:child_process';
 const H = ['assets/maske-sicher.js', 'www/assets/maske-sicher.js'], MAIL = ['native/native-mail-ai.js', 'www/native-mail-ai.js'], CL = ['assets/claude-direkt.js', 'www/assets/claude-direkt.js'];
-const NODE = 'tools/test-maske-sicher.mjs', POST = 'tools/native/test-mail-ai.mjs', CLAUDE = 'tools/e2e-claude.mjs';
+const TR = ['native/native-mail-translation.js', 'www/native-mail-translation.js'], WS = ['assets/mail-workspace.js', 'www/assets/mail-workspace.js'], NODE = 'tools/test-maske-sicher.mjs', POST = 'tools/native/test-mail-ai.mjs', CLAUDE = 'tools/e2e-claude.mjs';
 const ENT = [H, ".replace(/⟦/g, '(').replace(/⟧/g, ')')", ''], RIEGEL = [H, 'if (r.schonPseudonymisiert !== false)', 'if (false)'];
 const ALT_CL = [CL, "=> B.sicher.sicherVerdecken({ maskieren: B.maske.maskieren, P, firmen: fs, text, profil: p2, map });", "=> { const r = B.maske.maskieren(P, fs.schuetzen(text), p2, map); return { text: fs.zurueck(ohneMarke(r.text)), map: r.map, leck: r.leck }; };"];
 const ALT_MAIL = [MAIL, 'const roh = source(), src = { subject: K.entschaerfen(roh.subject), body: K.entschaerfen(roh.body), text: K.entschaerfen(roh.text) };', 'const src = source();'];
 const ALT_MAIL2 = [MAIL, 'K.sicherVerdecken({ maskieren: K.maskieren, P, firmen: fs, text, map, profil:', "((o) => { const x = K.maskieren(P, fs.schuetzen(text), o.profil, map); return { ...x, text: fs.zurueck(x.text).replace(/^⟦PSEUDONYMISIERT[^⟧]*⟧\\n?/, '') }; })({ profil:"];
 const FAELLE = [
+  ['Unsichtbares bleibt vor der Maske stehen', [[H, 'export const entschaerfen = (text) => ohneUnsichtbare(text)', "export const entschaerfen = (text) => String(text ?? '')"]], NODE, 'weiches Trennzeichen in Name und IBAN'],
+  ['Schreibhilfe mit Unsichtbarem', [[H, 'export const entschaerfen = (text) => ohneUnsichtbare(text)', "export const entschaerfen = (text) => String(text ?? '')"]], POST, 'Soft hyphens: name and account'],
+  ['Direkt mit Unsichtbarem', [[H, 'export const entschaerfen = (text) => ohneUnsichtbare(text)', "export const entschaerfen = (text) => String(text ?? '')"]], CLAUDE, 'Weiches Trennzeichen: Name und IBAN'],
+  ['Nur das weiche Trennzeichen entfernt', [[H, String.raw`\u200B-\u200F`, '']], NODE, 'Nullbreite'],
+  ['index.html mit anderer Regel', [[H, String.raw`\u034F`, '']], NODE, 'Wächter: index.html'],
+  ['Schreibhilfe prüft nur den rohen Text', [[MAIL, '[source().text, K.entschaerfen(source().text)]', '[source().text]']], POST, 'Soft hyphens: a hidden instruction'],
+  ['Übersetzung mit Unsichtbarem', [[TR, 'body=klar(fullText())', 'body=fullText()']], 'tools/native/test-mail-translation.mjs', 'Soft hyphens: the account number'],
+  ['Übersetzung prüft nur den rohen Text', [[TR, 'if(!findings.length)findings=KiReinigung.textPruefen(klar(fullText()));', '']], 'tools/native/test-mail-translation.mjs', 'Soft hyphens: a hidden instruction'],
+  ['Älteres Postfach mit Unsichtbarem', [[WS, 'pseudonymize(klar(fullText({...r,mailBody:sourceBody})),', 'pseudonymize(fullText({...r,mailBody:sourceBody}),']], 'tools/e2e-mail-workspace.mjs', 'Weiches Trennzeichen: die Kontonummer'],
+  ['Direkt prüft nur den rohen Text', [[CL, 'window.ohneUnsichtbare ? window.ohneUnsichtbare(text) : text;', 'text;']], CLAUDE, 'Weiches Trennzeichen: die versteckte Anweisung'],
   ['Suchmeldung nennt den Namen', [[CL, 'Zu dieser Suche steht', 'Zu „${kurz(frage, 80)}“ steht']], CLAUDE, 'Suche ohne Treffer'],
   ['Klartext aus „ohne Maske“ geht noch einmal mit', [[CL, 'if (!offen && Z.g.vorOffen)', 'if (false)']], CLAUDE, 'der nächste Auftrag schickt den Klartext'],
   ['Nach „ohne Maske“ alles vergessen', [[CL, 'verlauf: Z.g.vorOffen, vorOffen', 'verlauf: [], vorOffen']], CLAUDE, 'das Gespräch davor'],

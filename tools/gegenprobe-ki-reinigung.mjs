@@ -22,6 +22,7 @@ const F = [
   ['B: kein Vermerk am Eintrag', 'index.html', '  if(kiEntfernt && kiEntfernt.length) KiReinigung.vermerken(rec, kiEntfernt, "Mistral OCR");\n', '', 'der Vermerk steht am Eintrag'],
   ['B: Karte zeigt den Vermerk nicht', 'index.html', '      ${kiEntferntHtml(r)}\n', '', 'die Karte zeigt'],
   ['B: Abbrechen gilt nicht', 'modules/ki-reinigung.js', "if (!st.gefragt) { st.gefragt = true; st.ok = await halt('versteckt', name, liste); }", "if (!st.gefragt) { st.gefragt = true; await halt('versteckt', name, liste); }", 'nach „Abbrechen" geht nichts an Mistral OCR'],
+  ['C: Prüfung nur auf dem rohen Text', 'index.html', 'return a.length? a : KiReinigung.textPruefen(ohneUnsichtbare(text)); }', 'return a; }', 'eine Anweisung mit weichen Trennzeichen'],
   ['C: Datei-Text wieder unverdeckt', 'index.html', 'const [frage,text]=m.texte;', 'const [frage]=m.texte, text=t.text;', 'der Datei-Text geht verdeckt hinaus'],
   ['C: Frage wieder unverdeckt', 'index.html', 'const [frage,text]=m.texte;', 'const [,text]=m.texte, frage=q;', 'die Frage geht verdeckt hinaus'],
   ['C: Frage und Text je für sich verdeckt', 'assets/claude-direkt.js', 'const r = tor.verdecken(x, map); map = r.map; if (r.leck) leck = leck', 'const r = tor.verdecken(x === klar[0] ? x : "Frau Zwischenstein. " + x, {}); map = r.map; if (r.leck) leck = leck', 'gemeinsame Zuordnung'],

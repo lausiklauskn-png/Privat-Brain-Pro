@@ -91,10 +91,11 @@
     const setStatus=key=>{statusKey=key;status.textContent=key?t(key):'';};
     const ownWords=()=>names.value.split(/[\n;]/).map(s=>s.trim()).filter(s=>s.length>=2);
     const fullText=()=>src?(src.subject?'SUBJECT: '+src.subject+'\n\n':'')+src.text:'';
+    const klar=text=>window.ohneUnsichtbare?window.ohneUnsichtbare(text):String(text||''); // 22.12.2026: soft hyphens split names and account numbers before the mask
     function mask() {
       const P=window.SbkimPseudonym;
       if(!src||!P?.pseudonymize){masked=null;preview.textContent='';return null;}
-      const helpers=window.PBMailAI,body=fullText(),known=helpers?.knownNames?.([src.from,src.to,src.cc],src.text)||[];
+      const helpers=window.PBMailAI,body=klar(fullText()),known=helpers?.knownNames?.([src.from,src.to,src.cc].map(klar),klar(src.text))||[];
       const values=[...known,...(helpers?.phoneNumbers?.(body)||[]),...ownWords()];
       masked=P.pseudonymize(body,{values});preview.textContent=masked.text;
       suggestions.replaceChildren();
@@ -133,7 +134,7 @@
       if(!window.SbkimPseudonym?.findLeak||!window.SbkimPseudonym?.rehydrate||!window.PBMailAI?.knownNames||!window.PBMailAI?.phoneNumbers||!window.KiReinigung?.textPruefen||!window.KiReinigung?.halt){setStatus('notReady');return null;}
       const prepared=mask();if(!prepared){setStatus('notReady');return null;}
       if(SbkimPseudonym.findLeak(prepared.text,prepared.map)){setStatus('leak');return null;}
-      const findings=KiReinigung.textPruefen(fullText());
+      let findings=KiReinigung.textPruefen(fullText());if(!findings.length)findings=KiReinigung.textPruefen(klar(fullText()));
       if(findings.some(item=>item.kennung==='UNGEPRUEFT')){setStatus('notReady');return null;}
       if(findings.length&&!await KiReinigung.halt('anweisung',src.subject||'E-Mail',findings))return null;
       return {text:prepared.text,map:{...prepared.map},language:target.value};

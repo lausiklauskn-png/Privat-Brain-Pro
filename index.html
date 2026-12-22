@@ -2117,6 +2117,10 @@ function chip(t){ return `<span class="chip">${escapeHtml(t)}</span>`; }
 
 /* Mailtext lesbar machen (Klaus 19.11.2026): Android wandelte reine HTML-Mails samt <style>-Inhalt in Text um –
    gespeicherte Mails zeigten dann Gestaltungsregeln statt Text. Entfernt nur, was eindeutig CSS ist (Selektor {Eigenschaft: Wert}). */
+/* Unsichtbare Zeichen vor Maske und Prüfliste entfernen (Datenschutz 22.12.2026); gleiche Regel wie UNSICHTBAR in assets/maske-sicher.js. */
+function ohneUnsichtbare(text){ return String(text??"").replace(/[\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180B-\u180E\u200B-\u200F\u202A-\u202E\u2060-\u206F\u3164\uFE00-\uFE0F\uFEFF\uFFA0\uFFF9-\uFFFB\u{E0000}-\u{E007F}]/gu,""); }
+/** Prüfliste auf dem Text, wie er dasteht, und auf dem bereinigten: ein weiches Trennzeichen versteckt keine Anweisung an eine KI. */
+function kiTextPruefen(text){ const a=KiReinigung.textPruefen(text); return a.length? a : KiReinigung.textPruefen(ohneUnsichtbare(text)); }
 function mailLesbar(text){
   let s=String(text==null?"":text);
   if(!/[{}\uFFFC]/.test(s)) return s;
@@ -2761,7 +2765,7 @@ function openKiModal(hash){
       // Reinigung vor der KI (Klaus 2026-10-14): versteckter Text bleibt draußen, eine Anweisung
       // an eine KI im Text hält EINMAL an (Prüfliste pruefer-mail.js, byte-1:1).
       if(t.liste.length && !(await KiReinigung.halt("versteckt", r.name, t.liste))){ out.textContent="Abgebrochen — nichts ging an die KI."; return; }
-      const funde=KiReinigung.textPruefen(t.text);
+      const funde=kiTextPruefen(t.text);
       if(funde.length && !(await KiReinigung.halt("anweisung", r.name, funde))){ out.textContent="Abgebrochen — nichts ging an die KI."; return; }
       const q=mode==="ask"?$("#kiQ").value.trim():"";
       // Datenschutz (22.12.2026): Frage und Datei-Text gehen nur verdeckt hinaus, mit gemeinsamer Zuordnung; ohne Maske geht nichts.

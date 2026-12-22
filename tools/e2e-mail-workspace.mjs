@@ -15,7 +15,7 @@ try{
  const page=await context.newPage(),errors=[];page.setDefaultTimeout(8000);page.on('pageerror',e=>errors.push(e.message));
  async function settled(){await page.waitForFunction(()=>!document.querySelector('.mail-app')?.hasAttribute('aria-busy'));}
  await page.goto(url);await page.waitForFunction(()=>window.PBMailUI && db);
- const eml='From: Erika Beispiel <erika@example.test>\r\nTo: klaus@example.test\r\nCc: beirat@example.test\r\nSubject: Angebot Oktober\r\nDate: Mon, 19 Oct 2026 10:00:00 +0200\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\nErika Beispiel bittet um Bestätigung über 89,90 EUR.';
+ const eml='From: Erika Beispiel <erika@example.test>\r\nTo: klaus@example.test\r\nCc: beirat@example.test\r\nSubject: Angebot Oktober\r\nDate: Mon, 19 Oct 2026 10:00:00 +0200\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\nErika Beispiel bittet um Best=C3=A4tigung =C3=BCber 89,90 EUR. Konto DE02 1203 0000=C2=AD 0000 2020 51.';
  await page.setInputFiles('#mailInput',{name:'angebot.eml',mimeType:'message/rfc822',buffer:Buffer.from(eml)});await page.waitForFunction(()=>!signing && CATALOG.some(r=>r.mail));
  await page.click('#mailTab');
  ok('Standardordner von Eingang bis Papierkorb und Export',await page.locator('[data-mail-folder]').count()===8);
@@ -27,6 +27,8 @@ try{
  await page.getByRole('button',{name:'Was die KI sieht',exact:true}).click();await settled();
  const masked=await page.locator('#pb-mail-ai-preview').innerText();
  ok('Echte Angaben sind in der KI-Vorschau verdeckt',!masked.includes('89,90') && !masked.includes('erika@example.test') && !masked.includes('Erika Beispiel') && masked.includes('⟦BETRAG-'));
+ ok('Selbst-Riegel: das weiche Trennzeichen steht in der angezeigten Mail',(await page.locator('#pb-mail-reader pre.mail-text').first().textContent()).includes('0000\u00AD'));
+ ok('Weiches Trennzeichen: die Kontonummer ist ganz verdeckt',/⟦IBAN-\d+⟧/.test(masked)&&!/DE02|1203/.test(masked));
  await page.getByRole('button',{name:'Verdeckten Text kopieren',exact:true}).click();await settled();
  ok('Zwischenablage enthält ausschließlich verdeckten Text',await page.evaluate(()=>navigator.clipboard.readText()).then(t=>t.includes('⟦BETRAG-')&&!t.includes('erika@example.test')));
  await page.evaluate(()=>{AI.provider='google';AI.key='test-key';});

@@ -213,7 +213,7 @@
       const m = mask();
       if (!m) { status.textContent = t('empty'); return null; }
       if (m.lecks.length) { status.textContent = t('leak') + ' (' + m.lecks.join(', ') + ')'; return null; }
-      const funde = window.KiReinigung?.textPruefen ? window.KiReinigung.textPruefen(source().text) : [];
+      const funde = window.KiReinigung?.textPruefen ? [source().text, K.entschaerfen(source().text)].map(x => window.KiReinigung.textPruefen(x)).find(f => f.length) || [] : [];
       if (funde.length && !(await window.KiReinigung.halt('anweisung', field('subject')?.value || 'E-Mail', funde))) return null;
       return m;
     }

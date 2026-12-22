@@ -170,11 +170,12 @@
   }
   /** Stellen der Sammlung, an denen ein großgeschriebenes Wort der Frage vorkommt (mit Anrede zuerst): daraus lernt das Tor, wer ein Mensch ist. */
   const ANREDE = /(?:Herrn?|Frau|Familie|Liebe[rs]?|Hallo|Dr\.|Prof\.|Mr\.?|Mrs\.?|Ms\.?|Dear)\s[^\n]{0,40}$/u, STELLEN_JE_WORT = 40;
-  function stellenZu(frage) {
+  function stellenZu(roh) {
+    const klar = window.ohneUnsichtbare || String, frage = klar(roh);
     const worte = [...new Set(String(frage).match(/(?<![\p{L}\p{N}])\p{Lu}[\p{L}'’-]{2,}/gu) || [])].slice(0, 40), mit = worte.map(() => []), ohne = worte.map(() => []);
     if (!worte.length) return '';
     for (const r of katalog()) {
-      const text = [titelVon(r), r.mailBody || '', r.snippet || '', r.summary || '', r.ende || ''].join('\n');
+      const text = klar([titelVon(r), r.mailBody || '', r.snippet || '', r.summary || '', r.ende || ''].join('\n'));
       worte.forEach((w, i) => {
         for (let ab = text.indexOf(w), n = 0; ab >= 0 && n < 5 && mit[i].length < STELLEN_JE_WORT; ab = text.indexOf(w, ab + w.length), n++) {
           const a = text.lastIndexOf(' ', Math.max(0, ab - 60)) + 1, e = text.indexOf(' ', ab + w.length + 60), stelle = text.slice(Math.min(a, ab), e < 0 ? undefined : e);
@@ -195,7 +196,8 @@
   function anweisung(text) {
     const L = window.PrueferMail;
     if (!L || typeof L.pruefeMail !== 'function') return ['UNGEPRUEFT'];
-    try { return [...new Set(((L.pruefeMail('\n' + text).stellen) || []).map((s) => s.kennung).filter((k) => SPERRT.includes(k)))]; } catch { return ['UNGEPRUEFT']; }
+    const klar = window.ohneUnsichtbare ? window.ohneUnsichtbare(text) : text; // die Liste kennt das weiche Trennzeichen nicht
+    try { return [...new Set([...((L.pruefeMail('\n' + text).stellen) || []), ...(klar === text ? [] : (L.pruefeMail('\n' + klar).stellen) || [])].map((s) => s.kennung).filter((k) => SPERRT.includes(k)))]; } catch { return ['UNGEPRUEFT']; }
   }
 
   /* ---------- Bote: der einzige Netzweg ---------- */
