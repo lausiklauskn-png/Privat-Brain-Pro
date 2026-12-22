@@ -47,7 +47,7 @@ Mail so. Hält die Maske den Text trotzdem für verdeckt, geht nichts hinaus.
 
 ## Grenzen
 
-- **Offen:** Das Feld „Was soll in der Mail stehen?“ (nur Entwurf) wird nicht verdeckt; Namen darin sieht die KI. „Was sieht die KI?“ zeigt es.
+- **Wunschfeld „Was soll in der Mail stehen?“ (nur Entwurf, 22.12.2026):** ging bis dahin unverdeckt hinaus. Es läuft jetzt durch dieselbe Hülle mit derselben Zuordnung wie die Mail (gleiche Person = gleicher Platzhalter); Leck- und Rückweg-Prüfung sehen beides zusammen. Beim Gegenlesen geht der Wunsch nicht mit.
 - Was kein festes Muster hat (Straße, Ort, „die Chefin in Kiel“), bleibt stehen, bis es in der Liste steht oder markiert wird.
   Deshalb zeigt die App immer, was die KI sieht.
 - Die Liste gilt für die offene Mail; sie wird nicht gespeichert.

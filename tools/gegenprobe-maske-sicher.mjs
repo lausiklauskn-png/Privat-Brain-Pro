@@ -9,8 +9,12 @@ const NODE = 'tools/test-maske-sicher.mjs', POST = 'tools/native/test-mail-ai.mj
 const ENT = [H, ".replace(/⟦/g, '(').replace(/⟧/g, ')')", ''], RIEGEL = [H, 'if (r.schonPseudonymisiert !== false)', 'if (false)'];
 const ALT_CL = [CL, "return B.sicher.sicherVerdecken({ maskieren: B.maske.maskieren, P, firmen: fs, text, profil: p2, map });", "const r = B.maske.maskieren(P, fs.schuetzen(text), p2, map); return { text: fs.zurueck(ohneMarke(r.text)), map: r.map, leck: r.leck };"];
 const ALT_MAIL = [MAIL, 'const roh = source(), src = { subject: K.entschaerfen(roh.subject), body: K.entschaerfen(roh.body), text: K.entschaerfen(roh.text) };', 'const src = source();'];
-const ALT_MAIL2 = [MAIL, 'const r = K.sicherVerdecken({ maskieren: K.maskieren, P, firmen: fs, text: src.text, profil: { personen: [...values, ...extra], stellen: [], nieVerdecken: firmen, zusatz: phones } });', 'const r = K.maskieren(P, fs.schuetzen(src.text), { personen: [...values, ...extra], stellen: [], nieVerdecken: firmen, zusatz: phones }, {}); r.text = fs.zurueck(r.text).replace(/^⟦PSEUDONYMISIERT[^⟧]*⟧\\n?/, "");'];
+const ALT_MAIL2 = [MAIL, 'K.sicherVerdecken({ maskieren: K.maskieren, P, firmen: fs, text, map, profil:', "((o) => { const x = K.maskieren(P, fs.schuetzen(text), o.profil, map); return { ...x, text: fs.zurueck(x.text).replace(/^⟦PSEUDONYMISIERT[^⟧]*⟧\\n?/, '') }; })({ profil:"];
 const FAELLE = [
+  ['Rückweg kennt den Wunsch nicht', [[MAIL, "m.wunsch ? m.text + '\\n' + m.wunsch : m.text", 'm.text']], POST, 'Draft: a link from the wish'],
+  ['Wunsch geht wieder unverdeckt hinaus', [[MAIL, "(wunsch || '')", 'ask.value.trim().slice(0, 600)']], POST, 'Draft: the intercepted request'],
+  ['Wunsch mit eigener Zuordnung', [[MAIL, 'verdecke(wunsch, r.map)', 'verdecke(wunsch, {})']], POST, 'Draft: '],
+  ['Leckprüfung nur über den Wunsch', [[MAIL, "K.echteLecks(r.text + '\\n' + w.text, w.map, firmen)", 'K.echteLecks(w.text, w.map, firmen)']], POST, 'Draft: a name that only the wish'],
   ['Alter Stand „KI beim Schreiben“ (Maske direkt)', [ALT_MAIL, ALT_MAIL2], POST, 'three foreign placeholders: the intercepted request'],
   ['Alter Stand „Direkt mit Claude“ (Maske direkt)', [ALT_CL], CLAUDE, 'Fremde Platzhalter in der Frage'],
   ['Alter Stand, Datei-Auszug', [ALT_CL], CLAUDE, 'Fremde Platzhalter in einer Datei'],

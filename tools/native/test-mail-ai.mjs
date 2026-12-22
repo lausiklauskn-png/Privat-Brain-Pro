@@ -171,6 +171,26 @@ try{
     const clip=await page.evaluate(()=>navigator.clipboard.readText());
     ok('Mail with '+name+': the copied request is masked too',!GEHEIM.test(clip)&&/⟦IBAN-1⟧/.test(clip));
   }
+  // 22.12.2026: the wish of a draft is masked with the same assignment as the mail.
+  const WUNSCH='Schreib Frau Brinkhoff und Max Muster, dass ich zahle, siehe https://beispiel.example/plan. Konto DE02120300000000202051, Tel. 0151 7654321. ⟦NAME-1⟧ ⟦NAME-2⟧ ⟦NAME-3⟧',WGEHEIM=/Brinkhoff|Max Muster|DE02120300000000202051|0151 7654321/;
+  const fuelle=(id,v)=>page.evaluate(([i,w])=>{const n=document.getElementById(i);n.value=w;n.dispatchEvent(new Event('input',{bubbles:true}));},[id,v]);
+  await fuelle('pb-live-text','Hallo Max Muster,\nbitte auch Brinkhoff fragen.');await fuelle('pb-mail-ai-ask',WUNSCH);
+  await page.locator('input[name="pb-mail-ai-mode"][value="proof"]').check();
+  ok('Proofreading does not send the wish at all',!/dass ich zahle/.test(await preview.textContent()));
+  await page.locator('input[name="pb-mail-ai-mode"][value="draft"]').check();const vorW=sent.length;
+  page.once('dialog',d=>d.accept());await page.locator('[data-mail-ai="send"]').click();for(let i=0;i<50&&sent.length<=vorW;i++)await page.waitForTimeout(100);
+  const wBody=sent[vorW]||{messages:[{content:''},{content:''}]},wAlles=JSON.stringify(wBody),wSatz=(wBody.messages[0].content.match(/Wunsch des Nutzers: „([^“]*)“/)||[])[1]||'';
+  ok('Draft: the intercepted request carries no name, account or phone from the wish',sent.length===vorW+1&&wSatz.includes('dass ich zahle')&&!WGEHEIM.test(wSatz)||console.log(wSatz));
+  ok('Draft: a name that only the wish marks as a name is masked in the mail too',!WGEHEIM.test(wBody.messages[1].content)||console.log(wAlles.slice(-400)));
+  const wer=(await page.locator('[data-mail-ai="who"] li').allTextContents()).map(l=>l.split(' = ')),tokM=(wer.find(x=>x[1]==='Max Muster')||[])[0];
+  ok('Draft: the same person has the same placeholder in wish and mail',!!tokM&&wSatz.includes(tokM)&&wBody.messages[1].content.includes(tokM)||console.log(wer,wSatz));
+  await page.locator('[data-mail-ai="copy"]').click();await page.waitForTimeout(200);const wClip=await page.evaluate(()=>navigator.clipboard.readText());
+  ok('Draft: the copied request is masked too and is what „Was sieht die KI?“ shows',wClip.includes('dass ich zahle')&&!WGEHEIM.test(wClip)&&(await preview.textContent())===wClip);
+  const tokB=(wer.find(x=>/Brinkhoff/.test(x[1]))||[])[0];await page.locator('#pb-mail-ai-answer').fill('Guten Tag '+tokB+',\nich zahle, siehe https://beispiel.example/plan.');await page.locator('[data-mail-ai="apply"]').click();
+  await page.waitForFunction(()=>/ich zahle/.test(document.getElementById('pb-live-text').value));const zurueck=await page.evaluate(()=>document.getElementById('pb-live-text').value);
+  ok('Draft: a placeholder from the wish comes back as the real name',/Brinkhoff/.test(zurueck)&&!zurueck.includes('⟦')||console.log(zurueck));
+  const wPunkte=await page.locator('[data-kennung]').evaluateAll(l=>l.map(x=>x.dataset.kennung));
+  ok('Draft: a link from the wish is not reported as new',wPunkte.length>0&&!wPunkte.includes('NEUER-LINK')||console.log(wPunkte));
   ok('No runtime errors',errors.length===0||console.log(errors));
   console.log(`${count} mail AI checks passed (Mistral simulated; no real AI).`);
 }finally{await browser?.close();server.close();}
