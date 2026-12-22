@@ -107,6 +107,19 @@ let strichRot = ''; for (const x of STRICHE) { const ab = performance.now(), r =
 ok('Viele Bindestriche: die Maske läuft nicht fest', Math.max(...strichZeit) < 1500, strichZeit.join(' '));
 ok('Viele Bindestriche: Name verdeckt, der Text kommt genau zurück', !strichRot, strichRot);
 ok('Doppelnamen in einer langen Zeile bleiben als Ganzes erkannt', !/Müller|Lüdtke/.test(verdecke('E-Mail-Liste, Erst-Kontakt und Zweit-Kontakt, dann Vor-Ort-Termin mit Rück-Ruf und Nach-Weis bei Frau Mara Müller-Lüdtke am Mittwoch', { personen: [] }).text));
+// Telefon mit Klammer oder Schrägstrich, ohne „Tel.“ (Fund HS-WPP über HS5, 22.12.2026)
+const TELE = ['+49 (0) 4321 987654', '(04321) 987654', '0049 (0) 171 9876543', '+49 (4321) 987654', '04321 / 98 76 54', '(0 43 21) 98 76 54', '+49 (0)4321-98765-0', '04321/987654'], offenT = [];
+for (const n2 of TELE) for (const x of [`Bitte ruf ${n2} an, danke.`, `Erreichbar: ${n2}`, `${n2}\n12345 Beispielstadt`, `Unter ${n2}.`]) { const r = verdecke(x, { personen: [] }), z = verdecke('Noch einmal: ' + n2, { personen: [] }); if (r.leck || zurueck(r) !== x || !/⟦TELEFON-1⟧/.test(r.text) || /4321|43 21|987|171/.test(r.text) || /4321|43 21/.test(z.text)) offenT.push(x + ' → ' + sagt(r)); }
+ok('Telefonnummern mit Klammer oder Schrägstrich sind auch ohne „Tel.“ verdeckt', !offenT.length, offenT.length + ' offen: ' + offenT[0]);
+const KEINT = ['Betrag (04) 100,00 EUR', 'im Jahr (1998) 2001', 'Siehe (0) 12 34', 'Stand 01.02.2027 / 12345 Stück', 'Seite 04/12 von 98'], zuVielT = KEINT.filter((x) => /TELEFON/.test(verdecke(x, { personen: [] }).text));
+ok('Beträge, Jahre und Seitenzahlen werden keine Telefonnummer', !zuVielT.length, zuVielT.join(' | '));
+// Fehlertext der Maske kann den Wert enthalten (Fund HS-WPP): nichts geht hinaus, nichts davon wird sichtbar
+const LANG = 'Geheimwert'.repeat(5000), wirft = verdecke('Frau Brinkhoff', {}, () => { throw new Error('Invalid regular expression: /' + LANG + '/'); });
+ok('Wirft die Maske, geht nichts hinaus, und der Fehlertext nennt den Wert nicht', wirft.gestoppt && wirft.text === '' && !!wirft.leck && !/Geheimwert/.test(JSON.stringify(wirft)), wirft.leck);
+let langR; try { langR = H.sicherVerdecken({ maskieren: M.maskieren, namensTeile: M.namensTeile, P, firmen: S.firmenSchuetzen([]), text: 'Frau Brinkhoff schreibt.', profil: { personen: [LANG], stellen: [], nieVerdecken: [] }, map: {} }); } catch (e) { langR = { text: 'wirft' }; }
+ok('Überlanger Eintrag im Profil hält die Maske nicht auf', langR.text === 'Frau ⟦NAME-1⟧ schreibt.', String(langR.leck || langR.text).slice(0, 80));
+let langM; try { langM = H.sicherVerdecken({ maskieren: M.maskieren, namensTeile: M.namensTeile, P, firmen: S.firmenSchuetzen([]), text: 'Frau Brinkhoff schreibt.', profil: { personen: [], stellen: [], nieVerdecken: [] }, map: { '⟦NAME-1⟧': LANG } }); } catch (e) { langM = { text: 'wirft ' + String(e).slice(0, 60) }; }
+ok('Überlanger gespeicherter Wert: verdeckt oder angehalten, nie ein Fehler mit dem Wert', langM.gestoppt ? langM.text === '' && !/Geheimwert/.test(langM.leck) : !/Brinkhoff|wirft/.test(langM.text), String(langM.leck || langM.text).slice(0, 80));
 // Teile verdeckter Doppelnamen (Fund Datei-Organizer über HS5)
 for (const [name, text, extra, weg] of [
   ['nach Anrede, ohne Profil', 'Frau Mara Müller-Lüdtke bittet um Rückruf. Lüdtke zahlt morgen, Müller nicht.', { personen: [] }, /Müller|Lüdtke/],

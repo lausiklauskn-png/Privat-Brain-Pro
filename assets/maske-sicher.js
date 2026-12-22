@@ -7,7 +7,7 @@
 //      zerfiel sonst, und der Name samt halber IBAN blieb ohne Leck lesbar (22.12.2026),
 //   2. meldet die Maske trotzdem „schon pseudonymisiert“, wird angehalten: kein Text, ein Leck (Riegel, falls 1 einmal nicht reicht).
 // Alle KI-Wege dieser App rufen maskieren() nur hierüber auf (Wächter: tools/test-maske-sicher.mjs). Rein: kein DOM, kein Netz.
-export const GESTOPPT = 'Platzhalterzeichen ⟦…⟧ im Text';
+export const GESTOPPT = 'Platzhalterzeichen ⟦…⟧ im Text', FEHLER = 'Verdecken nicht möglich';
 
 /** Unsichtbare Zeichen entfernen. Dieselbe Regel steht als ohneUnsichtbare() in index.html (für die Fenster ohne diese Hülle; Wächter vergleicht). */
 export const UNSICHTBAR = /[\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180B-\u180E\u200B-\u200F\u202A-\u202E\u2060-\u206F\u3164\uFE00-\uFE0F\uFEFF\uFFA0\uFFF9-\uFFFB\u{E0000}-\u{E007F}]+/gu;
@@ -122,7 +122,7 @@ export function strassenStellen(text) {
     if ((/^\p{Ll}/u.test(m[0]) && !verbunden) || (!zusatz && ab === i)) continue; // „die straße 5“, „auf Platz 1“
     if (!zusatz && verbunden && !woerter && teile === 1 && KEINE_STRASSE.test(erstes)) continue; // „Arbeits-Platz 3“
     if (aus.length && aus.at(-1).bis > ab) continue;
-    aus.push({ ab, bis: ende + nummer[0].length });
+    aus.push({ ab, bis: ende + nummer[0].length, typ: 'ADRESSE' });
   }
   return aus;
 }
@@ -144,16 +144,29 @@ export function bremsenLoesen(text) {
 }
 const bremsenZurueck = (t) => t.replaceAll(STRICH, '-').replaceAll(LUECKE, ' ');
 
-/** Maske mit beidem davor und danach. Straßen stehen währenddessen als ⟦S1⟧ da (wie Firmen als ⟦F1⟧) und werden dann ⟦ADRESSE-n⟧. */
+/**
+ * Telefonnummern mit Klammer oder Schrägstrich ohne „Tel.“ davor – „+49 (0) 4321 987654“, „(04321) 987654“, „04321 / 98 76 54“ – kennt weder Modul 25
+ * noch die Maske (Fund HS-WPP über HS5, 22.12.2026). Nur mit Vorwahl (+49, 0049, (0…), 0… /) und 7 bis 15 Ziffern; ein Muster ohne Verschachtelung.
+ * Nie mitten in einer Ziffernfolge anfangen: „DE89 3704 0044 0532 …“ bleibt eine IBAN.
+ */
+export function telefonStellen(text) {
+  return [...text.matchAll(/(?<![\p{L}\p{N}.,+/-])(?:\+[1-9]|\(0|(?<!\d )(?:00[1-9]|0[1-9]\d{1,4} ?\/))[\d ()/-]{4,28}\d(?!\d|[.,]\d)/gu)]
+    .filter((m) => { const n = m[0].replace(/\D/g, '').length; return n >= 7 && n <= 15 && /[(/]/.test(m[0]); }).map((m) => ({ ab: m.index, bis: m.index + m[0].length, typ: 'TELEFON' }));
+}
+
+/** Maske mit allem davor und danach. Straßen und Telefonnummern stehen währenddessen als ⟦S1⟧ da (wie Firmen als ⟦F1⟧), dann als ⟦ADRESSE-n⟧, ⟦TELEFON-n⟧. */
 function maskiereMitSchutz(maskieren, P, text, profil, map) {
-  const strassen = []; let t = '', p = 0;
-  for (const { ab, bis } of strassenStellen(text)) { const w = text.slice(ab, bis); let i = strassen.indexOf(w); if (i < 0) i = strassen.push(w) - 1; t += text.slice(p, ab) + `⟦S${i + 1}⟧`; p = bis; }
+  const funde = []; let t = '', p = 0;
+  for (const { ab, bis, typ } of [...strassenStellen(text), ...telefonStellen(text)].sort((a, b) => a.ab - b.ab)) {
+    if (ab < p) continue;
+    const w = text.slice(ab, bis); let i = funde.findIndex((x) => x.w === w && x.typ === typ); if (i < 0) i = funde.push({ w, typ }) - 1; t += text.slice(p, ab) + `⟦S${i + 1}⟧`; p = bis;
+  }
   const r = maskieren(P, bremsenLoesen(t + text.slice(p)), profil, map);
   if (!r.map || !(r.schonPseudonymisiert === false)) return r; // hält der Riegel in sicherVerdecken an
   const neu = Object.fromEntries(Object.entries(r.map).map(([k, w]) => [k, typeof w === 'string' ? bremsenZurueck(w) : w]));
-  const marke = strassen.map((w) => {
-    let k = Object.keys(neu).find((x) => neu[x] === w && x.startsWith('⟦ADRESSE-'));
-    if (!k) { k = `⟦ADRESSE-${Math.max(0, ...Object.keys(neu).map((x) => +(x.match(/^⟦ADRESSE-(\d+)⟧$/) || [0, 0])[1])) + 1}⟧`; neu[k] = w; }
+  const marke = funde.map(({ w, typ }) => {
+    let k = Object.keys(neu).find((x) => neu[x] === w && x.startsWith(`⟦${typ}-`));
+    if (!k) { k = `⟦${typ}-${Math.max(0, ...Object.keys(neu).map((x) => (x.startsWith(`⟦${typ}-`) ? parseInt(x.slice(typ.length + 2), 10) || 0 : 0))) + 1}⟧`; neu[k] = w; }
     return k;
   });
   const setzen = (x) => (typeof x === 'string' ? bremsenZurueck(x).replace(/⟦S(\d+)⟧/g, (z, i) => marke[i - 1] || z) : x);
@@ -165,8 +178,12 @@ function maskiereMitSchutz(maskieren, P, text, profil, map) {
  * nächsten Texten eines Auftrags gelten sollen. firmen: { schuetzen, zurueck } aus firmenSchuetzen (setzt eigene Zeichen ⟦F1⟧, darum erst nach dem Entschärfen).
  * Rückgabe: { text, map, leck, gestoppt }. gestoppt → text ist leer, map unverändert, leck gesetzt: nichts darf hinaus.
  */
-export function sicherVerdecken({ maskieren, namensTeile, P, firmen, text, profil, map = {} }) {
-  const liste = (l) => (l || []).map(entschaerfen);
+export function sicherVerdecken(o) {
+  // Wirft die Maske, geht nichts hinaus. Ihr Fehlertext kann den Wert selbst enthalten (Fund HS-WPP, 22.12.2026): nie weitergeben, nie protokollieren.
+  try { return verdeckenOhneNetz(o); } catch { return { text: '', map: o.map || {}, leck: FEHLER, gestoppt: true }; }
+}
+function verdeckenOhneNetz({ maskieren, namensTeile, P, firmen, text, profil, map = {} }) {
+  const liste = (l) => (l || []).map(entschaerfen).filter((x) => x.length <= 300); // länger ist kein Name; ab etwa 10000 Zeichen wirft die Maske
   const p = { ...profil, personen: liste(profil.personen), stellen: liste(profil.stellen), nieVerdecken: liste(profil.nieVerdecken), zusatz: liste(profil.zusatz) };
   return mitUrschrift(klammern(String(text ?? '')), map, (glatt, vorher) => {
     const roh = klammern(glatt), geschuetzt = firmen.schuetzen(roh); let r = maskiereMitSchutz(maskieren, P, geschuetzt, p, vorher);
