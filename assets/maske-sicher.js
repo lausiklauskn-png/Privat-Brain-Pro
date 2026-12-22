@@ -81,18 +81,35 @@ export function telefonStellen(text) {
     .filter((m) => { const n = m[0].replace(/\D/g, '').length; return n >= 7 && n <= 15 && /[(/]/.test(m[0]); }).map((m) => ({ ab: m.index, bis: m.index + m[0].length, typ: 'TELEFON' }));
 }
 
+/**
+ * Nachnamen in GROSS nach einer Anrede („Frau Mara TESTFELD“, „Herr VON TESTFELD“, „FRAU TESTFELD“) ließ die Maske lesbar (Fund Private Akte über HS5,
+ * 22.12.2026). Sie gelten als zusatz: überall verdeckt, auch „Testfeld“. Kommt die Maske mit Familienakte #466 hier an und kann es, kann der Teil weg.
+ */
+const KEIN_GROSSNAME = /^(?:UND|ODER|IST|SIND|WAR|HAT|WIRD|DER|DIE|DAS|DEN|DEM|IM|IN|AN|AM|ZU|FÜR|MIT|BITTE|NICHT|ALS|PDF|GMBH|AG|KG|SE)$/;
+export function grossNamen(text, nie = []) {
+  const weg = new Set(nie.map((x) => x.toLowerCase())), aus = new Set();
+  for (const m of text.matchAll(/(?<!\p{L})(?:Herrn?|HERRN?|Frau|FRAU|Familie|FAMILIE|Fam\.|Eheleute|EHELEUTE)[ \t]+((?:\p{Lu}[\p{L}.-]{0,30}[ \t]+|(?:von|van|zu|zur|der|den|de)[ \t]+){0,4}\p{Lu}[\p{Lu}-]{1,40})(?!\p{L})/gu))
+    for (const w of m[1].split(/[ \t]+/)) if (/^\p{Lu}[\p{Lu}-]{2,}$/u.test(w) && !/^(?:VON|VAN|ZUR|DER|DEN|DR|PROF)$/.test(w) && !KEIN_GROSSNAME.test(w) && !weg.has(w.toLowerCase())) aus.add(w);
+  return [...aus];
+}
+
+/** „Lindenweg 17,2. OG“, „Karl-Marx-Straße 5,3. Stock“: die Maske hielt die Hausnummer für eine Kommazahl (ebd.). Für die Dauer der Maske steht dort ein Zeichen aus dem privaten Bereich. */
+const KOMMA = '\uE002';
+const hausKomma = (text) => text.replace(/(?<=(?:straße|strasse|str\.|weg|allee|platz|gasse|ring|damm|ufer|chaussee)[ \t]?\d{1,4}[a-z]?),(?=\d{1,3}(?!\d))(?!00(?!\d))(?!\d+[ \t]*(?:€|Euro|EUR|%|Prozent|Uhr|km|Kilometer|m|cm|Meter|qm|kg|Std|Stunden|Tage|Wochen|Monate|Jahre)(?!\p{L}))/giu, (z, ab) => (/(?:park|stell|sitz|liege|steh)platz[ \t]?\d{1,4}$/i.test(text.slice(Math.max(0, ab - 20), ab)) ? z : KOMMA));
+const kommaZurueck = (x) => (typeof x === 'string' ? x.replaceAll(KOMMA, ',') : x);
+
 /** Maske mit den Telefonnummern davor und danach: sie stehen währenddessen als ⟦F9001⟧ da (Firmen-Merker, die Maske lässt sie stehen), dann als ⟦TELEFON-n⟧. */
 function maskiereMitTelefon(maskieren, P, text, profil, map) {
   const funde = []; let t = '', p = 0;
   for (const { ab, bis } of telefonStellen(text)) { const w = text.slice(ab, bis); let i = funde.indexOf(w); if (i < 0) i = funde.push(w) - 1; t += text.slice(p, ab) + `⟦F${9001 + i}⟧`; p = bis; if (funde.length > 900) break; }
-  const r = maskieren(P, t + text.slice(p), profil, map, { firmen: true });
+  const r = maskieren(P, hausKomma(t + text.slice(p)), { ...profil, zusatz: [...profil.zusatz, ...grossNamen(text, profil.nieVerdecken)] }, map, { firmen: true });
   if (!r.map || !(r.schonPseudonymisiert === false)) return r; // hält der Riegel in sicherVerdecken an
-  const neu = { ...r.map }, marke = funde.map((w) => {
+  const neu = Object.fromEntries(Object.entries(r.map).map(([k, w]) => [k, kommaZurueck(w)])), marke = funde.map((w) => {
     let k = Object.keys(neu).find((x) => neu[x] === w && x.startsWith('⟦TELEFON-'));
     if (!k) { k = `⟦TELEFON-${Math.max(0, ...Object.keys(neu).map((x) => (x.startsWith('⟦TELEFON-') ? parseInt(x.slice(9), 10) || 0 : 0))) + 1}⟧`; neu[k] = w; }
     return k;
   });
-  const setzen = (x) => (typeof x === 'string' ? x.replace(/⟦F(9\d{3})⟧/g, (z, n) => marke[n - 9001] || z) : x);
+  const setzen = (x) => (typeof x === 'string' ? kommaZurueck(x).replace(/⟦F(9\d{3})⟧/g, (z, n) => marke[n - 9001] || z) : x);
   return { ...r, text: setzen(r.text), leck: setzen(r.leck), map: neu };
 }
 
