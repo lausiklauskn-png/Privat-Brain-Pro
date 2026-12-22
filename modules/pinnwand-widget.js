@@ -498,7 +498,7 @@ import { dmEncrypt, dmDecrypt, isDm, safetyNumber } from './dm_crypto.js';
       pick: function (data) { return data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content; },
     },
   };
-  var CLOUD_PROVIDERS = ['claude', 'gemini', 'openrouter'];
+  var CLOUD_PROVIDERS = window.PBRichterGesperrt ? [] : ['claude', 'gemini', 'openrouter'];   // assets/richter-sperre.js: kein Klartext an eine KI
 
   // ==== RICHTER-PRÜFUNG-ANFANG (Bau 04.J, Klaus 2026-10-14, wie die Pinnwand in Sage und Kimboard) ====
   // Fragen und Antworten auf dem Brett schreiben FREMDE. Bis hierher gingen sie
@@ -1579,6 +1579,7 @@ import { dmEncrypt, dmDecrypt, isDm, safetyNumber } from './dm_crypto.js';
     // silent: kein resubscribe beim Bau (Empfangsmodus — Relais starten erst beim Öffnen).
     setChannel(channel, { silent: true });
 
+    if (window.PBRichterGesperrt) wrap.querySelectorAll('#pbpin-judgeprov option').forEach(function (o) { if (o.value && o.value !== 'webllm') o.remove(); });
     (function restoreJudge() {
       var store = loadJudgeStore();
       if (store.prov && CLOUD_PROVIDERS.includes(store.prov)) { $('pbpin-judgeprov').value = store.prov; onJudgeProvChange(); }

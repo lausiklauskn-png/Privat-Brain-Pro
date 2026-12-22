@@ -6,7 +6,7 @@
   window.PBRand = () => {
     if (!mass) {
       mass = document.createElement('div'); mass.setAttribute('aria-hidden', 'true');
-      mass.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:var(--pb-rand-oben,0px) var(--pb-rand-rechts,0px) var(--pb-rand-unten,0px) var(--pb-rand-links,0px)';
+      mass.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:var(--sicher-oben,0px) var(--sicher-rechts,0px) var(--sicher-unten,0px) var(--sicher-links,0px)';
     }
     if (!mass.isConnected) (document.body || document.documentElement).append(mass);
     const s = getComputedStyle(mass), n = (k) => parseFloat(s[k]) || 0;
