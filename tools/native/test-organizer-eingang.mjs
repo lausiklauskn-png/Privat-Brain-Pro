@@ -163,10 +163,13 @@ try {
   const [r1, r2] = await page.evaluate(() => Promise.all([PBProVerbund.receive(), PBProVerbund.receive()]));
   ok('B: zweimal gleichzeitig abholen – ein Lauf, kein Fehler, kein Doppel', r1.imported === 1 && r1.failed === 0 && r2 === r1 || (r1.imported + r2.imported === 1 && r1.failed + r2.failed === 0), { r1, r2 });
   // 7. Automatisch abholen (Öffnen/Zurückholen/Entsperren): liegt etwas im Eingang, wird es ohne Knopf übernommen
+  await page.evaluate(() => { window.__laeufe = []; addEventListener('pb-organizer-eingang', (e) => window.__laeufe.push(e.detail)); }); // vor dem Hinlegen zuhören
   const B7 = 'organizer-auto', AUTO = Buffer.from('Erfundener Vertrag Beispielversicherung.\n');
   add('a7', 'Vertrag.txt', AUTO, { bezug: B7 }); addIndex('i7', B7, [steck('Vertrag.txt', AUTO, { schriftstueck: 'Vertrag', absender: 'Beispielversicherung', kategorie: 'Versicherung', text: 'Erfundener Vertragstext.' })]);
-  await page.evaluate(() => new Promise((res) => setTimeout(res, 21000)));
-  r = await page.evaluate(() => PBProVerbund.autoAbholen('probe'));
+  // Holt die App in dieser Zeit schon selbst ab (1,5 s nach dem Start, zurückgeholt, entsperrt), gibt der eigene Aufruf danach null zurück – das ist richtig, nicht rot
+  // (CI 23.12.2026: dort ist die Probe bis hierher schneller als der Startlauf). Gezählt wird deshalb, was die App meldet; genau ein Lauf darf den Vertrag bringen.
+  const laeufe = await page.evaluate(async () => { await new Promise((res) => setTimeout(res, 21000)); await PBProVerbund.autoAbholen('probe'); return window.__laeufe; });
+  r = laeufe.length === 1 ? laeufe[0] : { imported: 0, laeufe };
   ok('B: automatisch abgeholt – Vertrag drin, Kategorie Versicherung', r?.imported === 1 && (await katalog('Vertrag.txt'))[0]?.category === 'Versicherung' && ack.includes('i7'), r);
   ok('B: keine Seitenfehler', !fehler.length, fehler);
   if (process.env.BILDER) {
