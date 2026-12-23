@@ -24,6 +24,7 @@ const SHELL = [
   "./assets/familienakte-begleitung.js",
   "./assets/einstellungen-themen.js",
   "./assets/claude-direkt.js",
+  "./assets/richter-sperre.js",
   "./assets/claude-direkt.css",
   "./assets/kalender.js",
   "./assets/kalender.css",
