@@ -365,6 +365,9 @@ public final class EngineTests {
         fails("UPDATE_NOT_CHECKED",()->new DesktopUpdates().download());
         Path source=root.resolve("export-original.txt");Files.writeString(source,"read-only source bytes");
         Path staged=new DesktopExports(state).stage(source.toFile(),"Ж".repeat(140)+".pdf");
+        Path altExport=state.directory.resolve("cache/exports/files/alt.pdf"),neuExport=state.directory.resolve("cache/exports/files/neu.pdf");Files.createDirectories(altExport.getParent());Files.writeString(altExport,"erfunden");Files.writeString(neuExport,"erfunden");
+        Files.setLastModifiedTime(altExport,java.nio.file.attribute.FileTime.fromMillis(System.currentTimeMillis()-90000000L));
+        ok(new DesktopExports(state).aufraeumen(System.currentTimeMillis())==1&&!Files.exists(altExport)&&Files.exists(neuExport)&&Files.exists(staged),"startup removes readable export copies older than a day, keeps fresh ones");Files.delete(neuExport);
         ok(staged.getFileName().toString().endsWith(".pdf")&&Files.readString(staged).equals(Files.readString(source)),"verified export keeps its filename type and original bytes");
         Path existing=root.resolve("existing.txt");Files.writeString(existing,"previous data");
         try{DesktopExports.copy(source,existing);throw new AssertionError("existing export overwritten");}catch(FileAlreadyExistsException expected){}

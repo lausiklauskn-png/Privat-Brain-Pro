@@ -25,7 +25,7 @@ final class DesktopService {
     private int refused;
     DesktopService(DesktopState state,Path resources,Host host)throws Exception {
         this.state=state;this.host=host;AppNetwork.initialize(state);
-        exports=new DesktopExports(state);
+        exports=new DesktopExports(state);exports.aufraeumen(System.currentTimeMillis());
         storage=new EncryptedMailStore(state);vault=Vault.get(state);originals=new OriginalFileStore(state);
         proTresor=new DesktopProTresor(state,host,vault,originals);
         sicherung=new DesktopSicherung(state,host);

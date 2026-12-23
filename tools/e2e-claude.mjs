@@ -338,6 +338,32 @@ try {
   await frage('Was hat Frau Zirbel\u00ADwinkler gemietet?'); await fertig();
   ok('Unsichtbares Zeichen im Namen: die Suche findet die Datei trotzdem, der Name bleibt verdeckt', gesehen.length === 2 && /schrank gemietet/.test(gesehen[1]) && !/Zirbel|winkler/.test(auftraege(vor)), (gesehen[1] || '').slice(0, 400));
 
+
+  // ---------- Suche: der Ausschnitt ist eine Zeile ohne Zusammenhang (Fund Private Akte über HS5, 23.12.2026) ----------
+  // Je Lauf eine frische Sammlung, damit keine andere Datei etwas verrät. Unterlage offen, mehrere Nachrichten, Suche.
+  { const c3 = await browser.newContext(); await c3.route('**/*', (r) => (r.request().url().startsWith(url) ? r.continue() : r.abort()));
+    const s3 = await c3.newPage(), an = []; let plan = () => antwort([text('ok')]);
+    await s3.route('https://api.anthropic.com/**', async (route) => { const q = route.request(), cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'POST, OPTIONS' }; if (q.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors }); const b = JSON.parse(q.postData() || '{}'); an.push(b); return route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'text/event-stream' }, body: strom(plan(b)) }); });
+    await s3.goto(url); await s3.waitForFunction(() => window.PBWorkspace && typeof db !== 'undefined' && db && window.PBSortierkern && window.PBClaude);
+    const reihe = 'Der Ausflug der Ruderriege führt an den See, bitte Regenjacken, Brote und gute Laune einpacken. ';
+    await s3.evaluate(async (l) => { await signBatch(l.map(([n, t]) => ({ file: new File([t], n, { type: 'text/plain' }), path: 'Eingang/' + n, dirId: null }))); }, [
+      ['Ruderriege_Liste.txt', 'Ruderriege Teilnehmer\nName · Geburtsdatum · Ort\nOkka Tiedemann · 04.11.1975 · Kiel\nWiebold Harkensee · 17.08.2024 · Kiel\nBernd Ahlrichs · 01.07.2012 · Kiel\n'],
+      ['Ruderriege_Plan.txt', 'Plan der Ruderriege: Kuchen bringt Quellmann mit, am 09.03.2025 hat Quellmann Geburtstag. ' + reihe.repeat(5) + '\n\nMitglied: Frau Ilka Quellmann, geboren am 09.03.2025 in Kiel\n']]);
+    await s3.waitForFunction(() => CATALOG.length === 2 && CATALOG.every((r) => r.kern && r.kern.v === PBSortierkern.fassung), null, { timeout: 30000 });
+    await s3.evaluate(() => { AI.euOnly = false; const e = document.getElementById('euOnly'); e.checked = false; e.dispatchEvent(new Event('change', { bubbles: true })); }); await s3.locator('[data-pb-claude-knopf]').click();
+    const f3 = s3.locator('[data-pb-claude]'); await f3.locator('[data-pb-ki-weg="direkt"]').click(); await f3.locator('.pb-claude-schluessel input[type="password"], .pb-claude-schluessel input').first().fill(SCHLUESSEL); await f3.locator('.pb-claude-schluessel button.primary, .pb-claude-schluessel button').first().click();
+    const sag = async (x) => { await f3.locator('[data-pb-claude-frage]').fill(x); await f3.locator('[data-pb-claude-senden]').click(); await s3.waitForFunction(() => !window.PBClaude.zustand().laeuft && document.querySelector('[data-pb-claude-senden]'), null, { timeout: 30000 }); };
+    let z = 0; plan = () => (++z === 1 ? antwort([ruf('suchen', { frage: 'Ruderriege' })]) : antwort([text('Gefunden.')])); await sag('Was steht zur Ruderriege da?');
+    const suche = letztes(an.at(-1)), GEHEIM = /Okka|Tiedemann|Wiebold|Harkensee|Ahlrichs|Quellmann|Ilka|04\.11\.1975|17\.08\.2024|01\.07\.2012|09\.03\.2025|2024-08-17|2025-03-09/;
+    ok('Selbst-Riegel: die Suche liefert beide Ausschnitte', /Kuchen bringt/.test(suche) && (suche.match(/art="treffer"/g) || []).length === 2 && /Name · Geburtsdatum · Ort/.test(suche), suche.replace(/\n/g, " ⏎ ").slice(0, 900));
+    ok('Suche: Namen und Geburtstage aus einer Tabelle mit „ · “ sind im einzeiligen Ausschnitt verdeckt', !/Okka|Tiedemann|Wiebold|Harkensee|Ahlrichs|04\.11\.1975|17\.08\.2024|01\.07\.2012|2024-08-17/.test(suche), (suche.match(/Okka|Tiedemann|Wiebold|Harkensee|Ahlrichs|04\.11\.1975|17\.08\.2024|01\.07\.2012/g) || []).join());
+    ok('Suche: Name und Geburtstag, die erst weiter hinten in der Unterlage erkennbar sind, sind im Ausschnitt verdeckt', !/Quellmann|09\.03\.2025|2025-03-09/.test(suche), (suche.match(/.{30}(?:Quellmann|09\.03\.2025).{20}/) || [''])[0]);
+    ok('Die ganze Unterlage geht dabei nur an die Maske, nicht hinaus', !/Mitglied/.test(JSON.stringify(an.map((b) => b.messages))) && !/zusammenhang/i.test(JSON.stringify(an.map((b) => b.messages))));
+    plan = () => antwort([text('Gern.')]); const ab = an.length; await sag('Wann haben Harkensee und Quellmann Geburtstag, 17.08.2024 oder 09.03.2025?');
+    ok('Nächste Nachricht: was das Gespräch gelernt hat, gilt weiter, auch ohne Vornamen', an.length === ab + 1 && !GEHEIM.test(letztes(an.at(-1))) && /⟦GEBURTSDATUM-\d+⟧/.test(letztes(an.at(-1))), letztes(an.at(-1)).slice(0, 260));
+    let k = 0; plan = (b) => (++k === 1 ? antwort([ruf('unterlage_lesen', { kennung: (JSON.stringify(b.messages).match(/U\d+/) || ['U1'])[0] })]) : antwort([text('Gelesen.')])); await sag('Lies die erste Unterlage.');
+    ok('Danach die Unterlage offen: nirgends im Gespräch steht etwas lesbar', !GEHEIM.test(JSON.stringify(an.map((b) => b.messages))), (JSON.stringify(an.map((b) => b.messages)).match(GEHEIM) || [''])[0]); await c3.close(); }
+
   // ---------- ohne Maske: gilt für einen Auftrag ----------
   vor = buch.anfragen.length; buch.drehbuch = () => antwort([text('Verstanden.')]);
   await fenster.locator('[data-pb-claude-offen]').check();

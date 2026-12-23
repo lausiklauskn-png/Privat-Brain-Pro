@@ -208,6 +208,62 @@ export function spaltenStellen(text, erkennen, zurueck = (x) => x) {
   return namen;
 }
 
+/**
+ * Personentabellen (Fund Private Akte über HS5, 23.12.2026): mit „ · “, „ – “ oder „ / “ zwischen den Spalten kannte die Maske die Tabelle nicht, Namen außerhalb
+ * der Vornamenliste und Geburtstage blieben ohne Leck lesbar; ohne Kopfzeile auch bei Tab, | und Semikolon. Nur zum Erkennen steht dort „ | “ (gleich lang).
+ * Dazu: Ist in einer Spalte ein Feld ein Name, sind gleich gebaute Felder derselben Spalte auch einer; ein Datum in einer Zeile mit Namen gilt als Geburtstag,
+ * wenn es mindestens drei Jahre her ist (jüngere Daten sind meist Rechnung oder Termin – Grenze: kleine Kinder ohne Kopfzeile).
+ */
+const SPALTE = / [·•–—/|] |[ ]?;[ ]|[ ]?\t[ ]?/g, DATUM = /^(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})$|^(\d{4})-(\d{2})-(\d{2})$/;
+export function tabellenStellen(text, erkennen, zurueck = (x) => x, jahr = new Date().getFullYear()) {
+  const zeilen = [], lage = []; let glatt = '', nummer = 0, vorher = -2;
+  for (const m of text.matchAll(/[^\n]*(?:\n|$)/g)) {
+    if (!m[0]) break; nummer++;
+    const z = m[0].replace(/\n$/, ''), felder = []; let p = 0;
+    if (z.length > 600) continue;
+    for (const s of z.matchAll(SPALTE)) { felder.push({ ab: m.index + p, bis: m.index + s.index }); p = s.index + s[0].length; }
+    if (!felder.length) continue;
+    felder.push({ ab: m.index + p, bis: m.index + z.length });
+    for (const f of felder) { while (f.ab < f.bis && /\s/.test(text[f.ab])) f.ab++; while (f.bis > f.ab && /\s/.test(text[f.bis - 1])) f.bis--; f.t = text.slice(f.ab, f.bis); }
+    const block = zeilen.length && vorher === nummer - 1 && zeilen.at(-1).felder.length === felder.length ? zeilen.at(-1).block : zeilen.length;
+    if (zeilen.length && block !== zeilen.at(-1).block) { glatt += '\n'; lage.push(m.index); }
+    zeilen.push({ felder, block }); vorher = nummer;
+    glatt += z.replace(/ [·•–—/] /g, ' | ') + '\n'; for (let k = 0; k <= z.length; k++) lage.push(m.index + k);
+    if (zeilen.length > 2000) break;
+  }
+  if (!zeilen.length) return [];
+  const alle = zeilen.flatMap((z) => z.felder.filter((f) => f.t)), aus = zuordnen(glatt, lage, alle, erkennen(glatt), zurueck);
+  const name = (f) => aus.some((x) => /^(?:NAME|PERSON)$/.test(x.typ) && x.ab < f.bis && x.bis > f.ab), da = (f) => aus.some((x) => x.ab < f.bis && x.bis > f.ab);
+  for (const b of new Set(zeilen.map((z) => z.block))) {
+    const teil = zeilen.filter((z) => z.block === b), spalten = teil[0].felder.length;
+    for (let i = 0; i < spalten; i++) if (teil.some((z) => name(z.felder[i])))
+      for (const { felder } of teil) { const f = felder[i], klar = f.t.replace(/[.,;:]+$/, ''); if (ZELLE.test(f.t) && !KEINE_PERSON.test(klar) && !da(f)) aus.push({ ab: f.ab, bis: f.ab + klar.length, typ: 'NAME', klar }); }
+    for (const { felder } of teil) if (felder.some(name)) for (const f of felder) {
+      const d = DATUM.exec(f.t.replace(/^(?:geb\.?|geboren(?: am)?|\*) ?/i, '')); if (!d || da(f)) continue;
+      const j = Number(d[3] || d[4]), voll = j < 100 ? (j > jahr % 100 ? 1900 + j : 2000 + j) : j;
+      if (voll <= jahr - 3 || /^(?:geb|\*)/i.test(f.t)) aus.push({ ab: f.ab, bis: f.bis, typ: 'GEBURTSDATUM', klar: f.t });
+    }
+  }
+  return aus;
+}
+
+/** „Sehr geehrte Frau von der Heide“ und „⟦NAME-1⟧ von der Heide“ (Vorname verdeckt, Nachname nicht): Nachname mit Vorwort (ebd.). Nie „⟦NAME-1⟧ von der Sparkasse“. */
+const VORWORT = '(?:(?:von|vom|van|zu|zur|zum|ten|ter|de|del|della|di|du|le|la)(?:[ \\t]+(?:und[ \\t]+zu|der|den|dem|het|de|la|zu))?)', KEIN_ADEL = /^(?:Hause?|Hand|Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag|Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember|Anfang|Ende|Mitte|Seiten?|Firma|Stadt|Gemeinde|Polizei|Bank|Post|Bahn|Kita|Arzt|Ärztin|Arbeit|Familie|Mutter|Vater|Nachbarn?|Nachbarin|Kollegen?|Kollegin|Chefin?|Verein|Vorstand|Mieter|Vermieter|Prüfung|Besprechung|Termin|Uhr|Tag|Woche|Monat|Jahr)$|(?:kasse|bank|amt|schule|haus|ung|heit|keit|schaft|verein|gericht|zentrum|praxis|büro|gmbh|werk|werke|firma|klinik)$/i;
+const ADEL_ANREDE = new RegExp(`(?<!\\p{L})(?:Herrn?|Frau|Familie|Fam\\.)[ \\t]+(?:(?:Dr|Prof)\\.[ \\t]+)*(${VORWORT}[ \\t]+(\\p{Lu}[\\p{L}-]+))(?![\\p{L}])`, 'gu');
+const ADEL_REST = new RegExp(`(⟦(?:NAME|PERSON)-\\d+⟧)([ \\t]+${VORWORT}[ \\t]+(\\p{Lu}[\\p{L}-]+))(?![\\p{L}])`, 'gu');
+export const adelStellen = (text) => [...text.matchAll(ADEL_ANREDE)].filter((m) => !KEIN_ADEL.test(m[2])).map((m) => { const ab = m.index + m[0].length - m[1].length; return { ab, bis: ab + m[1].length, typ: 'NAME', klar: m[1] }; });
+
+/** Werte, die eine ganze Unterlage verraten hat (Geburtstag aus einer Tabelle, Aktenzeichen …): im Ausschnitt ohne Zusammenhang gelten sie wortgleich weiter. */
+export function werteStellen(text, werte = []) {
+  const aus = [], alle = werte.flatMap((x) => { // derselbe Geburtstag auch als 1975-11-04, 4.11.1975, 04.11.75 (die Lagezeile nennt das Datum anders als der Brief)
+    const d = x.typ === 'GEBURTSDATUM' && DATUM.exec(x.wert); if (!d || (d[3] || d[4]).length < 4) return [x];
+    const [j, m, tag] = d[4] ? [d[4], +d[5], +d[6]] : [d[3], +d[2], +d[1]], z = (n) => String(n).padStart(2, '0');
+    return [...new Set([x.wert, `${z(tag)}.${z(m)}.${j}`, `${tag}.${m}.${j}`, `${z(tag)}.${z(m)}.${j.slice(2)}`, `${j}-${z(m)}-${z(tag)}`])].map((wert) => ({ typ: x.typ, wert }));
+  });
+  for (const { typ, wert } of alle) { if (!wert || wert.length < 3) continue; for (let ab = text.indexOf(wert); ab >= 0; ab = text.indexOf(wert, ab + wert.length)) { const bis = ab + wert.length; if (!/[\p{L}\p{N}]/u.test(text[ab - 1] || '') && !/[\p{L}\p{N}]/u.test(text[bis] || '')) aus.push({ ab, bis, typ, klar: wert }); } }
+  return aus;
+}
+
 /** Platzhalter für einen Wert: der vorhandene mit gleichem Wert und Art, sonst der nächste freie. */
 function merker(map, typ, w) {
   const da = Object.keys(map).filter((x) => x.startsWith(`⟦${typ}-`)); let k = da.find((x) => map[x] === w);
@@ -219,10 +275,10 @@ function merker(map, typ, w) {
 function maskiereMitTelefon(maskieren, P, text, profil, map, firmen) {
   const sub = (x) => maskiereMitTelefon(maskieren, P, firmen.schuetzen(x), profil, {});
   const datei = firmen ? dateiStellen(text, sub, firmen.zurueck) : [];
-  if (firmen) datei.push(...spaltenStellen(text, sub, firmen.zurueck));
+  if (firmen) datei.push(...spaltenStellen(text, sub, firmen.zurueck), ...tabellenStellen(text, sub, firmen.zurueck), ...adelStellen(text), ...werteStellen(text, profil.werte));
   if (datei.length) profil = { ...profil, personen: [...profil.personen, ...datei.filter((x) => x.klar && /^(?:NAME|PERSON)$/.test(x.typ)).map((x) => x.klar)] };
   const funde = []; let t = '', p = 0;
-  for (const { ab, bis, typ } of [...datei, ...telefonStellen(text)].sort((a, b) => a.ab - b.ab)) { if (ab < p) continue; const w = text.slice(ab, bis); let i = funde.findIndex((x) => x.w === w && x.typ === typ); if (i < 0) i = funde.push({ w, typ }) - 1; t += text.slice(p, ab) + `⟦F${9001 + i}⟧`; p = bis; if (funde.length > 900) break; }
+  for (const { ab, bis, typ } of [...datei, ...telefonStellen(text)].sort((a, b) => a.ab - b.ab || b.bis - a.bis)) { if (ab < p) continue; const w = text.slice(ab, bis); let i = funde.findIndex((x) => x.w === w && x.typ === typ); if (i < 0) i = funde.push({ w, typ }) - 1; t += text.slice(p, ab) + `⟦F${9001 + i}⟧`; p = bis; if (funde.length > 900) break; }
   const r = maskieren(P, hausKomma(t + text.slice(p)), { ...profil, zusatz: [...profil.zusatz, ...grossNamen(text, profil.nieVerdecken)] }, map, { firmen: true });
   if (!r.map || !(r.schonPseudonymisiert === false)) return r; // hält der Riegel in sicherVerdecken an
   const neu = Object.fromEntries(Object.entries(r.map).map(([k, w]) => [k, kommaZurueck(w)])), marke = funde.map(({ w, typ }) => merker(neu, typ, w));
@@ -236,6 +292,7 @@ function maskiereMitTelefon(maskieren, P, text, profil, map, firmen) {
     const st = restNummern(ganz); if (!st.length || st[0].ab !== 0 || st.at(-1).bis !== ganz.length) return z;
     halb.add(k); return ganz;
   });
+  if (typeof fertig === 'string') fertig = fertig.replace(ADEL_REST, (z, k, rest, wort) => (KEIN_ADEL.test(wort) || !neu[k] ? z : merker(neu, 'NAME', neu[k] + rest)));
   for (const k of halb) if (!(k in map) && !fertig.includes(k)) delete neu[k];
   for (const { ab, bis } of typeof fertig === 'string' ? restNummern(fertig).reverse() : []) fertig = fertig.slice(0, ab) + merker(neu, 'TELEFON', fertig.slice(ab, bis)) + fertig.slice(bis); // von hinten, dann bleiben die Lagen gültig
   return { ...r, text: fertig, leck: setzen(r.leck), map: neu };
@@ -252,7 +309,7 @@ export function sicherVerdecken(o) {
 }
 function verdeckenOhneNetz({ maskieren, P, firmen, text, profil, map = {} }) {
   const liste = (l) => (l || []).map(entschaerfen).filter((x) => x.length <= 300); // länger ist kein Name; ab etwa 10000 Zeichen wirft die Maske
-  const p = { ...profil, personen: liste(profil.personen), stellen: liste(profil.stellen), nieVerdecken: liste(profil.nieVerdecken), zusatz: liste(profil.zusatz) };
+  const p = { ...profil, personen: liste(profil.personen), stellen: liste(profil.stellen), nieVerdecken: liste(profil.nieVerdecken), zusatz: liste(profil.zusatz), werte: (profil.werte || []).map((x) => ({ typ: x.typ, wert: entschaerfen(x.wert) })).filter((x) => /^[A-Z][A-Z0-9_]*$/.test(x.typ) && x.wert.length <= 300) };
   return mitUrschrift(klammern(String(text ?? '')), map, (glatt, vorher) => {
     const r = maskiereMitTelefon(maskieren, P, firmen.schuetzen(klammern(glatt)), p, vorher, firmen);
     if (r.schonPseudonymisiert !== false) return { text: '', map, leck: GESTOPPT, gestoppt: true };

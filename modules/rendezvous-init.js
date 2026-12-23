@@ -104,16 +104,27 @@
   // Pro-Umbau 14 A2: Modul 23 holt den Korpus beim Einschalten EINMAL und gibt Modul 04 eine feste Liste — neue Dateien zählten erst
   // nach Aus/An. Gleich danach (setTimeout, nach Modul 23s setLocalCorpus) bekommt Modul 04 stattdessen den Provider selbst:
   // jede Frage liest den Katalog, wie er gerade ist (öffentliche Fläche setLocalCorpus(function), Kanon unverändert).
+  // Gesperrte Ablage (Regel Klaus/HS5, 23.12.2026): Ist ein verschlüsselter Speicherort eingerichtet und nicht entsperrt, antwortet die App im Netz gar nicht.
+  // Der Stand wird bei JEDER Frage am Gerät erfragt. Modul 23 (Kanon, unverändert) sendet auch bei „keine Treffer“ einen Antwort-Zettel; darum kommt bei
+  // gesperrter Ablage der Katalog einfach nie an: die Frage bleibt unbeantwortet liegen. Unbekannter Stand oder Fehler gilt als gesperrt. Ohne Ablage (Browser) wie bisher.
+  function ablageOffen() {
+    var api = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.ProVault;
+    if (!api || typeof api.state !== "function") return Promise.resolve(!window.PBVault);
+    return Promise.resolve().then(function () { return api.state(); }).then(function (z) { return !!z && (z.configured === false || (z.configured === true && z.unlocked === true)); }, function () { return false; });
+  }
+  function katalogFuersNetz() {
+    return ablageOffen().then(function (offen) { return offen ? liveCorpus() : new Promise(function () { /* nie: keine Antwort */ }); });
+  }
   function liveCorpus() {
     try { return (typeof window.__CB_getCorpus === "function") ? window.__CB_getCorpus() : []; }
     catch (_e) { return []; }
   }
   function prepareCorpus() {
-    var k = liveCorpus();
+    // Modul 23 bekommt nur eine leere Liste; gelesen wird allein über katalogFuersNetz, bei jeder Frage neu.
     setTimeout(function () {
-      try { var m = window.SbkimMatch; if (m && typeof m.setLocalCorpus === "function") m.setLocalCorpus(liveCorpus); } catch (_e) {}
+      try { var m = window.SbkimMatch; if (m && typeof m.setLocalCorpus === "function") m.setLocalCorpus(katalogFuersNetz); } catch (_e) {}
     }, 0);
-    return k;
+    return [];
   }
 
   var R = function () { return window.SbkimRendezvous; };

@@ -28,6 +28,7 @@ public class MainActivity extends BridgeActivity {
         if (getClass() == MainActivity.class) tastenStreifen();
     }
     @Override public void onCreate(Bundle state) {
+        KlartextKopien.beimStart(getCacheDir()); // lesbare Zwischenkopien vom Teilen und Reste nach einem Absturz
         AppNetwork.initialize(this);
         registerPlugin(ProNetworkPlugin.class);
         registerPlugin(ProDevicePlugin.class);

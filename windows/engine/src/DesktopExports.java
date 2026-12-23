@@ -11,6 +11,20 @@ import java.util.*;
 final class DesktopExports {
     private final Path folder;
     DesktopExports(DesktopState state){folder=state.directory.resolve("cache/exports");}
+    /** Beim Start: lesbare Kopien älter als ein Tag weg, auch in Unterordnern (Fund HS-WPP über HS5, 23.12.2026; vorher erst beim nächsten Teilen). Nie über Verknüpfungen. */
+    synchronized int aufraeumen(long jetzt){
+        if(!Files.isDirectory(folder,LinkOption.NOFOLLOW_LINKS))return 0;int[] weg={0};
+        try{
+            Files.walkFileTree(folder,new SimpleFileVisitor<Path>(){
+                @Override public FileVisitResult visitFile(Path file,BasicFileAttributes a){
+                    try{if(a.isRegularFile()&&jetzt-a.lastModifiedTime().toMillis()>86400000L&&Files.deleteIfExists(file))weg[0]++;}catch(IOException inBenutzung){/* noch geöffnet: beim nächsten Start */}
+                    return FileVisitResult.CONTINUE;
+                }
+                @Override public FileVisitResult visitFileFailed(Path file,IOException error){return FileVisitResult.CONTINUE;}
+            });
+        }catch(IOException|RuntimeException ignored){/* hält den Start nie auf */}
+        return weg[0];
+    }
     synchronized Path stage(File source,String name)throws Exception {
         Path from=source.toPath();DesktopFiles.noLinks(from);DesktopFiles.noLinks(folder);Files.createDirectories(folder);
         BasicFileAttributes before=Files.readAttributes(from,BasicFileAttributes.class,LinkOption.NOFOLLOW_LINKS);

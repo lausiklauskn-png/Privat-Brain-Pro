@@ -19,6 +19,8 @@ html[data-pb-theme] body .wrap { height:calc(100dvh - var(--sicher-oben) - var(-
 .modal-bg { padding:calc(16px + var(--sicher-oben)) calc(16px + var(--sicher-rechts)) calc(16px + var(--sicher-unten)) calc(16px + var(--sicher-links)); }
 .modal-bg>.modal { max-height:min(86vh,calc(100dvh - 32px - var(--sicher-oben) - var(--sicher-unten))); }
 dialog:modal { inset:var(--sicher-oben) var(--sicher-rechts) var(--sicher-unten) var(--sicher-links); max-width:calc(100vw - 16px - var(--sicher-links) - var(--sicher-rechts)); max-height:min(90dvh,calc(100dvh - 16px - var(--sicher-oben) - var(--sicher-unten))); overflow:auto; }
+/* Vollbild-Rahmen (Verbund-Karte): ganzes Bild zwischen den Leisten; die Regel darüber machte ihn 16 px schmaler und nur 90 % hoch (23.12.2026). */
+dialog.pb-verbund-rahmen:modal { width:auto; height:auto; max-width:none; max-height:none; }
 #lightboxBg { padding:calc(18px + var(--sicher-oben)) calc(18px + var(--sicher-rechts)) calc(18px + var(--sicher-unten)) calc(18px + var(--sicher-links)); }
 #lightboxImg { max-width:100%; max-height:min(78vh,calc(100dvh - 150px - var(--sicher-oben) - var(--sicher-unten))); min-height:0; }
 .native-file-viewer,.pb-tool-frame { padding:var(--sicher-oben) var(--sicher-rechts) var(--sicher-unten) var(--sicher-links); box-sizing:border-box; }

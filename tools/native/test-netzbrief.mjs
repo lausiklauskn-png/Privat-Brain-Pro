@@ -36,7 +36,7 @@ const alt = { ...cat[0] }; delete alt.ende; alt.mailBody = brief; ctx.__setCat([
 ok('Ältere Mail ohne gemerktes Ende: das Ende kommt aus dem Mailtext', /Hans Meier/.test(ctx.__CB_getCorpus()[0].text));
 // 3 — live nach dem Einschalten (rendezvous-init.js)
 const ri = readFileSync(new URL('modules/rendezvous-init.js', W), 'utf8');
-ok('Nach dem Einschalten bekommt Modul 04 den Provider selbst (live, ohne Aus/An)', /m\.setLocalCorpus\(liveCorpus\)/.test(ri) && /function prepareCorpus\(\) \{\s*var k = liveCorpus\(\);\s*setTimeout/.test(ri));
+ok('Nach dem Einschalten bekommt Modul 04 den Provider selbst (live, ohne Aus/An, mit der Frage nach der Ablage)', /m\.setLocalCorpus\(katalogFuersNetz\)/.test(ri) && /offen \? liveCorpus\(\)/.test(ri) && /function prepareCorpus\(\) \{[\s\S]{0,200}setTimeout/.test(ri));
 ctx.__setCat(cat); ctx.SbkimMatch.setLocalCorpus(() => ctx.__CB_getCorpus());
 cat.push(rec('Angebot-Gartenbau.pdf', 'Angebot über Heckenschnitt. Mit freundlichen Grüßen Otto Schmidt Gartenbau'));
 const h2 = await ctx.SbkimMatch.queryLocal('Otto Schmidt Gartenbau', 3, { hybrid: true });

@@ -149,17 +149,22 @@
     const firmen = B.sortier.firmenBleiben(alle), fest = new Set(firmen.map((f) => f.toLowerCase()));
     return { personen: alle.filter((n) => !fest.has(n.toLowerCase())), stellen: firmen, nieVerdecken: [] };
   }
-  function torBauen(B, P, profil) {
+  /** wissen: was dieses Gespräch schon gelernt hat (Namen, Geburtstage …); gilt auch in der nächsten Nachricht (Fund Private Akte über HS5, 23.12.2026). Nur im Speicher. */
+  const WERTE = /^(?!NAME$|PERSON$|BETRAG$|ORT$|F$)[A-Z][A-Z0-9_]*$/, ZUSAMMENHANG = 40000;
+  const wissenVon = (g) => (g.wissen = g.wissen || { personen: [], zusatz: [], werte: [] });
+  function torBauen(B, P, profil, wissen = { personen: [], zusatz: [], werte: [] }) {
     const firmen = [...new Set(profil.stellen.map(B.sicher.entschaerfen))], fs = B.sortier.firmenSchuetzen(firmen);
-    const p2 = { ...profil, zusatz: [...(profil.zusatz || [])], personen: [...profil.personen], nieVerdecken: [...(profil.nieVerdecken || []), ...firmen] };
+    const p2 = { ...profil, zusatz: [...(profil.zusatz || []), ...wissen.zusatz], personen: [...profil.personen, ...wissen.personen], werte: [...wissen.werte], nieVerdecken: [...(profil.nieVerdecken || []), ...firmen] };
     const verdecke = (text, map) => B.sicher.sicherVerdecken({ maskieren: B.maske.maskieren, P, firmen: fs, text, profil: p2, map });
     const tor = {
       /** Namen, die ein Text verrät („Sehr geehrte Frau …“), gelten danach in jedem Text dieses Auftrags, auch ohne Anrede (22.12.2026). */
       lernen(text) {
         if (!String(text || '').trim()) return;
         const kennt = new Set(p2.personen.map((n) => n.toLowerCase()));
-        const r = verdecke(text, {}); for (const x of r.teile || []) if (!p2.zusatz.includes(x)) p2.zusatz.push(x);   // „Lüdtke“ aus „Müller-Lüdtke“
-        for (const [k, wert] of Object.entries(r.map)) { const w = wert.replace(/_/g, ' '); /* aus „Brief_Mara_Testfeld.pdf“ */ if (/^⟦(?:NAME|PERSON)-\d+⟧$/.test(k) && w.trim().length >= 3 && !kennt.has(w.toLowerCase())) p2.personen.push(w); }
+        const r = verdecke(text, {}); for (const x of r.teile || []) if (!p2.zusatz.includes(x)) { p2.zusatz.push(x); wissen.zusatz.push(x); }   // „Lüdtke“ aus „Müller-Lüdtke“
+        for (const [k, wert] of Object.entries(r.map)) { const w = wert.replace(/_/g, ' '); /* aus „Brief_Mara_Testfeld.pdf“ */ if (/^⟦(?:NAME|PERSON)-\d+⟧$/.test(k) && w.trim().length >= 3 && !kennt.has(w.toLowerCase())) { p2.personen.push(w); wissen.personen.push(w); kennt.add(w.toLowerCase()); }
+          // Geburtstage, Nummern …: in der ganzen Unterlage erkannt, im Ausschnitt ohne Zusammenhang nicht mehr.
+          const typ = k.slice(1, k.lastIndexOf('-')); if (WERTE.test(typ) && wert.trim().length >= 4 && p2.werte.length < 1500 && !p2.werte.some((x) => x.wert === wert)) { p2.werte.push({ typ, wert }); wissen.werte.push({ typ, wert }); } }
       },
       verdecken: verdecke,
       zurueck(text, map) { const r = B.maske.zurueckfuehren(P, text, map); return { text: ohneMarke(r.text), offen: r.offen }; },
@@ -189,7 +194,7 @@
   }
   /** Der Ausführer mit Maske: das Tor lernt erst aus allen Stücken einer Runde, dann verdeckt der Kern sie einzeln (auch Dateinamen). */
   function mitLernen(lesen, tor) {
-    return Object.fromEntries(Object.entries(lesen).map(([name, tu]) => [name, async (...a) => { const r = await tu(...a); for (const s of r.stuecke) tor.lernen(s.titel + '\n' + s.text); return r; }]));
+    return Object.fromEntries(Object.entries(lesen).map(([name, tu]) => [name, async (...a) => { const r = await tu(...a); for (const s of r.stuecke) { tor.lernen(s.titel + '\n' + s.text); const z = s.zusammenhang; if (z) { delete s.zusammenhang; tor.lernen(s.titel + '\n' + z); } } return r; }]));
   }
   const OFFEN_TOR = { verdecken: (text, map) => ({ text, map, leck: null }), zurueck: (text) => ({ text, offen: [] }), pruefen: () => [] };
   /** Prüfliste (modules/pruefer-mail.js, byte-1:1). Ohne Liste: „UNGEPRUEFT“ – dann geht der Text nicht hinaus. */
@@ -238,6 +243,18 @@
     return [r.mail ? 'mail' : 'datei', art ? `art: ${art}` : '', d && d.getTime() > 0 ? `datum: ${d.toISOString().slice(0, 10)}` : '', von ? `von: ${von}` : '',
       r.kern && r.kern.bereich ? `bereich: ${r.kern.bereich}` : '', r.kern && r.kern.frist ? `frist: ${r.kern.frist}` : ''].filter(Boolean).join(' · ');
   }
+  /** Ganzer Text eines Eintrags zum Lernen: Mails liegen vollständig da, Dateien werden gelesen (höchstens 6 s, danach gilt, was der Katalog gemerkt hat). */
+  const LESEFRIST = 6000, gelesen = new Map();
+  async function zusammenhangVon(r) {
+    const gemerkt = [r.mailBody || '', r.snippet || '', r.summary || '', r.ende || ''].join('\n');
+    if (r.mail && r.mailBody) return gemerkt.slice(0, ZUSAMMENHANG);
+    if (!gelesen.has(r.hash)) {
+      let uhr; const lesen = Promise.resolve().then(() => getTextForKI(r)).then((l) => String((l && l.text) || ''), () => ''); // eslint-disable-line no-undef
+      lesen.then((x) => { if (gelesen.size > 200) gelesen.clear(); if (x) gelesen.set(r.hash, x.slice(0, ZUSAMMENHANG)); });
+      const x = await Promise.race([lesen, new Promise((f) => { uhr = setTimeout(f, LESEFRIST, ''); })]); clearTimeout(uhr); return (x + '\n' + gemerkt).slice(0, ZUSAMMENHANG);
+    }
+    return (gelesen.get(r.hash) + '\n' + gemerkt).slice(0, ZUSAMMENHANG);
+  }
   function ausfuehrerBauen(g, freigabe, freigegeben) {
     const fuer = (hash) => { let k = g.kennungen.get(hash); if (!k) { k = 'U' + (g.kennungen.size + 1); g.kennungen.set(hash, k); } return k; };
     const eintrag = (kennung) => { for (const [h, k] of g.kennungen) if (k === kennung) return katalog().find((r) => r.hash === h) || null; return null; };
@@ -249,14 +266,16 @@
         let treffer = [];
         try { treffer = SF.suchen(liste, frage, [], SF.kontext(liste)).treffer || []; } catch { treffer = []; }
         if (!treffer.length) return nichts(`Zu dieser Suche steht nichts in der Sammlung (${liste.length} Einträge).`);
-        const stuecke = [], gesperrt = [];
+        const stuecke = [], gesperrt = [], ganz = [];
         for (const { r } of treffer.slice(0, TREFFER)) {
           const kennung = fuer(r.hash), titel = titelVon(r);
           if (gesundheit(r)) { gesperrt.push({ kennung, titel, grund: GESUNDHEIT_GRUND }); continue; }
           if (warnung(r)) { gesperrt.push({ kennung, titel, grund: 'Warnung der Prüfung' }); continue; }
           const aus = kurz(r.mailBody || r.snippet || r.summary || '', AUSZUG);
-          stuecke.push({ kennung, art: 'treffer', titel, text: [zeileVon(r), aus ? `auszug: ${aus}` : ''].filter(Boolean).join('\n') });
+          stuecke.push({ kennung, art: 'treffer', titel, text: [zeileVon(r), aus ? `auszug: ${aus}` : ''].filter(Boolean).join('\n') }); ganz.push(r);
         }
+        // Der Ausschnitt ist eine Zeile ohne Zusammenhang: welcher Name und welches Datum darin zu wem gehört, verrät erst die ganze Unterlage. Sie geht nur an die Maske, nie hinaus.
+        await Promise.all(stuecke.map(async (st, i) => { st.zusammenhang = await zusammenhangVon(ganz[i]); }));
         const mehr = Math.max(0, treffer.length - TREFFER);
         if (mehr && stuecke.length) stuecke[stuecke.length - 1].hinweis = `${mehr} weitere Treffer nicht gezeigt; genauer suchen`;
         return { stuecke, gesperrt };
@@ -358,7 +377,7 @@
       if (!offen && Z.g.vorOffen) { Z.g = { ...Z.g, verlauf: Z.g.vorOffen, vorOffen: null }; Z.beitraege.push({ art: 'meldung', text: t('nachOffen') }); }
       const g = Z.g, tag = tagLesen(B), grenzen = B.kosten.GRENZEN_VORGABE;
       const frueher = Z.beitraege.filter((b) => b.art === 'vorschlag').map((b) => `${b.v.nr} ${b.stand === 'offen' ? 'noch offen' : b.stand === 'geoeffnet' ? 'im Schreibfenster geöffnet' : 'verworfen'}`).join(', ');
-      const tor = offen ? OFFEN_TOR : torBauen(B, P, profilBauen(B)), lesen = ausfuehrerBauen(g, (titel) => fragen(t('gesundheitFrage')(titel)), freigegeben);
+      const tor = offen ? OFFEN_TOR : torBauen(B, P, profilBauen(B), wissenVon(g)), lesen = ausfuehrerBauen(g, (titel) => fragen(t('gesundheitFrage')(titel)), freigegeben);
       if (!offen) tor.lernen(stellenZu(text));
       const r = await B.lauf.auftragFahren({
         bote: boteBauen(Anthropic, Z.schluessel), modell: Z.modell || B.kosten.MODELL_VORGABE, modus: offen ? 'offen' : 'maske',
