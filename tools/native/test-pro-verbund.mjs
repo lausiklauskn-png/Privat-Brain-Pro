@@ -107,7 +107,9 @@ try{
  await page.evaluate(async()=>{document.documentElement.lang='de';await PBProVerbund.render();PBNavigation.open(new File(['Erste Ansicht'],'Erste.txt',{type:'text/plain'}),{hash:'a'.repeat(64)});});await page.waitForFunction(()=>document.querySelector('.native-file-title').textContent==='Erste.txt');
  await page.evaluate(()=>PBNavigation.open(new File(['Zweite Ansicht'],'Zweite.txt',{type:'text/plain'}),{hash:'b'.repeat(64)}));await page.waitForFunction(()=>document.querySelector('.native-file-title').textContent==='Zweite.txt');await page.evaluate(()=>PBNavigation.back());await page.waitForFunction(()=>document.querySelector('.native-file-title').textContent==='Erste.txt');await page.locator('[data-pro-transfer]').click();
  ok('Back navigation offers the file actually displayed, not the last opened file',(await page.locator('dialog[open]').innerText()).includes('Erste.txt'));
- await page.evaluate(()=>{const api=Capacitor.Plugins.ProVault;window.previousState=api.tresorZustand;api.tresorZustand=async args=>{await new Promise(r=>window.continueTransfer=r);return previousState(args);};});
+ // Ein Tor für alle: auch andere Teile der App fragen den Zustand ab. Vorher merkte sich die Probe nur den letzten Wartenden, der erste
+ // hing dann für immer (selten rot, Zeitgrenze 30 s; 23.12.2026).
+ await page.evaluate(()=>{const api=Capacitor.Plugins.ProVault;window.previousState=api.tresorZustand;const tor=new Promise(r=>window.oeffneTor=r);window.continueTransfer=null;api.tresorZustand=async args=>{window.continueTransfer=window.oeffneTor;await tor;return previousState(args);};});
  await page.locator('dialog[open] button').filter({hasText:'Weitergeben'}).click();await page.waitForFunction(()=>window.continueTransfer);await page.keyboard.press('Escape');
  ok('In-flight transfer freezes its target and cannot dismiss the dialog',await page.locator('dialog[open] select').isDisabled()&&await page.locator('dialog[open] button').filter({hasText:'Abbrechen'}).isDisabled());
  await page.evaluate(()=>{document.querySelector('dialog select').value='workflow-pdf-pro';Capacitor.Plugins.ProVault.tresorZustand=previousState;continueTransfer();});
