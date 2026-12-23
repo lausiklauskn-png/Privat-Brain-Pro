@@ -29,6 +29,8 @@ const PAKET = [
   ['Paket wieder mit cover', 'www/index.html', 'initial-scale=1">', 'initial-scale=1, viewport-fit=cover">', 'Paket: die App-Seite'],
   ['Capacitor polstert zusätzlich', 'capacitor.config.json', '"disable"', '"css"', 'Paket: Capacitor'],
   ['FensterRaender wird nicht aufgerufen', 'android/app/src/main/java/de/familyprojekt/privatebrain/pro/MainActivity.java', '.getMethod("anInhalt"', '.getMethod("nichts"', 'Paket: FensterRaender'],
+  ['Schriftgröße startet die App neu', 'android/app/src/main/AndroidManifest.xml', '|fontScale', '', 'Paket: keine Umstellung'],
+  ['Tastatur darf das Fenster verschieben', 'android/app/src/main/AndroidManifest.xml', 'android:windowSoftInputMode="adjustResize"', '', 'Paket: die Tastatur'],
   ['TastenStreifen fehlt beim Start', 'android/app/src/main/java/de/familyprojekt/privatebrain/pro/MainActivity.java', 'e); }\n            tastenStreifen();', 'e); }', 'Paket: TastenStreifen'],
   ['TastenStreifen fehlt beim Umschalten', 'android/app/src/main/java/de/familyprojekt/privatebrain/pro/MainActivity.java', 'if (getClass() == MainActivity.class) tastenStreifen();', '', 'Paket: TastenStreifen'],
   ['TastaturHilfe wird nicht angelegt', 'android/app/src/main/java/de/familyprojekt/privatebrain/pro/MainActivity.java', 'tastaturBeruehrt = hilfe.getMethod("beruehrt"', 'Object leer = hilfe.getMethod("beruehrt"', 'Paket: TastaturHilfe wird'],
