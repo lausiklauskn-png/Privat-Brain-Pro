@@ -13,10 +13,10 @@ Text für Veröffentlichung, Marktplatz und Pull Request.
 - Verdeckt werden jetzt auch Straßen wie „Karl-Marx-Straße 5“ oder „Lange Straße 7“, Telefonnummern wie „(04321) 987654“ und Nachnamen in Großbuchstaben nach einer Anrede („Frau TESTFELD“). Rufnummern werden auch am Satzende erkannt, zum Beispiel „Anna, 0171 9876543.“
 - Auch in Dateinamen werden Namen, Telefonnummern, IBAN und Anschriften verdeckt, zum Beispiel „Brief_Mara_Testfeld_2026.pdf“ oder „Tel_04321_987654.pdf“.
 - Stehen zwei Namen nebeneinander, etwa bei den Unterschriften unter einem Vertrag, werden beide verdeckt.
-- „KI zu einer Datei“ verdeckt Frage und Text, bevor etwas hinausgeht.
+- „KI zu einer Datei“ verdeckt ab dieser Fassung Frage und Text, bevor etwas hinausgeht. Bis einschließlich 1.0.77 gingen beide unverdeckt an Mistral, nur mit deinem eigenen Schlüssel.
 - Lange Strich-Zeilen in Rechnungen halten die App beim Verdecken nicht mehr auf.
 
 **Was noch nicht geht**
 - Übersetzung über eine KI im Netz und das ältere Postfach-Fenster verdecken noch keine Anschriften. Telefonnummern ohne Ländervorwahl bleiben im älteren Postfach-Fenster meist lesbar, in der Übersetzung einzelne Schreibweisen. Bitte dort die Vorschau ansehen, bevor du sendest.
-- Bilder und Scans für die Texterkennung im Netz gehen unverdeckt hinaus, nur mit deinem eigenen Schlüssel.
+- Fotos gehen unverdeckt an Mistral, wenn du „Bessere Beschreibung per Mistral“ einschaltest, nur mit deinem eigenen Schlüssel. Die Texterkennung läuft auf dem Gerät.
 - Einen Namen, den weder Anrede noch Sammlung verrät, erkennt die App nicht sicher, zum Beispiel „Mara TESTFELD“ ohne „Frau“ davor. In Dateinamen gilt das auch, wenn der Nachname zuerst steht („Testfeld_Mara_Rechnung.pdf“) oder alles klein oder zusammengeschrieben ist. Auch zwei Namen mit nur einem Leerzeichen dazwischen erkennt sie nicht ganz.
