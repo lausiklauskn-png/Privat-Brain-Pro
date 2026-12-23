@@ -113,3 +113,9 @@ Sabotagen waren wirkungslos (ersetzt), „Felder leeren“ ist ein doppelter Rie
 wer an die Entwickler-Werkzeuge kommt, liest den Code aus dem Speicher. Der Zettel ist der Code in gepackter Form: wer ihn hat, ist im Netz.
 Mit dem Prüfwert im Zettel lässt sich eine kurze PIN mit viel Rechenzeit erraten — eine längere PIN hilft. Eine neue Chef-PIN gilt an den
 Mitarbeiter-Geräten erst mit einem neuen Zettel. Kein QR-Code (nur Text zum Kopieren/Teilen). Nicht am Gerät, kein echtes Relais.
+
+## Chefcode Fassung 3: Kasten zeichnet nach (21.12.2026)
+
+Ist Modul 23 beim Zeichnen des Kastens noch nicht geladen, zeigt er „fehlt“ und sieht alle 0,3 s nach, höchstens 60 s; sobald es da ist,
+zeichnet er sich selbst neu. Danach läuft keine Uhr mehr. Bedien-Bausteine Fassung 8. Probe `tools/native/test-chefcode.mjs` (gedrosselte
+CPU, gestellte Uhr), Gegenprobe `tools/native/gegenprobe-chefcode.mjs`. Nicht am Gerät.

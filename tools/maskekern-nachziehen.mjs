@@ -6,7 +6,7 @@
 //   node tools/maskekern-nachziehen.mjs [<datei-organizer>]   holen und Pin schreiben (Standard ../Datei-Organizer)
 //   node tools/maskekern-nachziehen.mjs --pruefen             TS gegen Pin, JS neu erzeugen und vergleichen (Teil von npm test)
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
-import { join, resolve } from "node:path"; import { createHash } from "node:crypto"; import * as modul from "node:module";
+import { join, resolve } from "node:path"; import { createHash } from "node:crypto"; import * as modul from "node:module"; import { execFileSync } from "node:child_process";
 process.removeAllListeners("warning");
 const strip = modul.stripTypeScriptTypes;
 const PB = new URL("..", import.meta.url).pathname, ZIEL = join(PB, "assets/maske"), PIN = join(ZIEL, "HERKUNFT.json");
@@ -28,16 +28,22 @@ if (process.argv.includes("--pruefen")) {
   console.log(`Maske: ${DATEIEN.length} Dateien byte-gleich mit der Familienakte ${String(pin.commit).slice(0, 7)}, JS passt`); process.exit(0);
 }
 
-const DO = resolve(process.argv[2] || join(PB, "../Datei-Organizer")), QUELLE = join(DO, "lib/maske");
-const herkunft = JSON.parse(readFileSync(join(QUELLE, "HERKUNFT.json"), "utf8"));
+// Seit 22.12.2026 auch direkt aus der Familienakte: --quelle <Klon> [--commit <ref>] (der Datei-Organizer hält dieselben Dateien, zieht aber später nach)
+const arg = (n) => { const i = process.argv.indexOf(n); return i < 0 ? null : process.argv[i + 1]; }, FA = arg("--quelle"); let lies, commit, herkunftText;
+if (FA) {
+  const git = (...a) => execFileSync("git", ["-C", FA, ...a], { maxBuffer: 1 << 26 });
+  commit = git("rev-parse", (arg("--commit") || "HEAD") + "^{commit}").toString().trim(); lies = (f) => git("show", `${commit}:lib/${f}`); herkunftText = "lausiklauskn-png/Meine-Familienakte lib/";
+} else {
+  const DO = resolve(process.argv[2] || join(PB, "../Datei-Organizer")), QUELLE = join(DO, "lib/maske"), herkunft = JSON.parse(readFileSync(join(QUELLE, "HERKUNFT.json"), "utf8"));
+  commit = herkunft.commit; herkunftText = "lausiklauskn-png/Meine-Familienakte lib/ (über Datei-Organizer lib/maske/)";
+  lies = (f) => { const b = readFileSync(join(QUELLE, f)); if (sha(b) !== herkunft.dateien[`lib/maske/${f}`]) throw new Error(`${f} passt nicht zum Pin im Datei-Organizer – dort erst nachziehen`); return b; };
+}
 mkdirSync(ZIEL, { recursive: true });
 const dateien = {}, js = {};
 for (const f of DATEIEN) {
-  const b = readFileSync(join(QUELLE, f));
-  if (sha(b) !== herkunft.dateien[`lib/maske/${f}`]) throw new Error(`${f} passt nicht zum Pin im Datei-Organizer – dort erst nachziehen`);
-  writeFileSync(join(ZIEL, f), b); dateien[f] = sha(b);
+  const b = lies(f); writeFileSync(join(ZIEL, f), b); dateien[f] = sha(b);
   const j = alsJs(f, b.toString("utf8")); writeFileSync(join(ZIEL, f.replace(/\.ts$/, ".js")), j); js[f.replace(/\.ts$/, ".js")] = sha(j);
 }
-writeFileSync(PIN, JSON.stringify({ quelle: "lausiklauskn-png/Meine-Familienakte lib/ (über Datei-Organizer lib/maske/)", commit: herkunft.commit, werkzeug: "tools/maskekern-nachziehen.mjs",
-  hinweis: "Nie von Hand ändern. In der Familienakte pflegen, im Datei-Organizer nachziehen, dann hier.", dateien, js }, null, 1) + "\n");
-console.log(`Maske: ${DATEIEN.length} Dateien aus der Familienakte ${herkunft.commit} geholt`);
+writeFileSync(PIN, JSON.stringify({ quelle: herkunftText, commit, werkzeug: "tools/maskekern-nachziehen.mjs",
+  hinweis: "Nie von Hand ändern. In der Familienakte pflegen, dann hier nachziehen.", dateien, js }, null, 1) + "\n");
+console.log(`Maske: ${DATEIEN.length} Dateien aus der Familienakte ${commit.slice(0, 7)} geholt`);

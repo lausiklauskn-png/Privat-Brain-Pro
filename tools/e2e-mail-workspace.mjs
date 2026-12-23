@@ -11,11 +11,11 @@ let passed=0;function ok(name,value){assert.ok(value,name);passed++;console.log(
 try{
  const context=await browser.newContext({acceptDownloads:true,permissions:['clipboard-read','clipboard-write']});
  let aiPayload=null, aiCalls=0;
- await context.route('**/*',route=>{if(route.request().url().startsWith(url))return route.continue();if(route.request().url().startsWith('https://api.mistral.ai/')){aiCalls++;aiPayload=JSON.parse(route.request().postData());const text=aiPayload.messages[1].content;const token=text.match(/⟦BETRAG-\d+⟧/)?.[0]||'';return route.fulfill({json:{choices:[{message:{content:'Der Betrag '+token+' wurde bestätigt.'}}]}});}return route.abort();});
+ await context.route('**/*',route=>{if(route.request().url().startsWith(url))return route.continue();if(route.request().url().startsWith('https://api.mistral.ai/')){aiCalls++;aiPayload=JSON.parse(route.request().postData());const text=aiPayload.messages[1].content;const token=text.match(/⟦BETRAG-\d+⟧/)?.[0]||'';return route.fulfill({json:{choices:[{message:{content:'Der Betrag '+token+' wurde bestätigt. Rückruf an '+(text.match(/⟦TELEFON-\d+⟧/)?.[0]||'')+'.'}}]}});}return route.abort();});
  const page=await context.newPage(),errors=[];page.setDefaultTimeout(8000);page.on('pageerror',e=>errors.push(e.message));
  async function settled(){await page.waitForFunction(()=>!document.querySelector('.mail-app')?.hasAttribute('aria-busy'));}
  await page.goto(url);await page.waitForFunction(()=>window.PBMailUI && db);
- const eml='From: Erika Beispiel <erika@example.test>\r\nTo: klaus@example.test\r\nCc: beirat@example.test\r\nSubject: Angebot Oktober\r\nDate: Mon, 19 Oct 2026 10:00:00 +0200\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\nErika Beispiel bittet um Bestätigung über 89,90 EUR.';
+ const eml='From: Erika Beispiel <erika@example.test>\r\nTo: klaus@example.test\r\nCc: beirat@example.test\r\nSubject: Angebot Oktober\r\nDate: Mon, 19 Oct 2026 10:00:00 +0200\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\nErika Beispiel bittet um Best=C3=A4tigung =C3=BCber 89,90 EUR. Konto DE02 1203 0000=C2=AD 0000 2020 51. R=C3=BCckruf=C2=A0bitte: +49 171=E2=80=91765=C2=A043 21. Zentrale,0431 2345678.';
  await page.setInputFiles('#mailInput',{name:'angebot.eml',mimeType:'message/rfc822',buffer:Buffer.from(eml)});await page.waitForFunction(()=>!signing && CATALOG.some(r=>r.mail));
  await page.click('#mailTab');
  ok('Standardordner von Eingang bis Papierkorb und Export',await page.locator('[data-mail-folder]').count()===8);
@@ -27,6 +27,9 @@ try{
  await page.getByRole('button',{name:'Was die KI sieht',exact:true}).click();await settled();
  const masked=await page.locator('#pb-mail-ai-preview').innerText();
  ok('Echte Angaben sind in der KI-Vorschau verdeckt',!masked.includes('89,90') && !masked.includes('erika@example.test') && !masked.includes('Erika Beispiel') && masked.includes('⟦BETRAG-'));
+ ok('Rufnummer ohne Ländervorwahl, am Satzende und direkt hinter einem Komma, ist verdeckt',/Zentrale,⟦TELEFON-\d+⟧\./.test(masked)&&!/0431|2345678/.test(masked));
+ ok('Selbst-Riegel: das weiche Trennzeichen steht in der angezeigten Mail',(await page.locator('#pb-mail-reader pre.mail-text').first().textContent()).includes('0000\u00AD'));
+ ok('Weiches Trennzeichen: die Kontonummer ist ganz verdeckt',/⟦IBAN-\d+⟧/.test(masked)&&!/DE02|1203/.test(masked));
  await page.getByRole('button',{name:'Verdeckten Text kopieren',exact:true}).click();await settled();
  ok('Zwischenablage enthält ausschließlich verdeckten Text',await page.evaluate(()=>navigator.clipboard.readText()).then(t=>t.includes('⟦BETRAG-')&&!t.includes('erika@example.test')));
  await page.evaluate(()=>{AI.provider='google';AI.key='test-key';});
@@ -34,9 +37,10 @@ try{
  ok('Schlüssel eines anderen Anbieters wird nicht an Mistral gesendet',aiCalls===0);
  await page.evaluate(()=>{AI.provider='mistral';AI.key='test-key';});
  await page.getByRole('button',{name:'Antwort mit Mistral (EU)',exact:true}).click();await settled();await page.waitForFunction(()=>document.querySelector('#pb-mail-ai-response').value.includes('bestätigt'));
- ok('KI erhält Platzhalter und keine Anhänge oder persönlichen Werte',aiCalls===1 && !JSON.stringify(aiPayload).includes('erika@example.test') && !JSON.stringify(aiPayload).includes('89,90') && aiPayload.messages[0].content.includes('DATEN'));
+ ok('KI erhält Platzhalter und keine Anhänge oder persönlichen Werte',aiCalls===1 && !JSON.stringify(aiPayload).includes('erika@example.test') && !JSON.stringify(aiPayload).includes('89,90') && !JSON.stringify(aiPayload).includes('2345678') && aiPayload.messages[0].content.includes('DATEN'));
  await page.getByRole('button',{name:'Als Antwortentwurf übernehmen',exact:true}).click();await settled();
  ok('Antwort bekommt echte Angaben lokal zurück',(await page.locator('#pb-mail-body').inputValue()).includes('89,90 EUR'));
+ ok('Rückweg: die Telefonnummer steht im Entwurf Zeichen für Zeichen wie in der Mail, der übrige Text ging unverändert hinaus',(await page.locator('#pb-mail-body').inputValue()).includes('Rückruf an +49 171\u2011765\u00A043 21.')&&aiPayload.messages[1].content.includes('Rückruf\u00A0bitte: ⟦TELEFON-')&&!/171|765/.test(aiPayload.messages[1].content));
  ok('Antwortempfänger ist der ursprüngliche Absender',(await page.locator('#pb-mail-to').inputValue()).includes('erika@example.test'));
  ok('Lokaler Entwurf zeigt Speichern vor den Empfängerfeldern',await page.locator('.mail-compose-actions [data-mail-text="save"]').evaluate(b=>b.classList.contains('mail-primary')&&b.getBoundingClientRect().bottom<=document.getElementById('pb-mail-to').getBoundingClientRect().top));
  ok('Leere lokale Cc/Bcc sind eingeklappt',!await page.locator('#pb-mail-cc').isVisible());

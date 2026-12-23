@@ -29,6 +29,8 @@ Im Schreiben-Fenster steht **🤖 KI** (`native/native-mail-ai.js`). Es öffnet:
 **Verdeckt wird** (Modul 25, byte-1:1, dazu der App-Teil):
 - neuer Text, zitierte oder weitergeleitete Mail und Betreff;
 - E-Mail-Adressen, Telefonnummern, IBAN, Beträge, Rechnungsnummern, Daten, Schlüssel (Modul 25);
+- Angaben mit geschützten Leerzeichen oder besonderen Bindestrichen („DE02 1203 …“). Vereinheitlicht wird nur zum Erkennen; der
+  übrige Text bleibt, wie er ist, und beim Zurücksetzen steht jede Angabe wieder genau so da. Nur unsichtbare Zeichen fehlen danach;
 - Telefonnummern mit Leerzeichen oder Schrägstrich („0171 1234567“, „+49 30 / 123456“), die Modul 25 nicht erkennt;
 - Namen aus An, Cc und Bcc, aus „Am … schrieb …“- und „Von:/An:“-Zeilen im Zitat, und „Max Muster“, wenn eine
   Adresse wie `max.muster@…` vorkommt;
@@ -39,8 +41,15 @@ Im Schreiben-Fenster steht **🤖 KI** (`native/native-mail-ai.js`). Es öffnet:
 gesendet. Steht im Text eine Anweisung an eine KI (etwa in einer zitierten fremden Mail), hält die App einmal an
 (`KiReinigung`, wie bei der Datei-KI). Anhänge gehen nie an die KI. Die Zuordnung Platzhalter → Klartext bleibt im Gerät.
 
+## Fremde Platzhalter (22.12.2026)
+
+Stehen in einer Mail schon Zeichen wie ⟦NAME-1⟧ oder ⟦PSEUDONYMISIERT v1⟧, hielt die Maske den ganzen Text für verdeckt. Jetzt werden
+sie vorher zu runden Klammern (`assets/maske-sicher.js`); im Auftrag steht dann (NAME-1). Übernimmst du die Antwort, steht es auch in der
+Mail so. Hält die Maske den Text trotzdem für verdeckt, geht nichts hinaus.
+
 ## Grenzen
 
+- **Wunschfeld „Was soll in der Mail stehen?“ (nur Entwurf, 22.12.2026):** ging bis dahin unverdeckt hinaus. Es läuft jetzt durch dieselbe Hülle mit derselben Zuordnung wie die Mail (gleiche Person = gleicher Platzhalter); Leck- und Rückweg-Prüfung sehen beides zusammen. Beim Gegenlesen geht der Wunsch nicht mit.
 - Was kein festes Muster hat (Straße, Ort, „die Chefin in Kiel“), bleibt stehen, bis es in der Liste steht oder markiert wird.
   Deshalb zeigt die App immer, was die KI sieht.
 - Die Liste gilt für die offene Mail; sie wird nicht gespeichert.

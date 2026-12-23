@@ -47,6 +47,7 @@
       schluesselDa: 'Schlüssel', aendern: 'ändern', entfernen: 'entfernen', abbrechen: 'Abbrechen',
       eu: '„Nur EU-Anbieter zulassen“ ist an. Anthropic ist kein EU-Anbieter – solange der Schalter an ist, geht nichts an Claude.', euOeffnen: 'Zu den Einstellungen',
       netzAus: 'Das Internet für die App ist aus. Oben am Schalter einschalten, dann noch einmal senden.',
+      nachOffen: 'Was ohne Maske besprochen wurde, schickt die App jetzt nicht noch einmal mit. Claude kennt es in diesem Auftrag nicht mehr.',
       maskeFehlt: 'Der Baustein zum Unkenntlichmachen ist nicht geladen. Ohne ihn geht nichts hinaus.',
       sieht: 'Claude sieht nach', denkt: 'Claude arbeitet', gelesen: 'Gesehen', gesperrt: 'Nicht hinausgegangen',
       hinweise: 'Hinweise der Prüfung', ja: 'Ja', nein: 'Nein', kopieren: 'Kopieren', kopiert: 'Kopiert.',
@@ -79,6 +80,7 @@
       schluesselDa: 'Key', aendern: 'change', entfernen: 'remove', abbrechen: 'Cancel',
       eu: '“Allow EU providers only” is on. Anthropic is not an EU provider – while the switch is on, nothing goes to Claude.', euOeffnen: 'Open settings',
       netzAus: 'Internet for the app is off. Switch it on at the top, then send again.',
+      nachOffen: 'What was discussed without mask is not sent again now. Claude no longer knows it in this request.',
       maskeFehlt: 'The masking module is not loaded. Without it nothing is sent.',
       sieht: 'Claude is looking', denkt: 'Claude is working', gelesen: 'Seen', gesperrt: 'Not sent',
       hinweise: 'Notes from the check', ja: 'Yes', nein: 'No', kopieren: 'Copy', kopiert: 'Copied.',
@@ -127,8 +129,8 @@
   function laden() {
     if (!bausteine) bausteine = Promise.all([
       import(pfad('claudekern/lauf.js')), import(pfad('claudekern/kosten.js')), import(pfad('claudekern/werkzeuge.js')), import(pfad('claudekern/schluessel.js')),
-      import(pfad('maske/maske.js')), import(pfad('sortierkern/ki-sortieren.js')), import(pfad('pseudokern/rueckweg.js')),
-    ]).then(([lauf, kosten, werkzeuge, schluessel, maske, sortier, rueckweg]) => ({ lauf, kosten, werkzeuge, schluessel, maske, sortier, rueckweg }))
+      import(pfad('maske/maske.js')), import(pfad('sortierkern/ki-sortieren.js')), import(pfad('pseudokern/rueckweg.js')), import(pfad('maske-sicher.js')),
+    ]).then(([lauf, kosten, werkzeuge, schluessel, maske, sortier, rueckweg, sicher]) => ({ lauf, kosten, werkzeuge, schluessel, maske, sortier, rueckweg, sicher }))
       .catch((e) => { bausteine = null; throw e; });
     return bausteine;
   }
@@ -147,16 +149,52 @@
     const firmen = B.sortier.firmenBleiben(alle), fest = new Set(firmen.map((f) => f.toLowerCase()));
     return { personen: alle.filter((n) => !fest.has(n.toLowerCase())), stellen: firmen, nieVerdecken: [] };
   }
-  function torBauen(B, P, profil) {
-    const firmen = [...new Set(profil.stellen)], fs = B.sortier.firmenSchuetzen(firmen);
-    const p2 = { ...profil, nieVerdecken: [...(profil.nieVerdecken || []), ...firmen] };
-    return {
-      verdecken(text, map) { const r = B.maske.maskieren(P, fs.schuetzen(text), p2, map); return { text: fs.zurueck(ohneMarke(r.text)), map: r.map, leck: r.leck }; },
+  /** wissen: was dieses Gespräch schon gelernt hat (Namen, Geburtstage …); gilt auch in der nächsten Nachricht (Fund Private Akte über HS5, 23.12.2026). Nur im Speicher. */
+  const WERTE = /^(?!NAME$|PERSON$|BETRAG$|ORT$|F$)[A-Z][A-Z0-9_]*$/, ZUSAMMENHANG = 40000;
+  const wissenVon = (g) => (g.wissen = g.wissen || { personen: [], zusatz: [], werte: [] });
+  function torBauen(B, P, profil, wissen = { personen: [], zusatz: [], werte: [] }) {
+    const firmen = [...new Set(profil.stellen.map(B.sicher.entschaerfen))], fs = B.sortier.firmenSchuetzen(firmen);
+    const p2 = { ...profil, zusatz: [...(profil.zusatz || []), ...wissen.zusatz], personen: [...profil.personen, ...wissen.personen], werte: [...wissen.werte], nieVerdecken: [...(profil.nieVerdecken || []), ...firmen] };
+    const verdecke = (text, map) => B.sicher.sicherVerdecken({ maskieren: B.maske.maskieren, P, firmen: fs, text, profil: p2, map });
+    const tor = {
+      /** Namen, die ein Text verrät („Sehr geehrte Frau …“), gelten danach in jedem Text dieses Auftrags, auch ohne Anrede (22.12.2026). */
+      lernen(text, schnipsel = false) { // schnipsel: abgeschnittene Stellen – daraus nur Namen, nie Nummern (ein halber IBAN-Rest galt sonst als Telefonnummer)
+        if (!String(text || '').trim()) return;
+        const kennt = new Set(p2.personen.map((n) => n.toLowerCase()));
+        const r = verdecke(text, {}); for (const x of r.teile || []) if (!p2.zusatz.includes(x)) { p2.zusatz.push(x); wissen.zusatz.push(x); }   // „Lüdtke“ aus „Müller-Lüdtke“
+        for (const [k, wert] of Object.entries(r.map)) { const w = wert.replace(/_/g, ' '); /* aus „Brief_Mara_Testfeld.pdf“ */ if (/^⟦(?:NAME|PERSON)-\d+⟧$/.test(k) && w.trim().length >= 3 && !kennt.has(w.toLowerCase())) { p2.personen.push(w); wissen.personen.push(w); kennt.add(w.toLowerCase()); }
+          // Geburtstage, Nummern …: in der ganzen Unterlage erkannt, im Ausschnitt ohne Zusammenhang nicht mehr.
+          const typ = k.slice(1, k.lastIndexOf('-')); if (!schnipsel && WERTE.test(typ) && wert.trim().length >= 4 && p2.werte.length < 1500 && !p2.werte.some((x) => x.wert === wert)) { p2.werte.push({ typ, wert }); wissen.werte.push({ typ, wert }); } }
+      },
+      verdecken: verdecke,
       zurueck(text, map) { const r = B.maske.zurueckfuehren(P, text, map); return { text: ohneMarke(r.text), offen: r.offen }; },
       pruefen(antwort, klar, map, gesendet) {
         return B.rueckweg.rueckwegPruefen(antwort, klar, map, gesendet).filter((x) => x.stufe !== 'ok' && x.kennung !== 'PLATZHALTER-UEBRIG' && x.kennung !== 'PLATZHALTER-FEHLT').map((x) => x.satz);
       },
     };
+    return tor;
+  }
+  /** Stellen der Sammlung, an denen ein großgeschriebenes Wort der Frage vorkommt (mit Anrede zuerst): daraus lernt das Tor, wer ein Mensch ist. */
+  const ANREDE = /(?:Herrn?|Frau|Familie|Liebe[rs]?|Hallo|Dr\.|Prof\.|Mr\.?|Mrs\.?|Ms\.?|Dear)\s[^\n]{0,40}$/u, STELLEN_JE_WORT = 40;
+  function stellenZu(roh) {
+    const klar = window.ohneUnsichtbare || String, frage = klar(roh);
+    const worte = [...new Set(String(frage).match(/(?<![\p{L}\p{N}])\p{Lu}[\p{L}'’-]{2,}/gu) || [])].slice(0, 40), mit = worte.map(() => []), ohne = worte.map(() => []);
+    if (!worte.length) return '';
+    for (const r of katalog()) {
+      const text = klar([titelVon(r), r.mailBody || '', r.snippet || '', r.summary || '', r.ende || ''].join('\n'));
+      worte.forEach((w, i) => {
+        for (let ab = text.indexOf(w), n = 0; ab >= 0 && n < 5 && mit[i].length < STELLEN_JE_WORT; ab = text.indexOf(w, ab + w.length), n++) {
+          const a = text.lastIndexOf(' ', Math.max(0, ab - 60)) + 1, e = text.indexOf(' ', ab + w.length + 60), stelle = text.slice(Math.min(a, ab), e < 0 ? undefined : e);
+          (ANREDE.test(text.slice(Math.max(0, ab - 60), ab)) ? mit[i] : ohne[i]).push(stelle);
+          if (ohne[i].length > STELLEN_JE_WORT) ohne[i].length = STELLEN_JE_WORT;
+        }
+      });
+    }
+    return worte.flatMap((w, i) => [...mit[i], ...ohne[i]].slice(0, STELLEN_JE_WORT)).join('\n\n');
+  }
+  /** Der Ausführer mit Maske: das Tor lernt erst aus allen Stücken einer Runde, dann verdeckt der Kern sie einzeln (auch Dateinamen). */
+  function mitLernen(lesen, tor) {
+    return Object.fromEntries(Object.entries(lesen).map(([name, tu]) => [name, async (...a) => { const r = await tu(...a); for (const s of r.stuecke) { tor.lernen(s.titel + '\n' + s.text); const z = s.zusammenhang; if (z) { delete s.zusammenhang; tor.lernen(s.titel + '\n' + z); } } return r; }]));
   }
   const OFFEN_TOR = { verdecken: (text, map) => ({ text, map, leck: null }), zurueck: (text) => ({ text, offen: [] }), pruefen: () => [] };
   /** Prüfliste (modules/pruefer-mail.js, byte-1:1). Ohne Liste: „UNGEPRUEFT“ – dann geht der Text nicht hinaus. */
@@ -164,7 +202,8 @@
   function anweisung(text) {
     const L = window.PrueferMail;
     if (!L || typeof L.pruefeMail !== 'function') return ['UNGEPRUEFT'];
-    try { return [...new Set(((L.pruefeMail('\n' + text).stellen) || []).map((s) => s.kennung).filter((k) => SPERRT.includes(k)))]; } catch { return ['UNGEPRUEFT']; }
+    const klar = window.ohneUnsichtbare ? window.ohneUnsichtbare(text) : text; // die Liste kennt das weiche Trennzeichen nicht
+    try { return [...new Set([...((L.pruefeMail('\n' + text).stellen) || []), ...(klar === text ? [] : (L.pruefeMail('\n' + klar).stellen) || [])].map((s) => s.kennung).filter((k) => SPERRT.includes(k)))]; } catch { return ['UNGEPRUEFT']; }
   }
 
   /* ---------- Bote: der einzige Netzweg ---------- */
@@ -204,6 +243,18 @@
     return [r.mail ? 'mail' : 'datei', art ? `art: ${art}` : '', d && d.getTime() > 0 ? `datum: ${d.toISOString().slice(0, 10)}` : '', von ? `von: ${von}` : '',
       r.kern && r.kern.bereich ? `bereich: ${r.kern.bereich}` : '', r.kern && r.kern.frist ? `frist: ${r.kern.frist}` : ''].filter(Boolean).join(' · ');
   }
+  /** Ganzer Text eines Eintrags zum Lernen: Mails liegen vollständig da, Dateien werden gelesen (höchstens 6 s, danach gilt, was der Katalog gemerkt hat). */
+  const LESEFRIST = 6000, gelesen = new Map();
+  async function zusammenhangVon(r) {
+    const gemerkt = [r.mailBody || '', r.snippet || '', r.summary || '', r.ende || ''].join('\n');
+    if (r.mail && r.mailBody) return gemerkt.slice(0, ZUSAMMENHANG);
+    if (!gelesen.has(r.hash)) {
+      let uhr; const lesen = Promise.resolve().then(() => getTextForKI(r)).then((l) => String((l && l.text) || ''), () => ''); // eslint-disable-line no-undef
+      lesen.then((x) => { if (gelesen.size > 200) gelesen.clear(); if (x) gelesen.set(r.hash, x.slice(0, ZUSAMMENHANG)); });
+      const x = await Promise.race([lesen, new Promise((f) => { uhr = setTimeout(f, LESEFRIST, ''); })]); clearTimeout(uhr); return (x + '\n' + gemerkt).slice(0, ZUSAMMENHANG);
+    }
+    return (gelesen.get(r.hash) + '\n' + gemerkt).slice(0, ZUSAMMENHANG);
+  }
   function ausfuehrerBauen(g, freigabe, freigegeben) {
     const fuer = (hash) => { let k = g.kennungen.get(hash); if (!k) { k = 'U' + (g.kennungen.size + 1); g.kennungen.set(hash, k); } return k; };
     const eintrag = (kennung) => { for (const [h, k] of g.kennungen) if (k === kennung) return katalog().find((r) => r.hash === h) || null; return null; };
@@ -214,15 +265,17 @@
         if (!SF) return nichts('Die Suche ist nicht geladen.');
         let treffer = [];
         try { treffer = SF.suchen(liste, frage, [], SF.kontext(liste)).treffer || []; } catch { treffer = []; }
-        if (!treffer.length) return nichts(`Zu „${kurz(frage, 80)}“ steht nichts in der Sammlung (${liste.length} Einträge).`);
-        const stuecke = [], gesperrt = [];
+        if (!treffer.length) return nichts(`Zu dieser Suche steht nichts in der Sammlung (${liste.length} Einträge).`);
+        const stuecke = [], gesperrt = [], ganz = [];
         for (const { r } of treffer.slice(0, TREFFER)) {
           const kennung = fuer(r.hash), titel = titelVon(r);
           if (gesundheit(r)) { gesperrt.push({ kennung, titel, grund: GESUNDHEIT_GRUND }); continue; }
           if (warnung(r)) { gesperrt.push({ kennung, titel, grund: 'Warnung der Prüfung' }); continue; }
           const aus = kurz(r.mailBody || r.snippet || r.summary || '', AUSZUG);
-          stuecke.push({ kennung, art: 'treffer', titel, text: [zeileVon(r), aus ? `auszug: ${aus}` : ''].filter(Boolean).join('\n') });
+          stuecke.push({ kennung, art: 'treffer', titel, text: [zeileVon(r), aus ? `auszug: ${aus}` : ''].filter(Boolean).join('\n') }); ganz.push(r);
         }
+        // Der Ausschnitt ist eine Zeile ohne Zusammenhang: welcher Name und welches Datum darin zu wem gehört, verrät erst die ganze Unterlage. Sie geht nur an die Maske, nie hinaus.
+        await Promise.all(stuecke.map(async (st, i) => { st.zusammenhang = await zusammenhangVon(ganz[i]); }));
         const mehr = Math.max(0, treffer.length - TREFFER);
         if (mehr && stuecke.length) stuecke[stuecke.length - 1].hinweis = `${mehr} weitere Treffer nicht gezeigt; genauer suchen`;
         return { stuecke, gesperrt };
@@ -320,14 +373,17 @@
     Z.abbruch = ab; Z.laeuft = true; Z.eingabe = ''; Z.auftragEur = 0; Z.schritt = ''; anhaengen({ art: 'du', text });
     try {
       const [B, Anthropic] = await Promise.all([laden(), sdkLaden()]);
+      // Was ohne Maske besprochen wurde, geht mit Maske nicht noch einmal hinaus: es geht weiter, wo das Gespräch davor stand (22.12.2026).
+      if (!offen && Z.g.vorOffen) { Z.g = { ...Z.g, verlauf: Z.g.vorOffen, vorOffen: null }; Z.beitraege.push({ art: 'meldung', text: t('nachOffen') }); }
       const g = Z.g, tag = tagLesen(B), grenzen = B.kosten.GRENZEN_VORGABE;
       const frueher = Z.beitraege.filter((b) => b.art === 'vorschlag').map((b) => `${b.v.nr} ${b.stand === 'offen' ? 'noch offen' : b.stand === 'geoeffnet' ? 'im Schreibfenster geöffnet' : 'verworfen'}`).join(', ');
+      const tor = offen ? OFFEN_TOR : torBauen(B, P, profilBauen(B), wissenVon(g)), lesen = ausfuehrerBauen(g, (titel) => fragen(t('gesundheitFrage')(titel)), freigegeben);
+      if (!offen) tor.lernen(stellenZu(text), true);
       const r = await B.lauf.auftragFahren({
         bote: boteBauen(Anthropic, Z.schluessel), modell: Z.modell || B.kosten.MODELL_VORGABE, modus: offen ? 'offen' : 'maske',
         verlauf: g.verlauf, map: g.map, frage: text,
         lage: `Heute: ${tagJetzt()}${frueher ? ` · Deine Vorschläge bisher: ${frueher}` : ''}`,
-        ausfuehrer: ausfuehrerBauen(g, (titel) => fragen(t('gesundheitFrage')(titel)), freigegeben),
-        tor: offen ? OFFEN_TOR : torBauen(B, P, profilBauen(B)), anweisung,
+        ausfuehrer: offen ? lesen : mitLernen(lesen, tor), tor, anweisung,
         grenzeAuftragEur: grenzen.jeAuftragEur, tagRestEur: grenzen.jeTagEur - tag.eur,
         weiter: (grund, eur) => fragen(grund === 'tag' ? t('grenzeTag')(B.kosten.eurText(tag.eur + eur)) : t('grenzeAuftrag')(B.kosten.eurText(eur))),
         aufSchritt: (s) => {
@@ -338,7 +394,7 @@
         vorschlagPruefen: (v) => (v.art === 'mail' ? { ok: true } : { ok: false, grund: 'Das geht in dieser App nicht. Hier gibt es nur den Entwurf einer E-Mail.' }),
         vorschlagZahl: g.vorschlaege, signal: ab.signal, zuschnitt: zuschnittBauen(B),
       });
-      Z.g = { ...g, verlauf: r.verlauf, map: r.map, vorschlaege: g.vorschlaege + r.vorschlaege.length };
+      Z.g = { ...g, ...(offen && r.verlauf !== g.verlauf ? { vorOffen: g.vorOffen || g.verlauf } : {}), verlauf: r.verlauf, map: r.map, vorschlaege: g.vorschlaege + r.vorschlaege.length };
       Z.hinaus = r.protokoll.schritte.map((s) => ({ werkzeug: s.werkzeug, text: s.hinaus }));
       const s = B.lauf.spur(r.protokoll.schritte);
       if (s.gelesen.length) Z.beitraege.push({ art: 'spur', gelesen: s.gelesen });
@@ -413,7 +469,8 @@
     const g = { kennungen: new Map() }, freigegeben = new Set(), lesen = ausfuehrerBauen(g, (titel) => fragen(t('gesundheitFrage')(titel)), freigegeben);
     let map = {}; const lecks = [], teile = [], nicht = [];
     const verdecke = (klar) => { const r = tor.verdecken(klar, map); map = r.map; if (r.leck) lecks.push(r.leck); return r.text; };
-    const auftrag = verdecke(text);
+    tor.lernen(stellenZu(text), true);
+    const stuecke = [];
     for (const hash of k.dateien) {
       const r = katalog().find((x) => x.hash === hash); if (!r) continue;
       g.kennungen.set(hash, 'U' + (g.kennungen.size + 1));
@@ -424,9 +481,12 @@
         // Dieselbe Schleuse wie im Kern: was nach einer Anweisung an eine KI aussieht oder ungeprüft ist, geht nicht mit.
         const funde = anweisung(st.titel + '\n' + st.text);
         if (funde.length) { nicht.push(t('kNichtDazu')(st.titel, funde.includes('UNGEPRUEFT') ? 'ungeprüft (die Prüfliste fehlt)' : 'im Text steht etwas, das sich an eine KI richtet, oder versteckter Text')); continue; }
-        teile.push(`[D${String(teile.length + 1).padStart(2, '0')}] ${verdecke(st.titel)}${st.hinweis ? ` (${st.hinweis})` : ''}\n${verdecke(st.text)}`);
+        stuecke.push(st); tor.lernen(st.titel + '\n' + st.text);
       }
     }
+    // Erst jetzt verdecken: ein Name, den nur eine der Dateien verrät, gilt so auch für den Auftrag und die Dateinamen.
+    const auftrag = verdecke(text);
+    stuecke.forEach((st, i) => teile.push(`[D${String(i + 1).padStart(2, '0')}] ${verdecke(st.titel)}${st.hinweis ? ` (${st.hinweis})` : ''}\n${verdecke(st.text)}`));
     if (lecks.length) return { fehler: t('kLeck')([...new Set(lecks)].join(', ')), nicht };
     const regeln = [
       Object.keys(map).length ? 'Platzhalter in der Form ⟦TYP-n⟧ stehen für Namen, Anschriften und Nummern. Lass sie genau so stehen, Zeichen für Zeichen, und erfinde keine neuen.' : '',
@@ -745,6 +805,16 @@
     new MutationObserver(() => { kastenZeichnen(); knopfZeichnen(); zeichnen(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
     const eu = document.getElementById('euOnly'); if (eu) eu.addEventListener('change', () => setTimeout(() => { kastenZeichnen(); zeichnen(); }, 0));
   }
-  window.PBClaude = { oeffnen, schliessen, senden, zustand: () => ({ laeuft: Z.laeuft || Z.k.laeuft, beitraege: Z.beitraege.length, schluessel: !!Z.schluessel, weg: Z.weg, stufe: Z.stufe }) };
+  /** Für andere KI-Fenster der App („KI zu einer Datei“): Texte mit derselben Maske und gemeinsamer Zuordnung verdecken (22.12.2026).
+   *  Rückgabe { texte, leck, zurueck(antwort) → { text, hinweise } }. leck gesetzt → nichts darf hinaus. */
+  async function verdecken(klar) {
+    const P = window.SbkimPseudonym;
+    if (!P) return { texte: [], leck: t('maskeFehlt'), zurueck: null };
+    const B = await laden(), tor = torBauen(B, P, profilBauen(B)); let map = {}, leck = null;
+    tor.lernen(stellenZu(klar[0]), true); for (const x of klar) tor.lernen(x);
+    const texte = klar.map((x) => { const r = tor.verdecken(x, map); map = r.map; if (r.leck) leck = leck || `„${r.leck}“ ließ sich nicht verdecken.`; return r.text; });
+    return { texte: leck ? [] : texte, leck, zurueck: (antwort) => { const r = tor.zurueck(antwort, map); return { text: r.text, hinweise: Object.keys(map).length ? tor.pruefen(antwort, r.text, map, texte.join('\n')) : [] }; } };
+  }
+  window.PBClaude = { oeffnen, verdecken, schliessen, senden, zustand: () => ({ laeuft: Z.laeuft || Z.k.laeuft, beitraege: Z.beitraege.length, schluessel: !!Z.schluessel, weg: Z.weg, stufe: Z.stufe }) };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

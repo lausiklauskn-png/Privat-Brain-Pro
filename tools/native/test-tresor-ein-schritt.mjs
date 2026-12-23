@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
-import {readFileSync,existsSync,mkdtempSync,rmSync,readdirSync} from 'node:fs';
+import {writeFileSync,readFileSync,existsSync,mkdtempSync,rmSync,readdirSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {tmpdir} from 'node:os';
 import {resolve,sep,extname,join} from 'node:path';
@@ -26,7 +26,11 @@ try{
   const J=join(repo,'android/app/src/main/java/de/familyprojekt/'),cls=mkdtempSync(join(tmpdir(),'einrichten-'));
   try{
    const tresor=readdirSync(join(J,'tresor')).filter(n=>n.endsWith('.java')&&n!=='SafAblage.java').map(n=>join(J,'tresor',n));
-   execFileSync('javac',['-encoding','UTF-8','-d',cls,'-cp',cp,...tresor,...['TresorEinzug','TresorEinrichtung'].map(n=>join(J,'privatebrain/pro',n+'.java')),join(repo,'android/app/src/test/java/de/familyprojekt/privatebrain/pro/TresorEinrichtungTest.java')],{stdio:'pipe'});
+   // TresorEinzug braucht seit 1.0.75 das Muster der Mail-Kopien. MailAufbewahrung selbst zieht org.json nach (nur Android), deshalb hier nur
+   // diese eine Zeile, wörtlich aus der echten Klasse.
+   const muster=readFileSync(join(J,'privatebrain/pro/MailAufbewahrung.java'),'utf8').match(/^.*\bString KOPIE_MUSTER\s*=[^;]+;/m);assert.ok(muster,'MailAufbewahrung.KOPIE_MUSTER gefunden');
+   const ersatz=join(cls,'MailAufbewahrung.java');writeFileSync(ersatz,'package de.familyprojekt.privatebrain.pro;\nfinal class MailAufbewahrung {\n'+muster[0]+'\n}\n');
+   execFileSync('javac',['-encoding','UTF-8','-d',cls,'-cp',cp,...tresor,ersatz,...['TresorEinzug','TresorEinrichtung'].map(n=>join(J,'privatebrain/pro',n+'.java')),join(repo,'android/app/src/test/java/de/familyprojekt/privatebrain/pro/TresorEinrichtungTest.java')],{stdio:'pipe'});
    const out=execFileSync('java',['-Dfile.encoding=UTF-8','-cp',cls+':'+cp,'org.junit.runner.JUnitCore','de.familyprojekt.privatebrain.pro.TresorEinrichtungTest'],{encoding:'utf8',env:{...process.env,LANG:'C.UTF-8',LC_ALL:'C.UTF-8'}});
    ok('JVM: TresorEinrichtungTest grün ('+(out.match(/OK \((\d+) tests?\)/)?.[1]||'?')+' Fälle: leerer Speicher, neuer Hauptordner, gefundener Tresor, eigene Ablage gleich/anders, fremder Inhalt, alte Ablage, Unterordner/mehrere, kurzes Passwort, Lies-mich)',/OK \(10 tests\)/.test(out));
   }finally{rmSync(cls,{recursive:true,force:true});}

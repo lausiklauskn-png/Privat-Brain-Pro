@@ -89,16 +89,18 @@
       finally{if(localJob===job)localJob=null;if(deviceWork===job)deviceWork=null;finish();}
     }
     const setStatus=key=>{statusKey=key;status.textContent=key?t(key):'';};
-    const ownWords=()=>names.value.split(/[\n;]/).map(s=>s.trim()).filter(s=>s.length>=2);
+    const ownWords=()=>names.value.split(/[\n;]/).map(s=>klar(s).trim()).filter(s=>s.length>=2);
     const fullText=()=>src?(src.subject?'SUBJECT: '+src.subject+'\n\n':'')+src.text:'';
+    const klar=text=>window.ohneUnsichtbare?window.ohneUnsichtbare(text):String(text||''); // 22.12.2026: soft hyphens split names and account numbers before the mask
     function mask() {
       const P=window.SbkimPseudonym;
       if(!src||!P?.pseudonymize){masked=null;preview.textContent='';return null;}
-      const helpers=window.PBMailAI,body=fullText(),known=helpers?.knownNames?.([src.from,src.to,src.cc],src.text)||[];
-      const values=[...known,...(helpers?.phoneNumbers?.(body)||[]),...ownWords()];
-      masked=P.pseudonymize(body,{values});preview.textContent=masked.text;
+      const helpers=window.PBMailAI,body=klar(fullText()),known=helpers?.knownNames?.([src.from,src.to,src.cc].map(klar),klar(src.text))||[];
+      const values=[...known,...(window.rufNummern?.(body)||[]),...(helpers?.phoneNumbers?.(body)||[]),...ownWords()];
+      const verdecke=(text,map)=>P.pseudonymize(text,{values,map}); // names are recognised in the smoothed text; text and assignment keep the original dashes and spaces
+      masked=window.mitUrschrift?window.mitUrschrift(fullText(),{},verdecke):verdecke(body,{});preview.textContent=masked.text;
       suggestions.replaceChildren();
-      const taken=new Set(values.map(s=>String(s).toLocaleLowerCase()));
+      const taken=new Set(values.map(s=>String(s?.value??s).toLocaleLowerCase()));
       const offers=[...new Set((P.suggestNames?.(body)||[]).map(item=>item.name))].filter(name=>!taken.has(name.toLocaleLowerCase())).slice(0,10);
       if(offers.length)suggestions.append(make('span','mail-muted pb-mail-translation-offer-title',t('suggest')));
       for(const name of offers){const choice=make('button','mail-button','+ '+name);choice.type='button';choice.onclick=()=>{names.value+=(names.value.trim()?'\n':'')+name;mask();refresh();};suggestions.append(choice);}
@@ -132,8 +134,8 @@
       if(!src?.text.trim()){setStatus('empty');return null;}
       if(!window.SbkimPseudonym?.findLeak||!window.SbkimPseudonym?.rehydrate||!window.PBMailAI?.knownNames||!window.PBMailAI?.phoneNumbers||!window.KiReinigung?.textPruefen||!window.KiReinigung?.halt){setStatus('notReady');return null;}
       const prepared=mask();if(!prepared){setStatus('notReady');return null;}
-      if(SbkimPseudonym.findLeak(prepared.text,prepared.map)){setStatus('leak');return null;}
-      const findings=KiReinigung.textPruefen(fullText());
+      if(SbkimPseudonym.findLeak(klar(prepared.text),Object.fromEntries(Object.entries(prepared.map).map(([k,v])=>[k,klar(v)])))){setStatus('leak');return null;}
+      let findings=KiReinigung.textPruefen(fullText());if(!findings.length)findings=KiReinigung.textPruefen(klar(fullText()));
       if(findings.some(item=>item.kennung==='UNGEPRUEFT')){setStatus('notReady');return null;}
       if(findings.length&&!await KiReinigung.halt('anweisung',src.subject||'E-Mail',findings))return null;
       return {text:prepared.text,map:{...prepared.map},language:target.value};

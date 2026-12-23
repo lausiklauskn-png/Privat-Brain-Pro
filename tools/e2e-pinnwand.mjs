@@ -174,9 +174,9 @@ const kiUi = await page.evaluate(()=>{
     webllmModel, webllmLoad, keyHiddenWebllm:keyAfterWebllm==='none' };
 });
 ok('⚖️ KI-Richter ist ein Dropdown', kiUi.has===true);
-ok('KI-Richter-Dropdown hat 5 Optionen', kiUi.count===5, 'n='+kiUi.count);
+ok('KI-Richter-Dropdown: nur „aus“ und die KI im Browser (Cloud gesperrt, 22.12.2026)', kiUi.count===2, 'n='+kiUi.count);
 ok('KI-Richter-Dropdown enthält interne KI (WebLLM)', kiUi.webllm===true && /WebLLM/.test(kiUi.webllmText), kiUi.webllmText);
-ok('Schlüssel-Feld nur bei Cloud sichtbar (aus→weg, Cloud→da)', kiUi.keyHiddenAtStart===true && kiUi.keyShownCloud===true);
+ok('Schlüssel-Feld bleibt weg (keine KI im Netz wählbar)', kiUi.keyHiddenAtStart===true && kiUi.keyShownCloud===false);
 ok('WebLLM zeigt Modell-Dropdown + „⬇️ Modell laden" (kein Auto-Load)', kiUi.webllmModel===true && kiUi.webllmLoad===true && kiUi.keyHiddenWebllm===true);
 
 // 12b) WebLLM-Modell-Dropdown: ≥6 Optionen, jedes Label mit RAM-/GB-Angabe;

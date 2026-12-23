@@ -1,4 +1,5 @@
 // Erzeugt aus Datei-Organizer lib/erkennen.ts (scripts/kern-js.mjs). Nicht von Hand ändern.
+import { vorzeichen } from "./vorzeichen.js";
 import { KATEGORIE_WOERTER, UNKLAR } from "./kategorien.js";
 const w = (wert, sicher, grund) => ({ wert, sicher, grund, quelle: "regel" });
 const klein = (s) => s.toLowerCase();
@@ -31,7 +32,7 @@ const MONATE = ["januar", "februar", "m\xE4rz", "april", "mai", "juni", "juli", 
 function datumeImText(t) {
   const aus = [];
   for (const m of t.matchAll(/\b(\d{1,2})\.\s?(\d{1,2})\.\s?(\d{4}|\d{2})\b/g)) {
-    const j = m[3].length === 2 ? 2e3 + Number(m[3]) : Number(m[3]);
+    const j = m[3].length === 2 ? jahrVoll(Number(m[3])) : Number(m[3]);
     const iso = isoDatum(j, Number(m[2]), Number(m[1]));
     if (iso) aus.push({ iso, pos: m.index ?? 0 });
   }
@@ -47,8 +48,18 @@ function isoDatum(j, m, t) {
   if (d.getUTCMonth() !== m - 1) return null;
   return d.toISOString().slice(0, 10);
 }
-function erkenneDatum(kopf) {
-  const m = kopf.match(/(?:datum|briefdatum)\s*:?\s*(\d{1,2}\.\s?\d{1,2}\.\s?\d{2,4})/i) || kopf.match(/(?:^|\n)[^\n]{0,60}?[A-ZÄÖÜ][a-zäöüß-]+(?:\s[a-zäöüßA-ZÄÖÜ.-]+)?,\s*(?:den\s*)?(\d{1,2}\.\s?\d{1,2}\.\s?\d{4})\s*(?:\n|$)/) || kopf.match(/[A-ZÄÖÜ][a-zäöüß-]+,\s*(?:den\s*)?(\d{1,2}\.\s?\d{1,2}\.\s?\d{4})/);
+const DATUM_WORT = /\b(?:datum(?:\s+der\s+ausstellung)?|ausgestellt(?:\s+am)?|ausstellungsdatum|bescheiddatum|rechnungsdatum|druckdatum)\b/i;
+function kaestchenDatum(text) {
+  const z = text.split("\n");
+  return z.map((l, i) => {
+    let x = l.replace(/(?<![\d|])(\d{1,2})\s*\|\s*(\d{1,2})\s*\|\s*(\d{4}|\d{2})(?![\d|])/g, "$1.$2.$3");
+    if (DATUM_WORT.test(x) || i > 0 && DATUM_WORT.test(z[i - 1])) x = x.replace(/(?<![\d.])(\d{2})\s+(\d{2})\s+(\d{4}|\d{2})(?![\d.])/g, "$1.$2.$3");
+    return x;
+  }).join("\n");
+}
+function erkenneDatum(kopf0) {
+  const kopf = kaestchenDatum(kopf0);
+  const m = kopf.match(/(?:datum(?:\s+der\s+ausstellung)?|briefdatum)\s*:?\s*(\d{1,2}\.\s?\d{1,2}\.\s?\d{2,4})/i) || kopf.match(/(?:^|\n)[^\n]{0,60}?[A-ZÄÖÜ][a-zäöüß-]+(?:\s[a-zäöüßA-ZÄÖÜ.-]+)?,\s*(?:den\s*)?(\d{1,2}\.\s?\d{1,2}\.\s?\d{4})\s*(?:\n|$)/) || kopf.match(/[A-ZÄÖÜ][a-zäöüß-]+,\s*(?:den\s*)?(\d{1,2}\.\s?\d{1,2}\.\s?\d{4})/);
   if (m) {
     const d = datumeImText(m[1])[0];
     if (d) return w(d.iso, true, `Briefdatum \u201E${m[0].trim()}\u201C`);
@@ -59,15 +70,18 @@ function erkenneDatum(kopf) {
     if (d) return w(d.iso, true, `Datumszeile \u201E${zeile[1]}\u201C`);
   }
   const kurz = kopf.slice(0, 900);
-  const alle = datumeImText(kurz).filter((d) => !/(?:\bvom|\bv\.|\bbis|\bam|\bden|\bdem|\bab|\bzum|\bseit|\bper|\bgeb\.|geboren|\bum|anreise|abreise|beginn|termin|\bwann)\s*(?:\(?\w{2,10}\.?,?\s+)?$/i.test(kurz.slice(Math.max(0, d.pos - 25), d.pos)));
-  const erstes = alle[0] || datumeImText(kurz)[0];
+  const alle = datumeImText(kurz).filter((d) => !/(?:\bvom|\bv\.|\bbis|\bam|\bden|\bdem|\bab|\bzum|\bseit|\bper|\bgeb\.|geboren|geburtsdatum|eintritt|austritt|eintrittsdatum|austrittsdatum|\bum|anreise|abreise|beginn|termin|\bwann)\s*(?:\(?\w{2,10}\.?,?\s+)?$/i.test(kurz.slice(Math.max(0, d.pos - 25), d.pos)));
+  const hart = (d) => /(?:eintritt|austritt|geburt|\bgeb\.|geboren)\w*\s*(?:am|datum)?\s*:?\s*$/i.test(kurz.slice(Math.max(0, d.pos - 25), d.pos));
+  const erstes = alle[0] || datumeImText(kurz).filter((d) => !hart(d))[0];
   return erstes ? w(erstes.iso, false, "erstes Datum im Kopf") : void 0;
 }
 const NUMMER_REGELN = [
   { art: "Kundennummer", muster: /(?:kunden(?:-?nr\.?|nummer)|kd\.?-?nr\.?)\s*[:.]?\s*([A-Z0-9][A-Z0-9\-/ ]{2,20}[A-Z0-9])/i },
   { art: "Rechnungsnummer", muster: /(?:rechnungs(?:-?nr\.?|nummer)|rg\.?-?nr\.?|beleg(?:-?nr\.?|nummer))\s*[:.]?\s*([A-Z0-9][A-Z0-9\-/]{2,24})/i },
-  { art: "Vertragsnummer", muster: /(?:vertrags(?:-?nr\.?|nummer)|versicherungs(?:-?nr\.?|nummer|schein-?nr\.?)|police(?:n-?nr\.?|nummer)?)\s*[:.]?\s*([A-Z0-9][A-Z0-9\-/ ]{2,20}[A-Z0-9])/i },
-  { art: "Aktenzeichen", muster: /(?:aktenzeichen|\baz\.?|geschäftszeichen|zeichen)\s*[:.]?\s*([A-Z0-9][A-Z0-9\-/ .]{2,24}[A-Z0-9])/i },
+  // 2.28.124 (Klaus' Abrechnung: „Vertragsnummer: Pers“ aus „Pers.-Nr.“): eine Nummer braucht mindestens eine Ziffer
+  { art: "Vertragsnummer", muster: /(?:vertrags(?:-?nr\.?|nummer)|versicherungs(?:-?nr\.?|nummer|schein-?nr\.?)|police(?:n-?nr\.?|nummer)?)\s*[:.]?\s*((?=[A-Z0-9\-/ ]{0,20}\d)[A-Z0-9][A-Z0-9\-/ ]{2,20}[A-Z0-9])/i },
+  // HS4/Klaus 17.12.: nur mit Feldwort und Wortgrenze – „Kennzeichen: HH-C 1932“ ist kein Aktenzeichen (vorher traf „…zeichen“ mitten im Wort)
+  { art: "Aktenzeichen", muster: /(?<![\p{L}])(?:aktenzeichen|az\.?|gz\.?|geschäftszeichen|kassenzeichen|buchungszeichen|(?:ihr|unser|mein)\s+zeichen|^[ \t]*zeichen(?=[ \t]*:))(?![\p{L}])\s*[:.]?\s*([A-Z0-9][A-Z0-9\-/ .]{2,24}[A-Z0-9])/imu },
   { art: "Steuernummer", muster: /(?:steuer(?:-?nr\.?|nummer))\s*[:.]?\s*(\d{2,3}\/\d{3}\/\d{4,5})/i },
   { art: "Mitgliedsnummer", muster: /(?:mitglieds(?:-?nr\.?|nummer))\s*[:.]?\s*([A-Z0-9][A-Z0-9\-/]{2,20})/i },
   { art: "Auftragsnummer", muster: /(?:auftrags(?:-?nr\.?|nummer)|bestell(?:-?nr\.?|nummer)|order(?:-?nr\.?| number))\s*[:.]?\s*([A-Z0-9][A-Z0-9\-/]{2,24})/i },
@@ -75,6 +89,28 @@ const NUMMER_REGELN = [
   { art: "Z\xE4hlernummer", muster: /(?:zähler(?:-?nr\.?|nummer))\s*[:.]?\s*([A-Z0-9][A-Z0-9\-/ ]{3,20}[A-Z0-9])/i },
   { art: "Sendungsnummer", muster: /(?:sendungs(?:-?nr\.?|nummer)|tracking)\s*[:.]?\s*([A-Z0-9]{8,30})/i }
 ];
+function nummerTaugt(art, w2) {
+  if (art === "Aktenzeichen") return /[\d/]/.test(w2);
+  return /\d/.test(w2);
+}
+function nummerWert(t, r) {
+  const g = new RegExp(r.muster.source, r.muster.flags.includes("g") ? r.muster.flags : r.muster.flags + "g");
+  for (const m of t.matchAll(g)) {
+    const w2 = m[1].trim().replace(/\s{2,}/g, " ");
+    if (nummerTaugt(r.art, w2)) return w2;
+    const i = m.index ?? 0, za = t.lastIndexOf("\n", i) + 1, ze = t.indexOf("\n", i), naechste = ze < 0 ? "" : t.slice(ze + 1, (t.indexOf("\n", ze + 1) + 1 || t.length + 1) - 1);
+    const spalte = i - za;
+    for (const tok of naechste.matchAll(/\S+/g)) {
+      const a = tok.index ?? 0, e = a + tok[0].length;
+      if (e >= spalte && a <= spalte + 6) {
+        const v = tok[0].replace(/[.,;:]$/, "");
+        if (/^[A-Z0-9][A-Z0-9\-/]{1,20}$/i.test(v) && /\d/.test(v) && !/^\d{1,2}\.\d{1,2}\.\d{2,4}$/.test(v)) return v;
+        break;
+      }
+    }
+  }
+  return null;
+}
 function erkenneNummern(t) {
   const aus = [];
   const gesehen = /* @__PURE__ */ new Set();
@@ -86,8 +122,13 @@ function erkenneNummern(t) {
     }
   };
   for (const r of NUMMER_REGELN) {
-    const m = t.match(r.muster);
-    if (m) neu(r.art, m[1].trim().replace(/\s{2,}/g, " "));
+    if (globalThis.__nummerFeldwortAlt) {
+      const m = t.match(r.muster);
+      if (m) neu(r.art, m[1].trim().replace(/\s{2,}/g, " "));
+      continue;
+    }
+    const w2 = nummerWert(t, r);
+    if (w2) neu(r.art, w2);
   }
   const iban = t.match(/\b([A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}(?:\s?[A-Z0-9]{1,3})?)\b/);
   if (iban) {
@@ -95,13 +136,16 @@ function erkenneNummern(t) {
     neu("IBAN", `${roh.slice(0, 4)} \u2026 ${roh.slice(-4)}`);
   }
   for (const k of kennzeichenImText(t)) neu("Kennzeichen", k);
-  return aus;
+  const kz = new Set(aus.filter((n) => n.art === "Kennzeichen").map((n) => n.wert.replace(/[\s-]/g, "").toUpperCase()));
+  return aus.filter((n) => n.art !== "Aktenzeichen" || !kz.has(n.wert.replace(/[\s-]/g, "").toUpperCase()));
 }
-function kennzeichenImText(t) {
+function kennzeichenImText(t, o = {}) {
   const aus = /* @__PURE__ */ new Set();
   for (const m of t.matchAll(/\b([A-ZÄÖÜ]{1,3})[- ]([A-Z]{1,2})[ -]?(\d{1,4})([EH])?\b/g)) {
-    const umfeld = klein(t.slice(Math.max(0, (m.index ?? 0) - 40), m.index ?? 0));
-    if (/kennzeichen|kfz|fahrzeug|amtl/.test(umfeld) || m[0].includes("-")) aus.add(`${m[1]}-${m[2]} ${m[3]}${m[4] || ""}`);
+    if (o.streng && /^[-/.]\d/.test(t.slice((m.index ?? 0) + m[0].length))) continue;
+    const i = m.index ?? 0, umfeld = klein(t.slice(Math.max(0, i - 80), i)), danach = klein(t.slice(i + m[0].length, i + m[0].length + 30));
+    const feldwort = /kennz|kfz|fahrzeug|amtl|\bpkw|\bautos?\b|wagen\b|wohnmobil|transporter|motorrad|anhänger/.test(umfeld) || /^\s*[(,:–-]?\s*(amtl|kennz|kfz)/.test(danach);
+    if (feldwort || !o.streng && m[0].includes("-")) aus.add(`${m[1]}-${m[2]} ${m[3]}${m[4] || ""}`);
   }
   return [...aus];
 }
@@ -345,19 +389,112 @@ function absenderAusGruss(text) {
   }
   return void 0;
 }
+const faltB = (s) => s.toLowerCase().replace(/ß/g, "ss").normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
+const ABS_FUELL = /* @__PURE__ */ new Set(["und", "der", "die", "das", "des", "den", "dem", "fur", "fuer", "von", "vom", "zum", "zur", "bei", "mbh", "gmbh", "ag", "kg", "eg", "ug", "se", "ohg", "co", "ev", "beispiel"]);
+const absTokens = (s) => faltB(s).split(/[^a-z0-9]+/).filter((x) => x.length >= 3 && !ABS_FUELL.has(x));
+function fastGleich(a, b) {
+  if (a === b) return true;
+  if (Math.min(a.length, b.length) < 5 || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0, j = 0, fehler = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) {
+      i++;
+      j++;
+      continue;
+    }
+    if (++fehler > 1) return false;
+    if (a.length > b.length) i++;
+    else if (b.length > a.length) j++;
+    else {
+      i++;
+      j++;
+    }
+  }
+  return fehler + (a.length - i) + (b.length - j) <= 1;
+}
+function nameInZeile(wert, zeile) {
+  const n = absTokens(wert), z = absTokens(zeile);
+  if (!n.length || !z.length) return false;
+  if (n.length === 1 && n[0].length < 4) return false;
+  return n.every((t) => z.some((x) => fastGleich(t, x)));
+}
+const IMPRESSUM = /gesch(?:ä|ae|a)ftsf(?:ü|ue|u)hr|registergericht|amtsgericht|\bhrb?\s*\d|ust[.\s-]*id|umsatzsteuer|steuer-?nr|\bsitz\b|vorstand|inhaber|aufsichtsrat|handelsregister|gl(?:ä|ae|a)ubiger-?id/i;
+function ruecksendeZeile(text) {
+  const zeilen = text.split(/\r?\n/).map((z) => z.trim()).filter(Boolean).slice(0, 25);
+  for (let i = 0; i < zeilen.length; i++) {
+    const z = zeilen[i];
+    if (EMPFAENGER_ZEILE.test(z) || ANREDE_ZEILE.test(z)) continue;
+    const teile = z.split(/\s+[·•|–—-]\s+|\s*[·•|]\s*|,\s+/).map((x) => x.trim()).filter(Boolean);
+    if (teile.length < 2 || teile.length > 5) continue;
+    const rest = teile.slice(1).join(" ");
+    if (!/\b\d{5}\b|postfach/i.test(rest)) continue;
+    if (!/[a-zäöüß.](straße|strasse|str\.|weg|platz|ring|allee|gasse|damm|chaussee|ufer|markt)\s*\d|postfach|\b\d{1,4}[a-z]?\b/i.test(rest)) continue;
+    const darunter = zeilen.slice(i + 1, i + 4), STR = /[a-zäöüß.](straße|strasse|str\.|weg|platz|ring|allee|gasse|damm|chaussee|ufer)\s*\d|^\d{5}\s+\S|postfach/i;
+    const feld = darunter.some((x, k) => (EMPFAENGER_ZEILE.test(x) || /^[A-ZÄÖÜ][a-zäöüß.-]+(?:\s+[A-ZÄÖÜ][\wäöüß.-]+){1,3}$/.test(x)) && STR.test(darunter[k + 1] || "") || EMPFAENGER_ZEILE.test(x) && STR.test(x));
+    if (!feld) continue;
+    const name = nameAusZeile(teile[0]);
+    if (darunter.some((x) => nameInZeile(name, x))) continue;
+    if (name && namensartig(name) && !KEIN_ABSENDER(name) && !istTitel(name)) return { name, zeile: z };
+  }
+  return void 0;
+}
+function absenderBestaetigt(wert, text) {
+  if (!wert || wert === "unbekannt") return void 0;
+  const wq = wert.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  if (new RegExp(`\\b\\d{5}\\s+${wq}\\b|(?:^|\\n)\\s*${wq}\\s*,\\s*(?:den\\s+)?\\d{1,2}\\.`, "i").test(text)) return void 0;
+  const zeilen = text.split(/\r?\n/).map((z) => z.trim()).filter(Boolean);
+  const r = ruecksendeZeile(text);
+  const kopf = zeilen.slice(0, 8).some((z) => nameInZeile(wert, z) && z !== r?.zeile);
+  if (r && nameInZeile(wert, r.name) && kopf) return "Briefkopf und R\xFCcksendezeile \xFCber dem Anschriftfeld stimmen \xFCberein";
+  const fuss = zeilen.slice(Math.max(8, zeilen.length - 10));
+  const fi = fuss.findIndex((z, k) => nameInZeile(wert, z) && (RECHTSFORM.test(z) || IMPRESSUM.test(z) || IMPRESSUM.test(fuss[k - 1] || "") || IMPRESSUM.test(fuss[k + 1] || "")));
+  if (fi >= 0 && (kopf || r && nameInZeile(wert, r.name)) && !/^(?:stadt|gemeinde)?\s*[a-zäöüß-]+$/i.test(absTokens(wert).length === 1 ? wert : "")) return r && nameInZeile(wert, r.name) ? "R\xFCcksendezeile und Fu\xDFzeile stimmen \xFCberein" : "Briefkopf und Fu\xDFzeile (Impressum) stimmen \xFCberein";
+  const g = absenderAusGruss(text);
+  if (g && g.wert !== wert && nameInZeile(wert, g.wert) && kopf && g.sicher) return "Briefkopf und Gru\xDFformel stimmen \xFCberein";
+  return void 0;
+}
+function absenderAusRuecksende(text) {
+  const r = ruecksendeZeile(text);
+  if (!r) return void 0;
+  const b = absenderBestaetigt(r.name, text);
+  if (b) return w(r.name, true, b);
+  return FIRMA.test(r.name) ? w(r.name, true, "R\xFCcksendezeile \xFCber dem Anschriftfeld") : w(r.name, false, "R\xFCcksendezeile \xFCber dem Anschriftfeld, ohne zweite Stelle");
+}
+function anschriftText(text) {
+  if (globalThis.__werkstattAlt) return text;
+  const z = (text || "").split("\n"), links = (l) => l.replace(/^\s+/, "").split(/\s{3,}|\t/)[0].trimEnd();
+  for (let i = 0; i < Math.min(z.length, 60); i++) {
+    if (!/^(?:herrn?|frau)\b\.?$/i.test(links(z[i]))) continue;
+    z[i] = links(z[i]);
+    for (let k = 1; k <= 3 && i + k < z.length; k++) {
+      const l = links(z[i + k]);
+      const um = k === 1 ? /^((?:von\s+|van\s+|de\s+)?[A-ZÄÖÜ][\wäöüß-]+(?:-[A-ZÄÖÜ][\wäöüß-]+)?),\s*((?:dr\.\s+)?[A-ZÄÖÜ][\wäöüß-]+(?:[\s-][A-ZÄÖÜ][\wäöüß-]+)?)$/.exec(l) : null;
+      z[i + k] = um ? `${um[2]} ${um[1]}` : l;
+    }
+    break;
+  }
+  return z.join("\n");
+}
+const nameKleinAlt = () => !!globalThis.__nameKleinAlt;
+const KEIN_NAMENSWORT = /^(zus|zzgl|inkl|ggf|bzw|und|oder|von|zu|im|am|an|der|die|das|des|den|dem|vom|zur|zum|abs|abt|str|nr|tel|fax)\.?$/i;
+const istNamensWort = (x) => /^[A-ZÄÖÜ][A-Za-zÄÖÜäöüß]+(?:-[A-ZÄÖÜ][A-Za-zÄÖÜäöüß]+)?$/.test(x) && !KEIN_NAMENSWORT.test(x);
 function erkenneBetrifft(text) {
   const anrede = text.match(/sehr geehrte[r]?\s+(frau|herr)\s+((?:dr\.\s+)?[A-ZÄÖÜ][\wäöüß-]+(?:\s[A-ZÄÖÜ][\wäöüß-]+)?)/i);
-  if (anrede) return w(`${anrede[1][0].toUpperCase()}${anrede[1].slice(1).toLowerCase()} ${anrede[2]}`, true, `Anrede \u201E${anrede[0].trim()}\u201C`);
+  if (anrede && (nameKleinAlt() || istNamensWort(anrede[2].replace(/^dr\.\s+/i, "").split(/\s+/)[0]))) return w(`${anrede[1][0].toUpperCase()}${anrede[1].slice(1).toLowerCase()} ${anrede[2]}`, true, `Anrede \u201E${anrede[0].trim()}\u201C`);
   const anredeFamilie = text.match(/(?:sehr geehrte|liebe)\s+familie\s+([A-ZÄÖÜ][\wäöüß-]+)/i);
   if (anredeFamilie) return w(`Familie ${anredeFamilie[1]}`, true, `Anrede \u201E${anredeFamilie[0].trim()}\u201C`);
   const rolle = text.match(/(?:patient(?:in)?|schüler(?:in)?|kind|versicherte[r]?)\s*:\s*([A-ZÄÖÜ][\wäöüß-]+(?:\s[A-ZÄÖÜ][\wäöüß-]+)?)/i);
   if (rolle) return w(rolle[1], true, `\u201E${rolle[0].trim()}\u201C`);
   const feld = text.match(/^(herrn|frau)\s*\n?\s*([A-ZÄÖÜ][\wäöüß-]+(?:\s[A-ZÄÖÜ][\wäöüß-]+)+)/im);
-  if (feld) return w(`${/herrn/i.test(feld[1]) ? "Herr" : "Frau"} ${feld[2].split(" ").slice(-1)[0]}`, true, "Anschriftfeld");
+  if (feld) {
+    const zeilen = feld[2].split("\n").map((x) => x.trim()).filter(Boolean);
+    const titel = /^((ober|regierungs|amts|justiz|studien|stadt|bau)?(rat|rätin)|dr\.?|prof\.?|rechtsanwalt|rechtsanwältin|notar|notarin|steuerberater|steuerberaterin|pfarrer|pfarrerin)$/i;
+    const zeile = titel.test(zeilen[0] || "") && zeilen[1] ? zeilen[1] : zeilen[0] || "";
+    const woerter = zeile.split(/\s+/), name = nameKleinAlt() ? woerter.slice(-1)[0] : [...woerter].reverse().find(istNamensWort);
+    if (name) return w(`${/herrn/i.test(feld[1]) ? "Herr" : "Frau"} ${name}`, true, "Anschriftfeld");
+  }
   const familie = text.match(/^familie\s+([A-ZÄÖÜ][\wäöüß-]+)/im);
   if (familie) return w(`Familie ${familie[1]}`, true, "Anschriftfeld \u201EFamilie \u2026\u201C");
-  const k = kennzeichenImText(text)[0];
-  if (k) return w(`Fahrzeug ${k}`, true, "Kennzeichen im Text");
   if (/sehr geehrte damen und herren|liebe eltern|liebe kundin|lieber kunde/i.test(text)) return w("allgemein", false, "allgemeine Anrede");
   return void 0;
 }
@@ -366,7 +503,7 @@ const MONAT_KURZ = { jan: 1, feb: 2, "m\xE4r": 3, mrz: 3, apr: 4, mai: 5, jun: 6
 function datumsStellen(t, bezug) {
   const aus = [];
   const mitJahr = (tag, monat, jahr) => {
-    if (jahr) return { iso: isoDatum(jahr.length === 2 ? 2e3 + Number(jahr) : Number(jahr), monat, tag), ohneJahr: false };
+    if (jahr) return { iso: isoDatum(jahr.length === 2 ? jahrVoll(Number(jahr)) : Number(jahr), monat, tag), ohneJahr: false };
     if (!bezug) return { iso: null, ohneJahr: true };
     const j = Number(bezug.slice(0, 4));
     const dies = isoDatum(j, monat, tag);
@@ -453,15 +590,118 @@ function erkenneFrist(text, dokumentDatum, datumSicher = true) {
   }
   return void 0;
 }
+const B_BETRAG = /(?<![\d.,])(\d{1,3}(?:[.\s]\d{3})+,\d{2}|\d+,\d{2})(?!\d)/;
+const bCent = (s) => Math.round(Number(s.replace(/[.\s]/g, "").replace(",", ".")) * 100);
+const B_NICHT = /(netto|mwst|ust\b|umsatzsteuer|mehrwertsteuer|steuer\b|steuerbetrag|zwischen\s?summe|rabatt|skonto|nachlass|einzelpreis|e-?preis|stückpreis|je stück|pro stück|anzahlung|bereits bezahlt|abschlag(?:s)?zahlung erhalten|gutschrift)/i;
+const B_RANG = [
+  /(zu zahlen(?:der betrag)?|zahlbetrag|endbetrag|gesamtbetrag|rechnungsbetrag|bruttobetrag|gesamtsumme|brutto|offener betrag|noch zu zahlen)/i,
+  /(gesamt|summe|total|betrag)/i
+];
+const LOHN_ART = /\b(gehalts|lohn|entgelt|verdienst|bezüge|bezuege)\s*-?\s*(abrechnung|mitteilung|nachweis)|bezügemitteilung|brutto\s*[-/]?\s*netto\s*-?\s*(abrechnung|bezüge|bezuege)|abrechnung\s+der\s+brutto/i;
+const NETTO_ABZUG = /(summe\s+)?netto\s*-?\s*(be-?\s*\/\s*)?abz(ü|ue)ge|abz(ü|ue)ge\s+vom\s+netto|sonstige\s+abz(ü|ue)ge/i;
+const NETTO_SUMME = /summe\s+netto\s*-?\s*(be-?\s*\/\s*)?abz(ü|ue)ge/i;
+const AUSZAHLUNG = /(?<![\p{L}])(auszahlung(sbetrag)?|auszuzahlen(der\s+betrag)?|überweisung(sbetrag)?|ueberweisung(sbetrag)?|zahlbetrag)(?![\p{L}])/iu;
+const jahrAlt = () => !!globalThis.__lohnJahrAlt;
+const JAHR_SPALTE = /(?<![\p{L}])(jahres(?:summe|wert|werte|betrag|betr(?:ä|ae)ge)|kumuliert|kumul\.|lfd\.?\s*jahr|bis\s+(?:lfd\.?\s*)?monat|seit\s+jahresbeginn|jahr)(?![\p{L}])/iu;
+const MONAT_SPALTE = /(?<![\p{L}])(lfd\.?\s*monat|abrechnungsmonat|monat|aktuell|betrag)(?![\p{L}])/iu;
+function betragLohn(text) {
+  if (!text || !LOHN_ART.test(text.slice(0, 2500))) return void 0;
+  const zeilen = text.replace(/\r/g, "").split("\n").map((z) => z.replace(/\s+/g, " ").trim()).filter(Boolean);
+  const betraege = (z) => [...z.matchAll(new RegExp(B_BETRAG.source, "g"))].map((m) => m[1]);
+  const summeIdx = zeilen.findIndex((z) => NETTO_SUMME.test(z)), abzugIdx = summeIdx >= 0 ? summeIdx : zeilen.findIndex((z) => NETTO_ABZUG.test(z));
+  if (abzugIdx < 0) return ohneNettoAlt() || !/brutto|bezüge|bezuege/i.test(text) || !/lohnsteuer|rentenversicherung|krankenversicherung|sozialversicherung|\b(?:kv|rv|av|pv)\s*-?\s*an\b|steuerklasse/i.test(text) || /rechnung\s*(?:nr|nummer)|\bust\b|umsatzsteuer|bescheinigung|bescheid|bewilligung|kontoauszug|kontostand/i.test(zeilen.slice(0, 10).join("\n")) ? void 0 : lohnOhneNettoBlock(zeilen, betraege);
+  const kopf = jahrAlt() ? void 0 : zeilen.slice(0, abzugIdx + 1).find((z) => JAHR_SPALTE.test(z) && !/\d/.test(z));
+  const jahrZuerst = !!kopf && MONAT_SPALTE.test(kopf) && JAHR_SPALTE.exec(kopf).index < MONAT_SPALTE.exec(kopf).index;
+  const spalte = (n) => !kopf || n < 2 ? n - 1 : jahrZuerst ? n - 1 : n - 2;
+  const felder = (z) => [...z.matchAll(new RegExp(String.raw`(?<![\p{L}])(?:auszahlung(?:sbetrag)?|auszuzahlen(?:der\s+betrag)?|überweisung(?:sbetrag)?|ueberweisung(?:sbetrag)?|zahlbetrag)(?![\p{L}])\s*(\*+)?[^\d*]{0,25}?(${B_BETRAG.source})\s*(eur|€|dm)?`, "giu"))].filter((m) => !m[1]).map((m) => ({ wert: m[2].replace(/\s/g, "."), waehrung: (m[4] || "").toLowerCase() }));
+  const kandidaten = [];
+  for (let i = abzugIdx; i < Math.min(zeilen.length, abzugIdx + 12); i++) {
+    const z = zeilen[i], m = AUSZAHLUNG.exec(z);
+    if (!m) continue;
+    if (i === abzugIdx && (m.index || 0) < (NETTO_ABZUG.exec(z)?.index || 0)) continue;
+    let fs = felder(i === abzugIdx ? z.slice(m.index || 0) : z);
+    if (kopf && fs.length < 2) {
+      const alle = betraege(z.slice(m.index || 0));
+      if (alle.length >= 2) fs = alle.map((x) => ({ wert: x.replace(/\s/g, "."), waehrung: "" }));
+    }
+    if (!fs.length && /\*\*/.test(z)) continue;
+    if (!fs.length) {
+      const b = betraege(z.slice(m.index || 0)).length ? betraege(z.slice(m.index || 0)) : zeilen[i + 1] && !AUSZAHLUNG.test(zeilen[i + 1]) ? betraege(zeilen[i + 1]) : [];
+      fs = b.map((x) => ({ wert: x.replace(/\s/g, "."), waehrung: "" }));
+    }
+    if (!fs.length) continue;
+    const eur = fs.filter((f2) => f2.waehrung === "eur" || f2.waehrung === "\u20AC");
+    const reihe = eur.length ? eur : fs, f = reihe[spalte(reihe.length)];
+    const wert = f.wert, cent = bCent(wert), dm = f.waehrung === "dm";
+    const nettoZ = zeilen.slice(0, abzugIdx + 1).reverse().find((x) => /(?<![\p{L}])netto\s*-?\s*(bezug|bezüge|verdienst|betrag|entgelt|lohn|gehalt)?(?![\p{L}])/iu.test(x) && !NETTO_ABZUG.test(x) && betraege(x).length);
+    const nur = (x) => {
+      if (!x) return 0;
+      const b = betraege(x);
+      return bCent(b[spalte(b.length)]);
+    };
+    const netto = nur(nettoZ), abz = betraege(zeilen[abzugIdx]).length ? nur(zeilen[abzugIdx]) : 0;
+    const passt = !netto || !abz || Math.abs(netto - abz - cent) <= 100 || Math.abs(netto + abz - cent) <= 100;
+    const wert1 = w(`${wert} ${dm ? "DM" : "\u20AC"}`, passt, passt ? `Auszahlung unter den Netto-Be-/Abz\xFCgen \u201E${z.slice(0, 40)}\u201C` : `Auszahlung unter den Nettoabz\xFCgen, passt nicht zu Netto \xB1 Abz\xFCgen \u2013 bitte pr\xFCfen`);
+    if (jahrblockAlt()) return wert1;
+    kandidaten.push({ w: wert1, cent, zeile: z, i });
+  }
+  const bruttoMonat = Math.min(...zeilen.filter((z) => /gesamt\s*-?\s*brutto/i.test(z)).flatMap((z) => betraege(z).map(bCent)).filter((c) => c > 0));
+  const gut = kandidaten.filter((k) => k.cent > 0 && !JAHR_ZEILE.test(k.zeile) && !(Number.isFinite(bruttoMonat) && k.cent > bruttoMonat + 100));
+  if (gut.length) return gut.reduce((a, b) => b.cent < a.cent ? b : a).w;
+  return kandidaten.length ? { ...kandidaten[0].w, sicher: false, grund: "Auszahlung gr\xF6\xDFer als das Gesamt-Brutto des Monats bzw. ein Jahreswert \u2013 bitte pr\xFCfen" } : void 0;
+}
+const ohneNettoAlt = () => !!globalThis.__ohneNettoAlt;
+function lohnOhneNettoBlock(zeilen, betraege) {
+  const brutto = zeilen.filter((z) => !JAHR_ZEILE.test(z) && !/jahres/i.test(z)).flatMap((z) => [...z.matchAll(/(?<!steuer\s?-?\s?|sv\s?-?\s?)brutto[^\d\n]{0,30}/gi)].map((m) => betraege(z.slice((m.index || 0) + m[0].length))[0]).filter(Boolean).map((x) => bCent(x))).filter((c) => c > 0);
+  const bruttoMonat = brutto.length ? Math.max(...brutto) : NaN;
+  const NETTO_ZEILE = /(?<![\p{L}])(?:netto\s*-?\s*auszahlung|netto(?:betrag|verdienst|bezüge|bezuege|lohn|gehalt|entgelt)?|auszahlung(?:sbetrag)?|auszuzahlen(?:der\s+betrag)?|überweisung(?:sbetrag)?|ueberweisung(?:sbetrag)?|zahlbetrag)(?![\p{L}])/iu;
+  const kand = [];
+  zeilen.forEach((z0, i) => {
+    const z = z0.replace(/\b[A-Z]{2}[0-9O]{2}(?:\s?[0-9O]{4}){3,7}(?:\s?[0-9O]{1,3})?\b/g, " ");
+    if (JAHR_ZEILE.test(z) || /jahres|\*\*|\bvwl\b|vermögenswirks/i.test(z) || NETTO_ABZUG.test(z)) return;
+    const ms = [...z.matchAll(new RegExp(NETTO_ZEILE.source, "giu"))];
+    if (!ms.length) return;
+    const m = ms[ms.length - 1], rest = z.slice((m.index || 0) + m[0].length);
+    const b = betraege(rest);
+    if (!b.length || /^[^\d]*-\s*\d/.test(rest)) return;
+    const wert = b[0].replace(/\s/g, "."), cent = bCent(wert);
+    if (cent > 0) kand.push({ wert, cent, zeile: z0, ausz: AUSZAHLUNG.test(m[0]), i });
+  });
+  const gut = kand.filter((k) => !Number.isFinite(bruttoMonat) || k.cent <= bruttoMonat + 100);
+  const reihe = gut.some((k) => k.ausz) ? gut.filter((k) => k.ausz) : gut;
+  if (reihe.length) {
+    const k = reihe[reihe.length - 1];
+    const sicher = Number.isFinite(bruttoMonat) ? k.cent <= bruttoMonat : k.ausz && reihe.length === 1;
+    return w(`${k.wert} \u20AC`, sicher, sicher ? `Auszahlung der Gehaltsabrechnung \u201E${k.zeile.slice(0, 40)}\u201C (kleiner als das Gesamt-Brutto)` : `Auszahlung \u201E${k.zeile.slice(0, 40)}\u201C \u2013 kein Gesamt-Brutto zum Vergleich, bitte pr\xFCfen`);
+  }
+  return w("", false, "Gehaltsabrechnung ohne Auszahlung oder Netto \u2013 Brutto und Jahreswerte sind nie der Betrag, bitte pr\xFCfen");
+}
+const jahrblockAlt = () => !!globalThis.__jahrblockAlt;
+const JAHR_ZEILE = /(aufgelaufen|jahreswert|jahressumme|kumuliert|lfd\.?\s*jahr|seit\s+jahresbeginn)/i;
 function erkenneBetrag(text) {
-  const t = text.replace(/\s+/g, " ").replace(/zwischen\s?summe[^0-9]{0,30}\d{1,3}(?:\.\d{3})*,\d{2}/gi, " ");
-  const genannt = t.match(/(?:gesamtbetrag|rechnungsbetrag|zu zahlen|betrag|summe|offener betrag)[^0-9]{0,30}(\d{1,3}(?:\.\d{3})*,\d{2})\s?(?:€|eur)/i) || t.match(/(?:summe|gesamt|total|zu zahlen)\s*(?:eur|€)?\s*:?\s*(\d{1,3}(?:\.\d{3})*,\d{2})(?!\d)/i);
-  if (genannt) return w(`${genannt[1]} \u20AC`, true, `\u201E${genannt[0].trim()}\u201C`);
-  const alle = [...t.matchAll(/(\d{1,3}(?:\.\d{3})*,\d{2})\s?(?:€|eur)\b/gi)].map((m) => m[1]);
-  if (!alle.length) return void 0;
-  const zahl = (s) => Number(s.replace(/\./g, "").replace(",", "."));
-  const groesster = alle.sort((a, b) => zahl(b) - zahl(a))[0];
-  return w(`${groesster} \u20AC`, false, "gr\xF6\xDFter Betrag im Text");
+  if (!text) return void 0;
+  const lohn = betragLohn(text);
+  if (lohn?.wert) return lohn;
+  const ohneAusz = lohn && !lohn.wert ? lohn.grund : "";
+  const zeilen = text.replace(/\r/g, "").split("\n").map((z) => z.replace(/\s+/g, " ").trim()).filter(Boolean);
+  const kand = [];
+  zeilen.forEach((z, idx) => {
+    for (const m of z.matchAll(new RegExp(B_BETRAG.source, "g"))) {
+      const vor = z.slice(Math.max(0, (m.index || 0) - 60), m.index || 0);
+      const nachEuro = /^\s?(€|eur)/i.test(z.slice((m.index || 0) + m[0].length)) || /(€|eur)\s*$/i.test(vor);
+      if (!nachEuro && !B_RANG.some((r) => r.test(vor))) continue;
+      const nicht = B_NICHT.test(vor) && !B_RANG[0].test(vor.replace(/.*(netto|mwst|ust|steuer)/i, ""));
+      const rang = nicht ? 99 : B_RANG.findIndex((r) => r.test(vor));
+      const minus = !globalThis.__vorzeichenAlt && vorzeichen(z, m.index || 0, (m.index || 0) + m[0].length) < 0;
+      kand.push({ wert: (minus ? "-" : "") + m[1].replace(/\s/g, "."), cent: bCent(m[1]), vor, rang: rang < 0 ? 50 : rang, idx });
+    }
+  });
+  const gut = kand.filter((k) => k.rang < 99 && k.cent > 0);
+  if (!gut.length) return void 0;
+  const best = Math.min(...gut.map((k) => k.rang));
+  const wahl = best === 50 ? gut.filter((k) => k.rang === 50).sort((a, b) => b.cent - a.cent)[0] : gut.filter((k) => k.rang === best).sort((a, b) => b.idx - a.idx)[0];
+  if (ohneAusz) return w(`${wahl.wert} \u20AC`, false, ohneAusz);
+  return w(`${wahl.wert} \u20AC`, best < 50, best === 50 ? "gr\xF6\xDFter Betrag im Text (ohne Netto/MwSt)" : `\u201E${wahl.vor.trim().slice(-30)} ${wahl.wert}\u201C`);
 }
 function dringlichkeit(frist, heute) {
   if (!frist) return "keine Frist";
@@ -469,9 +709,52 @@ function dringlichkeit(frist, heute) {
   const tage = (Date.parse(`${frist}T12:00:00Z`) - Date.parse(`${heute}T12:00:00Z`)) / 864e5;
   return tage <= 7 ? "diese Woche" : "sp\xE4ter";
 }
+const absenderSchnittAlt = () => !!globalThis.__absenderSchnittAlt;
+const FORM_WORT = /^(einbehalten\w*|brutto\w*|netto\w*|lohnsteuer\w*|solidarit\w*|kirchensteuer\w*|steuerklasse|zeitraum|dauer|identifikationsnummer|steuer-?id\w*|personalnummer|etin|e-tin|bescheinigung\w*|arbeitslohn|versorgungsbez\w*|kurzarbeitergeld|datum|seite)\b/i;
+const RECHTSFORM_ENDE = /(?:\b(?:GmbH|mbH|AG|KG|OHG|UG|SE|GbR|KGaA)|e\.\s?V\.|e\.\s?K\.|&\s?Co\.?(?:\s?KG)?)(?![\p{L}])/u;
+function absenderSchnitt(s) {
+  let t = s;
+  if (t.includes("*")) {
+    const vorn = t.split("*")[0].trim();
+    if (vorn.length >= 3) t = vorn;
+  }
+  const nr = /\s+\d{1,2}[.)]\s+\p{Lu}/u.exec(t);
+  if (nr && nr.index >= 3) t = t.slice(0, nr.index);
+  const rf = RECHTSFORM_ENDE.exec(t);
+  if (rf) {
+    const ende = rf.index + rf[0].length, rest = t.slice(ende).trim();
+    if (rest && FORM_WORT.test(rest)) t = t.slice(0, ende);
+  }
+  return t.replace(/[\s,;:·|*–-]+$/, "").trim();
+}
+const tabellenkopfAlt = () => !!globalThis.__tabellenkopfAlt;
+const KOPF_WORT = /^(brutto|netto|steuerklasse|stkl\.?|anteil|anteile|tage|summe|betrag|beträge|lohnart|bezeichnung|menge|faktor|satz|abzüge|abzug|bezüge|monat|jahr|kumuliert|gesamt|arbeitgeber|arbeitnehmer|ag|an|kv|rv|av|pv|uv|sv|lst|kist|soli|solz|st|kirchensteuer|lohnsteuer|einheit|stunden|std\.?|zuschlag|zulage|freibetrag|kinder|kinderfreibetrag|konfession|gruppe|schlüssel|pgr|bgr)$/i;
+function istTabellenkopf(s) {
+  if (tabellenkopfAlt()) return false;
+  const w2 = s.replace(/[|·:;,/]+/g, " ").trim().split(/\s+/).filter(Boolean);
+  if (w2.length < 3 || /(?<![-\p{L}])(?:GmbH|mbH|AG|KG|OHG|UG|SE|GbR|KGaA)(?![-\p{L}])|e\.\s?[VK]\./u.test(s)) return false;
+  const kurz = (x) => /^[A-ZÄÖÜ]{1,4}(?:-[A-Za-zÄÖÜäöüß]{1,8})?\.?$/.test(x) || /^[A-ZÄÖÜ][a-zäöü]?-[A-ZÄÖÜ][a-zäöüß]{1,8}$/.test(x) || KOPF_WORT.test(x.replace(/\.$/, ""));
+  return w2.filter(kurz).length >= Math.ceil(w2.length * 0.75);
+}
+function absenderSauber(s) {
+  if (istTabellenkopf(s)) return "unbekannt";
+  if (/^(ausdruck der\s+)?(elektronischen?\s+)?lohn\s*steuer\s*-?\s*(karte|bescheinigung)\b/i.test(s.trim())) return "unbekannt";
+  if (!absenderSchnittAlt()) s = absenderSchnitt(s);
+  const t = s.replace(/(?<![\p{L}\d-])TAN(?:-Nr\.?)?\s*:?\s*\d{4,}(?![\p{L}\d-])/gu, " ").replace(/(?<=\s)\d{6,}(?![\p{L}\d-])/gu, " ").replace(/\s{2,}/g, " ").replace(/[\s,;:·|–-]+$/, "").trim();
+  return t.length >= 3 ? t : s;
+}
+function jahrVoll(jj, jetzt = (/* @__PURE__ */ new Date()).getFullYear()) {
+  return 2e3 + jj > jetzt + 10 ? 1900 + jj : 2e3 + jj;
+}
 export {
   SCHRIFTSTUECKE,
   absenderAusGruss,
+  absenderAusRuecksende,
+  absenderBestaetigt,
+  absenderSauber,
+  absenderSchnitt,
+  anschriftText,
+  betragLohn,
   datumeImText,
   dringlichkeit,
   englischesFeld,
@@ -484,7 +767,13 @@ export {
   erkenneNummern,
   erkenneSchriftstueck,
   isoDatum,
+  istNamensWort,
+  istTabellenkopf,
+  jahrVoll,
+  kaestchenDatum,
   kennzeichenImText,
   nameAusZeile,
-  ocrRand
+  nameInZeile,
+  ocrRand,
+  ruecksendeZeile
 };

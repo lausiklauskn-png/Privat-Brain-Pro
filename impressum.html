@@ -26,6 +26,18 @@
     <p>Private Brain Pro verarbeitet Suchkataloge und importierte Inhalte lokal auf
     deinem Gerät. Die nativen Apps und die Browseransicht haben getrennte lokale
     Daten. Beim Einlesen werden deine Quelldateien nicht verschoben oder verändert.</p>
+    <p>
+      <strong>Verantwortlicher</strong> im Sinne der DSGVO: Klaus Nitzsche,
+      Märchenweg 14, 21077 Hamburg, Deutschland —
+      <a href="mailto:info@family-projekt.de">info@family-projekt.de</a>.
+    </p>
+    <p>
+        <strong>Deine Rechte:</strong> Auskunft, Berichtigung, Löschung,
+        Einschränkung, Widerspruch (Art. 15–21 DSGVO) —
+        <a href="mailto:info@family-projekt.de">info@family-projekt.de</a>.
+        Beschwerderecht bei einer Aufsichtsbehörde, für Hamburg der oder die
+        Hamburgische Beauftragte für Datenschutz und Informationsfreiheit.
+    </p>
   </div>
 
   <h2>Welche Daten wo bleiben</h2>
@@ -50,17 +62,89 @@
     Updates, Modell- und Schutzlisten-Downloads sowie gewählte Onlinedienste
     benötigen Internet; den Zugriff steuerst du im App-Menü. Geladene externe
     Mailbilder können einen Abruf beim Absender oder Bildanbieter auslösen.</p>
+    <p><b>Dienste, die bei einem Abruf deine IP-Adresse sehen und Zugriffe speichern können:</b></p>
+    <ul>
+      <li><b>GitHub</b> (GitHub Inc., USA): liefert die Browserfassung über GitHub Pages aus und stellt die
+      App-Fassungen bereit, auch bei der Suche nach Updates.</li>
+      <li><b>family-projekt.de</b> (eigener Server bei Hetzner, Deutschland): Update-Liste und Modelle.</li>
+      <li><b>Hugging Face, jsDelivr und unpkg:</b> Modelle und ihre Programmteile, nur wenn du eines lädst.</li>
+      <li><b>abuse.ch und VirusTotal:</b> nur mit eigenem Zugangsschlüssel. VirusTotal bekommt auf deinen Tipp den
+      Fingerabdruck einer Datei, nicht die Datei.</li>
+    </ul>
+    <p>Dienste zur Auswertung deines Verhaltens (Analyse, Werbung, Tracking) sind nicht eingebaut.</p>
   </div>
 
   <h2>Optionale KI</h2>
   <div class="card">
     <p>Die lokale Texterkennung und die unter Android angebotene Offline-Mailübersetzung benötigen keine Cloud-KI.
-    Bei gewählten Onlinefunktionen gehen die jeweiligen Texte oder Bilder an den
-    eingerichteten Anbieter. KI-Schreibhilfe und Cloud-Mailübersetzung verdecken
-    Text vor der Weitergabe; prüfe die Vorschau und verdecke weitere vertrauliche Angaben.
-    Die Verdeckung garantiert nicht, dass jede persönliche Angabe erkannt wird.
+    Bei gewählten Onlinefunktionen gehen die jeweiligen Texte oder Bilder mit deinem
+    eigenen Schlüssel direkt an den eingerichteten Anbieter.</p>
+    <p><b>Texte gehen verdeckt hinaus.</b> KI-Schreibhilfe, „Mit KI arbeiten“, „KI zu einer Datei“,
+    die Antworthilfe im Postfach und die Cloud-Mailübersetzung verdecken Namen und Nummern vor der
+    Weitergabe; prüfe die Vorschau und verdecke weitere vertrauliche Angaben. Übersetzung und
+    Antworthilfe verdecken keine Anschriften. „Mit KI arbeiten“ schickt nur dann unverdeckt, wenn du für
+    einen Auftrag „ohne Maske“ wählst. Die Verdeckung garantiert nicht, dass jede persönliche Angabe erkannt wird.</p>
+    <p><b>Fotos gehen unverdeckt hinaus, wenn Mistral sie beschreiben oder lesen soll.</b> Was auf ihnen zu sehen ist, auch Namen,
+    Anschriften und Kontonummern, kann der Anbieter lesen. Gesendet wird eine neu gezeichnete Kopie ohne
+    Aufnahmeort und Kameradaten, nie die Originaldatei.</p>
+    <ul>
+      <li><b>Texterkennung beim Einlesen:</b> Sie läuft auf dem Gerät, in Android, Windows und im Browser. Dafür
+      geht kein Bild und kein Scan hinaus.</li>
+      <li><b>Bildbeschreibung:</b> Nur wenn „Bessere Beschreibung per Mistral“ eingeschaltet ist, gehen
+      Fotos an Mistral, beim Einlesen von selbst, auch schon eingelesene ohne Beschreibung.</li>
+      <li><b>Foto-Knopf in Pinnwand und Such-Tool:</b> Das gewählte Foto oder PDF geht zum Lesen unverdeckt an
+      Mistral, nur nach deinem Tipp und mit eigenem Schlüssel.</li>
+    </ul>
+    <p><b>KI-Richter:</b> Er würde Antworten von einer KI im Netz bewerten lassen und ist in dieser App gesperrt.</p>
+    <p><b>Spracheingabe:</b> „Auf dem Gerät“ verarbeitet deine Stimme nur hier. „Google“ und „Android“ nutzen den
+    Erkennungsdienst deines Geräts, im Browser den des Browsers; diese Dienste können die Aufnahme über das
+    Internet an ihren Anbieter schicken.</p>
+    <p>
     Auch bei manuell an eine andere KI kopierten Texten gelten die
     Datenschutzbestimmungen des jeweiligen Anbieters.</p>
+  </div>
+
+  <h2>SBKIM-Netz (Mycel)</h2>
+  <div class="card">
+    <p>Das Netz verbindet deine App mit anderen Apps und Geräten. Es ist aus, bis du dich selbst
+    verbindest. Alles läuft über einen Vermittlungsserver (Relais), voreingestellt
+    <code>relay.family-projekt.de</code>, den der Herausgeber dieser App betreibt. In einem eigenen Netz
+    gilt die dort eingetragene Adresse. Das Relais sieht die IP-Adresse deines Geräts und speichert,
+    was hindurchgeht. Vorgesehen ist eine Löschung nach höchstens 7 Tagen. Bei einem anderen Relais
+    bestimmt sein Betreiber die Dauer.</p>
+    <ul>
+      <li><b>Deine Karte:</b> Beim Verbinden gehen App-Name, dein frei gewählter Gerätename, die Beschreibung
+      der App, deine Kennung und dein öffentlicher Schlüssel hinaus.</li>
+      <li><b>Deine Fragen:</b> Eine Frage an andere geht im Wortlaut hinaus, höchstens 300 Zeichen.</li>
+      <li><b>„Antworten: an“:</b> Fragt jemand etwas Passendes, schickt deine App bis zu fünf Treffer:
+      <b>Dateinamen und Betreffzeilen von Mails</b>, dazu je Treffer eine Trefferzahl und eine Prüfsumme der
+      Datei. Der Inhalt der Dateien und Mails bleibt auf dem Gerät. Ab Werk ist das aus.</li>
+    </ul>
+    <p><b>Im öffentlichen Raum ist das alles unverschlüsselt</b> und für jeden lesbar, der dort mitliest.
+    Nur in einem eigenen Netz mit Code sind Karten, Fragen und Antworten verschlüsselt; ein eigener Raum
+    ohne Code ist es nicht.</p>
+  </div>
+
+  <h2>Pinnwand</h2>
+  <div class="card">
+    <p>Die Pinnwand unter „Werkzeuge“ verbindet sich, sobald du sie öffnest. Das gilt gleich in Android,
+    Windows und im Browser.</p>
+    <ul>
+      <li><b>Lesen:</b> Voreingestellt sind sechs Relais. <code>relay.family-projekt.de</code> und
+      <code>relay.pwa-toolpoint.de</code> betreibt der Herausgeber. <code>relay.damus.io</code>,
+      <code>nos.lol</code>, <code>relay.nostr.band</code> und <code>relay.primal.net</code> gehören
+      <b>fremden Betreibern</b>. Alle sechs sehen die IP-Adresse deines Geräts und dass du die Pinnwand
+      liest. Du kannst jedes Relais auf der Pinnwand abschalten.</li>
+      <li><b>Schreiben:</b> Deine Zettel gehen voreingestellt nur an <code>relay.family-projekt.de</code>,
+      mit Text, Uhrzeit, öffentlichem Schlüssel und, falls eingetragen, deinem Gerätenamen. Nimmst du
+      „Nur dorthin senden“ heraus, gehen sie an alle angehakten Relais; bei fremden kann der Herausgeber
+      nichts löschen.</li>
+    </ul>
+    <p><b>Das offene Brett ist unverschlüsselt und öffentlich lesbar.</b> Verschlüsselt sind nur Zettel mit
+    Brett-Passwort und solche mit „Privat an“; wer wann an wen schreibt, bleibt auch dann sichtbar.
+    Auf <code>relay.family-projekt.de</code> ist eine Löschung nach höchstens 7 Tagen vorgesehen. Fremde Relais
+    können Zettel dauerhaft behalten. Mehr dazu auf der
+    <a href="https://lausiklauskn-png.github.io/Kimboard/impressum.html">Datenschutz-Seite der Pinnwand</a>.</p>
   </div>
 
   <h2>Speicher &amp; Löschen</h2>
@@ -79,7 +163,13 @@
 
   <h2>Impressum</h2>
   <div class="card">
-    <p>Verantwortliche Angaben sind in dieser Quelle noch nicht hinterlegt.</p>
+    <p>
+      Angaben gemäß § 5 DDG (Digitale-Dienste-Gesetz) / § 18 Abs. 2 MStV:<br>
+      Klaus Nitzsche<br>
+      Märchenweg 14, 21077 Hamburg, Deutschland<br>
+      Kontakt: <a href="mailto:info@family-projekt.de">info@family-projekt.de</a>
+    </p>
+    <p><strong>Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV:</strong> Klaus Nitzsche (Anschrift wie oben).</p>
     <p>Öffentlicher Quellcode und Projektmeldungen:
     <a href="https://github.com/lausiklauskn-png/Privat-Brain-Pro">Private Brain Pro auf GitHub</a>.</p>
   </div>

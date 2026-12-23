@@ -11,6 +11,8 @@
      ändern oder entfernen geht an ihrem Gerät nur mit der Chef-PIN. Einen NEUEN Zettel des Chefs nehmen sie ohne PIN an (sonst
      müsste der Chef nach jedem Codewechsel an jedes Gerät).
    - Falsche PIN: nach 5 Fehlversuchen Wartezeit (30 s, dann doppelt, höchstens 1 Stunde).
+   Fassung 3 (21.12.2026, Befund aus Workflow PDF Pro): Ist Modul 23 beim Zeichnen noch nicht geladen (langsames Gerät, Einstellungen
+   gleich nach dem Start), sieht der Kasten selbst nach und zeichnet sich nach, sobald es da ist – nur solange „fehlt“, höchstens 60 s.
    Grenzen (benannt): wer die App bedient, kann sie deinstallieren oder ihre Daten löschen — die PIN schützt die Einstellung, nicht
    das Gerät. Der Zettel ist der Code in gepackter Form: wer ihn hat, ist im Netz; er gehört nur in vertraute Hände. Der Prüfwert im
    Zettel erlaubt mit viel Rechenzeit das Erraten einer kurzen PIN — eine längere PIN hilft.
@@ -19,7 +21,8 @@
 (() => {
   'use strict';
   if (window.ProChefcode) return;
-  const FASSUNG = 2;
+  const FASSUNG = 3;
+  const NACHSEHEN_MS = 300, NACHSEHEN_BIS_MS = 60000; // Modul 23 kommt später: so oft und so lange nachsehen
   const MIN = 12;                                   // wie NETZ_CODE_MIN in Modul 23
   const NAME = 'Chefcode';                          // Name des Netzes in der Einstellung von Modul 23
   const RELAIS_VORGABE = 'wss://relay.family-projekt.de';
@@ -386,7 +389,13 @@
       punkt.append(el('span', 'pro-punkt'), document.createTextNode(s));
       lage.replaceChildren(punkt);
       bereich.replaceChildren();
-      if (z.lage === 'fehlt') return z;
+      if (z.lage === 'fehlt') {
+        // Modul 23 ist (noch) nicht da: nachsehen, bis es bereit ist, dann einmal neu zeichnen. Jedes neue Zeichnen löscht die alte Uhr.
+        const bis = Date.now() + NACHSEHEN_BIS_MS;
+        const nachsehen = () => { if (hatNetz(rdv())) zeichnen(); else if (Date.now() < bis) uhr = setTimeout(nachsehen, NACHSEHEN_MS); };
+        uhr = setTimeout(nachsehen, NACHSEHEN_MS);
+        return z;
+      }
 
       if (!z.pin) {
         // Noch keine Chef-PIN an diesem Gerät: Chef richtet ein (oder legt zu einem Fassung-1-Netz nur die PIN fest), Mitarbeiter tritt bei.

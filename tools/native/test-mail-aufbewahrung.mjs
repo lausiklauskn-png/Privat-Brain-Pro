@@ -120,6 +120,21 @@ try{
   ok('Mit 7 Tagen: nach 8 Tagen sind beide Kopien endgültig weg (Katalog und Speicher)',n===2&&(await rec('<m100@example.invalid>'))===null&&(await rec('<m101@example.invalid>'))===null
     &&await page.evaluate(async(h)=>!(await idbGet('catalog',h[0]))&&!(await idbGet('catalog',h[1])),hashes));
   ok('Endgültig heißt endgültig: ein Grabstein ist gemerkt',await page.evaluate(()=>PBMailAufbewahrung.begraben('<m100@example.invalid>')&&PBMailAufbewahrung.begraben('<m101@example.invalid>')));
+  // Fund 23.12.2026: Arbeiten im Hintergrund hielten den Eintrag noch in der Hand und speicherten ihn nach dem Löschen erneut –
+  // nach dem nächsten Start wäre er wieder da gewesen. Gestellt: Einordnen läuft an, dann wird der letzte Eintrag gelöscht.
+  const nachlauf=await page.evaluate(async()=>{
+    await PBSortierkern.nachordnen();const vorlage=CATALOG.find(x=>x.mailIndex),neu=k=>({...structuredClone(vorlage),hash:k.repeat(64),mailMessageId:`<nachlauf${k}@example.invalid>`});
+    const a=neu('a'),b=neu('b'),c=neu('c');for(const r of[a,b,c]){await idbPut('catalog',r);CATALOG.push(r);HASHSET.add(r.hash);}
+    let geordnet=0;const lauf=PBSortierkern.nachordnen({alle:true}).then(n=>{geordnet=n;});await idbGet('catalog',a.hash);
+    await PBMailAufbewahrung.wegNehmen(c);const sofort=!(await idbGet('catalog',c.hash));await lauf;await new Promise(f=>setTimeout(f,50));
+    const danach=!(await idbGet('catalog',c.hash)),andere=Boolean(await idbGet('catalog',a.hash))&&Boolean(await idbGet('catalog',b.hash));
+    await idbPut('catalog',c);const wieder=Boolean(await idbGet('catalog',c.hash));
+    for(const r of[a,b,c])await PBMailAufbewahrung.wegNehmen(r);
+    return{geordnet,anzahl:CATALOG.length,sofort,danach,andere,wieder};});
+  ok('Endgültig gelöscht bleibt gelöscht, auch wenn das Einordnen im Hintergrund den Eintrag noch in der Hand hat',nachlauf.sofort&&nachlauf.danach&&nachlauf.andere&&nachlauf.geordnet===nachlauf.anzahl+3,nachlauf);
+  ok('Dieselbe Datei neu aufgenommen wird wieder gespeichert',nachlauf.wieder,nachlauf);
+  const huelle=await readFile(resolve(root,'index.html'),'utf8');
+  ok('Bedeutung, Bildbeschreibung und Vorschaubild speichern im Hintergrund über dieselbe Sperre',['await idbPutDa(batch[k])','r.needsCap = false; await idbPutDa(r)','if(r.thumb){ await idbPutDa(r)'].every(x=>huelle.includes(x)));
   // Die Mail 101 liegt beim Anbieter noch im Papierkorb: der nächste Abruf legt sie nicht wieder an.
   await page.evaluate(()=>{const s=window.server['11111111-1111-4111-8111-111111111111'];s.Papierkorb.push(window.m(101,'Kollegin <kollegin@example.invalid>','Unterlagen',4));});
   await sync();

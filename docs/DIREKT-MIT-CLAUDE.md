@@ -41,7 +41,11 @@ Texteingabefeld zum Sprechen. Und kann es frei bewegen.“ **Nicht veröffentlic
 | Was nach einer Anweisung an eine KI aussieht, unsichtbare Zeichen oder versteckten Text trägt, geht nicht hinaus; ohne Prüfliste gar nichts | `anweisung()` über `modules/pruefer-mail.js`, ausgewertet im Kern |
 | Gesundheit: Treffer nur als „gesperrt“; lesen erst nach Ja, je Auftrag | `gesundheit()`, `ausfuehrerBauen()` |
 | Einträge mit Warnung der Prüfung (`rec.pruefung.funde`) gehen nicht hinaus; ein PDF, dessen versteckter Text nicht geprüft werden konnte, auch nicht | `ausfuehrerBauen()` |
-| „ohne Maske“ gilt für einen Auftrag | `senden()` (finally) |
+| „ohne Maske“ gilt für einen Auftrag; danach geht das Gespräch dort weiter, wo es vor dem Klartext stand – der Klartext geht nicht noch einmal mit, und das Fenster sagt es (22.12.2026) | `senden()` (finally, `vorOffen`) |
+| Ein Name ohne Anrede in Frage, Auftrag oder Dateiname wird verdeckt, wenn die Sammlung (gespeicherter Text) oder eine gelesene bzw. dazugelegte Datei ihn mit Anrede verrät (22.12.2026) | `stellenZu()`, `tor.lernen()`, `mitLernen()` |
+| Unsichtbare Zeichen (weiches Trennzeichen, Nullbreite …) kommen vor Maske und Prüfliste heraus (22.12.2026) | `ohneUnsichtbare()` in `assets/maske-sicher.js` und `index.html` |
+| Dasselbe Tor verdeckt auch Frage und Datei-Text im Fenster „KI zu einer Datei“ (Mistral, 22.12.2026) | `PBClaude.verdecken()`, `openKiModal()` in `index.html` |
+| Meldungen der App an Claude nennen keine zurückgesetzten Angaben („Zu dieser Suche steht nichts …“) | `ausfuehrerBauen()` |
 | Grenzen: 0,50 € je Auftrag, 5 € je Tag (1 $ zählt wie 1 €), danach Rückfrage | Kern `kosten.js`, `weiter` |
 | Claude hat vier Werkzeuge: `suchen`, `unterlage_lesen`, `uebersicht` (lesen) und `mail_vorschlagen` (Karte). Keines ändert, löscht oder sendet | `zuschnittBauen()`; der Kern lässt nichts außerhalb seiner festen Liste zu |
 | Geöffnet wird nur an einer Stelle, ausgelöst vom Tipp auf der Karte | `entwurfOeffnen()` |

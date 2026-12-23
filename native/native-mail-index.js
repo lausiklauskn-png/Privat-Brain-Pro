@@ -3,6 +3,8 @@
    Reads only. Nothing is moved, deleted or sent on the server; attachments are never loaded. */
 (() => {
   'use strict';
+  // Im Hintergrund nur speichern, was nicht inzwischen endgültig gelöscht wurde (idbPutDa aus index.html).
+  const sichern = r => typeof idbPutDa === 'function' ? idbPutDa(r) : idbPut('catalog', r);
   const device = window.PBMailDevice, shared = window.PBMailUI, host = document.getElementById('mailWorkspace');
   if (!device || !shared || !host || typeof CATALOG === 'undefined') return;
   const languages = ['de', 'en', 'ru', 'pl'];
@@ -310,11 +312,11 @@
         const known = ctx.known.get(locKey(acc.id, folder.path, page.validity, item.uid));
         // Endgültig gelöscht (Papierkorb abgelaufen, „Endgültig löschen“, abgelaufener Newsletter): nie wieder anlegen.
         if (!known && item.messageId && window.PBMailAufbewahrung?.begraben(item.messageId)) continue;
-        if (known) { if (overwrite(known, item, null, loc(item.uid), acc.email)) { await idbPut('catalog', known); changed = true; } continue; }
+        if (known) { if (overwrite(known, item, null, loc(item.uid), acc.email)) { await sichern(known); changed = true; } continue; }
         fresh++;
         const same = (item.messageId && ctx.byId.get(item.messageId)) || legacyTwin(item, ctx);
         // Already filed from another folder or account: one entry that knows both places.
-        if (same && same.mailBody) { overwrite(same, item, null, loc(item.uid), acc.email); await idbPut('catalog', same); remember(same, ctx); changed = true; ctx.count++; }
+        if (same && same.mailBody) { overwrite(same, item, null, loc(item.uid), acc.email); await sichern(same); remember(same, ctx); changed = true; ctx.count++; }
         else need.push({ item, same });
       }
       for (let i = 0; i < need.length && !stopRequested; i += 10) {

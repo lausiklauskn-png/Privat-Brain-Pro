@@ -16,7 +16,7 @@ ok('Keine Emojis im Baustein', !/\p{Extended_Pictographic}/u.test(js.replace(/[�
 ok('Kein Netz außer Modul 23; eigener Speicher nur für den Prüfwert der Chef-PIN (pro_chef_v1_), nie Code oder PIN', !/fetch\(|XMLHttpRequest|WebSocket|indexedDB|console\./.test(js)
   && /SPEICHER_PRAEFIX = 'pro_chef_v1_'/.test(js) && !/setItem\([^)]*(code|pin)\b/i.test(js.replace(/rec\.\w+/g, '')));
 ok('PIN: PBKDF2-SHA-256 mit 600 000 Runden und eigenem Salz', /PIN_RUNDEN = 600000/.test(js) && /name: 'PBKDF2', salt: salz, iterations: PIN_RUNDEN, hash: 'SHA-256'/.test(js) && /getRandomValues\(new Uint8Array\(16\)\)/.test(js));
-ok('Fassung 2', /const FASSUNG = 2;/.test(js));
+ok('Fassung 3', /const FASSUNG = 3;/.test(js));
 ok('Mindestlänge wie Modul 23 (12)', /const MIN = 12;/.test(js) && /NETZ_CODE_MIN = 12;/.test(await readFile(resolve('modules/23_rendezvous.js'), 'utf8')));
 
 const browser = await chromium.launch({ executablePath: process.env.CB_CHROMIUM || '/usr/bin/chromium', args: ['--no-sandbox'] });
@@ -24,13 +24,14 @@ try {
   const context = await browser.newContext({ viewport: { width: 360, height: 900 } });
   const page = await context.newPage(), errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  await page.route('**/*', async route => {
+  const ausliefern = async route => {
     const url = route.request().url(); if (!url.startsWith(origin)) return route.abort();
     const path = resolve(root, '.' + new URL(url).pathname.replace(/\/$/, '/index.html'));
     if (!path.startsWith(root + '/')) return route.abort();
     try { return route.fulfill({ contentType: types[extname(path)] || 'application/octet-stream', body: await readFile(path) }); }
     catch { return route.fulfill({ status: 404, body: '' }); }
-  });
+  };
+  await page.route('**/*', ausliefern);
   await page.addInitScript(() => { window.Capacitor = { Plugins: { ProDevice: { async getInfo() { return { platform: 'android', versionName: '1.0.43', nativeMail: true }; } } } }; });
   await page.goto(origin);
   await page.waitForFunction(() => window.ProChefcode && document.getElementById('pbChefcode') && window.SbkimRendezvous && typeof window.SbkimRendezvous.saveNetwork === 'function', null, { timeout: 30000 });
@@ -226,6 +227,34 @@ try {
   });
   ok('Überall suchen: Zeilen mit `gruppe` stehen in eigener Gruppe direkt nach der App', g === 'app:1:,app:Angebotsplaner:1:Angebotsplaner');
   ok('Überall suchen: Fassung ≥ 2', await page.evaluate(() => ProUeberall.FASSUNG >= 2));
+  // Fassung 3 (Befund Workflow PDF Pro, 21.12.2026): langsames Gerät, Modul 23 kommt nach dem Kasten. Eigene Seite, CPU 6-fach
+  // gedrosselt, echte Bausteine und echtes Modul 23, das erst nach dem Kasten eingehängt wird. Kein zeichnen() von außen.
+  const spaet = await context.newPage(); spaet.on('pageerror', e => errors.push(e.message));
+  await spaet.route('**/*', ausliefern); await spaet.route(origin + 'spaet', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><html lang="de"><meta charset="utf-8"><body><script src="/pro-bedienung.js"></script><script src="/pro-chefcode.js"></script></body></html>' }));
+  await spaet.goto(origin + 'spaet');
+  await (await context.newCDPSession(spaet)).send('Emulation.setCPUThrottlingRate', { rate: 6 });
+  const lageSpaet = () => spaet.evaluate(() => ({ lage: document.querySelector('[data-pro-cc-lage]').dataset.proCcLage, chef: !!document.querySelector('[data-pro-knopf="chefcode-chef"]') }));
+  await spaet.evaluate(() => { document.body.append(ProChefcode.kasten({}).element); });
+  await spaet.waitForTimeout(1000);
+  let l = await lageSpaet();
+  ok('Gedrosselt: ohne Modul 23 steht „fehlt“, ohne Knopf', l.lage === 'fehlt' && !l.chef);
+  await spaet.evaluate(async () => { for (const src of ['/modules/23_rendezvous.js']) await new Promise(r => { const x = document.createElement('script'); x.src = src; x.onload = x.onerror = r; document.body.append(x); }); });
+  ok('Gedrosselt: Modul 23 ist nachgeladen', await spaet.evaluate(() => typeof window.SbkimRendezvous?.saveNetwork === 'function'));
+  await spaet.waitForFunction(() => document.querySelector('[data-pro-cc-lage]').dataset.proCcLage !== 'fehlt', null, { timeout: 8000 }).catch(() => {});
+  l = await lageSpaet();
+  ok('Gedrosselt: der Kasten zeichnet sich nach, sobald Modul 23 da ist (öffentliches Netz, Knopf „Ich bin der Chef“)', l.lage === 'oeffentlich' && l.chef);
+  // Uhr gestellt: nur solange „fehlt“ und höchstens 60 s nachsehen, danach Ruhe.
+  const uhr = await context.newPage(); await uhr.clock.install();
+  await uhr.route('**/*', ausliefern); await uhr.route(origin + 'uhr', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><html lang="de"><meta charset="utf-8"><body><script src="/pro-bedienung.js"></script><script src="/pro-chefcode.js"></script></body></html>' }));
+  await uhr.goto(origin + 'uhr');
+  await uhr.evaluate(() => { window.gefragt = 0; window.netz = null; document.body.append(ProChefcode.kasten({ rdv: () => { window.gefragt++; return window.netz; } }).element); });
+  await uhr.clock.runFor(59000); const vor = await uhr.evaluate(() => window.gefragt);
+  await uhr.clock.runFor(3000); const ende = await uhr.evaluate(() => window.gefragt);
+  await uhr.clock.runFor(60000); const ruhe = await uhr.evaluate(() => window.gefragt);
+  ok('Bleibt Modul 23 weg, sieht der Kasten rund 60 s nach und hört dann auf', vor > 150 && ende > vor && ruhe === ende);
+  await uhr.evaluate(() => { window.gefragt = 0; window.netz = { _meta: { dbSuffix: 'uhr' }, readNetwork: () => ({ present: false }), saveNetwork() {}, applyNetwork() {} }; document.body.replaceChildren(ProChefcode.kasten({ rdv: () => { window.gefragt++; return window.netz; } }).element); });
+  const gleich = await uhr.evaluate(() => window.gefragt); await uhr.clock.runFor(5000);
+  ok('Ist Modul 23 gleich da, wird nicht nachgesehen', await uhr.evaluate(() => window.gefragt) === gleich);
   ok('Keine Seitenfehler', errors.length === 0 || (console.log(errors), false));
   await context.close();
 } finally { await browser.close(); }
