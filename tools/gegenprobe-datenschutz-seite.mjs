@@ -22,7 +22,8 @@ const FAELLE = [
   ['Seite sagt das Gegenteil zum KI-Richter', 'impressum.html', RICHTER_ALT, RICHTER_NEU, 'KI-Richter: die Seite sagt'],
   ['Spracheingabe verschwiegen', 'impressum.html', 'Internet an ihren Anbieter schicken', 'Gerät lesen', 'Spracheingabe'],
   ...(gesperrt ? [['Sperre des KI-Richters fällt heraus', 'index.html', 'assets/richter-sperre.js', 'assets/weg.js', 'KI-Richter: die Seite sagt']]
-    : [['Ein Anbieter des KI-Richters fehlt', 'impressum.html', 'OpenAI, ', '', 'offen sind alle Anbieter'], ['Lesbare Nummern verschwiegen', 'impressum.html', ', und Telefonnummern ohne Ländervorwahl bleiben dort oft lesbar', '', 'Ältere Antworthilfe']]),
+    : [['Ein Anbieter des KI-Richters fehlt', 'impressum.html', 'OpenAI, ', '', 'offen sind alle Anbieter']]),
+  ...((await readFile('impressum.html', 'utf8')).includes('bleiben dort oft lesbar') ? [['Lesbare Nummern verschwiegen', 'impressum.html', ', und Telefonnummern ohne Ländervorwahl bleiben dort oft lesbar', '', 'Ältere Antworthilfe']] : []),
 ];
 let gefangen = 0, durch = 0, tot = 0;
 for (const [name, datei, alt, neu, zeile] of FAELLE) {
