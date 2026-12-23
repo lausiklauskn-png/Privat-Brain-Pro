@@ -132,7 +132,12 @@ export function dateiStellen(text, erkennen, zurueck = (x) => x) {
     for (; i < worte.length && worte[i].ab < b; i++) { dazu(text.slice(p, worte[i].ab)); dazu(dateiGlatt(text.slice(worte[i].ab, worte[i].bis))); }
     dazu(text.slice(p, b)); lage.push(b, b); glatt += '\n\n';
   }
-  const r = erkennen(glatt), ganz = () => worte.map(({ ab, bis }) => ({ ab, bis, typ: 'NAME', klar: '' }));
+  return zuordnen(glatt, lage, worte, erkennen(glatt), zurueck);
+}
+
+/** Ergebnis der Maske auf dem geglätteten Text Zeichen für Zeichen den Stellen im Original zuordnen; lage[i] = Ort des Zeichens i. Klappt es nicht, gelten alle worte ganz. */
+function zuordnen(glatt, lage, worte, r, zurueck) {
+  const ganz = () => worte.map(({ ab, bis }) => ({ ab, bis, typ: 'NAME', klar: '' }));
   if (!r || !r.map || r.schonPseudonymisiert !== false || r.gestoppt) return ganz();
   const weiter = (s, p) => { for (const c of s.split('')) { if (/\s/.test(c)) { if (/\s/.test(glatt[p] || '')) p++; continue; } while (/\s/.test(glatt[p] || '')) p++; if ((glatt[p] || '').toLowerCase() !== c.toLowerCase()) return -1; p++; } return p; };
   const aus = []; let p = 0, icd = false;
@@ -150,9 +155,45 @@ export function dateiStellen(text, erkennen, zurueck = (x) => x) {
   return aus;
 }
 
+/**
+ * Zwei Namen nebeneinander (Funde Datei-Organizer und hier, 23.12.2026): „Bernd Ahlrichs        Okka Tiedemann“ (Unterschriften, Spalten, Tab) und „Herr … Frau …“ in
+ * einer Zeile hielt die Maske für eine Namenskette, ein Teil blieb ohne Leck lesbar. Nur zum Erkennen steht am Spaltenabstand und vor der zweiten Anrede ein
+ * Zeilenende. Ist eine Zelle ein Name, gilt auch die Nachbarzelle aus zwei oder drei großen Wörtern als Name (Vornamen außerhalb der Liste). Grenze: ein einzelnes Leerzeichen dazwischen.
+ */
+const TRENNUNG = /(?<=\S)(?:[ \t]*\t[ \t]*| {2,})(?=\S)|(?<=\p{Lu}[\p{L}-]{0,40}\p{Ll})[ \t]+(?=(?:Herrn?|Frau|Familie)[ \t]+(?:Dr\.[ \t]+|Prof\.[ \t]+)*\p{Lu})/gu;
+const ZELLE = /^(?:(?:Herrn?|Frau)[ \t]+)?(?:(?:Dr|Prof)\.[ \t]+)*\p{Lu}\p{L}*\p{Ll}(?:-\p{Lu}\p{L}+)*,?(?:[ \t]+(?:von|van|de|zu|der|den))*(?:[ \t]+\p{Lu}\p{L}*\p{Ll}(?:-\p{Lu}\p{L}+)*){1,2}[.,;:]?$/u;
+const KEINE_PERSON = /(?<!\p{L})(?:Datum|Ort|Tag|Unterschrift|Stempel|Name|Vorname|Telefon|Tel|Fax|Mobil|Mail|Rechnung|Kunden?|Kundin|Nummer|Betrag|Summe|Preis|Menge|Seite|Konto|Steuer|Netto|Brutto|Vermieter|Vermieterin|Mieter|Mieterin|Käufer|Käuferin|Verkäufer|Verkäuferin|Straße|Stadt|Gemeinde|Amt|Kreis|Land|Bad|Bank|Kasse|Verein|Verlag|Praxis|Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember|Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag|Der|Die|Das|Ein|Eine|Bitte|Im|In|Am|Mit|Für|Von)(?!\p{L})|(?:ung|heit|keit|schaft|tion|amt|bank|kasse|werke?|straße|vertrag|kosten|nummer|datum)(?!\p{L})/u;
+export function spaltenStellen(text, erkennen, zurueck = (x) => x) {
+  const zellen = [], lage = []; let glatt = '';
+  for (const m of text.matchAll(/[^\n]+/g)) {
+    const z = m[0], teile = []; let p = 0;
+    for (const t of z.matchAll(TRENNUNG)) { teile.push([p, t.index]); p = t.index + t[0].length; }
+    if (!teile.length) continue;
+    teile.push([p, z.length]);
+    if (!teile.some(([a, b]) => ZELLE.test(z.slice(a, b).trim()))) continue;
+    const nr = m.index;
+    for (const [a, b] of teile) {
+      if (ZELLE.test(z.slice(a, b).trim())) zellen.push({ ab: nr + a, bis: nr + b, zeile: nr });
+      glatt += z.slice(a, b) + '\n'; for (let k = a; k <= b; k++) lage.push(nr + k);
+    }
+    glatt += '\n'; lage.push(nr + z.length);
+  }
+  if (!zellen.length) return [];
+  const aus = zuordnen(glatt, lage, zellen, erkennen(glatt), zurueck), namen = aus.filter((x) => /^(?:NAME|PERSON)$/.test(x.typ));
+  const trifft = (z) => namen.some((x) => x.ab < z.bis && x.bis > z.ab), klarZeilen = new Set(zellen.filter(trifft).map((z) => z.zeile));
+  for (const z of zellen) {
+    if (trifft(z) || !klarZeilen.has(z.zeile)) continue;
+    const roh = text.slice(z.ab, z.bis), vor = /^\s*(?:(?:Herrn?|Frau)[ \t]+)?(?:(?:Dr|Prof)\.[ \t]+)*/u.exec(roh)[0].length, klar = roh.slice(vor).replace(/[.,;:\s]+$/, '');
+    if (!KEINE_PERSON.test(klar)) namen.push({ ab: z.ab + vor, bis: z.ab + vor + klar.length, typ: 'NAME', klar });
+  }
+  return namen;
+}
+
 /** Maske mit den Telefonnummern und Stellen in Dateinamen davor und danach: sie stehen währenddessen als ⟦F9001⟧ da (Firmen-Merker, die Maske lässt sie stehen), dann als ⟦TELEFON-n⟧. */
 function maskiereMitTelefon(maskieren, P, text, profil, map, firmen) {
-  const datei = firmen ? dateiStellen(text, (x) => maskiereMitTelefon(maskieren, P, firmen.schuetzen(x), profil, {}), firmen.zurueck) : [];
+  const sub = (x) => maskiereMitTelefon(maskieren, P, firmen.schuetzen(x), profil, {});
+  const datei = firmen ? dateiStellen(text, sub, firmen.zurueck) : [];
+  if (firmen) datei.push(...spaltenStellen(text, sub, firmen.zurueck));
   if (datei.length) profil = { ...profil, personen: [...profil.personen, ...datei.filter((x) => x.klar && /^(?:NAME|PERSON)$/.test(x.typ)).map((x) => x.klar)] };
   const funde = []; let t = '', p = 0;
   for (const { ab, bis, typ } of [...datei, ...telefonStellen(text)].sort((a, b) => a.ab - b.ab)) { if (ab < p) continue; const w = text.slice(ab, bis); let i = funde.findIndex((x) => x.w === w && x.typ === typ); if (i < 0) i = funde.push({ w, typ }) - 1; t += text.slice(p, ab) + `⟦F${9001 + i}⟧`; p = bis; if (funde.length > 900) break; }

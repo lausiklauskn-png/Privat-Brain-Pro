@@ -137,6 +137,19 @@ const kaputt = verdecke('Brief_Mara_Testfeld.pdf liegt da', leerP, (p, text, ...
 ok('Dateinamen: lässt sich die Stelle nicht zuordnen, ist der ganze Name verdeckt', !/Mara|Testfeld/.test(kaputt.text), sagt(kaputt));
 const dZeit = performance.now(); for (const x of [Array.from({ length: 300 }, (_, i) => `Brief_Mara_Testfeld_${i}.pdf liegt da`).join('\n'), 'a_'.repeat(20000), 'a-'.repeat(3000) + '.pdf ' + 'x_y '.repeat(5000)]) verdecke(x, leerP);
 ok('Dateinamen: lange Listen und Ketten laufen nicht fest', performance.now() - dZeit < 4000, Math.round(performance.now() - dZeit) + ' ms');
+// Zwei Namen nebeneinander (Fund Datei-Organizer über HS5 und hier, 23.12.2026). Direkt an der Hülle: allein in einer Datei gälte die Zeile als Absender und sähe verdeckt aus.
+const PAARE = ['Bernd Ahlrichs        Okka Tiedemann', 'Bernd Ahlrichs  Okka Tiedemann', 'Bernd Ahlrichs\tOkka Tiedemann', 'Bernd Ahlrichs        Mara Tiedemann', 'Okka Tiedemann        Bernd Ahlrichs', 'Herr Bernd Ahlrichs        Frau Okka Tiedemann', 'Herrn Bernd Ahlrichs Frau Okka Tiedemann', 'Bernd Ahlrichs        Okka Tiedemann        Wiebo Hinrichs', '  Bernd Ahlrichs        Dr. Okka Tiedemann.', 'Vermieter            Mieter\nBernd Ahlrichs        Okka Tiedemann'];
+const offenZ = PAARE.filter((x) => { for (const s of [x, `Mietvertrag vom 01.03.2026\n\n${x}\n\nEnde.`]) { const r = verdecke(s, leerP); if (/Bernd|Ahlrichs|Okka|Tiedemann|Mara|Wiebo|Hinrichs/.test(r.text) || r.leck || r.gestoppt || zurueck(r) !== s) return true; } return false; });
+ok('Zwei Namen in einer Zeile: beide ganz verdeckt, der Rückweg stimmt', !offenZ.length, offenZ.map((x) => verdecke(x, leerP).text).join(' | '));
+const anr = verdecke('Herr Bernd Ahlrichs        Frau Okka Tiedemann', leerP), spaeter = verdecke('Bernd Ahlrichs        Okka Tiedemann\n\nTiedemann zahlt die Miete.', leerP);
+ok('Zwei Namen in einer Zeile: Anrede und Abstand bleiben stehen, jeder Name hat seinen Platzhalter', anr.text === 'Herr ⟦NAME-1⟧        Frau ⟦NAME-2⟧', sagt(anr));
+ok('Zwei Namen in einer Zeile: der zweite Nachname ist auch später allein verdeckt', !/Tiedemann/.test(spaeter.text), sagt(spaeter));
+const spaltOk = ['Bernd Ahlrichs        Datum Unterschrift', 'Bernd Ahlrichs        Kiel, 03.03.2026', `${FIRMA}        Bernd Ahlrichs`].filter((x) => { const r = verdecke(x, leerP); return /Bernd|Ahlrichs/.test(r.text) || r.text.replace(/⟦NAME-\d+⟧/, 'Bernd Ahlrichs') !== x; });
+ok('Neben einem Namen bleiben Beschriftung, Ort, Datum und Firma lesbar', !spaltOk.length, spaltOk.map((x) => verdecke(x, leerP).text).join(' | '));
+const tab = verdecke('Name\tVorname\tGeburtsdatum\nTiedemann\tOkka\t12.03.1961\nAhlrichs\tBernd\t01.02.1970', leerP), fl = 'Pos   Menge   Preis Netto\n1     2       Blaue Fliesen   14,00';
+ok('Tabellen: die Werte sind verdeckt, die Kopfzeile bleibt, eine Preisliste bleibt lesbar', /^Name\tVorname\tGeburtsdatum\n/.test(tab.text) && !/Okka|Tiedemann|Bernd|Ahlrichs|1961|1970/.test(tab.text) && verdecke(fl, leerP).text === fl, sagt(tab));
+const zZeit = performance.now(); for (const x of [Array.from({ length: 400 }, () => 'Bernd Ahlrichs        Okka Tiedemann').join('\n'), 'A' + 'a'.repeat(3000) + '  Bernd Ahlrichs', 'x' + ' '.repeat(40000) + 'Bernd Ahlrichs', 'x' + '\t '.repeat(20000) + 'Bernd Ahlrichs']) verdecke(x, leerP);
+ok('Zwei Namen in einer Zeile: lange Tabellen und Ketten laufen nicht fest', performance.now() - zZeit < 3000, Math.round(performance.now() - zZeit) + ' ms');
 // Fehlertext der Maske kann den Wert enthalten (Fund HS-WPP): nichts geht hinaus, nichts davon wird sichtbar
 const LANG = 'Geheimwert'.repeat(5000), wirft = verdecke('Frau Brinkhoff', {}, () => { throw new Error('Invalid regular expression: /' + LANG + '/'); });
 ok('Wirft die Maske, geht nichts hinaus, und der Fehlertext nennt den Wert nicht', wirft.gestoppt && wirft.text === '' && !!wirft.leck && !/Geheimwert/.test(JSON.stringify(wirft)), wirft.leck);
