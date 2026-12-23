@@ -159,7 +159,7 @@
         if (!String(text || '').trim()) return;
         const kennt = new Set(p2.personen.map((n) => n.toLowerCase()));
         const r = verdecke(text, {}); for (const x of r.teile || []) if (!p2.zusatz.includes(x)) p2.zusatz.push(x);   // „Lüdtke“ aus „Müller-Lüdtke“
-        for (const [k, w] of Object.entries(r.map)) if (/^⟦(?:NAME|PERSON)-\d+⟧$/.test(k) && w.trim().length >= 3 && !kennt.has(w.toLowerCase())) p2.personen.push(w);
+        for (const [k, wert] of Object.entries(r.map)) { const w = wert.replace(/_/g, ' '); /* aus „Brief_Mara_Testfeld.pdf“ */ if (/^⟦(?:NAME|PERSON)-\d+⟧$/.test(k) && w.trim().length >= 3 && !kennt.has(w.toLowerCase())) p2.personen.push(w); }
       },
       verdecken: verdecke,
       zurueck(text, map) { const r = B.maske.zurueckfuehren(P, text, map); return { text: ohneMarke(r.text), offen: r.offen }; },

@@ -121,6 +121,22 @@ for (const n2 of TELE) for (const x of [`Bitte ruf ${n2} an, danke.`, `Erreichba
 ok('Telefonnummern mit Klammer oder Schrägstrich sind auch ohne „Tel.“ verdeckt', !offenT.length, offenT.length + ' offen: ' + offenT[0]);
 const KEINT = ['Betrag (04) 100,00 EUR', 'im Jahr (1998) 2001', 'Siehe (0) 12 34', 'Stand 01.02.2027 / 12345 Stück', 'Seite 04/12 von 98'], zuVielT = KEINT.filter((x) => /TELEFON/.test(verdecke(x, { personen: [] }).text));
 ok('Beträge, Jahre und Seitenzahlen werden keine Telefonnummer', !zuVielT.length, zuVielT.join(' | '));
+// Dateinamen (Fund Private Akte und hier, 23.12.2026): Unterstriche, Bindestriche und die Endung dürfen Name, Nummer, IBAN, Anschrift nicht lesbar machen.
+// Je Fall ein eigener Lauf mit leerem Profil: stünde die Person in einer anderen Datei, sähe die Messung zu gut aus.
+const DATEI = [['Brief_Mara_Testfeld_2026.pdf', /Mara|Testfeld/], ['Brief-Mara-Testfeld-2026.pdf', /Mara|Testfeld/], ['Brief_an_Frau_Testfeld.pdf', /Testfeld/], ['Brief.Mara.Testfeld.pdf', /Mara|Testfeld/], ['Eingang/2026/Brief_Mara_Testfeld.pdf', /Mara|Testfeld/], ['Brief_Mara_Testfeld_2026', /Mara|Testfeld/],
+  ['Tel_04321_987654.pdf', /04321|987654/], ['Tel 04321 987654.pdf', /04321|987654/], ['DE02_1203_0000_0000_2020_51.pdf', /DE02|1203|2020/], ['DE02-1203-0000-0000-2020-51.pdf', /DE02|1203|2020/], ['Lindenweg_17_Kiel.pdf', /Lindenweg|17/], ['Karl-Marx-Straße_5.pdf', /Marx|Straße/]];
+const leerP = { personen: [], stellen: [], nieVerdecken: [FIRMA] }, offenD = DATEI.filter(([x, weg]) => { for (const s of [x, `Bitte fasse „${x}“ zusammen.`, `Fasse ${x} zusammen.`, `[D01] ${x}\ndatei · datum: 2026-12-23`]) { const r = verdecke(s, leerP); if (weg.test(r.text) || r.leck || r.gestoppt || zurueck(r) !== s) return true; } return false; });
+ok('Dateinamen: Name, Telefon, IBAN und Anschrift sind verdeckt, der Rückweg stimmt', !offenD.length, offenD.map(([x]) => verdecke(x, leerP).text).join(' | '));
+const HARMLOS = ['Rechnung_2026_12_0815.pdf', 'IMG_20261223_143022.jpg', '2026_12_23_Kontoauszug.pdf', 'Scan_0001.pdf', 'Abschlag_November.txt', 'Steuerbescheid-2025.pdf', 'pb_mail_index_folders', `2026-12-23_Rechnung_${FIRMA.replace(/ /g, '_')}.pdf`, 'Vertrag Nr 4711-22.pdf', 'Urlaub_Ostsee.pdf', 'Allianz-Versicherung_Kfz-Haftpflicht.pdf'], zuVielD = HARMLOS.filter((x) => verdecke(x, leerP).text !== x);
+ok('Dateinamen: Datum, Zähler und die Firma bleiben lesbar', !zuVielD.length, zuVielD.map((x) => verdecke(x, leerP).text).join(' | '));
+const satzD = verdecke('Fasse Brief_Mara_Testfeld_2026.pdf zusammen. Testfeld zahlt.', leerP), diag = verdecke('Diagnose E11.9 in Arztbrief_an_Frau_Testfeld.pdf', leerP);
+ok('Dateinamen: der Name daraus ist auch im übrigen Text verdeckt', !/Testfeld|Mara/.test(satzD.text) && !satzD.leck, sagt(satzD));
+ok('Dateinamen: hinter einer Diagnose wird nur der Name verdeckt, nicht die ganze Datei', /Arztbrief_an_Frau_⟦NAME-1⟧\.pdf$/.test(diag.text), sagt(diag));
+ok('Dateinamen: eine Mailadresse mit Unterstrich bleibt ein Stück', /^⟦MAIL-1⟧$/.test(verdecke('mara_testfeld@example.test', leerP).text));
+const kaputt = verdecke('Brief_Mara_Testfeld.pdf liegt da', leerP, (p, text, ...rest) => { const r = M.maskieren(p, text, ...rest); return /_/.test(text) ? r : { ...r, text: 'ganz anders ' + r.text }; });
+ok('Dateinamen: lässt sich die Stelle nicht zuordnen, ist der ganze Name verdeckt', !/Mara|Testfeld/.test(kaputt.text), sagt(kaputt));
+const dZeit = performance.now(); for (const x of [Array.from({ length: 300 }, (_, i) => `Brief_Mara_Testfeld_${i}.pdf liegt da`).join('\n'), 'a_'.repeat(20000), 'a-'.repeat(3000) + '.pdf ' + 'x_y '.repeat(5000)]) verdecke(x, leerP);
+ok('Dateinamen: lange Listen und Ketten laufen nicht fest', performance.now() - dZeit < 4000, Math.round(performance.now() - dZeit) + ' ms');
 // Fehlertext der Maske kann den Wert enthalten (Fund HS-WPP): nichts geht hinaus, nichts davon wird sichtbar
 const LANG = 'Geheimwert'.repeat(5000), wirft = verdecke('Frau Brinkhoff', {}, () => { throw new Error('Invalid regular expression: /' + LANG + '/'); });
 ok('Wirft die Maske, geht nichts hinaus, und der Fehlertext nennt den Wert nicht', wirft.gestoppt && wirft.text === '' && !!wirft.leck && !/Geheimwert/.test(JSON.stringify(wirft)), wirft.leck);

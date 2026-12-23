@@ -388,6 +388,23 @@ try {
   const neuFremd = [...new Set(fremd.map((u) => new URL(u).host))].filter((h) => !/^(family-projekt\.de|cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com)$/.test(h));
   ok('Keine Anfrage ging an eine neue fremde Adresse (nur die gestellte von Anthropic)', neuFremd.length === 0, neuFremd.join(' '));
   ok('Keine Fehler in der Seite', errors.length === 0, errors.slice(0, 3).join(' | '));
+
+  // Dateinamen (Fund Private Akte, 23.12.2026): je Fall eine frische Sammlung – sonst verrät eine andere Datei den Namen, und die Messung sieht zu gut aus.
+  for (const [name, inhalt, weg, rest] of [
+    ['Brief_Mara_Testfeld_2026.txt', 'Wir haben gestern lange über den Zaun gesprochen und am Ende hat uns Testfeld dann gesagt, dass er im Frühjahr kommt.', /Mara|Testfeld/, /am Ende hat uns ⟦[A-Z]+-\d+⟧ dann gesagt/],
+    ['Tel_04321_987654.txt', 'Notiz ohne Angaben.', /04321|987654/, /Tel_⟦TELEFON-1⟧\.txt/],
+    ['DE02_1203_0000_0000_2020_51.txt', 'Notiz ohne Angaben.', /DE02|1203/, /⟦IBAN-1⟧\.txt/],
+  ]) {
+    const c2 = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] }); await c2.route('**/*', (r) => (r.request().url().startsWith(url) ? r.continue() : r.abort()));
+    const s2 = await c2.newPage(); await s2.goto(url); await s2.waitForFunction(() => window.PBWorkspace && typeof db !== 'undefined' && db && window.PBSortierkern && window.PBClaude);
+    await s2.evaluate(async ([n, t]) => { await signBatch([{ file: new File([t], n, { type: 'text/plain' }), path: 'Eingang/' + n, dirId: null }]); }, [name, inhalt]);
+    await s2.waitForFunction(() => CATALOG.length === 1 && CATALOG[0].kern && CATALOG[0].kern.v === PBSortierkern.fassung, null, { timeout: 30000 });
+    await s2.locator('[data-pb-claude-knopf]').click(); const f2 = s2.locator('[data-pb-claude]');
+    await f2.locator('[data-pb-ki-auftrag]').fill(`Fasse ${name} zusammen.`); await f2.locator('[data-pb-ki-suche]').fill(name.split(/[_.]/).slice(0, 2).join(' '));
+    await f2.locator('[data-pb-ki-dazu]').first().click(); await f2.locator('[data-pb-ki-kopieren]').click(); await s2.waitForFunction(() => !window.PBClaude.zustand().laeuft, null, { timeout: 20000 });
+    const k2 = await s2.evaluate(() => navigator.clipboard.readText());
+    ok(`Dateiname in frischer Sammlung verdeckt, in Auftrag, Titel und Text: ${name}`, /\[D01\]/.test(k2) && rest.test(k2) && !weg.test(k2), (k2.match(/\[D01\][\s\S]*/) || [k2])[0].slice(0, 260)); await c2.close();
+  }
 } catch (e) {
   console.log('✗ ROT: unterwegs gestolpert – ' + (e && e.stack ? e.stack.split('\n').slice(0, 4).join(' / ') : e)); rot++;
 } finally { await browser.close(); server.close(); }

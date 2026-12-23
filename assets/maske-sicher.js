@@ -98,15 +98,69 @@ const KOMMA = '\uE002';
 const hausKomma = (text) => text.replace(/(?<=(?:straße|strasse|str\.|weg|allee|platz|gasse|ring|damm|ufer|chaussee)[ \t]?\d{1,4}[a-z]?),(?=\d{1,3}(?!\d))(?!00(?!\d))(?!\d+[ \t]*(?:€|Euro|EUR|%|Prozent|Uhr|km|Kilometer|m|cm|Meter|qm|kg|Std|Stunden|Tage|Wochen|Monate|Jahre)(?!\p{L}))/giu, (z, ab) => (/(?:park|stell|sitz|liege|steh)platz[ \t]?\d{1,4}$/i.test(text.slice(Math.max(0, ab - 20), ab)) ? z : KOMMA));
 const kommaZurueck = (x) => (typeof x === 'string' ? x.replaceAll(KOMMA, ',') : x);
 
-/** Maske mit den Telefonnummern davor und danach: sie stehen währenddessen als ⟦F9001⟧ da (Firmen-Merker, die Maske lässt sie stehen), dann als ⟦TELEFON-n⟧. */
-function maskiereMitTelefon(maskieren, P, text, profil, map) {
+/**
+ * Dateinamen (Funde Private Akte und hier, 23.12.2026): „Brief_Mara_Testfeld_2026.pdf“, „Tel_04321_987654.pdf“, „DE02_1203_….pdf“, „Lindenweg_17.pdf“ blieben
+ * ohne Leck lesbar, wenn die Person sonst nirgends steht; auch „Tel 04321 987654.pdf“, weil die Endung an der Nummer klebt. Nur zum Erkennen gilt dort: Endung
+ * ab, _ und - (und Punkte zwischen Wörtern) als Leerzeichen, Zeichen für Zeichen, damit die Stelle im Original dieselbe ist. Nie in Adressen mit @ oder im Netz.
+ * erkennen(geglättet) ist die Maske selbst, zurueck setzt Firmen ein. Rückgabe: Stellen { ab, bis, typ, klar }. Lässt sich das Ergebnis nicht zuordnen, gilt der ganze Name.
+ * Grenze: Nachname zuerst („Testfeld_Mara_Rechnung.pdf“), klein oder zusammengeschrieben erkennt die Maske auch mit Leerzeichen nicht.
+ */
+const ENDUNG = '(?:pdf|docx?|odt|rtf|txt|md|pages|eml|msg|html?|xml|json|csv|xlsx?|ods|pptx?|odp|jpe?g|png|gif|webp|hei[cf]|tiff?|bmp|svg|mp[34]|m4a|wav|ogg|mov|avi|zip|7z|rar|ics|vcf|p7[ms]|asc)';
+const MIT_ENDUNG = new RegExp(`[\\p{L}\\p{N})]\\.${ENDUNG}(?![\\p{L}\\p{N}])`, 'iu'), PUNKT_ENDUNG = new RegExp(`\\.(?=${ENDUNG}(?![\\p{L}\\p{N}]))`, 'giu');
+function dateiGlatt(wort) {
+  const namen = MIT_ENDUNG.test(wort);
+  let w = wort.replace(PUNKT_ENDUNG, '\n').replace(/(?<!\d)(\d{4})_(\d{2})_(\d{2})(?!\d)|(?<!\d)(\d{2})_(\d{2})_(\d{4})(?!\d)/g, (z) => z.replace(/_/g, '-')).replace(/_/g, ' ').replace(/(?<!\d)[\\/]|[\\/](?!\d)/g, '\n');
+  if (namen) w = w.replace(/(?<=\p{L}{3})\.(?=\p{L}{3})/gu, ' ').replace(/\d{4}-\d{2}-\d{2}|\d{2}-\d{2}-\d{4}|-/g, (z) => (z === '-' ? ' ' : z));
+  return w;
+}
+export function dateiStellen(text, erkennen, zurueck = (x) => x) {
+  const worte = [], stuecke = [];
+  if (!text.includes('_') && !MIT_ENDUNG.test(text)) return [];
+  for (const m of text.matchAll(/[^\s"„“”«»<>|⟦⟧]+/gu)) {
+    const w = m[0]; if (/@|:\/\/|^www\./i.test(w) || !(/[\p{L}\p{N}]_+[\p{L}\p{N}]/u.test(w) || MIT_ENDUNG.test(w))) continue;
+    const ab = m.index, bis = ab + w.length, zeile = text.lastIndexOf('\n', ab - 1) + 1, zu = text.indexOf('\n', bis);
+    let a = Math.max(zeile, ab - 200), b = Math.min(zu < 0 ? text.length : zu, bis + 60);
+    while (a > zeile && a < ab && !/\s/.test(text[a - 1])) a++;
+    while (b > bis && b < text.length && !/\s/.test(text[b])) b--;
+    worte.push({ ab, bis });
+    if (stuecke.length && a <= stuecke.at(-1).b) stuecke.at(-1).b = Math.max(b, stuecke.at(-1).b); else stuecke.push({ a, b });
+  }
+  if (!worte.length) return [];
+  let glatt = '', i = 0; const lage = [];
+  for (const { a, b } of stuecke) {
+    let p = a; const dazu = (s) => { for (let k = 0; k < s.length; k++) lage.push(p + k); glatt += s; p += s.length; };
+    for (; i < worte.length && worte[i].ab < b; i++) { dazu(text.slice(p, worte[i].ab)); dazu(dateiGlatt(text.slice(worte[i].ab, worte[i].bis))); }
+    dazu(text.slice(p, b)); lage.push(b, b); glatt += '\n\n';
+  }
+  const r = erkennen(glatt), ganz = () => worte.map(({ ab, bis }) => ({ ab, bis, typ: 'NAME', klar: '' }));
+  if (!r || !r.map || r.schonPseudonymisiert !== false || r.gestoppt) return ganz();
+  const weiter = (s, p) => { for (const c of s.split('')) { if (/\s/.test(c)) { if (/\s/.test(glatt[p] || '')) p++; continue; } while (/\s/.test(glatt[p] || '')) p++; if ((glatt[p] || '').toLowerCase() !== c.toLowerCase()) return -1; p++; } return p; };
+  const aus = []; let p = 0, icd = false;
+  for (let teil of r.text.replace(/^⟦PSEUDONYMISIERT[^⟧]*⟧\n?/, '').split(/(⟦[A-Z][A-Z0-9_]*-?\d+⟧)/)) {
+    if (/^⟦/.test(teil) && teil in r.map) {
+      const wert = r.map[teil]; while (/\s/.test(glatt[p] || '') && !/^\s/.test(wert)) p++;
+      const e = weiter(wert, p); if (e < 0) return ganz();
+      const ab = lage[p], bis = lage[e - 1] + 1; if (worte.some((w) => ab < w.bis && bis > w.ab)) aus.push({ ab, bis, typ: teil.slice(1, teil.lastIndexOf('-')), klar: glatt.slice(p, e) });
+      p = e; icd = teil.startsWith('⟦ICD-'); continue;
+    }
+    if (/^⟦/.test(teil) && !glatt.startsWith(teil, p)) teil = zurueck(teil);
+    if (icd) teil = teil.replace(/^ \[[^\]\n]*\]/, (z) => (glatt.startsWith(z, p) ? z : '')); // die Maske schreibt hinter ICD-Nummern ihre Gruppe
+    icd = false; if ((p = weiter(teil, p)) < 0) return ganz();
+  }
+  return aus;
+}
+
+/** Maske mit den Telefonnummern und Stellen in Dateinamen davor und danach: sie stehen währenddessen als ⟦F9001⟧ da (Firmen-Merker, die Maske lässt sie stehen), dann als ⟦TELEFON-n⟧. */
+function maskiereMitTelefon(maskieren, P, text, profil, map, firmen) {
+  const datei = firmen ? dateiStellen(text, (x) => maskiereMitTelefon(maskieren, P, firmen.schuetzen(x), profil, {}), firmen.zurueck) : [];
+  if (datei.length) profil = { ...profil, personen: [...profil.personen, ...datei.filter((x) => x.klar && /^(?:NAME|PERSON)$/.test(x.typ)).map((x) => x.klar)] };
   const funde = []; let t = '', p = 0;
-  for (const { ab, bis } of telefonStellen(text)) { const w = text.slice(ab, bis); let i = funde.indexOf(w); if (i < 0) i = funde.push(w) - 1; t += text.slice(p, ab) + `⟦F${9001 + i}⟧`; p = bis; if (funde.length > 900) break; }
+  for (const { ab, bis, typ } of [...datei, ...telefonStellen(text)].sort((a, b) => a.ab - b.ab)) { if (ab < p) continue; const w = text.slice(ab, bis); let i = funde.findIndex((x) => x.w === w && x.typ === typ); if (i < 0) i = funde.push({ w, typ }) - 1; t += text.slice(p, ab) + `⟦F${9001 + i}⟧`; p = bis; if (funde.length > 900) break; }
   const r = maskieren(P, hausKomma(t + text.slice(p)), { ...profil, zusatz: [...profil.zusatz, ...grossNamen(text, profil.nieVerdecken)] }, map, { firmen: true });
   if (!r.map || !(r.schonPseudonymisiert === false)) return r; // hält der Riegel in sicherVerdecken an
-  const neu = Object.fromEntries(Object.entries(r.map).map(([k, w]) => [k, kommaZurueck(w)])), marke = funde.map((w) => {
-    let k = Object.keys(neu).find((x) => neu[x] === w && x.startsWith('⟦TELEFON-'));
-    if (!k) { k = `⟦TELEFON-${Math.max(0, ...Object.keys(neu).map((x) => (x.startsWith('⟦TELEFON-') ? parseInt(x.slice(9), 10) || 0 : 0))) + 1}⟧`; neu[k] = w; }
+  const neu = Object.fromEntries(Object.entries(r.map).map(([k, w]) => [k, kommaZurueck(w)])), marke = funde.map(({ w, typ }) => {
+    let k = Object.keys(neu).find((x) => neu[x] === w && x.startsWith(`⟦${typ}-`));
+    if (!k) { k = `⟦${typ}-${Math.max(0, ...Object.keys(neu).map((x) => (x.startsWith(`⟦${typ}-`) ? parseInt(x.slice(typ.length + 2), 10) || 0 : 0))) + 1}⟧`; neu[k] = w; }
     return k;
   });
   const setzen = (x) => (typeof x === 'string' ? kommaZurueck(x).replace(/⟦F(9\d{3})⟧/g, (z, n) => marke[n - 9001] || z) : x);
@@ -126,7 +180,7 @@ function verdeckenOhneNetz({ maskieren, P, firmen, text, profil, map = {} }) {
   const liste = (l) => (l || []).map(entschaerfen).filter((x) => x.length <= 300); // länger ist kein Name; ab etwa 10000 Zeichen wirft die Maske
   const p = { ...profil, personen: liste(profil.personen), stellen: liste(profil.stellen), nieVerdecken: liste(profil.nieVerdecken), zusatz: liste(profil.zusatz) };
   return mitUrschrift(klammern(String(text ?? '')), map, (glatt, vorher) => {
-    const r = maskiereMitTelefon(maskieren, P, firmen.schuetzen(klammern(glatt)), p, vorher);
+    const r = maskiereMitTelefon(maskieren, P, firmen.schuetzen(klammern(glatt)), p, vorher, firmen);
     if (r.schonPseudonymisiert !== false) return { text: '', map, leck: GESTOPPT, gestoppt: true };
     const teile = Object.entries(r.map).filter(([k, w]) => /^⟦(?:NAME|PERSON)-\d+⟧$/.test(k) && /\p{L}-\p{L}/u.test(w) && !/[\d@]/.test(w)).map(([, w]) => w);
     return { text: firmen.zurueck(r.text).replace(/^⟦PSEUDONYMISIERT[^⟧]*⟧\n?/, ''), map: r.map, leck: r.leck, teile, gestoppt: false };
