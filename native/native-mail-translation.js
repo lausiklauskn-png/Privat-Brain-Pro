@@ -96,11 +96,11 @@
       const P=window.SbkimPseudonym;
       if(!src||!P?.pseudonymize){masked=null;preview.textContent='';return null;}
       const helpers=window.PBMailAI,body=klar(fullText()),known=helpers?.knownNames?.([src.from,src.to,src.cc].map(klar),klar(src.text))||[];
-      const values=[...known,...(helpers?.phoneNumbers?.(body)||[]),...ownWords()];
+      const values=[...known,...(window.rufNummern?.(body)||[]),...(helpers?.phoneNumbers?.(body)||[]),...ownWords()];
       const verdecke=(text,map)=>P.pseudonymize(text,{values,map}); // names are recognised in the smoothed text; text and assignment keep the original dashes and spaces
       masked=window.mitUrschrift?window.mitUrschrift(fullText(),{},verdecke):verdecke(body,{});preview.textContent=masked.text;
       suggestions.replaceChildren();
-      const taken=new Set(values.map(s=>String(s).toLocaleLowerCase()));
+      const taken=new Set(values.map(s=>String(s?.value??s).toLocaleLowerCase()));
       const offers=[...new Set((P.suggestNames?.(body)||[]).map(item=>item.name))].filter(name=>!taken.has(name.toLocaleLowerCase())).slice(0,10);
       if(offers.length)suggestions.append(make('span','mail-muted pb-mail-translation-offer-title',t('suggest')));
       for(const name of offers){const choice=make('button','mail-button','+ '+name);choice.type='button';choice.onclick=()=>{names.value+=(names.value.trim()?'\n':'')+name;mask();refresh();};suggestions.append(choice);}

@@ -2163,6 +2163,27 @@ function mitUrschrift(roh, karte, tu) {
   }
   return p === text.length ? { ...r, text: aus, map } : notfall;
 }
+/** Rufnummern für Übersetzung und älteres Postfach-Fenster (Modul 25 kennt ohne Ländervorwahl keine; 23.12.2026). telefonStellen und restNummern sind zeichengleich mit assets/maske-sicher.js (Wächter). */
+function telefonStellen(text) {
+  return [...text.matchAll(/(?<![\p{L}\p{N}+]|\d[./-]|(?<=\d)(?<!\d{4}),)(?:\+[1-9]|\(0|(?<!\d )00[1-9]|0[1-9]\d{1,4} ?\/)[\d ()/-]{4,28}\d(?!\d|[.,]\d)/gu)]
+    .filter((m) => { const n = m[0].replace(/\D/g, '').length; return n >= 7 && n <= 15 && /[(/]/.test(m[0]); }).map((m) => ({ ab: m.index, bis: m.index + m[0].length, typ: 'TELEFON' }));
+}
+function restNummern(text) {
+  const aus = [];
+  for (const m of text.matchAll(/(?<![\p{L}\p{N}+])(?:\+[1-9]|00[1-9]|0[1-9]\d)\d*(?:[ /-]\d{2,})*(?![\p{L}\p{N}]|[.,]\d)/gu)) {
+    if (/\d[.,:/-]$/.test(text.slice(Math.max(0, m.index - 2), m.index)) && !/(?<!\d)\d{1,2}\.\d{1,2}\.(?:\d{4}|\d{2})?[.,:/-]?$/.test(text.slice(Math.max(0, m.index - 12), m.index))) continue;
+    let ab = m.index, bis = ab, n = 0; const fertig = () => { if (n >= 9 && n <= 15) aus.push({ ab, bis }); };
+    for (const g of m[0].matchAll(/\+?\d+/g)) {
+      if (n >= 9 && /^(?:\+|0\d\d)/.test(g[0])) { fertig(); ab = m.index + g.index; n = 0; }
+      n += g[0].replace('+', '').length; bis = m.index + g.index + g[0].length;
+    }
+    fertig();
+  }
+  return aus;
+}
+function rufNummern(text) {
+  return [...telefonStellen(text), ...restNummern(text)].map(({ ab, bis }) => ({ value: text.slice(ab, bis), type: 'TELEFON' }));
+}
 /** Prüfliste auf dem Text, wie er dasteht, und auf dem bereinigten: ein weiches Trennzeichen versteckt keine Anweisung an eine KI. */
 function kiTextPruefen(text){ const a=KiReinigung.textPruefen(text); return a.length? a : KiReinigung.textPruefen(ohneUnsichtbare(text)); }
 function mailLesbar(text){

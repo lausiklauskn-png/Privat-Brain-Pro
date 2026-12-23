@@ -77,7 +77,7 @@ export const entschaerfen = (text) => klammern(ohneUnsichtbare(text));
  * Nie mitten in einer Ziffernfolge anfangen: „DE89 3704 0044 0532 …“ bleibt eine IBAN.
  */
 export function telefonStellen(text) {
-  return [...text.matchAll(/(?<![\p{L}\p{N}.,+/-])(?:\+[1-9]|\(0|(?<!\d )(?:00[1-9]|0[1-9]\d{1,4} ?\/))[\d ()/-]{4,28}\d(?!\d|[.,]\d)/gu)]
+  return [...text.matchAll(/(?<![\p{L}\p{N}+]|\d[./-]|(?<=\d)(?<!\d{4}),)(?:\+[1-9]|\(0|(?<!\d )00[1-9]|0[1-9]\d{1,4} ?\/)[\d ()/-]{4,28}\d(?!\d|[.,]\d)/gu)]
     .filter((m) => { const n = m[0].replace(/\D/g, '').length; return n >= 7 && n <= 15 && /[(/]/.test(m[0]); }).map((m) => ({ ab: m.index, bis: m.index + m[0].length, typ: 'TELEFON' }));
 }
 

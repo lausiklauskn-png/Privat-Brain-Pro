@@ -123,9 +123,9 @@ const KEINT = ['Betrag (04) 100,00 EUR', 'im Jahr (1998) 2001', 'Siehe (0) 12 34
 ok('Beträge, Jahre und Seitenzahlen werden keine Telefonnummer', !zuVielT.length, zuVielT.join(' | '));
 // Rufnummern am Satzende, direkt hinter Komma, Strich, Datum oder Nummer (Fund über HS5, 23.12.2026)
 const VOR_NR = ['Ruf an unter ', 'Anna, ', 'Bitte melden,', '- ', '– ', 'am 03.01.2027 ', 'am 03.01.2027,', 'Kunde 4711 ', 'Kunde 4711, ', 'Mobil/', 'Nr. 12 - ', '1. '], NACH_NR = ['', '.', '. Danke.', '.\nGruß', '..', '."', '!', ', danke'];
-const NRN = ['0171 9876543', '04321 987654', '01719876543', '+49 171 9876543', '0431/2345678', '0431-2345678', '04321 98 76 54', '0049 171 9876543'], offenR = [];
+const NRN = ['0171 9876543', '04321 987654', '01719876543', '+49 171 9876543', '0431/2345678', '0431-2345678', '04321 98 76 54', '0049 171 9876543', '(04321) 987654', '04321 / 98 76 54'], offenR = [];
 for (const a of VOR_NR) for (const b of NRN) for (const c of NACH_NR) { const x = a + b + c, r = verdecke(x, { personen: [] }); if (r.leck || zurueck(r) !== x || r.text !== a + '⟦TELEFON-1⟧' + c || Object.keys(r.map).length !== 1) offenR.push(x + ' → ' + sagt(r)); }
-ok('Rufnummer am Satzende ist verdeckt, gleich was davor steht (768 Fälle), der Rückweg stimmt', !offenR.length, offenR.length + ' offen: ' + offenR[0]);
+ok('Rufnummer am Satzende ist verdeckt, gleich was davor steht (960 Fälle), der Rückweg stimmt', !offenR.length, offenR.length + ' offen: ' + offenR[0]);
 const halbN = verdecke('Anna, 0049 171 9876543. Danke.', { personen: [] }); ok('Halb verdeckte Rufnummer (0049 …) wird ganz verdeckt', halbN.text === 'Anna, ⟦TELEFON-1⟧. Danke.', sagt(halbN));
 const zweiN = verdecke('Erreichbar 0171 9876543 0431 2345678. Danke.', { personen: [] }); ok('Zwei Rufnummern hintereinander sind zwei Platzhalter', /^Erreichbar ⟦TELEFON-\d⟧ ⟦TELEFON-\d⟧\. Danke\.$/.test(zweiN.text) && zurueck(zweiN) === 'Erreichbar 0171 9876543 0431 2345678. Danke.', sagt(zweiN));
 const KEINR = ['Rechnung 2026-0012345678.', 'am 03.01.2027 05.02.2027.', 'von 08 00 bis 09 30.', 'Wert 1,0171 9876543.', 'Stand 04321 1234567890123456.', 'Bestellt am 03.01.2027, 0815 Stück.'], zuVielR = KEINR.filter((x) => /TELEFON/.test(verdecke(x, { personen: [] }).text));
@@ -180,6 +180,13 @@ for (const [name, text, extra, weg] of [
 const amt = verdecke('Rhein-Main-Verkehrsverbund schreibt: Der Main steigt. Kfz-Haftpflicht Versicherung: Die Haftpflicht endet.', { personen: ['Rhein-Main-Verkehrsverbund'] });
 ok('Doppelname: ein Absender mit Bindestrich und ein bloßes Wortpaar machen Allerweltswörter nicht zu Platzhaltern', /Der Main steigt/.test(amt.text) && /Die Haftpflicht endet/.test(amt.text), sagt(amt));
 ok('Doppelname: die Teile gehen für die nächsten Texte mit hinaus', JSON.stringify(verdecke('Frau Mara Müller-Lüdtke ruft an.', { personen: [] }).teile) === '["Mara Müller-Lüdtke"]');
+// Übersetzung und älteres Postfach-Fenster (Modul 25 direkt): Rufnummern als Werte, dieselben Muster wie in der Hülle (23.12.2026)
+const fn = (t, name) => (t.match(new RegExp(`function ${name}\\([\\s\\S]*?\\n\\}`)) || [''])[0], huelle = readFileSync(join(R, 'assets/maske-sicher.js'), 'utf8');
+for (const name of ['telefonStellen', 'restNummern']) ok(`Wächter: ${name} in index.html ist zeichengleich mit der Hülle`, fn(seite, name).length > 200 && fn(seite, name) === fn(huelle, name));
+const rufNummern = vm.runInThisContext(`(() => { ${['telefonStellen', 'restNummern', 'rufNummern'].map((x) => fn(seite, x)).join('\n')}; return rufNummern; })()`), offen25 = [];
+for (const a of VOR_NR) for (const b of NRN) for (const c of NACH_NR) { const x = a + b + c, r = P.pseudonymize(x, { values: rufNummern(x), map: {} }); if (r.text.replace('⟦DATUM-1⟧', '03.01.2027') !== a + '⟦TELEFON-1⟧' + c || P.rehydrate(r.text, r.map) !== x) offen25.push(x + ' → ' + r.text); }
+ok('Modul 25 mit den Rufnummern aus index.html verdeckt alle 960 Schreibweisen', !offen25.length, offen25.length + ' offen: ' + offen25[0]);
+const iban25 = 'IBAN DE89 3704 0044 0532 0130 00, 0171 9876543.', i25 = P.pseudonymize(iban25, { values: rufNummern(iban25), map: {} }); ok('Modul 25: die IBAN bleibt dabei ganz', i25.text === 'IBAN ⟦IBAN-1⟧, ⟦TELEFON-1⟧.', i25.text);
 const rumpf = (t) => (t.match(/function mitUrschrift\([\s\S]*?\n\}/) || [''])[0];
 ok('Wächter: mitUrschrift in index.html ist zeichengleich mit der Hülle', rumpf(seite).length > 500 && rumpf(seite) === rumpf(readFileSync(join(R, 'assets/maske-sicher.js'), 'utf8')));
 const vorbei = [];
