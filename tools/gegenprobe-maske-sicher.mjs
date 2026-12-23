@@ -72,6 +72,9 @@ const FAELLE = [
   ['Mailadresse mit Unterstrich zerlegt', [[H, "if (/@|:\\/\\/|^www\\./i.test(w) || !(", 'if (!(']], NODE, 'Dateinamen: eine Mailadresse'],
   ['Unklare Stelle im Dateinamen bleibt lesbar', [[H, "ganz = () => worte.map(({ ab, bis }) => ({ ab, bis, typ: 'NAME', klar: '' }))", 'ganz = () => []']], NODE, 'Dateinamen: lässt sich'],
   ['Gruppe hinter der Diagnose verwirrt', [[H, 'if (icd) teil =', 'if (false) teil =']], NODE, 'Dateinamen: hinter einer Diagnose'],
+  // „Zweite Anrede“ und „Nachbarzelle ohne Vornamen“ stehen nur in der Gegenprobe von 1.0.79: die Maske dieser Fassung erkennt beides schon, ein Eingriff bliebe ohne Wirkung.
+  ['Zwei Namen in einer Zeile nicht getrennt', [[H, 'if (firmen) datei.push(...spaltenStellen', 'if (false) datei.push(...spaltenStellen']], NODE, 'Zwei Namen in einer Zeile: beide'],
+  ['Jede Nachbarzelle ist ein Name', [[H, 'if (!KEINE_PERSON.test(klar)) ', '']], NODE, 'Neben einem Namen bleiben'],
   ['Telefon mit Klammer bleibt', [[H, ', ...telefonStellen(text)]', ']']], NODE, 'Telefonnummern mit Klammer'],
   ['Telefon ohne Ziffernzahl', [[H, 'n >= 7 && n <= 15', 'n >= 3']], NODE, 'Beträge, Jahre'],
   ['Riegel weg', [RIEGEL], NODE, 'Riegel: meldet die Maske'],
