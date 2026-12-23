@@ -65,6 +65,8 @@ jobs:
           node tools/native/test-stapel.mjs
           node tools/native/gegenprobe-lesekern.mjs
           node tools/native/gegenprobe-stapel.mjs
+          node tools/native/test-knopf-ziel.mjs
+          node tools/native/gegenprobe-knopf-ziel.mjs
   validate:
     runs-on: ubuntu-24.04
     steps:
