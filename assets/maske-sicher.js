@@ -7,7 +7,7 @@
 //      zerfiel sonst, und der Name samt halber IBAN blieb ohne Leck lesbar (22.12.2026),
 //   2. meldet die Maske trotzdem „schon pseudonymisiert“, wird angehalten: kein Text, ein Leck (Riegel, falls 1 einmal nicht reicht).
 // Alle KI-Wege dieser App rufen maskieren() nur hierüber auf (Wächter: tools/test-maske-sicher.mjs). Rein: kein DOM, kein Netz.
-export const GESTOPPT = 'Platzhalterzeichen ⟦…⟧ im Text';
+export const GESTOPPT = 'Platzhalterzeichen ⟦…⟧ im Text', FEHLER = 'Verdecken nicht möglich';
 
 /** Unsichtbare Zeichen entfernen. Dieselbe Regel steht als ohneUnsichtbare() in index.html (für die Fenster ohne diese Hülle; Wächter vergleicht). */
 export const UNSICHTBAR = /[\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180B-\u180E\u200B-\u200F\u202A-\u202E\u2060-\u206F\u3164\uFE00-\uFE0F\uFEFF\uFFA0\uFFF9-\uFFFB\u{E0000}-\u{E007F}]/gu;
@@ -307,8 +307,12 @@ function maskiereMitSchutz(maskieren, P, text, profil, map, firmen) {
  * Klartext verdecken. firmen: { schuetzen, zurueck } aus firmenSchuetzen (setzt eigene Zeichen ⟦F1⟧, darum erst nach dem Entschärfen).
  * Rückgabe: { text, map, leck, gestoppt }. gestoppt → text ist leer, map unverändert, leck gesetzt: nichts darf hinaus.
  */
-export function sicherVerdecken({ maskieren, P, firmen, text, profil, map = {} }) {
-  const liste = (l) => (l || []).map(entschaerfen);
+export function sicherVerdecken(o) {
+  // Wirft die Maske, geht nichts hinaus. Ihr Fehlertext kann den Wert selbst enthalten (Fund HS-WPP, 22.12.2026): nie weitergeben, nie protokollieren.
+  try { return verdeckenOhneNetz(o); } catch { return { text: '', map: o.map || {}, leck: FEHLER, gestoppt: true }; }
+}
+function verdeckenOhneNetz({ maskieren, P, firmen, text, profil, map = {} }) {
+  const liste = (l) => (l || []).map(entschaerfen).filter((x) => x.length <= 300); // länger ist kein Name; ab etwa 10000 Zeichen wirft die Maske
   const p = { ...profil, personen: liste(profil.personen), stellen: liste(profil.stellen), nieVerdecken: liste(profil.nieVerdecken), zusatz: liste(profil.zusatz) };
   return mitUrschrift(klammern(String(text ?? '').replace(UNSICHTBAR, '')), map, (glatt, vorher) => {
     const r = maskiereMitSchutz(maskieren, P, firmen.schuetzen(klammern(glatt)), p, vorher, firmen);

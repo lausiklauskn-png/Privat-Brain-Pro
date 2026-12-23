@@ -61,6 +61,8 @@ const FAELLE = [
   ['Hausnummer mit Komma bleibt', [[H, '? z : KOMMA)', '? z : z)']], NODE, 'Hausnummer mit Komma'],
   ['Dateinamen im Kopierweg nicht geglättet', [[H, 'const datei = firmen ?', 'const datei = false ?']], CLAUDE, 'Dateiname in frischer Sammlung'],
   ['Name aus dem Dateinamen nicht gelernt', [[CL, "const w = wert.replace(/_/g, ' ');", 'const w = wert;']], CLAUDE, 'KI zu einer Datei: der Name'],
+  ['Fehlertext der Maske sichtbar', [[H, "catch { return { text: '', map: o.map || {}, leck: FEHLER", "catch (e) { return { text: '', map: o.map || {}, leck: String(e)"]], NODE, 'Wirft die Maske'],
+  ['Überlanges Profil', [[H, '.filter((x) => x.length <= 300)', '']], NODE, 'Überlanger Eintrag'],
   ['Zwei große Wörter im Dateinamen gelten als Name', [[H, 'if (!unsicher || spalten) aus.push', 'aus.push']], NODE, 'Dateinamen: Datum, Zähler'],
   ['Vorname im Dateinamen zählt nicht', [[H, "if (!VORNAMEN.has(m[0].toLocaleLowerCase('de')))", 'if (true)']], NODE, 'Dateinamen: Name, Telefon'],
   ['Dateinamen nicht geglättet', [[H, 'const datei = firmen ?', 'const datei = false ?']], NODE, 'Dateinamen: Name, Telefon'],
