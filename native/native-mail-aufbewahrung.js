@@ -145,6 +145,8 @@
   // beim nächsten Aufräumen nachgeholt (Löschungen merkt pb_mail_kopien_weg_v1).
   const vault = () => window.Capacitor?.Plugins?.ProVault;
   const KOPIEN_WEG = 'pb_mail_kopien_weg_v1', KOPIE = /^(Mail|Papierkorb)\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\.fpt$/;
+  // Nur speichern, was nicht inzwischen endgültig gelöscht wurde (idbPutDa aus index.html).
+  const sichern = async r => { if (typeof idbPutDa === 'function') await idbPutDa(r); else if (typeof idbPut === 'function') await idbPut('catalog', r); };
   async function kopieAbgleichen(r) {
     const k = r.tresorKopie; if (!k?.verweis || !KOPIE.test(k.verweis)) return true;
     const soll = r.papierkorb ? 'Papierkorb' : 'Mail';
@@ -152,7 +154,7 @@
     if (typeof vault()?.tresorKopieAendern !== 'function') return false;
     try { const res = await vault().tresorKopieAendern({ verweis: k.verweis, nach: soll }); if (typeof res?.verweis === 'string' && KOPIE.test(res.verweis)) k.verweis = res.verweis; }
     catch (e) { if (String(e?.code || e?.message || '').includes('TRESOR_KOPIE_FEHLT')) delete r.tresorKopie; else return false; }
-    try { if (typeof idbPut === 'function') await idbPut('catalog', r); } catch { /* bleibt bis zum Neustart */ }
+    try { await sichern(r); } catch { /* bleibt bis zum Neustart */ }
     return true;
   }
   async function kopieLoeschen(verweis) {
@@ -253,7 +255,7 @@
         if (/APP_OFFLINE|TRESOR_GESPERRT/.test(String(err?.code || err?.message || ''))) break;
         r.tresorKopieFehler = jetzt;
       }
-      try { if (typeof idbPut === 'function') await idbPut('catalog', r); } catch { /* bleibt bis zum Neustart */ }
+      try { await sichern(r); } catch { /* bleibt bis zum Neustart */ }
     }
     return n;
   }

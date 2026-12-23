@@ -7,6 +7,8 @@
    Local text recognition is shared with the search import. Missing, uncertain and limited parts stay unchecked. */
 (() => {
   'use strict';
+  // Im Hintergrund nur speichern, was nicht inzwischen endgültig gelöscht wurde (idbPutDa aus index.html).
+  const sichern = r => typeof idbPutDa === 'function' ? idbPutDa(r) : idbPut('catalog', r);
   const PDFJS = 'vendor/pdfjs/';
   window.KI_REINIGUNG_PDFJS = '/' + PDFJS;   // the KI path (Reinigung) reads PDFs with the same local reader
   const LIMIT = 64 * 1024 * 1024;
@@ -177,7 +179,7 @@
       if (previous) { rec.pruefung = previous; lastFailures.set(rec.hash, true); }
       else rec.pruefung = { zeit: Date.now(), funde: [], angaben: [], hinweise: [t('failed') + String(error?.message || error).slice(0, 120)], ungeprueft: true };
     } finally { running.delete(rec.hash); }
-    try { await idbPut('catalog', rec); unsaved.delete(rec.hash); } catch { unsaved.add(rec.hash); }
+    try { await sichern(rec); unsaved.delete(rec.hash); } catch { unsaved.add(rec.hash); }
     if (searchChanged) {
       window.rebuildIndex?.();
       const refresh = window.renderResults?.(document.getElementById('q')?.value || '');
@@ -198,7 +200,7 @@
     const mailTextMissing = !String(rec.mailBody || '').trim();
     rec.pruefung = { zeit: Date.now(), funde, angaben: angaben.slice(0, 30), hinweise: [t('mailPart')], ungeprueft: mailTextMissing, mail: true, ...(mailTextMissing ? {mailTextMissing:true} : {}) };
     lastFailures.delete(rec.hash);
-    try { await idbPut('catalog', rec); unsaved.delete(rec.hash); } catch { unsaved.add(rec.hash); }
+    try { await sichern(rec); unsaved.delete(rec.hash); } catch { unsaved.add(rec.hash); }
     paint(); return rec.pruefung;
   }
   async function fileOf(rec) { try { return await window.resolveFile?.(rec) || null; } catch { return null; } }

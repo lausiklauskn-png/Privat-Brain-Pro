@@ -6,6 +6,7 @@ Text für Veröffentlichung, Marktplatz und Pull Request.
 - Dateien aus dem Datei-Organizer kommen über den Pro-Tresor von selbst herein, mit Text, Name, Bereich und Datum. Nichts kommt doppelt, nichts wird überschrieben.
 - Auf den Knöpfen steht, was beim Tippen passiert, zum Beispiel „Dunkles Design“ oder „Entsperren“.
 - Der Kasten „Chefcode“ erscheint auch auf langsamen Geräten.
+- Endgültig gelöschte Mails und Dateien bleiben gelöscht. In seltenen Fällen speicherte eine Arbeit im Hintergrund den Eintrag nach dem Löschen noch einmal, und er war nach dem nächsten Start wieder da.
 
 **Besserer Schutz, wenn du eine KI nutzt**
 - Platzhalterzeichen in einem fremden Text schalten das Verdecken nicht mehr ab.

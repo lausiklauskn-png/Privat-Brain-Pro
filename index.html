@@ -830,11 +830,16 @@ function idbWrite(store, action){
     action(t.objectStore(store));
   });
 }
-function idbPut(store,val){ return idbWrite(store, st => st.put(val)); }
+// Endgültig Gelöschtes (nur Kennungen, bis zum Neustart): Arbeiten im Hintergrund (Einordnen, Bedeutung, Bildbeschreibung,
+// Prüfung) halten einen Eintrag oft noch in der Hand, wenn er gelöscht wird. Sie speichern über idbPutDa – sonst käme er nach
+// dem nächsten Start wieder (Fund 23.12.2026). Neu Aufgenommenes (idbPut) gilt wieder.
+const ENTFERNT = new Set();
+function idbPut(store,val){ if(store==="catalog" && val) ENTFERNT.delete(val.hash); return idbWrite(store, st => st.put(val)); }
+function idbPutDa(val){ return ENTFERNT.has(val.hash) ? Promise.resolve() : idbPut("catalog", val); }
 function idbGetAll(store){ return new Promise((res,rej)=>{ const r=tx(store).getAll(); r.onsuccess=()=>res(r.result||[]); r.onerror=()=>rej(r.error); }); }
 function idbGet(store,key){ return new Promise((res,rej)=>{ const r=tx(store).get(key); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
-function idbClear(store){ return idbWrite(store, st => st.clear()); }
-function idbDelete(store,key){ return idbWrite(store, st => st.delete(key)); }
+function idbClear(store){ if(store==="catalog") for(const r of CATALOG) ENTFERNT.add(r.hash); return idbWrite(store, st => st.clear()); }
+function idbDelete(store,key){ if(store==="catalog") ENTFERNT.add(key); return idbWrite(store, st => st.delete(key)); }
 
 /* ---------- In-Memory Katalog + invertierter Index ---------- */
 let CATALOG = [];            // [{hash,name,path,type,date,size,snippet,vector,summary,category,tokens,tf,dirId}]
@@ -961,7 +966,7 @@ async function embedBackfill(){
       let vecs;
       try{ vecs = await emb.embedPassageBatch(batch.map(passageText)); }
       catch{ vecs = []; for(const r of batch){ try{ vecs.push(await emb.embedPassage(passageText(r))); }catch{ vecs.push(null); } } }
-      for(let k=0;k<batch.length;k++){ const v=vecs[k]; if(v){ batch[k].evec = Array.from(v); try{ await idbPut("catalog", batch[k]); }catch{} } }
+      for(let k=0;k<batch.length;k++){ const v=vecs[k]; if(v){ batch[k].evec = Array.from(v); try{ await idbPutDa(batch[k]); }catch{} } }
       renderResults($("#q").value);
     }
   }catch{}
@@ -2536,9 +2541,9 @@ async function captionBackfill(){
           r.vector = buildVector(toks); r.tf = termFreq(toks);
           r.via = /Bild \(kein/.test(r.via||"") ? ("Bild · "+label) : ((r.via||"Bild ·")+" + "+label);
           r.evec = null; // Bedeutungs-Modell zieht den neuen Text im embedBackfill nach
-          r.needsCap = false; await idbPut("catalog", r); done++;
+          r.needsCap = false; await idbPutDa(r); done++;
           diag("✓ beschrieben ("+(bc.src==="eu"?"Mistral EU":"lokal")+"): "+r.name);
-        } else { r.needsCap = false; await idbPut("catalog", r); diag("○ keine Beschreibung erkannt: "+r.name); }
+        } else { r.needsCap = false; await idbPutDa(r); diag("○ keine Beschreibung erkannt: "+r.name); }
       }catch(e){ diag("✗ Beschreibung fehlgeschlagen: "+r.name+" — "+(e&&e.message||e)); /* nächster Lauf erneut */ }
     }
     if(done){ rebuildIndex(); refreshAll(); embedBackfill(); toast("🖼️ "+done+" Bild(er) im Hintergrund beschrieben"); }
@@ -2742,7 +2747,7 @@ async function redescribe(hash){
     const toks = tokens((r.name+" ").repeat(2)+" "+(r.snippet||""));
     r.vector = buildVector(toks); r.tf = termFreq(toks);
     r.via = d.via; r.evec = null; r.needsCap = !!d.needsCap;
-    await idbPut("catalog", r);
+    await idbPutDa(r);
     rebuildIndex(); refreshAll(); embedBackfill();
     diag("✓ neu beschrieben: "+r.name+" ("+d.via+")");
     toast(r.needsCap ? "Signiert — Beschreibung folgt im Hintergrund" : "✓ Neu beschrieben");
@@ -2769,7 +2774,7 @@ async function thumbBackfill(){
         const f = await resolveFile(r); if(!f) continue;
         r.thumb = await imgDataUrl(f, 320, 0.72);
         if(!r.dirId && r.thumb && !r.preview) r.preview = await imgDataUrl(f, 1024, 0.82);
-        if(r.thumb){ await idbPut("catalog", r); done++; }
+        if(r.thumb){ await idbPutDa(r); done++; }
       }catch(e){}
     }
     if(done){ refreshAll(); diag("✓ "+done+" Bild-Vorschau(en) nachgezogen"); }
@@ -2844,7 +2849,7 @@ function openKiModal(hash){
         +"\n\n--- Datei-Text (Daten) ---\n"+text+"\n--- Ende Datei-Text ---";
       const roh=await mistralChat(sys,usr), a=m.zurueck(roh);
       out.textContent=a.text+(a.hinweise.length? "\n\nBitte prüfen: "+a.hinweise.join(" ") : "");
-      if(t.liste.length && KiReinigung.vermerken(r, t.liste, "KI-Frage")){ try{ await idbPut("catalog", r); }catch{} }
+      if(t.liste.length && KiReinigung.vermerken(r, t.liste, "KI-Frage")){ try{ await idbPutDa(r); }catch{} }
       if(t.versteckt===null) out.textContent+="\n\n(Hinweis: versteckter Text im PDF wurde nicht geprüft — pdf.js lud nicht.)";
     }catch(e){ out.textContent="KI nicht erreichbar ("+e.message+"). Prüfe Schlüssel/Anbieter (Mistral, EU)."; }
   };
