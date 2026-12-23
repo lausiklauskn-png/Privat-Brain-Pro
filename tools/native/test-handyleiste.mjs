@@ -27,6 +27,10 @@ if (!process.env.NUR || process.env.NUR === 'Paket') {
   ok('Paket: die App-Seite verlangt kein viewport-fit=cover, die Web-App schon', /name="viewport" content="width=device-width, initial-scale=1"/.test(www) && /viewport-fit=cover/.test(await lies('index.html')));
   ok('Paket: Capacitor setzt keinen eigenen Abstand (sonst doppelt)', kap.plugins.SystemBars?.insetsHandling === 'disable', JSON.stringify(kap.plugins));
   ok('Paket: FensterRaender läuft nach super.onCreate, nur in dieser App selbst', /super\.onCreate\(state\);[^{]*if \(getClass\(\) == MainActivity\.class\) \{\s*try \{ Class\.forName\("de\.familyprojekt\.fenster\.FensterRaender"\)\.getMethod\("anInhalt"/.test(akt));
+  // Bildschirmtastatur, die nach dem Antippen selten nicht aufgeht (WPP 1.0.33, 23.12.2026)
+  const eigen = akt.match(/super\.onCreate\(state\);[^{]*if \(getClass\(\) == MainActivity\.class\) \{\n([\s\S]*?)\n        \}\n/)?.[1] || '';
+  ok('Paket: TastaturHilfe wird nach super.onCreate mit der WebView angelegt, nur in dieser App selbst', /tastaturHilfe = hilfe\.getConstructor\([^;]*\.newInstance\(this, bridge\.getWebView\(\)\);\s*tastaturBeruehrt = hilfe\.getMethod\("beruehrt"/.test(eigen) && eigen.includes('Class.forName("de.familyprojekt.fenster.TastaturHilfe")'));
+  ok('Paket: jede Berührung geht an die TastaturHilfe und unverändert weiter an die Seite', /dispatchTouchEvent\(android\.view\.MotionEvent e\) \{\s*if \(tastaturBeruehrt != null\) \{\s*try \{ tastaturBeruehrt\.invoke\(tastaturHilfe, e\); \}[\s\S]{0,240}?return super\.dispatchTouchEvent\(e\);/.test(akt));
 }
 const LAGEN = [
   ['hoch, drei Tasten', 360, 740, { top: 24, right: 0, bottom: 48, left: 0 }],

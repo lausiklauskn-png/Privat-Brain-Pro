@@ -29,6 +29,9 @@ const PAKET = [
   ['Paket wieder mit cover', 'www/index.html', 'initial-scale=1">', 'initial-scale=1, viewport-fit=cover">', 'Paket: die App-Seite'],
   ['Capacitor polstert zusätzlich', 'capacitor.config.json', '"disable"', '"css"', 'Paket: Capacitor'],
   ['FensterRaender wird nicht aufgerufen', 'android/app/src/main/java/de/familyprojekt/privatebrain/pro/MainActivity.java', '.getMethod("anInhalt"', '.getMethod("nichts"', 'Paket: FensterRaender'],
+  ['TastaturHilfe wird nicht angelegt', 'android/app/src/main/java/de/familyprojekt/privatebrain/pro/MainActivity.java', 'tastaturBeruehrt = hilfe.getMethod("beruehrt"', 'Object leer = hilfe.getMethod("beruehrt"', 'Paket: TastaturHilfe wird'],
+  ['Berührungen erreichen die TastaturHilfe nicht', 'android/app/src/main/java/de/familyprojekt/privatebrain/pro/MainActivity.java', 'tastaturBeruehrt.invoke(tastaturHilfe, e);', '', 'Paket: jede Berührung'],
+  ['Berührungen kommen nicht mehr bei der Seite an', 'android/app/src/main/java/de/familyprojekt/privatebrain/pro/MainActivity.java', 'return super.dispatchTouchEvent(e);', 'return true;', 'Paket: jede Berührung'],
 ];
 const quelle = join(process.cwd(), 'www'); let gefangen = 0, durch = 0, tot = 0;
 const einer = async ([name, datei, alt, neu, lage, zeile]) => {

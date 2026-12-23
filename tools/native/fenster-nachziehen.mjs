@@ -9,7 +9,9 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 const W = join(dirname(fileURLToPath(import.meta.url)), '..', '..'), PIN = join(W, 'tools/native/fenster-herkunft.json');
-const DATEIEN = ['android/app/src/main/java/de/familyprojekt/fenster/FensterRaender.java', 'android/app/src/test/java/de/familyprojekt/fenster/FensterRaenderTest.java'];
+const DATEIEN = ['android/app/src/main/java/de/familyprojekt/fenster/FensterRaender.java', 'android/app/src/test/java/de/familyprojekt/fenster/FensterRaenderTest.java',
+  // Bildschirmtastatur, die nach dem Antippen selten nicht aufgeht (WPP 1.0.33, 23.12.2026)
+  'android/app/src/main/java/de/familyprojekt/fenster/TastaturHilfe.java', 'android/app/src/test/java/de/familyprojekt/fenster/TastaturHilfeTest.java'];
 const sha = (b) => createHash('sha256').update(b).digest('hex'), arg = (n) => { const i = process.argv.indexOf('--' + n); return i < 0 ? null : process.argv[i + 1]; };
 if (process.argv.includes('--pruefen')) {
   const pin = JSON.parse(readFileSync(PIN, 'utf8')), falsch = DATEIEN.filter((d) => !existsSync(join(W, d)) || sha(readFileSync(join(W, d))) !== pin.dateien[d]);

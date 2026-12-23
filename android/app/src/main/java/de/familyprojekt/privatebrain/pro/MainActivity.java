@@ -7,6 +7,17 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
     private GmailAuthorization google;
     GmailAuthorization google() { return google; }
+    // Bildschirmtastatur, die nach dem Antippen selten nicht aufgeht (WPP 1.0.33): gemeinsame Klasse TastaturHilfe (tools/native/fenster-nachziehen.mjs),
+    // per Reflexion wie FensterRaender. Familienakte und Private Akte erben diese Klasse; dort bleibt sie leer.
+    private Object tastaturHilfe;
+    private java.lang.reflect.Method tastaturBeruehrt;
+    @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) {
+        if (tastaturBeruehrt != null) {
+            try { tastaturBeruehrt.invoke(tastaturHilfe, e); }
+            catch (ReflectiveOperationException fehler) { tastaturBeruehrt = null; android.util.Log.w("PrivateBrainPro", "TastaturHilfe aus", fehler); }
+        }
+        return super.dispatchTouchEvent(e);
+    }
     @Override public void onCreate(Bundle state) {
         AppNetwork.initialize(this);
         registerPlugin(ProNetworkPlugin.class);
@@ -52,6 +63,11 @@ public class MainActivity extends BridgeActivity {
         if (getClass() == MainActivity.class) {
             try { Class.forName("de.familyprojekt.fenster.FensterRaender").getMethod("anInhalt", android.app.Activity.class).invoke(null, this); }
             catch (ReflectiveOperationException e) { throw new IllegalStateException("FensterRaender fehlt im Paket", e); }
+            try {
+                Class<?> hilfe = Class.forName("de.familyprojekt.fenster.TastaturHilfe");
+                tastaturHilfe = hilfe.getConstructor(android.app.Activity.class, android.webkit.WebView.class).newInstance(this, bridge.getWebView());
+                tastaturBeruehrt = hilfe.getMethod("beruehrt", android.view.MotionEvent.class);
+            } catch (ReflectiveOperationException e) { throw new IllegalStateException("TastaturHilfe fehlt im Paket", e); }
         }
         google = new GmailAuthorization(this);
         // Leitfaden § 1.8 (Klaus 2026-10-29, wie BookLedgerPro): die WebView übernimmt sonst Androids Systemschrift (textZoom) und
