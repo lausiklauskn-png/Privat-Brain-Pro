@@ -2119,7 +2119,7 @@ function chip(t){ return `<span class="chip">${escapeHtml(t)}</span>`; }
 /* Mailtext lesbar machen (Klaus 19.11.2026): Android wandelte reine HTML-Mails samt <style>-Inhalt in Text um –
    gespeicherte Mails zeigten dann Gestaltungsregeln statt Text. Entfernt nur, was eindeutig CSS ist (Selektor {Eigenschaft: Wert}). */
 /* Unsichtbare Zeichen vor Maske und Prüfliste entfernen (Datenschutz 22.12.2026); gleiche Regel wie UNSICHTBAR in assets/maske-sicher.js. */
-function ohneUnsichtbares(text){ return String(text??"").replace(/[\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180B-\u180E\u200B-\u200F\u202A-\u202E\u2060-\u206F\u3164\uFE00-\uFE0F\uFEFF\uFFA0\uFFF9-\uFFFB\u{E0000}-\u{E007F}]/gu,""); }
+function ohneUnsichtbares(text){ return String(text??"").replace(/[\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180B-\u180E\u200B-\u200F\u202A-\u202E\u2060-\u206F\u3164\uFE00-\uFE0F\uFEFF\uFFA0\uFFF9-\uFFFB\u{E0000}-\u{E007F}]+/gu, (z, ab, ganz) => /\p{L}\p{M}*\p{Ll}\p{M}*$/u.test(ganz.slice(Math.max(0, ab - 12), ab)) && /^\p{Lu}\p{M}*\p{Ll}/u.test(ganz.slice(ab + z.length, ab + z.length + 12)) ? " " : ""); }
 function ohneUnsichtbare(text){ return ohneUnsichtbares(text).replace(/[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]/g, ' ').replace(/[\u2028\u2029\u0085]/g, '\n')
   .replace(/[\u2010-\u2012\u2212\uFE58\uFE63\uFF0D]|(?<=[\p{L}\p{N}])[\u2013-\u2015](?=[\p{L}\p{N}])/gu, '-').normalize('NFC'); }
 /** Geglättet nur zum Erkennen: Text und Zuordnung behalten das Original. Zeichengleich mit mitUrschrift() in assets/maske-sicher.js. */
@@ -2127,12 +2127,22 @@ function mitUrschrift(roh, karte, tu) {
   const glatt = ohneUnsichtbare, vorher = Object.fromEntries(Object.entries(karte).map(([k, w]) => [k, glatt(w)])), text = glatt(roh);
   const r = tu(text, vorher);
   if (r.gestoppt || (text === roh && Object.keys(karte).every((k) => karte[k] === vorher[k]))) return r;
-  // Lage jedes geglätteten Zeichens im Original: alles 1:1, nur zerlegte Umlaute werden kürzer.
+  // rein: ohne Unsichtbares, so geht der übrige Text hinaus. ort: Lage jedes Zeichens von rein im Original, damit die Zuordnung auch Unsichtbares behält.
+  const rein = ohneUnsichtbares(roh), ort = []; let o = 0, luecke = -1;
+  for (const c of roh) {
+    if (!ohneUnsichtbares(c)) { if (luecke < 0) luecke = o; } else {
+      if (luecke >= 0 && c !== ' ' && rein[ort.length] === ' ') ort.push(luecke);
+      luecke = -1; for (let i = 0; i < c.length; i++) ort.push(o + i);
+    }
+    o += c.length;
+  }
+  const original = (a, b) => (b > a ? roh.slice(ort[a], ort[b - 1] + 1) : '');
+  // Lage jedes geglätteten Zeichens in rein: alles 1:1, nur zerlegte Umlaute werden kürzer.
   const lage = []; let gebaut = '', ab = 0;
-  for (const [st] of roh.matchAll(/\P{M}\p{M}*|\p{M}+/gu)) { const n = st.normalize('NFC'); for (let i = 0; i < n.length; i++) lage.push(ab + (n.length === st.length ? i : 0)); gebaut += n; ab += st.length; }
-  lage.push(roh.length);
+  for (const [st] of rein.matchAll(/\P{M}\p{M}*|\p{M}+/gu)) { const n = st.normalize('NFC'); for (let i = 0; i < n.length; i++) lage.push(ab + (n.length === st.length ? i : 0)); gebaut += n; ab += st.length; }
+  lage.push(rein.length);
   const map = { ...r.map, ...karte }, notfall = { ...r, map };
-  if (gebaut.length !== text.length) return notfall;
+  if (gebaut.length !== text.length || ort.length !== rein.length) return notfall;
   // Ein Stück ab p wiederfinden; die Maske zieht nur Leerzeichen um Umlaute zusammen und schreibt Firmen wie in ihrer Liste.
   const ende = (s, p) => { for (const c of s.split('')) { while (p < text.length && text[p].toLowerCase() !== c.toLowerCase() && /\s/.test(text[p]) && !/\s/.test(c)) p++; if (p >= text.length || (text[p].toLowerCase() !== c.toLowerCase() && !(/\s/.test(c) && /\s/.test(text[p])))) return -1; p++; } return p; };
   const neu = new Set(Object.keys(r.map).filter((k) => !(k in karte))), nummer = (typ) => Math.max(0, ...Object.keys(map).map((k) => (k.startsWith('⟦' + typ + '-') ? parseInt(k.slice(typ.length + 2), 10) || 0 : 0))) + 1;
@@ -2140,7 +2150,7 @@ function mitUrschrift(roh, karte, tu) {
   for (const teil of r.text.split(/(⟦[A-Z][A-Z0-9_]*-\d+⟧)/)) {
     if (/^⟦/.test(teil) && teil in r.map) {
       const e = ende(r.map[teil], p); if (e < 0) return notfall;
-      const o = roh.slice(lage[p], lage[e]); let k = teil;
+      const o = original(lage[p], lage[e]); let k = teil;
       if (glatt(o) === r.map[teil]) { // dieselbe Angabe, andere Schreibweise: eigener Platzhalter, sonst käme beim Zurückführen die falsche
         const typ = teil.slice(1, teil.lastIndexOf('-')), gleich = Object.keys(map).find((x) => map[x] === o && !neu.has(x) && x.startsWith('⟦' + typ + '-'));
         if (gleich) k = gleich; else if (neu.has(teil)) { map[teil] = o; neu.delete(teil); } else { k = `⟦${typ}-${nummer(typ)}⟧`; map[k] = o; }
@@ -2149,9 +2159,30 @@ function mitUrschrift(roh, karte, tu) {
     }
     let rest = teil; const gruppe = /^⟦ICD-/.test(davor) && !text.startsWith(' [', p) && (rest.match(/^ \[[^\]\n]*\]/) || [''])[0]; if (gruppe) { aus += gruppe; rest = rest.slice(gruppe.length); }
     const e = ende(rest, p); if (e < 0) return notfall;
-    aus += roh.slice(lage[p], lage[e]); p = e;
+    aus += rein.slice(lage[p], lage[e]); p = e;
   }
   return p === text.length ? { ...r, text: aus, map } : notfall;
+}
+/** Rufnummern für Übersetzung und älteres Postfach-Fenster (Modul 25 kennt ohne Ländervorwahl keine; 23.12.2026). telefonStellen und restNummern sind zeichengleich mit assets/maske-sicher.js (Wächter). */
+function telefonStellen(text) {
+  return [...text.matchAll(/(?<![\p{L}\p{N}+]|\d[./-]|(?<=\d)(?<!\d{4}),)(?:\+[1-9]|\(0|(?<!\d )00[1-9]|0[1-9]\d{1,4} ?\/)[\d ()/-]{4,28}\d(?!\d|[.,]\d)/gu)]
+    .filter((m) => { const n = m[0].replace(/\D/g, '').length; return n >= 7 && n <= 15 && /[(/]/.test(m[0]); }).map((m) => ({ ab: m.index, bis: m.index + m[0].length, typ: 'TELEFON' }));
+}
+function restNummern(text) {
+  const aus = [];
+  for (const m of text.matchAll(/(?<![\p{L}\p{N}+])(?:\+[1-9]|00[1-9]|0[1-9]\d)\d*(?:[ /-]\d{2,})*(?![\p{L}\p{N}]|[.,]\d)/gu)) {
+    if (/\d[.,:/-]$/.test(text.slice(Math.max(0, m.index - 2), m.index)) && !/(?<!\d)\d{1,2}\.\d{1,2}\.(?:\d{4}|\d{2})?[.,:/-]?$/.test(text.slice(Math.max(0, m.index - 12), m.index))) continue;
+    let ab = m.index, bis = ab, n = 0; const fertig = () => { if (n >= 9 && n <= 15) aus.push({ ab, bis }); };
+    for (const g of m[0].matchAll(/\+?\d+/g)) {
+      if (n >= 9 && /^(?:\+|0\d\d)/.test(g[0])) { fertig(); ab = m.index + g.index; n = 0; }
+      n += g[0].replace('+', '').length; bis = m.index + g.index + g[0].length;
+    }
+    fertig();
+  }
+  return aus;
+}
+function rufNummern(text) {
+  return [...telefonStellen(text), ...restNummern(text)].map(({ ab, bis }) => ({ value: text.slice(ab, bis), type: 'TELEFON' }));
 }
 /** Prüfliste auf dem Text, wie er dasteht, und auf dem bereinigten: ein weiches Trennzeichen versteckt keine Anweisung an eine KI. */
 function kiTextPruefen(text){ const a=KiReinigung.textPruefen(text); return a.length? a : KiReinigung.textPruefen(ohneUnsichtbare(text)); }

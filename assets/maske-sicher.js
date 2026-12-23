@@ -10,28 +10,42 @@
 export const GESTOPPT = 'Platzhalterzeichen ⟦…⟧ im Text', FEHLER = 'Verdecken nicht möglich';
 
 /** Unsichtbare Zeichen entfernen. Dieselbe Regel steht als ohneUnsichtbare() in index.html (für die Fenster ohne diese Hülle; Wächter vergleicht). */
-export const UNSICHTBAR = /[\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180B-\u180E\u200B-\u200F\u202A-\u202E\u2060-\u206F\u3164\uFE00-\uFE0F\uFEFF\uFFA0\uFFF9-\uFFFB\u{E0000}-\u{E007F}]/gu;
+export const UNSICHTBAR = /[\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180B-\u180E\u200B-\u200F\u202A-\u202E\u2060-\u206F\u3164\uFE00-\uFE0F\uFEFF\uFFA0\uFFF9-\uFFFB\u{E0000}-\u{E007F}]+/gu;
+/** Steht nur Unsichtbares zwischen zwei großgeschriebenen Wörtern („Mara[ZWSP]Testfeld“), trennt es sie: Leerzeichen statt Zusammenkleben – sonst
+ *  erkannte die Maske beide Namen nicht mehr (22.12.2026). Im Wort („Brink[AD]hoff“) verschwindet es.
+ *  Ein Durchgang mit EINER Zeichenklasse und kurzem Blick daneben: ein Rückblick im Ausdruck lief bei 20000 Zeichen acht Sekunden (Hinweis FA). */
+export const ohneUnsichtbares = (text) => String(text ?? '').replace(UNSICHTBAR, (z, ab, ganz) => /\p{L}\p{M}*\p{Ll}\p{M}*$/u.test(ganz.slice(Math.max(0, ab - 12), ab)) && /^\p{Lu}\p{M}*\p{Ll}/u.test(ganz.slice(ab + z.length, ab + z.length + 12)) ? ' ' : '');
 /** Dazu: geschützte und schmale Leerzeichen → Leerzeichen, besondere Bindestriche → „-“ (Gedankenstrich nur zwischen Buchstaben/Ziffern),
  *  zerlegte Umlaute zusammensetzen. Sonst blieben Telefon, IBAN („DE02&nbsp;1203 …“) und Doppelnamen ohne Leck lesbar (Fund Datei-Organizer). */
-export const ohneUnsichtbare = (text) => String(text ?? '').replace(UNSICHTBAR, '').replace(/[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]/g, ' ').replace(/[\u2028\u2029\u0085]/g, '\n')
+export const ohneUnsichtbare = (text) => ohneUnsichtbares(text).replace(/[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]/g, ' ').replace(/[\u2028\u2029\u0085]/g, '\n')
   .replace(/[\u2010-\u2012\u2212\uFE58\uFE63\uFF0D]|(?<=[\p{L}\p{N}])[\u2013-\u2015](?=[\p{L}\p{N}])/gu, '-').normalize('NFC');
 
 /**
  * Geglättet wird nur zum Erkennen (Präzisierung HS-WPP über HS5, 22.12.2026): Text und Zuordnung behalten die besonderen Striche und
  * Leerzeichen des Originals, sonst veränderte der Rückweg Entwürfe und Dokumente. tu(glatterText, glatteZuordnung) verdeckt und gibt
- * { text, map, … } zurück; hier kommt das Original wieder an seine Stelle. roh: ohne unsichtbare Zeichen und ohne fremde ⟦⟧. Lässt sich
- * das Ergebnis nicht Zeichen für Zeichen zuordnen, gilt die geglättete Fassung. Gleiche Funktion in index.html (Wächter vergleicht).
+ * { text, map, … } zurück; hier kommt das Original wieder an seine Stelle. roh: der Text ohne fremde ⟦⟧. Unsichtbares
+ * bleibt in der Zuordnung (nur auf dem Gerät), aus dem Text an die KI kommt es heraus: darin ließen sich Anweisungen verstecken. Lässt sich das Ergebnis nicht Zeichen für Zeichen zuordnen, gilt die geglättete Fassung. Gleiche Funktion in index.html (Wächter vergleicht).
  */
 export function mitUrschrift(roh, karte, tu) {
   const glatt = ohneUnsichtbare, vorher = Object.fromEntries(Object.entries(karte).map(([k, w]) => [k, glatt(w)])), text = glatt(roh);
   const r = tu(text, vorher);
   if (r.gestoppt || (text === roh && Object.keys(karte).every((k) => karte[k] === vorher[k]))) return r;
-  // Lage jedes geglätteten Zeichens im Original: alles 1:1, nur zerlegte Umlaute werden kürzer.
+  // rein: ohne Unsichtbares, so geht der übrige Text hinaus. ort: Lage jedes Zeichens von rein im Original, damit die Zuordnung auch Unsichtbares behält.
+  const rein = ohneUnsichtbares(roh), ort = []; let o = 0, luecke = -1;
+  for (const c of roh) {
+    if (!ohneUnsichtbares(c)) { if (luecke < 0) luecke = o; } else {
+      if (luecke >= 0 && c !== ' ' && rein[ort.length] === ' ') ort.push(luecke);
+      luecke = -1; for (let i = 0; i < c.length; i++) ort.push(o + i);
+    }
+    o += c.length;
+  }
+  const original = (a, b) => (b > a ? roh.slice(ort[a], ort[b - 1] + 1) : '');
+  // Lage jedes geglätteten Zeichens in rein: alles 1:1, nur zerlegte Umlaute werden kürzer.
   const lage = []; let gebaut = '', ab = 0;
-  for (const [st] of roh.matchAll(/\P{M}\p{M}*|\p{M}+/gu)) { const n = st.normalize('NFC'); for (let i = 0; i < n.length; i++) lage.push(ab + (n.length === st.length ? i : 0)); gebaut += n; ab += st.length; }
-  lage.push(roh.length);
+  for (const [st] of rein.matchAll(/\P{M}\p{M}*|\p{M}+/gu)) { const n = st.normalize('NFC'); for (let i = 0; i < n.length; i++) lage.push(ab + (n.length === st.length ? i : 0)); gebaut += n; ab += st.length; }
+  lage.push(rein.length);
   const map = { ...r.map, ...karte }, notfall = { ...r, map };
-  if (gebaut.length !== text.length) return notfall;
+  if (gebaut.length !== text.length || ort.length !== rein.length) return notfall;
   // Ein Stück ab p wiederfinden; die Maske zieht nur Leerzeichen um Umlaute zusammen und schreibt Firmen wie in ihrer Liste.
   const ende = (s, p) => { for (const c of s.split('')) { while (p < text.length && text[p].toLowerCase() !== c.toLowerCase() && /\s/.test(text[p]) && !/\s/.test(c)) p++; if (p >= text.length || (text[p].toLowerCase() !== c.toLowerCase() && !(/\s/.test(c) && /\s/.test(text[p])))) return -1; p++; } return p; };
   const neu = new Set(Object.keys(r.map).filter((k) => !(k in karte))), nummer = (typ) => Math.max(0, ...Object.keys(map).map((k) => (k.startsWith('⟦' + typ + '-') ? parseInt(k.slice(typ.length + 2), 10) || 0 : 0))) + 1;
@@ -39,7 +53,7 @@ export function mitUrschrift(roh, karte, tu) {
   for (const teil of r.text.split(/(⟦[A-Z][A-Z0-9_]*-\d+⟧)/)) {
     if (/^⟦/.test(teil) && teil in r.map) {
       const e = ende(r.map[teil], p); if (e < 0) return notfall;
-      const o = roh.slice(lage[p], lage[e]); let k = teil;
+      const o = original(lage[p], lage[e]); let k = teil;
       if (glatt(o) === r.map[teil]) { // dieselbe Angabe, andere Schreibweise: eigener Platzhalter, sonst käme beim Zurückführen die falsche
         const typ = teil.slice(1, teil.lastIndexOf('-')), gleich = Object.keys(map).find((x) => map[x] === o && !neu.has(x) && x.startsWith('⟦' + typ + '-'));
         if (gleich) k = gleich; else if (neu.has(teil)) { map[teil] = o; neu.delete(teil); } else { k = `⟦${typ}-${nummer(typ)}⟧`; map[k] = o; }
@@ -48,7 +62,7 @@ export function mitUrschrift(roh, karte, tu) {
     }
     let rest = teil; const gruppe = /^⟦ICD-/.test(davor) && !text.startsWith(' [', p) && (rest.match(/^ \[[^\]\n]*\]/) || [''])[0]; if (gruppe) { aus += gruppe; rest = rest.slice(gruppe.length); }
     const e = ende(rest, p); if (e < 0) return notfall;
-    aus += roh.slice(lage[p], lage[e]); p = e;
+    aus += rein.slice(lage[p], lage[e]); p = e;
   }
   return p === text.length ? { ...r, text: aus, map } : notfall;
 }
@@ -58,57 +72,6 @@ const klammern = (text) => text.replace(/\[\[([A-Z][A-Z0-9_]*_\d+)\]\]/g, '($1)'
 export const entschaerfen = (text) => klammern(ohneUnsichtbare(text));
 
 /**
- * Straßen mit eigenem Straßenwort („Karl-Marx-Straße 5“, „Lange Straße 7“, „Straße des 17. Juni 5“, „Platz der Einheit 2“) ließ die gepinnte Maske
- * ohne Leck lesbar, denn sie verlangt das Straßenwort klein (Fund Private Akte und Datei-Organizer über HS5, 22.12.2026). Regel wie strassenSuchen in
- * der Familienakte #471; kommt die Maske mit dieser Regel hier an, kann der Teil weg. Kein verschachteltes Muster: vom Straßenwort aus höchstens
- * 120 Zeichen zurück, Teil für Teil. Rückgabe: Stellen { ab, bis }. Ohne Hausnummer bleibt es lesbar („Karl-Marx-Straße ist gesperrt“).
- */
-const STRASSENWORT = /(?<![\p{L}\p{N}])(?:Straße|Strasse|STRASSE|STRAßE|straße|strasse|Str|STR|str|Weg|WEG|Allee|ALLEE|Platz|PLATZ|Gasse|GASSE|Ring|RING|Damm|DAMM|Ufer|UFER|Chaussee|CHAUSSEE)(?!\p{L})\.?/gu;
-const HAUSNUMMER = '(?!(?:19|20)\\d{2}(?!\\d))\\d{1,4}(?:[ \\t]?[a-zA-Z](?![\\p{L}\\p{N}]))?(?:[ \\t]?[-/][ \\t]?\\d{1,4}[a-zA-Z]?(?![\\p{L}\\p{N}]))?(?![\\p{L}\\p{N}]|[.,:](?!\\d{5}[ \\t]+\\p{Lu})\\d|\\.[ \\t]*\\p{L}|[ \\t]*(?:%|€|Euro|EUR|Uhr|Prozent|Stück|Meter|km|m|cm|Tage?|Wochen?|Monate?|Jahre?|Stunden?|Minuten?|Personen|Plätze|von|bis)(?![\\p{L}]))';
-const NUMMER_DANACH = new RegExp(`^[ \\t]?${HAUSNUMMER}`, 'u'), ZUSATZ_DANACH = new RegExp(`^[ \\t]+(?:der|des|dem|am|an der|an den|zum|zur|von)[ \\t]+(?:\\d{1,2}\\.[ \\t]+)?\\p{Lu}[\\p{L}-]{1,40}(?:[ \\t]+\\p{Lu}[\\p{L}-]{1,40})?[ \\t]+${HAUSNUMMER}`, 'u');
-const KEIN_VORWORT = new Set('der die das den dem des ein eine einen einem einer eines dieser diese dieses diesen diesem jeder jede jedes im am in an auf auch ab aus bei beim zum zur vom von mit nach und oder unser unsere ihr ihre mein meine sein seine kein keine erster erste zweiter zweite dritter dritte letzter letzte nächster nächste freier freie herr herrn frau familie wohnhaft anschrift adresse straße strasse platz weg etage tel telefon'.split(' '));
-const KEINE_STRASSE = /^(?:arbeits|zahlungs|anlage|tabelle|seite|stufe|woche|punkt|abschnitt|kapitel|rang|sitz|steh|stell|park|raum|zimmer|gleis|halle)$|(?:ungs|eits|ions|täts|dienst|schul|rechts|nummer|datum|zeichen|jahr|tag)$/iu;
-export function strassenStellen(text) {
-  const aus = [];
-  for (const m of text.matchAll(STRASSENWORT)) {
-    const i = m.index, ende = i + m[0].length, nach = text.slice(ende, ende + 140), vor = text.slice(Math.max(0, i - 120), i);
-    let ab = i, teile = 0, woerter = 0;
-    for (let q = vor.length; q > 0 && vor[q - 1] === '-' && teile < 8; teile++) { let k = q - 1; while (k > 0 && /[\p{L}.]/u.test(vor[k - 1])) k--; if (k === q - 1) break; ab = i - (vor.length - k); q = k; }
-    const verbunden = ab < i, erstes = text.slice(ab, i).split('-')[0];
-    for (let q = vor.length - (i - ab); q > 1 && /[ \t]/.test(vor[q - 1]) && woerter < 3; woerter++) {
-      let k = q - 1; while (k > 0 && /[\p{L}.-]/u.test(vor[k - 1])) k--;
-      const w = vor.slice(k, q - 1);
-      if (!/^\p{Lu}[\p{L}.-]*$/u.test(w) || (/[.!?]$/.test(w) && w.length > 4) || KEIN_VORWORT.has(w.toLocaleLowerCase('de')) || (k > 0 && /[\p{N}@_/⟧]/u.test(vor[k - 1]))) break;
-      ab = i - (vor.length - k); q = k;
-    }
-    const nummer = NUMMER_DANACH.exec(nach) || (/^\p{Lu}/u.test(m[0]) ? ZUSATZ_DANACH.exec(nach) : null); if (!nummer) continue;
-    const zusatz = /\p{L}{2}/u.test(nummer[0]);
-    if ((/^\p{Ll}/u.test(m[0]) && !verbunden) || (!zusatz && ab === i)) continue; // „die straße 5“, „auf Platz 1“
-    if (!zusatz && verbunden && !woerter && teile === 1 && KEINE_STRASSE.test(erstes)) continue; // „Arbeits-Platz 3“
-    if (aus.length && aus.at(-1).bis > ab) continue;
-    aus.push({ ab, bis: ende + nummer[0].length, typ: 'ADRESSE' });
-  }
-  return aus;
-}
-
-/**
- * Bindestriche, an denen sich zwei Muster der gepinnten Maske festlaufen: jeder verdoppelt die Rechenzeit, „Rechnung “ und 40 Striche dauerten zwölf
- * Sekunden (gemessen 22.12.2026). Für die Dauer der Maske steht dort ein Zeichen aus dem privaten Bereich, danach wieder der Strich; Längen bleiben.
- * Reihen ab drei Strichen ganz, sonst in einer Wortfolge spätestens jeder vierzehnte, möglichst nicht zwischen zwei Großgeschriebenen (Doppelnamen).
- * Dazu die Lücke vor einem Betrag: „Parkplatz 20,00 EUR“ ist keine Hausnummer.
- */
-const STRICH = '\uE000', LUECKE = '\uE001';
-export function bremsenLoesen(text) {
-  return text.replace(/-{3,}/g, (z) => STRICH.repeat(z.length))
-    .replace(/[\p{L}.-]+(?: [\p{L}.-]+)*/gu, (lauf) => {
-      if (lauf.split('-').length <= 13) return lauf;
-      let n = 0; return lauf.replace(/-/g, (z, i) => { n++; if (n < 10 || (n < 14 && /\p{Lu}/u.test(lauf[i + 1] || ''))) return z; n = 0; return STRICH; });
-    })
-    .replace(/(?<=(?:straße|strasse|str\.|weg|allee|platz|gasse|ring|damm|ufer|chaussee)) (?=\d{1,4}(?:[.,]\d{2})?[ \t]*(?:%|€|Euro|EUR|Uhr|Prozent)(?!\p{L}))/gu, LUECKE);
-}
-const bremsenZurueck = (t) => t.replaceAll(STRICH, '-').replaceAll(LUECKE, ' ').replaceAll('\uE002', ',');
-
-/**
  * Telefonnummern mit Klammer oder Schrägstrich ohne „Tel.“ davor – „+49 (0) 4321 987654“, „(04321) 987654“, „04321 / 98 76 54“ – kennt weder Modul 25
  * noch die Maske (Fund HS-WPP über HS5, 22.12.2026). Nur mit Vorwahl (+49, 0049, (0…), 0… /) und 7 bis 15 Ziffern; ein Muster ohne Verschachtelung.
  * Nie mitten in einer Ziffernfolge anfangen: „DE89 3704 0044 0532 …“ bleibt eine IBAN.
@@ -116,6 +79,25 @@ const bremsenZurueck = (t) => t.replaceAll(STRICH, '-').replaceAll(LUECKE, ' ').
 export function telefonStellen(text) {
   return [...text.matchAll(/(?<![\p{L}\p{N}+]|\d[./-]|(?<=\d)(?<!\d{4}),)(?:\+[1-9]|\(0|(?<!\d )00[1-9]|0[1-9]\d{1,4} ?\/)[\d ()/-]{4,28}\d(?!\d|[.,]\d)/gu)]
     .filter((m) => { const n = m[0].replace(/\D/g, '').length; return n >= 7 && n <= 15 && /[(/]/.test(m[0]); }).map((m) => ({ ab: m.index, bis: m.index + m[0].length, typ: 'TELEFON' }));
+}
+
+/**
+ * Rufnummern, die die Maske stehen ließ: am Satzende („0171 9876543.“, auch vor „.“ mit Anführungszeichen oder „..“), wenn direkt davor Komma, Strich, Datum oder
+ * eine Zahl steht (Fund über HS5, 23.12.2026). Läuft NACH der Maske über ihr Ergebnis, damit IBAN, Konto und Aktenzeichen schon verdeckt sind. Ab Vorwahl
+ * (0…, 00…, +…), 9 bis 15 Ziffern. Nie hinter Ziffer und Zeichen („2026-0012345678“, „1,0123…“), außer das ist ein Datum. Zwei Nummern hintereinander sind zwei.
+ */
+export function restNummern(text) {
+  const aus = [];
+  for (const m of text.matchAll(/(?<![\p{L}\p{N}+])(?:\+[1-9]|00[1-9]|0[1-9]\d)\d*(?:[ /-]\d{2,})*(?![\p{L}\p{N}]|[.,]\d)/gu)) {
+    if (/\d[.,:/-]$/.test(text.slice(Math.max(0, m.index - 2), m.index)) && !/(?<!\d)\d{1,2}\.\d{1,2}\.(?:\d{4}|\d{2})?[.,:/-]?$/.test(text.slice(Math.max(0, m.index - 12), m.index))) continue;
+    let ab = m.index, bis = ab, n = 0; const fertig = () => { if (n >= 9 && n <= 15) aus.push({ ab, bis }); };
+    for (const g of m[0].matchAll(/\+?\d+/g)) {
+      if (n >= 9 && /^(?:\+|0\d\d)/.test(g[0])) { fertig(); ab = m.index + g.index; n = 0; }
+      n += g[0].replace('+', '').length; bis = m.index + g.index + g[0].length;
+    }
+    fertig();
+  }
+  return aus;
 }
 
 /**
@@ -144,50 +126,6 @@ const kommaZurueck = (x) => (typeof x === 'string' ? x.replaceAll(KOMMA, ',') : 
  */
 const ENDUNG = '(?:pdf|docx?|odt|rtf|txt|md|pages|eml|msg|html?|xml|json|csv|xlsx?|ods|pptx?|odp|jpe?g|png|gif|webp|hei[cf]|tiff?|bmp|svg|mp[34]|m4a|wav|ogg|mov|avi|zip|7z|rar|ics|vcf|p7[ms]|asc)';
 const MIT_ENDUNG = new RegExp(`[\\p{L}\\p{N})]\\.${ENDUNG}(?![\\p{L}\\p{N}])`, 'iu'), PUNKT_ENDUNG = new RegExp(`\\.(?=${ENDUNG}(?![\\p{L}\\p{N}]))`, 'giu');
-/** Vornamen aus maske.ts der Familienakte dba6a8c (2.28.137), unverändert. Die Maske dieser Fassung hält zwei beliebige große Wörter für einen Namen; in Dateinamen träfe
- *  das fast jeden („Urlaub_Ostsee.pdf“). Darum zählt ein solcher unsicherer Fund dort nicht; dafür gilt Vorname und ein oder zwei große Wörter danach („Mara_Testfeld“). Entfällt mit der neuen Maske (1.0.79). */
-const VORNAMEN = new Set(`aaron achim ada adam adelheid adem adrian adriana agathe agnes ahmed ahmet aida aileen alan albert albrecht alena alessia alessandro alex alexa alexander alexandra
-alexandru alexej alfons alfred ali alia alice alicia alina alisa allan alma alois alwin amalia amanda amelie amina amir amira ana anastasia andre andré andrea andreas
-andrej andrzej andy anette angela angelika angelina anika anita anja anna annabell anne annegret anneke anneliese annelie annemarie annett annette annika ansgar antje
-anton antonia antonio apollonia ariane arian arif arndt arne arno arnold arthur artur arved asad ashley astrid axel aylin ayse ayşe balthasar barbara bärbel bartosz
-bastian beate beatrice beatrix ben benedikt benjamin bennet benno bent bernadette bernard bernd bernhard bert berta bertha bertold bertram bettina bianca bilal birgit
-birte birthe björn bodo boris brigitta brigitte britt britta bruno burkhard camilla carina carl carla carlo carlos carmen carola carolin carolina caroline carsten caspar
-catharina cathrin cecilia celina celine cem charlotte chiara chris christa christel christian christiane christina christine christof christoph christopher clara clarissa
-claudia claus clemens conny constantin constanze cora cordula corina corinna cornelia cornelius cosima dagmar damian dana daniel daniela dariusz david davide deborah
-denise dennis denis derya detlef detlev diana dieter dietmar dietrich dilara dimitri dirk dominic dominik dominique dora doreen doris dorit dorothea dorothee ebru eckart
-eckhard edda edeltraud edgar edith eduard edwin egon ehsan eike ekkehard elena eleni eleonore elfriede elena elias elif elina elisa elisabeth elke ella ellen elli elmar
-elsa else elvira emanuel emil emilia emilie emily emine emma emre enno enrico erhard eric erich erik erika erkan erna erwin esra esther eugen eva eveline evelyn ewa ewald
-fabian fabienne fatima fatma felicitas felix ferdinand fernando finja finn fiona florian folkert frank franz franziska frauke fred frederik frederike frieda friedel
-friedemann friederike friedhelm friedrich fritz gabi gabriel gabriela gabriele galina georg georgios gerald gerd gerda gerhard gerlinde germaine gernot gero gerrit
-gertraud gertrud gesa gesine gina giovanni gisela giuseppe gitta gottfried götz grażyna greta grete gudrun guido günter günther gunnar gustav hakan halina hanna hannah
-hannelore hannes hans hansjörg harald harry hartmut hasan hatice hauke hedda hedwig heidemarie heidi heidrun heike heiko heiner heino heinrich heinz helene helena helga
-hella helge hellmut helmut helmuth henning henri henriette henrik henry herbert heribert hermann hermine herta hertha hilde hildegard hiltrud holger horst hubert hubertus
-hugo hülya hussein ibrahim ida igor ilona ilse ilka ilva imke ina ines inga inge ingeborg ingo ingrid insa irene irina irma irmgard irmtraud isabel isabell isabella
-isabelle ismail ivan ivana ivo iwan jaqueline jacqueline jakob jakub jan jana janina janine janna janne jannik jannis jannes jaroslaw jasmina jasper jean jeanette jella
-jennifer jenny jens jeremias jerzy jessica jessika jette joachim joana jochen joel johan johann johanna johannes jolanta jonas jonathan jonna jörg jörn josef josefa
-josefine josephine joseph joshua juan judith jule julia julian juliana juliane julius juri jürgen jurij jutta justin justus kai karen karim karin karina karl karla
-karlheinz karola karolin karolina karoline karsten kaspar katarina katarzyna käte käthe katharina kathleen kathrin kati katja katrin kay kemal kerstin kevin kilian kim
-kirsten kjell klaas klara klaus knut konrad konstantin konstanze korbinian kornelia krystyna kristian kristin kristina krzysztof kurt lara larissa lars lasse laura
-laurenz laurin lea leah leander lena leni lennard lennart leo leon leona leonard leonhard leonie leonore leopold leyla liane lidia lilian liliana lilli lilly lina linda
-linnea linus lisa lisbeth liselotte lorena lorenz lotta lotte louis louisa louise luca lucas lucia lucie ludger ludmila ludwig luis luisa luise luka lukas lutz lydia
-madeleine magda magdalena maik maike maja makbule malgorzata malte malwina mandy manfred manja manuel manuela mara marc marcel marcin marco marcus marek mareike maren
-margarete margaretha margit margitta margot margrit margret maria marian mariana marianne marie marieke mariele marija marika marina mario marion marisa marita marius
-mariusz marko markus marlen marlene marlies marlis marta martha marthe martin martina marvin mathias mathilda mathilde matteo matthias mattis maurice max maxi maximilian
-maximiliane maya mechthild mehmet meike melanie melina melissa meral merle merlin merve meta metin mia micha michael michaela michail michal michel michelle miguel mike
-mikhail milan milena mila minna mira miriam mirko mirjam mohamed mohammad mohammed mona monika moritz muhammed murat mustafa myriam nadine nadja nancy natalia natalie
-natascha nele nelli nermin nick niclas nico nicola nicolas nicole niels nikita niklas niko nikola nikolai nikolaus nils nina nino noah noel nora norbert nuray nuri oktay
-olaf ole oleg olga oliver olivia omar onno orhan ortrud ortwin oskar osman oswald otmar ottilie otto özlem pablo pascal patricia patrick patrizia paul paula paulina
-pauline pavel pawel peer peter petra philine philip philipp phillip pia pierre piotr rabea rafael raik raimund rainer ralf ralph ramona raphael raphaela rasmus rebecca
-rebekka regina regine reiner reinhard reinhardt reinhold renate rené renee ricarda ricardo richard rita rieke robert roberto robin roderich roger roland rolf romina romy
-ronald ronja ronny rosalie rosemarie rosina roswitha rüdiger rudi rudolf rupert ruth sabine sabrina salome salvatore samira samuel sandra sandro sara sarah sascha saskia
-sebastian selin selina selma semra serdar sergej sergio serkan sibylle siegbert siegfried sieglinde siegmund siegrid sigmund sigrid silas silja silke silvana silvia
-silvio simon simona simone sina sinan snežana sofia sofie solveig sönke sonja sophia sophie sören stefan stefanie steffen steffi stella stephan stephanie steve steven
-stjepan stine susan susann susanna susanne suse sven svenja svetlana swantje swen sybille sylke sylvia sylwia tabea tamara tanja tarek tatjana tessa thea theodor theo
-theresa therese theresia thies thilo thomas thore thorben thorge thorsten tilda till tillmann tilman tilo tim timm timo timon tina tino tjark tjorben tobias tom tomas
-tomasz toni tore torben torge torsten traute traudel trude udo ulf uli ulla ulrich ulrike ursel ursula uschi uta ute utz uwe valentin valentina valerie vanessa vasile
-vera verena verona veronika vicky victor viktor viktoria vincent vinzenz viola vitali vivian vivien volker volkmar walburga waldemar walter waltraud waltraut wanda werner
-wiebke wieland wilfried wilhelm wilhelmine willi willy wilma winfried witold wladimir wojciech wolf wolfgang wolfram wulf xaver yannick yannik yannis yasemin yasmin yusuf
-yvonne zbigniew zeynep zoe zofia`.split(/\s+/));
 function dateiGlatt(wort) {
   const namen = MIT_ENDUNG.test(wort);
   let w = wort.replace(PUNKT_ENDUNG, '\n').replace(/(?<!\d)(\d{4})_(\d{2})_(\d{2})(?!\d)|(?<!\d)(\d{2})_(\d{2})_(\d{4})(?!\d)/g, (z) => z.replace(/_/g, '-')).replace(/_/g, ' ').replace(/(?<!\d)[\\/]|[\\/](?!\d)/g, '\n');
@@ -213,18 +151,11 @@ export function dateiStellen(text, erkennen, zurueck = (x) => x) {
     for (; i < worte.length && worte[i].ab < b; i++) { dazu(text.slice(p, worte[i].ab)); dazu(dateiGlatt(text.slice(worte[i].ab, worte[i].bis))); }
     dazu(text.slice(p, b)); lage.push(b, b); glatt += '\n\n';
   }
-  const aus = zuordnen(glatt, lage, worte, erkennen(glatt), zurueck);
-  for (const m of glatt.matchAll(/(?<![\p{L}\p{N}])\p{Lu}\p{L}+/gu)) {
-    if (!VORNAMEN.has(m[0].toLocaleLowerCase('de'))) continue;
-    const nach = /^(?: (?:von|van|de|zu|der|den))* \p{Lu}\p{L}+(?: \p{Lu}\p{L}+)?/u.exec(glatt.slice(m.index + m[0].length, m.index + 120)); if (!nach) continue;
-    const e = m.index + m[0].length + nach[0].length, ab = lage[m.index], bis = lage[e - 1] + 1;
-    if (worte.some((w) => ab < w.bis && bis > w.ab) && !aus.some((x) => ab < x.bis && bis > x.ab)) aus.push({ ab, bis, typ: 'NAME', klar: glatt.slice(m.index, e) });
-  }
-  return aus;
+  return zuordnen(glatt, lage, worte, erkennen(glatt), zurueck);
 }
 
 /** Ergebnis der Maske auf dem geglätteten Text Zeichen für Zeichen den Stellen im Original zuordnen; lage[i] = Ort des Zeichens i. Klappt es nicht, gelten alle worte ganz. */
-function zuordnen(glatt, lage, worte, r, zurueck, spalten = false) {
+function zuordnen(glatt, lage, worte, r, zurueck) {
   const ganz = () => worte.map(({ ab, bis }) => ({ ab, bis, typ: 'NAME', klar: '' }));
   if (!r || !r.map || r.schonPseudonymisiert !== false || r.gestoppt) return ganz();
   const weiter = (s, p) => { for (const c of s.split('')) { if (/\s/.test(c)) { if (/\s/.test(glatt[p] || '')) p++; continue; } while (/\s/.test(glatt[p] || '')) p++; if ((glatt[p] || '').toLowerCase() !== c.toLowerCase()) return -1; p++; } return p; };
@@ -233,10 +164,7 @@ function zuordnen(glatt, lage, worte, r, zurueck, spalten = false) {
     if (/^⟦/.test(teil) && teil in r.map) {
       const wert = r.map[teil]; while (/\s/.test(glatt[p] || '') && !/^\s/.test(wert)) p++;
       const e = weiter(wert, p); if (e < 0) return ganz();
-      const ab = lage[p], bis = lage[e - 1] + 1; if (worte.some((w) => ab < w.bis && bis > w.ab)) {
-        const unsicher = (r.unsicher || []).some((x) => x.replace(/\s+/g, ' ') === wert.replace(/\s+/g, ' '));
-        if (!unsicher || spalten) aus.push({ ab, bis, typ: teil.slice(1, teil.lastIndexOf('-')), klar: glatt.slice(p, e) });
-      }
+      const ab = lage[p], bis = lage[e - 1] + 1; if (worte.some((w) => ab < w.bis && bis > w.ab)) aus.push({ ab, bis, typ: teil.slice(1, teil.lastIndexOf('-')), klar: glatt.slice(p, e) });
       p = e; icd = teil.startsWith('⟦ICD-'); continue;
     }
     if (/^⟦/.test(teil) && !glatt.startsWith(teil, p)) teil = zurueck(teil);
@@ -270,7 +198,7 @@ export function spaltenStellen(text, erkennen, zurueck = (x) => x) {
     glatt += '\n'; lage.push(nr + z.length);
   }
   if (!zellen.length) return [];
-  const aus = zuordnen(glatt, lage, zellen, erkennen(glatt), zurueck, true), namen = aus.filter((x) => /^(?:NAME|PERSON)$/.test(x.typ));
+  const aus = zuordnen(glatt, lage, zellen, erkennen(glatt), zurueck), namen = aus.filter((x) => /^(?:NAME|PERSON)$/.test(x.typ));
   const trifft = (z) => namen.some((x) => x.ab < z.bis && x.bis > z.ab), klarZeilen = new Set(zellen.filter(trifft).map((z) => z.zeile));
   for (const z of zellen) {
     if (trifft(z) || !klarZeilen.has(z.zeile)) continue;
@@ -281,21 +209,58 @@ export function spaltenStellen(text, erkennen, zurueck = (x) => x) {
 }
 
 /**
- * Rufnummern, die die Maske stehen ließ: am Satzende („0171 9876543.“, auch vor „.“ mit Anführungszeichen oder „..“), wenn direkt davor Komma, Strich, Datum oder
- * eine Zahl steht (Fund über HS5, 23.12.2026). Läuft NACH der Maske über ihr Ergebnis, damit IBAN, Konto und Aktenzeichen schon verdeckt sind. Ab Vorwahl
- * (0…, 00…, +…), 9 bis 15 Ziffern. Nie hinter Ziffer und Zeichen („2026-0012345678“, „1,0123…“), außer das ist ein Datum. Zwei Nummern hintereinander sind zwei.
+ * Personentabellen (Fund Private Akte über HS5, 23.12.2026): mit „ · “, „ – “ oder „ / “ zwischen den Spalten kannte die Maske die Tabelle nicht, Namen außerhalb
+ * der Vornamenliste und Geburtstage blieben ohne Leck lesbar; ohne Kopfzeile auch bei Tab, | und Semikolon. Nur zum Erkennen steht dort „ | “ (gleich lang).
+ * Dazu: Ist in einer Spalte ein Feld ein Name, sind gleich gebaute Felder derselben Spalte auch einer; ein Datum in einer Zeile mit Namen gilt als Geburtstag,
+ * wenn es mindestens drei Jahre her ist (jüngere Daten sind meist Rechnung oder Termin – Grenze: kleine Kinder ohne Kopfzeile).
  */
-export function restNummern(text) {
-  const aus = [];
-  for (const m of text.matchAll(/(?<![\p{L}\p{N}+])(?:\+[1-9]|00[1-9]|0[1-9]\d)\d*(?:[ /-]\d{2,})*(?![\p{L}\p{N}]|[.,]\d)/gu)) {
-    if (/\d[.,:/-]$/.test(text.slice(Math.max(0, m.index - 2), m.index)) && !/(?<!\d)\d{1,2}\.\d{1,2}\.(?:\d{4}|\d{2})?[.,:/-]?$/.test(text.slice(Math.max(0, m.index - 12), m.index))) continue;
-    let ab = m.index, bis = ab, n = 0; const fertig = () => { if (n >= 9 && n <= 15) aus.push({ ab, bis }); };
-    for (const g of m[0].matchAll(/\+?\d+/g)) {
-      if (n >= 9 && /^(?:\+|0\d\d)/.test(g[0])) { fertig(); ab = m.index + g.index; n = 0; }
-      n += g[0].replace('+', '').length; bis = m.index + g.index + g[0].length;
-    }
-    fertig();
+const SPALTE = / [·•–—/|] |[ ]?;[ ]|[ ]?\t[ ]?/g, DATUM = /^(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})$|^(\d{4})-(\d{2})-(\d{2})$/;
+export function tabellenStellen(text, erkennen, zurueck = (x) => x, jahr = new Date().getFullYear()) {
+  const zeilen = [], lage = []; let glatt = '', nummer = 0, vorher = -2;
+  for (const m of text.matchAll(/[^\n]*(?:\n|$)/g)) {
+    if (!m[0]) break; nummer++;
+    const z = m[0].replace(/\n$/, ''), felder = []; let p = 0;
+    if (z.length > 600) continue;
+    for (const s of z.matchAll(SPALTE)) { felder.push({ ab: m.index + p, bis: m.index + s.index }); p = s.index + s[0].length; }
+    if (!felder.length) continue;
+    felder.push({ ab: m.index + p, bis: m.index + z.length });
+    for (const f of felder) { while (f.ab < f.bis && /\s/.test(text[f.ab])) f.ab++; while (f.bis > f.ab && /\s/.test(text[f.bis - 1])) f.bis--; f.t = text.slice(f.ab, f.bis); }
+    const block = zeilen.length && vorher === nummer - 1 && zeilen.at(-1).felder.length === felder.length ? zeilen.at(-1).block : zeilen.length;
+    if (zeilen.length && block !== zeilen.at(-1).block) { glatt += '\n'; lage.push(m.index); }
+    zeilen.push({ felder, block }); vorher = nummer;
+    glatt += z.replace(/ [·•–—/] /g, ' | ') + '\n'; for (let k = 0; k <= z.length; k++) lage.push(m.index + k);
+    if (zeilen.length > 2000) break;
   }
+  if (!zeilen.length) return [];
+  const alle = zeilen.flatMap((z) => z.felder.filter((f) => f.t)), aus = zuordnen(glatt, lage, alle, erkennen(glatt), zurueck);
+  const name = (f) => aus.some((x) => /^(?:NAME|PERSON)$/.test(x.typ) && x.ab < f.bis && x.bis > f.ab), da = (f) => aus.some((x) => x.ab < f.bis && x.bis > f.ab);
+  for (const b of new Set(zeilen.map((z) => z.block))) {
+    const teil = zeilen.filter((z) => z.block === b), spalten = teil[0].felder.length;
+    for (let i = 0; i < spalten; i++) if (teil.some((z) => name(z.felder[i])))
+      for (const { felder } of teil) { const f = felder[i], klar = f.t.replace(/[.,;:]+$/, ''); if (ZELLE.test(f.t) && !KEINE_PERSON.test(klar) && !da(f)) aus.push({ ab: f.ab, bis: f.ab + klar.length, typ: 'NAME', klar }); }
+    for (const { felder } of teil) if (felder.some(name)) for (const f of felder) {
+      const d = DATUM.exec(f.t.replace(/^(?:geb\.?|geboren(?: am)?|\*) ?/i, '')); if (!d || da(f)) continue;
+      const j = Number(d[3] || d[4]), voll = j < 100 ? (j > jahr % 100 ? 1900 + j : 2000 + j) : j;
+      if (voll <= jahr - 3 || /^(?:geb|\*)/i.test(f.t)) aus.push({ ab: f.ab, bis: f.bis, typ: 'GEBURTSDATUM', klar: f.t });
+    }
+  }
+  return aus;
+}
+
+/** „Sehr geehrte Frau von der Heide“ und „⟦NAME-1⟧ von der Heide“ (Vorname verdeckt, Nachname nicht): Nachname mit Vorwort (ebd.). Nie „⟦NAME-1⟧ von der Sparkasse“. */
+const VORWORT = '(?:(?:von|vom|van|zu|zur|zum|ten|ter|de|del|della|di|du|le|la)(?:[ \\t]+(?:und[ \\t]+zu|der|den|dem|het|de|la|zu))?)', KEIN_ADEL = /^(?:Hause?|Hand|Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag|Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember|Anfang|Ende|Mitte|Seiten?|Firma|Stadt|Gemeinde|Polizei|Bank|Post|Bahn|Kita|Arzt|Ärztin|Arbeit|Familie|Mutter|Vater|Nachbarn?|Nachbarin|Kollegen?|Kollegin|Chefin?|Verein|Vorstand|Mieter|Vermieter|Prüfung|Besprechung|Termin|Uhr|Tag|Woche|Monat|Jahr)$|(?:kasse|bank|amt|schule|haus|ung|heit|keit|schaft|verein|gericht|zentrum|praxis|büro|gmbh|werk|werke|firma|klinik)$/i;
+const ADEL_ANREDE = new RegExp(`(?<!\\p{L})(?:Herrn?|Frau|Familie|Fam\\.)[ \\t]+(?:(?:Dr|Prof)\\.[ \\t]+)*(${VORWORT}[ \\t]+(\\p{Lu}[\\p{L}-]+))(?![\\p{L}])`, 'gu');
+const ADEL_REST = new RegExp(`(⟦(?:NAME|PERSON)-\\d+⟧)([ \\t]+${VORWORT}[ \\t]+(\\p{Lu}[\\p{L}-]+))(?![\\p{L}])`, 'gu');
+export const adelStellen = (text) => [...text.matchAll(ADEL_ANREDE)].filter((m) => !KEIN_ADEL.test(m[2])).map((m) => { const ab = m.index + m[0].length - m[1].length; return { ab, bis: ab + m[1].length, typ: 'NAME', klar: m[1] }; });
+
+/** Werte, die eine ganze Unterlage verraten hat (Geburtstag aus einer Tabelle, Aktenzeichen …): im Ausschnitt ohne Zusammenhang gelten sie wortgleich weiter. */
+export function werteStellen(text, werte = []) {
+  const aus = [], alle = werte.flatMap((x) => { // derselbe Geburtstag auch als 1975-11-04, 4.11.1975, 04.11.75 (die Lagezeile nennt das Datum anders als der Brief)
+    const d = x.typ === 'GEBURTSDATUM' && DATUM.exec(x.wert); if (!d || (d[3] || d[4]).length < 4) return [x];
+    const [j, m, tag] = d[4] ? [d[4], +d[5], +d[6]] : [d[3], +d[2], +d[1]], z = (n) => String(n).padStart(2, '0');
+    return [...new Set([x.wert, `${z(tag)}.${z(m)}.${j}`, `${tag}.${m}.${j}`, `${z(tag)}.${z(m)}.${j.slice(2)}`, `${j}-${z(m)}-${z(tag)}`])].map((wert) => ({ typ: x.typ, wert }));
+  });
+  for (const { typ, wert } of alle) { if (!wert || wert.length < 3) continue; for (let ab = text.indexOf(wert); ab >= 0; ab = text.indexOf(wert, ab + wert.length)) { const bis = ab + wert.length; if (!/[\p{L}\p{N}]/u.test(text[ab - 1] || '') && !/[\p{L}\p{N}]/u.test(text[bis] || '')) aus.push({ ab, bis, typ, klar: wert }); } }
   return aus;
 }
 
@@ -306,22 +271,18 @@ function merker(map, typ, w) {
   return k;
 }
 
-/** Maske mit allem davor und danach. Straßen und Telefonnummern stehen währenddessen als ⟦S1⟧ da (wie Firmen als ⟦F1⟧), dann als ⟦ADRESSE-n⟧, ⟦TELEFON-n⟧. */
-function maskiereMitSchutz(maskieren, P, text, profil, map, firmen) {
-  const sub = (x) => maskiereMitSchutz(maskieren, P, firmen.schuetzen(x), profil, {});
+/** Maske mit den Telefonnummern und Stellen in Dateinamen davor und danach: sie stehen währenddessen als ⟦F9001⟧ da (Firmen-Merker, die Maske lässt sie stehen), dann als ⟦TELEFON-n⟧. */
+function maskiereMitTelefon(maskieren, P, text, profil, map, firmen) {
+  const sub = (x) => maskiereMitTelefon(maskieren, P, firmen.schuetzen(x), profil, {});
   const datei = firmen ? dateiStellen(text, sub, firmen.zurueck) : [];
-  if (firmen) datei.push(...spaltenStellen(text, sub, firmen.zurueck));
+  if (firmen) datei.push(...spaltenStellen(text, sub, firmen.zurueck), ...tabellenStellen(text, sub, firmen.zurueck), ...adelStellen(text), ...werteStellen(text, profil.werte));
   if (datei.length) profil = { ...profil, personen: [...profil.personen, ...datei.filter((x) => x.klar && /^(?:NAME|PERSON)$/.test(x.typ)).map((x) => x.klar)] };
   const funde = []; let t = '', p = 0;
-  for (const { ab, bis, typ } of [...datei, ...strassenStellen(hausKomma(text)), ...telefonStellen(text)].sort((a, b) => a.ab - b.ab)) {
-    if (ab < p) continue;
-    const w = text.slice(ab, bis); let i = funde.findIndex((x) => x.w === w && x.typ === typ); if (i < 0) i = funde.push({ w, typ }) - 1; t += text.slice(p, ab) + `⟦S${i + 1}⟧`; p = bis;
-  }
-  const r = maskieren(P, hausKomma(bremsenLoesen(t + text.slice(p))), { ...profil, zusatz: [...(profil.zusatz || []), ...grossNamen(text, profil.nieVerdecken)] }, map);
+  for (const { ab, bis, typ } of [...datei, ...telefonStellen(text)].sort((a, b) => a.ab - b.ab || b.bis - a.bis)) { if (ab < p) continue; const w = text.slice(ab, bis); let i = funde.findIndex((x) => x.w === w && x.typ === typ); if (i < 0) i = funde.push({ w, typ }) - 1; t += text.slice(p, ab) + `⟦F${9001 + i}⟧`; p = bis; if (funde.length > 900) break; }
+  const r = maskieren(P, hausKomma(t + text.slice(p)), { ...profil, zusatz: [...profil.zusatz, ...grossNamen(text, profil.nieVerdecken)] }, map, { firmen: true });
   if (!r.map || !(r.schonPseudonymisiert === false)) return r; // hält der Riegel in sicherVerdecken an
-  const neu = Object.fromEntries(Object.entries(r.map).map(([k, w]) => [k, typeof w === 'string' ? bremsenZurueck(w) : w]));
-  const marke = funde.map(({ w, typ }) => merker(neu, typ, w));
-  const setzen = (x) => (typeof x === 'string' ? bremsenZurueck(x).replace(/⟦S(\d+)⟧/g, (z, i) => marke[i - 1] || z) : x);
+  const neu = Object.fromEntries(Object.entries(r.map).map(([k, w]) => [k, kommaZurueck(w)])), marke = funde.map(({ w, typ }) => merker(neu, typ, w));
+  const setzen = (x) => (typeof x === 'string' ? kommaZurueck(x).replace(/⟦F(9\d{3})⟧/g, (z, n) => marke[n - 9001] || z) : x);
   // Halb verdeckt („⟦TELEFON-1⟧ 9876543.“ aus „0049 171 9876543.“, oder zwei Nummern hintereinander): den Wert zurücksetzen und als Ganzes verdecken.
   let fertig = setzen(r.text); const halb = new Set();
   if (typeof fertig === 'string') fertig = fertig.replace(/(⟦TELEFON-\d+⟧)((?:[ /-]\d{2,})+)(?![\p{L}\p{N}]|[.,]\d)/gu, (z, k, rest, ab, alles) => {
@@ -331,13 +292,15 @@ function maskiereMitSchutz(maskieren, P, text, profil, map, firmen) {
     const st = restNummern(ganz); if (!st.length || st[0].ab !== 0 || st.at(-1).bis !== ganz.length) return z;
     halb.add(k); return ganz;
   });
+  if (typeof fertig === 'string') fertig = fertig.replace(ADEL_REST, (z, k, rest, wort) => (KEIN_ADEL.test(wort) || !neu[k] ? z : merker(neu, 'NAME', neu[k] + rest)));
   for (const k of halb) if (!(k in map) && !fertig.includes(k)) delete neu[k];
   for (const { ab, bis } of typeof fertig === 'string' ? restNummern(fertig).reverse() : []) fertig = fertig.slice(0, ab) + merker(neu, 'TELEFON', fertig.slice(ab, bis)) + fertig.slice(bis); // von hinten, dann bleiben die Lagen gültig
   return { ...r, text: fertig, leck: setzen(r.leck), map: neu };
 }
 
 /**
- * Klartext verdecken. firmen: { schuetzen, zurueck } aus firmenSchuetzen (setzt eigene Zeichen ⟦F1⟧, darum erst nach dem Entschärfen).
+ * Klartext verdecken. Straßen, Strich-Zeilen und Teile von Doppelnamen kann die Maske seit Familienakte 2.28.137 selbst. Rückgabe trägt dazu teile:
+ * erkannte Doppelnamen; als zusatz mitgegeben gelten sie auch in Texten, die vorher drankommen (Mail und Wunsch). firmen: { schuetzen, zurueck } aus firmenSchuetzen (setzt eigene Zeichen ⟦F1⟧, darum erst nach dem Entschärfen).
  * Rückgabe: { text, map, leck, gestoppt }. gestoppt → text ist leer, map unverändert, leck gesetzt: nichts darf hinaus.
  */
 export function sicherVerdecken(o) {
@@ -346,10 +309,11 @@ export function sicherVerdecken(o) {
 }
 function verdeckenOhneNetz({ maskieren, P, firmen, text, profil, map = {} }) {
   const liste = (l) => (l || []).map(entschaerfen).filter((x) => x.length <= 300); // länger ist kein Name; ab etwa 10000 Zeichen wirft die Maske
-  const p = { ...profil, personen: liste(profil.personen), stellen: liste(profil.stellen), nieVerdecken: liste(profil.nieVerdecken), zusatz: liste(profil.zusatz) };
-  return mitUrschrift(klammern(String(text ?? '').replace(UNSICHTBAR, '')), map, (glatt, vorher) => {
-    const r = maskiereMitSchutz(maskieren, P, firmen.schuetzen(klammern(glatt)), p, vorher, firmen);
+  const p = { ...profil, personen: liste(profil.personen), stellen: liste(profil.stellen), nieVerdecken: liste(profil.nieVerdecken), zusatz: liste(profil.zusatz), werte: (profil.werte || []).map((x) => ({ typ: x.typ, wert: entschaerfen(x.wert) })).filter((x) => /^[A-Z][A-Z0-9_]*$/.test(x.typ) && x.wert.length <= 300) };
+  return mitUrschrift(klammern(String(text ?? '')), map, (glatt, vorher) => {
+    const r = maskiereMitTelefon(maskieren, P, firmen.schuetzen(klammern(glatt)), p, vorher, firmen);
     if (r.schonPseudonymisiert !== false) return { text: '', map, leck: GESTOPPT, gestoppt: true };
-    return { text: firmen.zurueck(r.text).replace(/^⟦PSEUDONYMISIERT[^⟧]*⟧\n?/, ''), map: r.map, leck: r.leck, gestoppt: false };
+    const teile = Object.entries(r.map).filter(([k, w]) => /^⟦(?:NAME|PERSON)-\d+⟧$/.test(k) && /\p{L}-\p{L}/u.test(w) && !/[\d@]/.test(w)).map(([, w]) => w);
+    return { text: firmen.zurueck(r.text).replace(/^⟦PSEUDONYMISIERT[^⟧]*⟧\n?/, ''), map: r.map, leck: r.leck, teile, gestoppt: false };
   });
 }

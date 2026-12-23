@@ -9,7 +9,7 @@ import {navigateTo} from './test-navigation-helper.mjs';
 const root=resolve(process.env.PB_TRANSLATION_TEST_ROOT||'www'),origin='https://localhost/';
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2'};
 const REAL=['Max Muster','max.muster@example.org','Erika Beispiel','erika@example.org','DE89370400440532013000','0171 1234567','Bahnhofstraße 5','Kiel'];
-const BODY='Hello Max Muster, please check the IBAN DE89370400440532013000. Call 0171 1234567. Meet at Bahnhofstraße 5 in Kiel.\n\nErika Beispiel <erika@example.org> wrote:\n> Please confirm the appointment.';
+const BODY='Hello Max Muster, please check the IBAN DE89370400440532013000. Call 0171 1234567. Office 04319876543. Meet at Bahnhofstraße 5 in Kiel.\n\nErika Beispiel <erika@example.org> wrote:\n> Please confirm the appointment.';
 let browser,count=0;
 const ok=(name,value)=>{assert.ok(value,name);console.log('✓ '+name);count++;};
 
@@ -76,6 +76,7 @@ try{
   ok('Opening the translation is remembered for the next mail',await page.evaluate(()=>localStorage.getItem('pb_mail_translation_open_v1')==='1'));
   ok('The toggle is only as high as its text',await reader.locator('[data-mail-translate=open]').evaluate(b=>b.getBoundingClientRect().height<=34));
   ok('The existing anonymization masks header names, email, IBAN and spaced phone',await preview.textContent().then(text=>REAL.slice(0,6).every(value=>!text.includes(value))&&text.includes('⟦')));
+  ok('A phone number written in one piece at the end of a sentence is masked',await preview.textContent().then(text=>/Office ⟦TELEFON-\d+⟧\./.test(text)&&!text.includes('04319876543')));
   await panel.locator('.pb-mail-translation-extra>summary').click();await panel.locator('[data-mail-translate=names]').fill('Bahnhofstraße 5\nKiel');
   await page.waitForFunction(()=>!document.querySelector('.pb-mail-translation-preview').textContent.includes('Kiel'));
   await panel.locator('[data-mail-translate=target]').selectOption('ru');

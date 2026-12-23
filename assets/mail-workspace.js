@@ -153,8 +153,8 @@
     const namesLabel=node('label','',T('names')),names=node('textarea','mail-names');namesLabel.append(names);const preview=node('pre','mail-text');preview.id='pb-mail-ai-preview';
     function mask(){
       const klar=window.ohneUnsichtbare||String;const headerNames=[r.mail.from,r.mail.to,r.mail.cc].flatMap(x=>[...klar(x||'').matchAll(/([^<,;]+)\s*</g)].map(m=>m[1].trim())).filter(Boolean);
-      const voll=fullText({...r,mailBody:sourceBody}),values=[...headerNames,...names.value.split(/[\n;]/).map(x=>klar(x).trim()).filter(Boolean)],verdecke=(text,map)=>SbkimPseudonym.pseudonymize(text,{values,map});
-      pseudo=window.SbkimPseudonym?(window.mitUrschrift?mitUrschrift(window.ohneUnsichtbares(voll),{},verdecke):verdecke(klar(voll),{})):null;preview.textContent=pseudo?.text||T('unavailable');
+      const voll=fullText({...r,mailBody:sourceBody}),values=[...headerNames,...(window.rufNummern?.(klar(voll))||[]),...names.value.split(/[\n;]/).map(x=>klar(x).trim()).filter(Boolean)],verdecke=(text,map)=>SbkimPseudonym.pseudonymize(text,{values,map});
+      pseudo=window.SbkimPseudonym?(window.mitUrschrift?mitUrschrift(voll,{},verdecke):verdecke(klar(voll),{})):null;preview.textContent=pseudo?.text||T('unavailable');
     }
     names.oninput=mask;const response=node('textarea');response.id='pb-mail-ai-response';response.setAttribute('aria-label',T('paste'));response.oninput=()=>{responseMap=lastOutboundMap||pseudo?.map;};const aiActions=node('div','mail-reader-actions');
     const bodyReady=PBMail.getRaw(r.hash).then(raw=>{if(version!==readerVersion)return;if(raw)sourceBody=PBMail.bodyFromRaw(raw);text.textContent=sourceBody;mask();}).catch(()=>{});

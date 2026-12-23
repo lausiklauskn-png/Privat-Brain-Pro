@@ -180,7 +180,8 @@
       const values = [...known.filter(n => !firm.has(n.toLowerCase())), ...eigene], phones = phoneNumbers(src.text + '\n' + wunsch);
       const bauen = extra => {
         const fs = K.firmenSchuetzen(firmen);
-        const verdecke = (text, map) => K.sicherVerdecken({ maskieren: K.maskieren, P, firmen: fs, text, map, profil: { personen: [...values, ...extra], stellen: [], nieVerdecken: firmen, zusatz: phones } });
+        const verdecke = (text, map) => K.sicherVerdecken({ maskieren: K.maskieren, P, firmen: fs, text, map, profil: { personen: [...values, ...extra], stellen: [], nieVerdecken: firmen, zusatz: [...phones, ...teile] } });
+        let teile = []; const erst = [roh.text, wunschRoh].flatMap(x => x ? verdecke(x, {}).teile || [] : []); teile = [...new Set(erst)]; // parts of a double name count in mail and wish alike
         const r = verdecke(roh.text, {}), w = wunsch && !r.gestoppt ? verdecke(wunschRoh, r.map) : { text: '', map: r.map };
         if (r.gestoppt || w.gestoppt) return { gestoppt: true, text: '', wunsch: '', map: {}, lecks: [r.leck || w.leck] };
         // Checked together: a name that only the wish gives away must not stay readable in the mail either.
