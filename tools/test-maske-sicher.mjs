@@ -157,6 +157,8 @@ let langR; try { langR = H.sicherVerdecken({ maskieren: M.maskieren, P, firmen: 
 ok('Überlanger Eintrag im Profil hält die Maske nicht auf', langR.text === 'Frau ⟦NAME-1⟧ schreibt.', String(langR.leck || langR.text).slice(0, 80));
 let langM; try { langM = H.sicherVerdecken({ maskieren: M.maskieren, P, firmen: S.firmenSchuetzen([]), text: 'Frau Brinkhoff schreibt.', profil: { personen: [], stellen: [], nieVerdecken: [] }, map: { '⟦NAME-1⟧': LANG } }); } catch (e) { langM = { text: 'wirft ' + String(e).slice(0, 60) }; }
 ok('Überlanger gespeicherter Wert: verdeckt oder angehalten, nie ein Fehler mit dem Wert', langM.gestoppt ? langM.text === '' && !/Geheimwert/.test(langM.leck) : !/Brinkhoff|wirft/.test(langM.text), String(langM.leck || langM.text).slice(0, 80));
+const riesig = verdecke('A' + 'a'.repeat(40000) + '  Bernd Ahlrichs', leerP);
+ok('Riesiges Wort im Text: angehalten oder verdeckt, nie ein Fehler mit dem Wert', riesig.gestoppt ? riesig.text === '' && !/aaa|Ahlrichs/.test(riesig.leck) : !/Ahlrichs/.test(riesig.text), String(riesig.leck || riesig.text).slice(0, 80));
 // Teile verdeckter Doppelnamen (Fund Datei-Organizer über HS5)
 for (const [name, text, extra, weg] of [
   ['nach Anrede, ohne Profil', 'Frau Mara Müller-Lüdtke bittet um Rückruf. Lüdtke zahlt morgen, Müller nicht.', { personen: [] }, /Müller|Lüdtke/],
