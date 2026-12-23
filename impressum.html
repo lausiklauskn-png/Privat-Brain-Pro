@@ -62,16 +62,14 @@
     Weitergabe; prüfe die Vorschau und verdecke weitere vertrauliche Angaben. Übersetzung und
     Antworthilfe verdecken keine Anschriften. „Mit KI arbeiten“ schickt nur dann unverdeckt, wenn du für
     einen Auftrag „ohne Maske“ wählst. Die Verdeckung garantiert nicht, dass jede persönliche Angabe erkannt wird.</p>
-    <p><b>Bilder und Scans gehen unverdeckt hinaus.</b> Was auf ihnen zu sehen ist, auch Namen,
+    <p><b>Fotos gehen unverdeckt hinaus, wenn Mistral sie beschreiben soll.</b> Was auf ihnen zu sehen ist, auch Namen,
     Anschriften und Kontonummern, kann der Anbieter lesen. Gesendet wird eine neu gezeichnete Kopie ohne
-    Aufnahmeort und Kameradaten, nie die Originaldatei. Das geschieht beim Einlesen von selbst, sobald
-    Anbieter und Schlüssel eingetragen sind:</p>
+    Aufnahmeort und Kameradaten, nie die Originaldatei.</p>
     <ul>
-      <li><b>Browser:</b> Bilder und eingescannte PDF ohne lesbaren Text gehen zur Texterkennung an
-      Mistral, Bilder wahlweise an Google (Cloud Vision, EU-Adresse).</li>
-      <li><b>Browser, Android und Windows:</b> Ist „Bessere Beschreibung per Mistral“ eingeschaltet, gehen
-      Fotos an Mistral, auch schon eingelesene ohne Beschreibung.</li>
-      <li><b>Android und Windows:</b> Die Texterkennung selbst läuft auf dem Gerät.</li>
+      <li><b>Texterkennung:</b> Sie läuft auf dem Gerät, in Android, Windows und im Browser. Dafür geht
+      kein Bild und kein Scan hinaus.</li>
+      <li><b>Bildbeschreibung:</b> Nur wenn „Bessere Beschreibung per Mistral“ eingeschaltet ist, gehen
+      Fotos an Mistral, beim Einlesen von selbst, auch schon eingelesene ohne Beschreibung.</li>
     </ul>
     <p>
     Auch bei manuell an eine andere KI kopierten Texten gelten die
@@ -100,22 +98,23 @@
 
   <h2>Pinnwand</h2>
   <div class="card">
-    <p>Die Pinnwand verbindet sich, sobald du sie öffnest. War sie zuletzt offen, verbindet sie sich beim
-    nächsten Start von selbst wieder. Ein Zettel geht mit Text, Uhrzeit, öffentlichem
-    Schlüssel und, falls eingetragen, deinem Gerätenamen an alle angehakten Relais.</p>
+    <p>Die Pinnwand unter „Werkzeuge“ verbindet sich, sobald du sie öffnest. Das gilt gleich in Android,
+    Windows und im Browser.</p>
     <ul>
-      <li><b>Browser:</b> voreingestellt sind <code>relay.family-projekt.de</code>,
-      <code>relay.damus.io</code>, <code>nos.lol</code>, <code>relay.nostr.band</code> und
-      <code>relay.primal.net</code>. Die letzten vier gehören fremden Betreibern; dort kann der Herausgeber
+      <li><b>Lesen:</b> Voreingestellt sind sechs Relais. <code>relay.family-projekt.de</code> und
+      <code>relay.pwa-toolpoint.de</code> betreibt der Herausgeber. <code>relay.damus.io</code>,
+      <code>nos.lol</code>, <code>relay.nostr.band</code> und <code>relay.primal.net</code> gehören
+      <b>fremden Betreibern</b>. Alle sechs sehen die IP-Adresse deines Geräts und dass du die Pinnwand
+      liest. Du kannst jedes Relais auf der Pinnwand abschalten.</li>
+      <li><b>Schreiben:</b> Deine Zettel gehen voreingestellt nur an <code>relay.family-projekt.de</code>,
+      mit Text, Uhrzeit, öffentlichem Schlüssel und, falls eingetragen, deinem Gerätenamen. Nimmst du
+      „Nur dorthin senden“ heraus, gehen sie an alle angehakten Relais; bei fremden kann der Herausgeber
       nichts löschen.</li>
-      <li><b>Android und Windows:</b> Die Pinnwand unter „Werkzeuge“ schreibt voreingestellt nur an
-      <code>relay.family-projekt.de</code> und hat eine
-      <a href="https://lausiklauskn-png.github.io/Kimboard/impressum.html">eigene Datenschutz-Seite</a>.</li>
     </ul>
     <p><b>Das offene Brett ist unverschlüsselt und öffentlich lesbar.</b> Verschlüsselt sind nur Zettel mit
     Brett-Passwort und solche mit „Privat an“; wer wann an wen schreibt, bleibt auch dann sichtbar. Relais
-    können Zettel dauerhaft behalten. Bei Anrufen im Browser hilft je ein Server von Google und Twilio beim
-    Verbinden; sie sehen deine IP-Adresse, nicht das Gespräch.</p>
+    können Zettel dauerhaft behalten. Mehr dazu auf der
+    <a href="https://lausiklauskn-png.github.io/Kimboard/impressum.html">Datenschutz-Seite der Pinnwand</a>.</p>
   </div>
 
   <h2>Speicher &amp; Löschen</h2>
