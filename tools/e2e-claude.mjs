@@ -348,10 +348,11 @@ try {
     const reihe = 'Der Ausflug der Ruderriege führt an den See, bitte Regenjacken, Brote und gute Laune einpacken. ';
     await s3.evaluate(async (l) => { await signBatch(l.map(([n, t]) => ({ file: new File([t], n, { type: 'text/plain' }), path: 'Eingang/' + n, dirId: null }))); }, [
       ['Ruderriege_Liste.txt', 'Ruderriege Teilnehmer\nName · Geburtsdatum · Ort\nOkka Tiedemann · 04.11.1975 · Kiel\nWiebold Harkensee · 17.08.2024 · Kiel\nBernd Ahlrichs · 01.07.2012 · Kiel\n'],
-      ['Ruderriege_Plan.txt', 'Plan der Ruderriege: Kuchen bringt Quellmann mit, am 09.03.2025 hat Quellmann Geburtstag. ' + reihe.repeat(5) + '\n\nMitglied: Frau Ilka Quellmann, geboren am 09.03.2025 in Kiel\n']]);
+      ['Ruderriege_Plan.txt', 'Plan der Ruderriege: Kuchen bringt Quellmann mit, am 09.03.2025 hat Quellmann Geburtstag. ' + reihe.repeat(9) + '\nKassenwart: Herr Tjark Utermöhlen, geboren am 23.06.1949 in Kiel\n' + reihe.repeat(9) + '\n\nMitglied: Frau Ilka Quellmann, geboren am 09.03.2025 in Kiel\n']]);
     await s3.waitForFunction(() => CATALOG.length === 2 && CATALOG.every((r) => r.kern && r.kern.v === PBSortierkern.fassung), null, { timeout: 30000 });
     await s3.evaluate(() => { AI.euOnly = false; const e = document.getElementById('euOnly'); e.checked = false; e.dispatchEvent(new Event('change', { bubbles: true })); }); await s3.locator('[data-pb-claude-knopf]').click();
-    const f3 = s3.locator('[data-pb-claude]'); await f3.locator('[data-pb-ki-weg="direkt"]').click(); await f3.locator('.pb-claude-schluessel input[type="password"], .pb-claude-schluessel input').first().fill(SCHLUESSEL); await f3.locator('.pb-claude-schluessel button.primary, .pb-claude-schluessel button').first().click();
+    const f3 = s3.locator('[data-pb-claude]'); await f3.locator('[data-pb-ki-weg="direkt"]').click(); await f3.locator('[data-pb-claude-schluessel]').waitFor(); // Der Kasten zeichnet sich nach dem Umschalten neu; erst wenn EU-Schalter und Feld stehen, eingeben.
+    for (let v = 0; v < 5 && !(await f3.locator('[data-pb-claude-frage]').count()); v++) { if (await f3.locator('[data-pb-claude-schluessel]').count()) { await f3.locator('[data-pb-claude-schluessel]').fill(SCHLUESSEL); await f3.locator('[data-pb-claude-schluessel-ja]').click(); } await s3.waitForTimeout(400); }
     const sag = async (x) => { await f3.locator('[data-pb-claude-frage]').fill(x); await f3.locator('[data-pb-claude-senden]').click(); await s3.waitForFunction(() => !window.PBClaude.zustand().laeuft && document.querySelector('[data-pb-claude-senden]'), null, { timeout: 30000 }); };
     let z = 0; plan = () => (++z === 1 ? antwort([ruf('suchen', { frage: 'Ruderriege' })]) : antwort([text('Gefunden.')])); await sag('Was steht zur Ruderriege da?');
     const suche = letztes(an.at(-1)), GEHEIM = /Okka|Tiedemann|Wiebold|Harkensee|Ahlrichs|Quellmann|Ilka|04\.11\.1975|17\.08\.2024|01\.07\.2012|09\.03\.2025|2024-08-17|2025-03-09/;
@@ -361,6 +362,9 @@ try {
     ok('Die ganze Unterlage geht dabei nur an die Maske, nicht hinaus', !/Mitglied/.test(JSON.stringify(an.map((b) => b.messages))) && !/zusammenhang/i.test(JSON.stringify(an.map((b) => b.messages))));
     plan = () => antwort([text('Gern.')]); const ab = an.length; await sag('Wann haben Harkensee und Quellmann Geburtstag, 17.08.2024 oder 09.03.2025?');
     ok('Nächste Nachricht: was das Gespräch gelernt hat, gilt weiter, auch ohne Vornamen', an.length === ab + 1 && !GEHEIM.test(letztes(an.at(-1))) && /⟦GEBURTSDATUM-\d+⟧/.test(letztes(an.at(-1))), letztes(an.at(-1)).slice(0, 260));
+    // Der Geburtstag des Kassenwarts stand in keinem Ausschnitt und ging nie hinaus; nur der Zusammenhang verriet ihn. Ohne Gedächtnis ist er hier nur ein Datum.
+    ok('Selbst-Riegel: der Kassenwart kam bisher in keiner Anfrage vor, auch nicht als Platzhalter im Ausschnitt', !/Kassenwart/.test(JSON.stringify(an.map((b) => b.messages))));
+    await sag('Was war am 23.06.1949?'); ok('Gedächtnis: ein Geburtstag, den nur die ganze Unterlage verriet, ist auch in der nächsten Nachricht verdeckt', /Was war am ⟦GEBURTSDATUM-\d+⟧\?/.test(JSON.stringify(an.at(-1).messages.at(-1))), letztes(an.at(-1)).slice(0, 260));
     let k = 0; plan = (b) => (++k === 1 ? antwort([ruf('unterlage_lesen', { kennung: (JSON.stringify(b.messages).match(/U\d+/) || ['U1'])[0] })]) : antwort([text('Gelesen.')])); await sag('Lies die erste Unterlage.');
     ok('Danach die Unterlage offen: nirgends im Gespräch steht etwas lesbar', !GEHEIM.test(JSON.stringify(an.map((b) => b.messages))), (JSON.stringify(an.map((b) => b.messages)).match(GEHEIM) || [''])[0]); await c3.close(); }
 

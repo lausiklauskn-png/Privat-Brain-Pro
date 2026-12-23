@@ -103,7 +103,7 @@ const FAELLE = [
   ['Gelerntes vor der Maske', [[H, ', ...adelStellen(text));', ', ...adelStellen(text), ...werteStellen(text, profil.werte));']], NODE, 'Ein gelernter Teilwert'],
   ['Suche ohne Zusammenhang', [[CL, 'st.zusammenhang = await zusammenhangVon(ganz[i]);', '']], CLAUDE, 'Suche: Name und Geburtstag'],
   ['Zusammenhang geht mit hinaus', [[CL, "[zeileVon(r), aus ? `auszug: ${aus}` : '']", "[zeileVon(r), aus ? `auszug: ${aus}` : '', String(r.ende || '')]"]], CLAUDE, 'nur an die Maske'],
-  ['Gespräch vergisst', [[CL, 'profilBauen(B), wissenVon(g))', 'profilBauen(B))']], CLAUDE, 'Nächste Nachricht'],
+  ['Gespräch vergisst', [[CL, 'profilBauen(B), wissenVon(g))', 'profilBauen(B))']], CLAUDE, 'Gedächtnis: ein Geburtstag'],
   ['Riegel weg', [RIEGEL], NODE, 'Riegel: meldet die Maske'],
   ['Profil nicht entschärft', [[H, '(l || []).map(entschaerfen)', '(l || [])']], NODE, 'Name mit fremden Zeichen im Adressfeld'],
   ['Neuer Weg an der Hülle vorbei', [ALT_CL], NODE, 'Wächter'],
