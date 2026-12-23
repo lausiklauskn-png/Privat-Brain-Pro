@@ -114,7 +114,7 @@ const bremsenZurueck = (t) => t.replaceAll(STRICH, '-').replaceAll(LUECKE, ' ').
  * Nie mitten in einer Ziffernfolge anfangen: „DE89 3704 0044 0532 …“ bleibt eine IBAN.
  */
 export function telefonStellen(text) {
-  return [...text.matchAll(/(?<![\p{L}\p{N}.,+/-])(?:\+[1-9]|\(0|(?<!\d )(?:00[1-9]|0[1-9]\d{1,4} ?\/))[\d ()/-]{4,28}\d(?!\d|[.,]\d)/gu)]
+  return [...text.matchAll(/(?<![\p{L}\p{N}+]|\d[./-]|(?<=\d)(?<!\d{4}),)(?:\+[1-9]|\(0|(?<!\d )00[1-9]|0[1-9]\d{1,4} ?\/)[\d ()/-]{4,28}\d(?!\d|[.,]\d)/gu)]
     .filter((m) => { const n = m[0].replace(/\D/g, '').length; return n >= 7 && n <= 15 && /[(/]/.test(m[0]); }).map((m) => ({ ab: m.index, bis: m.index + m[0].length, typ: 'TELEFON' }));
 }
 
@@ -280,6 +280,32 @@ export function spaltenStellen(text, erkennen, zurueck = (x) => x) {
   return namen;
 }
 
+/**
+ * Rufnummern, die die Maske stehen ließ: am Satzende („0171 9876543.“, auch vor „.“ mit Anführungszeichen oder „..“), wenn direkt davor Komma, Strich, Datum oder
+ * eine Zahl steht (Fund über HS5, 23.12.2026). Läuft NACH der Maske über ihr Ergebnis, damit IBAN, Konto und Aktenzeichen schon verdeckt sind. Ab Vorwahl
+ * (0…, 00…, +…), 9 bis 15 Ziffern. Nie hinter Ziffer und Zeichen („2026-0012345678“, „1,0123…“), außer das ist ein Datum. Zwei Nummern hintereinander sind zwei.
+ */
+export function restNummern(text) {
+  const aus = [];
+  for (const m of text.matchAll(/(?<![\p{L}\p{N}+])(?:\+[1-9]|00[1-9]|0[1-9]\d)\d*(?:[ /-]\d{2,})*(?![\p{L}\p{N}]|[.,]\d)/gu)) {
+    if (/\d[.,:/-]$/.test(text.slice(Math.max(0, m.index - 2), m.index)) && !/(?<!\d)\d{1,2}\.\d{1,2}\.(?:\d{4}|\d{2})?[.,:/-]?$/.test(text.slice(Math.max(0, m.index - 12), m.index))) continue;
+    let ab = m.index, bis = ab, n = 0; const fertig = () => { if (n >= 9 && n <= 15) aus.push({ ab, bis }); };
+    for (const g of m[0].matchAll(/\+?\d+/g)) {
+      if (n >= 9 && /^(?:\+|0\d\d)/.test(g[0])) { fertig(); ab = m.index + g.index; n = 0; }
+      n += g[0].replace('+', '').length; bis = m.index + g.index + g[0].length;
+    }
+    fertig();
+  }
+  return aus;
+}
+
+/** Platzhalter für einen Wert: der vorhandene mit gleichem Wert und Art, sonst der nächste freie. */
+function merker(map, typ, w) {
+  const da = Object.keys(map).filter((x) => x.startsWith(`⟦${typ}-`)); let k = da.find((x) => map[x] === w);
+  if (!k) { k = `⟦${typ}-${Math.max(0, ...da.map((x) => parseInt(x.slice(typ.length + 2), 10) || 0)) + 1}⟧`; map[k] = w; }
+  return k;
+}
+
 /** Maske mit allem davor und danach. Straßen und Telefonnummern stehen währenddessen als ⟦S1⟧ da (wie Firmen als ⟦F1⟧), dann als ⟦ADRESSE-n⟧, ⟦TELEFON-n⟧. */
 function maskiereMitSchutz(maskieren, P, text, profil, map, firmen) {
   const sub = (x) => maskiereMitSchutz(maskieren, P, firmen.schuetzen(x), profil, {});
@@ -294,13 +320,20 @@ function maskiereMitSchutz(maskieren, P, text, profil, map, firmen) {
   const r = maskieren(P, hausKomma(bremsenLoesen(t + text.slice(p))), { ...profil, zusatz: [...(profil.zusatz || []), ...grossNamen(text, profil.nieVerdecken)] }, map);
   if (!r.map || !(r.schonPseudonymisiert === false)) return r; // hält der Riegel in sicherVerdecken an
   const neu = Object.fromEntries(Object.entries(r.map).map(([k, w]) => [k, typeof w === 'string' ? bremsenZurueck(w) : w]));
-  const marke = funde.map(({ w, typ }) => {
-    let k = Object.keys(neu).find((x) => neu[x] === w && x.startsWith(`⟦${typ}-`));
-    if (!k) { k = `⟦${typ}-${Math.max(0, ...Object.keys(neu).map((x) => (x.startsWith(`⟦${typ}-`) ? parseInt(x.slice(typ.length + 2), 10) || 0 : 0))) + 1}⟧`; neu[k] = w; }
-    return k;
-  });
+  const marke = funde.map(({ w, typ }) => merker(neu, typ, w));
   const setzen = (x) => (typeof x === 'string' ? bremsenZurueck(x).replace(/⟦S(\d+)⟧/g, (z, i) => marke[i - 1] || z) : x);
-  return { ...r, text: setzen(r.text), leck: setzen(r.leck), map: neu };
+  // Halb verdeckt („⟦TELEFON-1⟧ 9876543.“ aus „0049 171 9876543.“, oder zwei Nummern hintereinander): den Wert zurücksetzen und als Ganzes verdecken.
+  let fertig = setzen(r.text); const halb = new Set();
+  if (typeof fertig === 'string') fertig = fertig.replace(/(⟦TELEFON-\d+⟧)((?:[ /-]\d{2,})+)(?![\p{L}\p{N}]|[.,]\d)/gu, (z, k, rest, ab, alles) => {
+    const w = neu[k] || '', ganz = w + rest, zahl = (x) => x.replace(/\D/g, '').length;
+    // Neun Ziffern sind schon eine ganze Nummer – außer der Punkt am Satzende hat die letzte Gruppe abgetrennt („04321 98 76⟧ 54.“).
+    if (zahl(w) >= 9 && !/[ /-]0\d\d+$/.test(w) && !(alles[ab + z.length] === '.' && zahl(ganz) <= 13)) return z;
+    const st = restNummern(ganz); if (!st.length || st[0].ab !== 0 || st.at(-1).bis !== ganz.length) return z;
+    halb.add(k); return ganz;
+  });
+  for (const k of halb) if (!(k in map) && !fertig.includes(k)) delete neu[k];
+  for (const { ab, bis } of typeof fertig === 'string' ? restNummern(fertig).reverse() : []) fertig = fertig.slice(0, ab) + merker(neu, 'TELEFON', fertig.slice(ab, bis)) + fertig.slice(bis); // von hinten, dann bleiben die Lagen gültig
+  return { ...r, text: fertig, leck: setzen(r.leck), map: neu };
 }
 
 /**

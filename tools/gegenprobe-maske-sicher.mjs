@@ -77,6 +77,12 @@ const FAELLE = [
   // „Zweite Anrede“ und „Nachbarzelle ohne Vornamen“ stehen nur in der Gegenprobe von 1.0.79: die Maske dieser Fassung erkennt beides schon, ein Eingriff bliebe ohne Wirkung.
   ['Zwei Namen in einer Zeile nicht getrennt', [[H, 'if (firmen) datei.push(...spaltenStellen', 'if (false) datei.push(...spaltenStellen']], NODE, 'Zwei Namen in einer Zeile: beide'],
   ['Jede Nachbarzelle ist ein Name', [[H, 'if (!KEINE_PERSON.test(klar)) ', '']], NODE, 'Neben einem Namen bleiben'],
+  ['Rufnummer am Satzende bleibt', [[H, "typeof fertig === 'string' ? restNummern(fertig).reverse() : []", '[]']], NODE, 'Rufnummer am Satzende'],
+  ['Hinter einem Datum mit Komma bleibt die Rufnummer', [[H, String.raw`&& !/(?<!\d)\d{1,2}\.\d{1,2}\.(?:\d{4}|\d{2})?[.,:/-]?$/.test(text.slice(Math.max(0, m.index - 12), m.index))`, '']], NODE, 'Rufnummer am Satzende'],
+  ['Halbe Rufnummer bleibt halb', [[H, 'halb.add(k); return ganz;', 'return z;']], NODE, 'Halb verdeckte Rufnummer'],
+  ['Letzte Zweiergruppe vor dem Punkt bleibt', [[H, "!(alles[ab + z.length] === '.' && zahl(ganz) <= 13)", 'true']], NODE, 'Rufnummer am Satzende'],
+  ['Zwei Rufnummern werden nicht getrennt', [[H, "if (n >= 9 && /^(?:\\+|0\\d\\d)/.test(g[0]))", 'if (false)']], NODE, 'Zwei Rufnummern'],
+  ['Zahl hinter Ziffer und Strich gilt als Rufnummer', [[H, String.raw`if (/\d[.,:/-]$/.test(`, 'if (false && /x/.test(']], NODE, 'Datum, Uhrzeit, Rechnungs-'],
   ['Telefon mit Klammer bleibt', [[H, ', ...telefonStellen(text)]', ']']], NODE, 'Telefonnummern mit Klammer'],
   ['Telefon ohne Ziffernzahl', [[H, 'n >= 7 && n <= 15', 'n >= 3']], NODE, 'Beträge, Jahre'],
   ['Riegel weg', [RIEGEL], NODE, 'Riegel: meldet die Maske'],
