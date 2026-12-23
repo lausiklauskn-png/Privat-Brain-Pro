@@ -65,6 +65,12 @@ try{
   // Gate: the photo waits for a description, but without the model nothing starts and nothing crashes.
   await page.evaluate(async A=>{localStorage.setItem('pb_caption_on','1');const r=CATALOG.find(x=>x.hash===A);r.needsCap=true;await idbPut('catalog',r);window.PBCaption={isReady:()=>true,warmup:async()=>{window.cap.log.push('warmup');},configure(){},_cfg:{}};window.PB_CAPTION=async()=>'ein roter Oldtimer vor einer Scheune';await captionBackfill();},A);
   ok('Without the model the page does not start describing (no warmup, no crash counter)',await page.evaluate(()=>!cap.log.includes('warmup')&&!cap.log.includes('markLoading')&&localStorage.getItem('pb_model_crashed')!=='1'));
+  // Der Schalter wird umgelegt wie von einem Nutzer (vorher stand nur der gespeicherte Wert da, der Schalter war aus). Dann den einmaligen
+  // Startlauf der Seite (2,5 s nach dem Öffnen) abwarten: danach darf NUR das fertige Laden das Beschreiben auslösen. Vorher hing die Probe
+  // daran, dass das Laden vor dem Startlauf fertig war – unter Last nicht, dann Zeitgrenze (23.12.2026).
+  await page.evaluate(()=>{const s=document.getElementById('capEnable');s.checked=true;s.dispatchEvent(new Event('change',{bubbles:true}));});
+  await page.waitForTimeout(3000);
+  ok('After the start-up run is over the photo still waits (nothing else describes it)',await page.evaluate(A=>{const r=CATALOG.find(x=>x.hash===A);return r.needsCap===true&&!r.caption&&!cap.log.includes('warmup')&&localStorage.getItem('pb_caption_on')==='1';},A));
   // Load: progress with source, then ready.
   await box.locator('[data-caption="load"]').click();
   await page.waitForFunction(()=>/Wird geladen: (40|180) von 256 MB/.test(document.querySelector('#pb-bild-model [data-s="text"]').textContent));
