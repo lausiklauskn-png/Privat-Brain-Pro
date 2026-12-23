@@ -89,7 +89,8 @@ for (const [z, zn] of [['\u00AD', 'weiches Trennzeichen'], ['\u200B', 'Nullbreit
   const r = verdecke(`Frau Testfeld${z}Probewald ruft an. Mara${z}Testfeld schreibt, Probewald zahlt. Brink${z}hof bleibt ein Wort.`, { personen: ['Mara Testfeld'] });
   ok(`Nur Unsichtbares zwischen zwei Namen (${zn}): es trennt sie, beide sind verdeckt; im Wort verschwindet es`, !/Testfeld|Probewald|Mara/.test(r.text) && !r.leck && zurueck(r) === `Frau Testfeld${z}Probewald ruft an. Mara${z}Testfeld schreibt, Probewald zahlt. Brinkhof bleibt ein Wort.`, sagt(r));
 }
-const zeiten = ['\u200B', '\u00AD', '\u034F', '\uFE0F', '\u200B\uFE0F', '\u{E0041}', '\u0301'].map((z) => { const ab = performance.now(); for (const e of ['x', 'Probewald', '']) H.ohneUnsichtbare('Testfeld' + z.repeat(20000) + e); return Math.round(performance.now() - ab); });
+const zeiten = []; // beim ersten zu langen Fall ist Schluss: sonst braucht ein festlaufender Stand Minuten, bis die Zeile rot dasteht
+for (const z of ['\u200B', '\u00AD', '\u034F', '\uFE0F', '\u200B\uFE0F', '\u{E0041}', '\u0301']) { let ms = 0; for (const e of ['x', 'Probewald', '']) { const ab = performance.now(); H.ohneUnsichtbare('Testfeld' + z.repeat(20000) + e); ms += performance.now() - ab; if (ms >= 700) break; } zeiten.push(Math.round(ms)); if (ms >= 700) break; }
 ok('Lange Ketten unsichtbarer Zeichen (20000) laufen nicht fest', Math.max(...zeiten) < 700, zeiten.join(' '));
 // Straßen mit eigenem Straßenwort (Leck der gepinnten Maske, Fund Private Akte und Datei-Organizer über HS5, 22.12.2026)
 const STRASSEN = ['Karl-von-Ossietzky-Straße 5', 'Mara-Testfeld-Weg 7', 'Straße des 17. Juni 5', 'Alte Straße 12', 'Berliner Allee 10', 'Karl-Marx-Str. 5', 'Platz der Einheit 2', 'Lange Gasse 1', 'Heinrich-Heine-Ring 12', 'Lange Straße 4a', 'Neuer Weg 2', 'Karl Marx Straße 5', 'Platz der Republik 1', 'Straße der Einheit 4-6', 'Von-der-Heydt-Straße 12', 'LANGE STRASSE 7'], offenS = [];
