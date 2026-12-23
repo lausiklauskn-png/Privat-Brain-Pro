@@ -6,6 +6,8 @@
   "android/app/src/main/java/de/familyprojekt/fenster/FensterRaender.java": "64dca4481cfa50cc65c6c484a08bfc61fd1197e6ef81e9fcee22977ae511b2e7",
   "android/app/src/test/java/de/familyprojekt/fenster/FensterRaenderTest.java": "853bf8214e784cb55d95dfdf0bdeed8ca901df81a3fe70d499fee26e8ed9c2dc",
   "android/app/src/main/java/de/familyprojekt/fenster/TastaturHilfe.java": "e483bb93507e512cbf71c4ff836f41fc1860831f6dc72d743a95b4cc07970b59",
-  "android/app/src/test/java/de/familyprojekt/fenster/TastaturHilfeTest.java": "1fcd290150328f19d97b59fba30157ee9e40844e86babeb6452287800de4afe5"
+  "android/app/src/test/java/de/familyprojekt/fenster/TastaturHilfeTest.java": "1fcd290150328f19d97b59fba30157ee9e40844e86babeb6452287800de4afe5",
+  "android/app/src/main/java/de/familyprojekt/fenster/TastenStreifen.java": "99bb4af8b73cb0879c811026da8d226f4cf4124e756b1bd20add3ac2bb58673d",
+  "android/app/src/test/java/de/familyprojekt/fenster/TastenStreifenTest.java": "5a9ed4a438bffb84cf29b72f1e9464f1d6041c07a89da43297965440afb2489c"
  }
 }

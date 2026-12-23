@@ -18,6 +18,15 @@ public class MainActivity extends BridgeActivity {
         }
         return super.dispatchTouchEvent(e);
     }
+    /** Android 15 mit dunklem System: Streifen hinter den drei Tasten (gemeinsame Klasse TastenStreifen), beim Start und beim Umschalten. */
+    private void tastenStreifen() {
+        try { Class.forName("de.familyprojekt.fenster.TastenStreifen").getMethod("anwenden", android.app.Activity.class).invoke(null, this); }
+        catch (ReflectiveOperationException e) { throw new IllegalStateException("TastenStreifen fehlt im Paket", e); }
+    }
+    @Override public void onConfigurationChanged(android.content.res.Configuration neu) {
+        super.onConfigurationChanged(neu); // Capacitor setzt hier den Stil der Leisten neu, darum danach
+        if (getClass() == MainActivity.class) tastenStreifen();
+    }
     @Override public void onCreate(Bundle state) {
         AppNetwork.initialize(this);
         registerPlugin(ProNetworkPlugin.class);
@@ -63,6 +72,7 @@ public class MainActivity extends BridgeActivity {
         if (getClass() == MainActivity.class) {
             try { Class.forName("de.familyprojekt.fenster.FensterRaender").getMethod("anInhalt", android.app.Activity.class).invoke(null, this); }
             catch (ReflectiveOperationException e) { throw new IllegalStateException("FensterRaender fehlt im Paket", e); }
+            tastenStreifen();
             try {
                 Class<?> hilfe = Class.forName("de.familyprojekt.fenster.TastaturHilfe");
                 tastaturHilfe = hilfe.getConstructor(android.app.Activity.class, android.webkit.WebView.class).newInstance(this, bridge.getWebView());

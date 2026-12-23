@@ -30,6 +30,7 @@ if (!process.env.NUR || process.env.NUR === 'Paket') {
   // Bildschirmtastatur, die nach dem Antippen selten nicht aufgeht (WPP 1.0.33, 23.12.2026)
   const eigen = akt.match(/super\.onCreate\(state\);[^{]*if \(getClass\(\) == MainActivity\.class\) \{\n([\s\S]*?)\n        \}\n/)?.[1] || '';
   ok('Paket: TastaturHilfe wird nach super.onCreate mit der WebView angelegt, nur in dieser App selbst', /tastaturHilfe = hilfe\.getConstructor\([^;]*\.newInstance\(this, bridge\.getWebView\(\)\);\s*tastaturBeruehrt = hilfe\.getMethod\("beruehrt"/.test(eigen) && eigen.includes('Class.forName("de.familyprojekt.fenster.TastaturHilfe")'));
+  ok('Paket: TastenStreifen läuft nach FensterRaender und nach jedem Umschalten, nur in dieser App selbst', /FensterRaender fehlt im Paket", e\); \}\s*tastenStreifen\(\);/.test(eigen) && /super\.onConfigurationChanged\(neu\);[^\n]*\n\s*if \(getClass\(\) == MainActivity\.class\) tastenStreifen\(\);/.test(akt) && /Class\.forName\("de\.familyprojekt\.fenster\.TastenStreifen"\)\.getMethod\("anwenden"/.test(akt));
   ok('Paket: jede Berührung geht an die TastaturHilfe und unverändert weiter an die Seite', /dispatchTouchEvent\(android\.view\.MotionEvent e\) \{\s*if \(tastaturBeruehrt != null\) \{\s*try \{ tastaturBeruehrt\.invoke\(tastaturHilfe, e\); \}[\s\S]{0,240}?return super\.dispatchTouchEvent\(e\);/.test(akt));
 }
 const LAGEN = [
