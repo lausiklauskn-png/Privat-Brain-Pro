@@ -253,7 +253,8 @@ const ADEL_ANREDE = new RegExp(`(?<!\\p{L})(?:Herrn?|Frau|Familie|Fam\\.)[ \\t]+
 const ADEL_REST = new RegExp(`(⟦(?:NAME|PERSON)-\\d+⟧)([ \\t]+${VORWORT}[ \\t]+(\\p{Lu}[\\p{L}-]+))(?![\\p{L}])`, 'gu');
 export const adelStellen = (text) => [...text.matchAll(ADEL_ANREDE)].filter((m) => !KEIN_ADEL.test(m[2])).map((m) => { const ab = m.index + m[0].length - m[1].length; return { ab, bis: ab + m[1].length, typ: 'NAME', klar: m[1] }; });
 
-/** Werte, die eine ganze Unterlage verraten hat (Geburtstag aus einer Tabelle, Aktenzeichen …): im Ausschnitt ohne Zusammenhang gelten sie wortgleich weiter. */
+/** Werte, die eine ganze Unterlage verraten hat (Geburtstag aus einer Tabelle, Aktenzeichen …): im Ausschnitt ohne Zusammenhang gelten sie wortgleich weiter.
+ *  Läuft NACH der Maske über ihr Ergebnis: was sie als Ganzes erkennt (IBAN), zerlegt kein gelernter Teilwert (Fund der eigenen Probe, 23.12.2026). */
 export function werteStellen(text, werte = []) {
   const aus = [], alle = werte.flatMap((x) => { // derselbe Geburtstag auch als 1975-11-04, 4.11.1975, 04.11.75 (die Lagezeile nennt das Datum anders als der Brief)
     const d = x.typ === 'GEBURTSDATUM' && DATUM.exec(x.wert); if (!d || (d[3] || d[4]).length < 4) return [x];
@@ -275,7 +276,7 @@ function merker(map, typ, w) {
 function maskiereMitTelefon(maskieren, P, text, profil, map, firmen) {
   const sub = (x) => maskiereMitTelefon(maskieren, P, firmen.schuetzen(x), profil, {});
   const datei = firmen ? dateiStellen(text, sub, firmen.zurueck) : [];
-  if (firmen) datei.push(...spaltenStellen(text, sub, firmen.zurueck), ...tabellenStellen(text, sub, firmen.zurueck), ...adelStellen(text), ...werteStellen(text, profil.werte));
+  if (firmen) datei.push(...spaltenStellen(text, sub, firmen.zurueck), ...tabellenStellen(text, sub, firmen.zurueck), ...adelStellen(text));
   if (datei.length) profil = { ...profil, personen: [...profil.personen, ...datei.filter((x) => x.klar && /^(?:NAME|PERSON)$/.test(x.typ)).map((x) => x.klar)] };
   const funde = []; let t = '', p = 0;
   for (const { ab, bis, typ } of [...datei, ...telefonStellen(text)].sort((a, b) => a.ab - b.ab || b.bis - a.bis)) { if (ab < p) continue; const w = text.slice(ab, bis); let i = funde.findIndex((x) => x.w === w && x.typ === typ); if (i < 0) i = funde.push({ w, typ }) - 1; t += text.slice(p, ab) + `⟦F${9001 + i}⟧`; p = bis; if (funde.length > 900) break; }
@@ -295,6 +296,13 @@ function maskiereMitTelefon(maskieren, P, text, profil, map, firmen) {
   if (typeof fertig === 'string') fertig = fertig.replace(ADEL_REST, (z, k, rest, wort) => (KEIN_ADEL.test(wort) || !neu[k] ? z : merker(neu, 'NAME', neu[k] + rest)));
   for (const k of halb) if (!(k in map) && !fertig.includes(k)) delete neu[k];
   for (const { ab, bis } of typeof fertig === 'string' ? restNummern(fertig).reverse() : []) fertig = fertig.slice(0, ab) + merker(neu, 'TELEFON', fertig.slice(ab, bis)) + fertig.slice(bis); // von hinten, dann bleiben die Lagen gültig
+  if (typeof fertig === 'string' && profil.werte && profil.werte.length) {
+    let ende = Infinity; // von hinten; bei zwei Werten an derselben Stelle gilt der längere, in Platzhaltern nie
+    for (const { ab, bis, typ } of werteStellen(fertig, profil.werte).sort((x, y) => y.bis - x.bis || x.ab - y.ab)) {
+      if (bis > ende || fertig.lastIndexOf('⟦', ab) > fertig.lastIndexOf('⟧', ab)) continue;
+      fertig = fertig.slice(0, ab) + merker(neu, typ, fertig.slice(ab, bis)) + fertig.slice(bis); ende = ab;
+    }
+  }
   return { ...r, text: fertig, leck: setzen(r.leck), map: neu };
 }
 

@@ -158,13 +158,13 @@
     const verdecke = (text, map) => B.sicher.sicherVerdecken({ maskieren: B.maske.maskieren, P, firmen: fs, text, profil: p2, map });
     const tor = {
       /** Namen, die ein Text verrät („Sehr geehrte Frau …“), gelten danach in jedem Text dieses Auftrags, auch ohne Anrede (22.12.2026). */
-      lernen(text) {
+      lernen(text, schnipsel = false) { // schnipsel: abgeschnittene Stellen – daraus nur Namen, nie Nummern (ein halber IBAN-Rest galt sonst als Telefonnummer)
         if (!String(text || '').trim()) return;
         const kennt = new Set(p2.personen.map((n) => n.toLowerCase()));
         const r = verdecke(text, {}); for (const x of r.teile || []) if (!p2.zusatz.includes(x)) { p2.zusatz.push(x); wissen.zusatz.push(x); }   // „Lüdtke“ aus „Müller-Lüdtke“
         for (const [k, wert] of Object.entries(r.map)) { const w = wert.replace(/_/g, ' '); /* aus „Brief_Mara_Testfeld.pdf“ */ if (/^⟦(?:NAME|PERSON)-\d+⟧$/.test(k) && w.trim().length >= 3 && !kennt.has(w.toLowerCase())) { p2.personen.push(w); wissen.personen.push(w); kennt.add(w.toLowerCase()); }
           // Geburtstage, Nummern …: in der ganzen Unterlage erkannt, im Ausschnitt ohne Zusammenhang nicht mehr.
-          const typ = k.slice(1, k.lastIndexOf('-')); if (WERTE.test(typ) && wert.trim().length >= 4 && p2.werte.length < 1500 && !p2.werte.some((x) => x.wert === wert)) { p2.werte.push({ typ, wert }); wissen.werte.push({ typ, wert }); } }
+          const typ = k.slice(1, k.lastIndexOf('-')); if (!schnipsel && WERTE.test(typ) && wert.trim().length >= 4 && p2.werte.length < 1500 && !p2.werte.some((x) => x.wert === wert)) { p2.werte.push({ typ, wert }); wissen.werte.push({ typ, wert }); } }
       },
       verdecken: verdecke,
       zurueck(text, map) { const r = B.maske.zurueckfuehren(P, text, map); return { text: ohneMarke(r.text), offen: r.offen }; },
@@ -378,7 +378,7 @@
       const g = Z.g, tag = tagLesen(B), grenzen = B.kosten.GRENZEN_VORGABE;
       const frueher = Z.beitraege.filter((b) => b.art === 'vorschlag').map((b) => `${b.v.nr} ${b.stand === 'offen' ? 'noch offen' : b.stand === 'geoeffnet' ? 'im Schreibfenster geöffnet' : 'verworfen'}`).join(', ');
       const tor = offen ? OFFEN_TOR : torBauen(B, P, profilBauen(B), wissenVon(g)), lesen = ausfuehrerBauen(g, (titel) => fragen(t('gesundheitFrage')(titel)), freigegeben);
-      if (!offen) tor.lernen(stellenZu(text));
+      if (!offen) tor.lernen(stellenZu(text), true);
       const r = await B.lauf.auftragFahren({
         bote: boteBauen(Anthropic, Z.schluessel), modell: Z.modell || B.kosten.MODELL_VORGABE, modus: offen ? 'offen' : 'maske',
         verlauf: g.verlauf, map: g.map, frage: text,
@@ -469,7 +469,7 @@
     const g = { kennungen: new Map() }, freigegeben = new Set(), lesen = ausfuehrerBauen(g, (titel) => fragen(t('gesundheitFrage')(titel)), freigegeben);
     let map = {}; const lecks = [], teile = [], nicht = [];
     const verdecke = (klar) => { const r = tor.verdecken(klar, map); map = r.map; if (r.leck) lecks.push(r.leck); return r.text; };
-    tor.lernen(stellenZu(text));
+    tor.lernen(stellenZu(text), true);
     const stuecke = [];
     for (const hash of k.dateien) {
       const r = katalog().find((x) => x.hash === hash); if (!r) continue;
@@ -811,7 +811,7 @@
     const P = window.SbkimPseudonym;
     if (!P) return { texte: [], leck: t('maskeFehlt'), zurueck: null };
     const B = await laden(), tor = torBauen(B, P, profilBauen(B)); let map = {}, leck = null;
-    tor.lernen(stellenZu(klar[0])); for (const x of klar) tor.lernen(x);
+    tor.lernen(stellenZu(klar[0]), true); for (const x of klar) tor.lernen(x);
     const texte = klar.map((x) => { const r = tor.verdecken(x, map); map = r.map; if (r.leck) leck = leck || `„${r.leck}“ ließ sich nicht verdecken.`; return r.text; });
     return { texte: leck ? [] : texte, leck, zurueck: (antwort) => { const r = tor.zurueck(antwort, map); return { text: r.text, hinweise: Object.keys(map).length ? tor.pruefen(antwort, r.text, map, texte.join('\n')) : [] }; } };
   }
