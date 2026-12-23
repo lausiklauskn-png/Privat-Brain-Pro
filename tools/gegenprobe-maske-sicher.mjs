@@ -66,7 +66,8 @@ const FAELLE = [
   ['Zwei große Wörter im Dateinamen gelten als Name', [[H, 'if (!unsicher || spalten) aus.push', 'aus.push']], NODE, 'Dateinamen: Datum, Zähler'],
   ['Vorname im Dateinamen zählt nicht', [[H, "if (!VORNAMEN.has(m[0].toLocaleLowerCase('de')))", 'if (true)']], NODE, 'Dateinamen: Name, Telefon'],
   ['Dateinamen nicht geglättet', [[H, 'const datei = firmen ?', 'const datei = false ?']], NODE, 'Dateinamen: Name, Telefon'],
-  ['Dateiendung bleibt an der Nummer', [[H, "wort.replace(PUNKT_ENDUNG, '\\n')", 'wort']], NODE, 'Dateinamen: Name, Telefon'],
+  // restNummern fängt die Nummer seit 23.12.2026 zusätzlich; damit die Endung allein geprüft wird, steht es hier aus.
+  ['Dateiendung bleibt an der Nummer', [[H, "wort.replace(PUNKT_ENDUNG, '\\n')", 'wort'], [H, "typeof fertig === 'string' ? restNummern(fertig).reverse() : []", '[]']], NODE, 'Dateinamen: Name, Telefon'],
   ['Bindestrich im Dateinamen bleibt', [[H, "(z === '-' ? ' ' : z)", '(z)']], NODE, 'Dateinamen: Name, Telefon'],
   // Datum im Dateinamen: die Maske dieser Fassung hält „Konto_2026_12_23“ auch zerlegt nicht für eine Nummer, ein Eingriff bliebe ohne Wirkung (Fall steht in 1.0.79).
   ['Firma im Dateinamen verdeckt', [[H, 'P, firmen.schuetzen(x), profil, {})', "P, x, { ...profil, personen: ['Stadtwerke Beispielstadt'], nieVerdecken: [] }, {})"]], NODE, 'Dateinamen: Datum, Zähler'],
