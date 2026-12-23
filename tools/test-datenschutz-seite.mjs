@@ -32,4 +32,9 @@ ok('KI-Richter: offen sind alle Anbieter genannt', sperre || (keys.length > 0 &&
 const nummern = /function rufNummern/.test(await lies('index.html'));
 ok('Ältere Antworthilfe: Telefonnummern ' + (nummern ? 'verdeckt' : 'oft lesbar, steht auf der Seite'), nummern !== /Telefonnummern ohne Ländervorwahl bleiben dort oft lesbar/.test(ki));
 ok('Spracheingabe: Dienst des Geräts oder nur hier', /Spracheingabe: „Auf dem Gerät“ verarbeitet deine Stimme nur hier/.test(ki) && /können die Aufnahme über das Internet an ihren Anbieter schicken/.test(ki));
+// Betreiber (Klaus' Entscheidung 23.12.2026): wortgleich zur Pinnwand; Speicherdauer beim eigenen Relais höchstens 7 Tage.
+const glatt = (s) => s.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim(), kb = glatt(await lies('apps/kimboard/impressum.html')), seite = glatt(await lies('impressum.html'));
+const angabe = (von, bis) => kb.slice(kb.indexOf(von), kb.indexOf(bis, kb.indexOf(von)) + bis.length), bloecke = [angabe('Angaben gemäß § 5', '(Anschrift wie oben).'), angabe('Verantwortlicher im Sinne', 'Deutschland —'), angabe('Deine Rechte:', 'Informationsfreiheit.')];
+ok('Impressum: Name, Anschrift, Kontakt, Verantwortlicher und Rechte wortgleich zur Pinnwand', bloecke.every((b) => b.length > 60 && seite.includes(b)) && !/noch nicht hinterlegt/.test(seite), bloecke.filter((b) => !seite.includes(b)).join(' | '));
+ok('Speicherdauer beim eigenen Relais: höchstens 7 Tage, bei Netz und Pinnwand', /hindurchgeht, höchstens 7 Tage/.test(netz) && /speichert Zettel höchstens 7 Tage\. Fremde Relais können sie dauerhaft behalten/.test(wand));
 console.log(`Datenschutz-Seite: ${gut} grün · ${rot} ROT`); process.exit(rot ? 1 : 0);

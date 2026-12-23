@@ -17,6 +17,8 @@ const FAELLE = [
   ['Antwort schickt den Text mit', 'modules/23_rendezvous.js', 'var r = { label: String(h.label || ""), score:', 'var r = { label: String(h.label || ""), text: h.text, score:', 'Die Antwort enthält nur'],
   ['Betreffzeilen verschwiegen', 'impressum.html', 'Dateinamen und Betreffzeilen von Mails', 'Treffer', 'Dateinamen und Betreffzeilen'],
   ['Unverschlüsselt verschwiegen', 'impressum.html', 'Im öffentlichen Raum ist das alles unverschlüsselt', 'Der Raum ist offen', 'im öffentlichen Raum unverschlüsselt'],
+  ['Anschrift weicht ab', 'impressum.html', '21077 Hamburg', '21078 Hamburg', 'wortgleich zur Pinnwand'],
+  ['Speicherdauer fehlt', 'impressum.html', 'hindurchgeht, höchstens 7 Tage', 'hindurchgeht', 'höchstens 7 Tage'],
   ['Foto-Knopf verschwiegen', 'impressum.html', 'geht zum Lesen unverdeckt an', 'wird gelesen von', 'Foto-Knopf in Pinnwand'],
   ['KI zu einer Datei ohne Maske', 'index.html', 'await PBClaude.verdecken([q,t.text])', '{texte:[q,t.text]}', 'läuft durch die Maske'],
   ['Seite sagt das Gegenteil zum KI-Richter', 'impressum.html', RICHTER_ALT, RICHTER_NEU, 'KI-Richter: die Seite sagt'],
