@@ -157,11 +157,10 @@ export async function prerenderShell(source, root, { version } = {}) {
   // renderResults already owns style.display and reveals it for a real empty catalogue.
   swap('<div class="empty" id="searchEmpty">', '<div class="empty" id="searchEmpty" style="display:none">', 'catalogue pending state');
 
-  // Legal links remain reachable in Settings without a second layout below the
-  // window. Runtime keeps these original nodes and their existing listeners.
-  const footer = cut(/  <\/section>\n\n  (<footer>[\s\S]*?<\/footer>)\n/, 'footer after settings');
-  const family = cut(/<div class="fp-badge-wrap">[\s\S]*?<div class="fp-copy">[\s\S]*?<\/div>\n<\/div>\n/, 'family badge');
-  html = html.slice(0, footer.index) + `  <p class="native-status" role="status"></p>\n  ${footer[1]}\n${family[0]}  </section>\n` + html.slice(footer.index);
-  if (html.indexOf('id="panel-settings"') > html.indexOf('<footer>')) throw new Error('Review Pro shell settings footer');
+  // Rechtliches steht schon in der Quelle in den Einstellungen (Klaus 23.12.2026, #pbRechtliches); hier kommt nur die Versionszeile dazu.
+  const recht = html.indexOf('id="pbRechtliches"'), ende = html.indexOf('  </section>\n', recht);
+  if (recht < 0 || ende < 0) throw new Error('Review Pro shell legal box');
+  html = html.slice(0, ende) + '    <p class="native-status" role="status"></p>\n' + html.slice(ende);
+  if (/<\/section>\s*<footer/.test(html) || html.split('<footer>').length !== 2) throw new Error('Review Pro shell: no page footer');
   return html;
 }

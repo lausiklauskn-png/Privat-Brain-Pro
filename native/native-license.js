@@ -273,7 +273,7 @@
     img.onerror = () => img.replaceWith(make('span', tool.icon, 'pb-tool-icon'));
     return img;
   }
-  // 🛠 The studio is hidden; a long press on the © at the bottom of the settings page shows it (and hides it again).
+  // 🛠 The studio is hidden; a long press on the © in Settings › Impressum & Rechtliches shows it (and hides it again).
   const SHOWN = 'pb_studio_visible', LONG_MS = 1500;
   const studioShown = () => { try { return localStorage.getItem(SHOWN) === '1'; } catch { return false; } };
   function copyrightMark() {

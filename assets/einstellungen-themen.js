@@ -27,6 +27,7 @@
     siegel: ['Siegel & Chefcode', 'Seal & boss code', 'Печать и код руководителя', 'Pieczęć i kod szefa'],
     werkzeuge: ['Werkzeuge', 'Tools', 'Инструменты', 'Narzędzia'],
     app: ['Aussehen & App', 'Appearance & app', 'Внешний вид и приложение', 'Wygląd i aplikacja'],
+    recht: ['Impressum & Rechtliches', 'Imprint & legal', 'Правовая информация', 'Informacje prawne'],
     weiteres: ['Weiteres', 'More', 'Прочее', 'Pozostałe'],
   };
   const WORT = {
@@ -51,6 +52,8 @@
     ['werkzeuge', 'Werkzeuge', 'Tools', (e, h) => e.id === 'pb-license' || /Werkzeuge freischalten/i.test(h)],
     ['app', 'Aussehen & App', 'Appearance & app', (e, h) => /^(pb-theme-settings|install-box)$/.test(e.id) || e.classList.contains('pb-state') || /Erscheinungsbild|Analyse|Zustand|installieren/i.test(h)],
   ];
+  // Klaus 23.12.2026: Impressum, Datenschutz, Haftungsausschluss und Lizenz stehen nur hier, ganz am Ende der Themen.
+  const RECHT = ['recht', 'Impressum & Rechtliches', 'Imprint & legal', (e) => e.id === 'pbRechtliches'];
   const WEITERES = ['weiteres', 'Weiteres', 'More'];
   const IMMER = (e) => e.id === 'pbThemen' || e.id === 'pbThemaKopf' || e.tagName === 'FOOTER' || e.classList.contains('native-status') || e.classList.contains('fp-badge-wrap');
   const FEHLER = /nicht erreichbar|fehlgeschlagen|nicht verfügbar|VAULT_FOLDER_UNAVAILABLE/i;
@@ -71,7 +74,7 @@
     const genau = (k) => ({ ocr: e.id === 'pb-ocr-settings', bild: e.classList.contains('pb-bild-settings'), sprache: e.id === 'pb-input-language-settings',
       werkzeuge: e.id === 'pb-license', anhaenge: !!e.querySelector('[data-i18n="attH"],#attToggle'), proapps: e.id === 'pbVerbundKarte', siegel: /^(mycelPlace|pbChefcode)$/.test(e.id), tresor: /^(tresorNote|vaultNote|vaultPlace)$/.test(e.id) || !!e.querySelector('#vaultPlace,#vault-choose'),
       app: /^(pb-theme-settings|install-box)$/.test(e.id) || e.classList.contains('pb-state') })[k];
-    const t = THEMEN.find(([k]) => genau(k)) || THEMEN.find(([, , , erkenne]) => erkenne(e, h));
+    const t = e.id === 'pbRechtliches' ? RECHT : THEMEN.find(([k]) => genau(k)) || THEMEN.find(([, , , erkenne]) => erkenne(e, h));
     const k = t ? t[0] : WEITERES[0]; if (e.dataset.pbThema !== k) e.dataset.pbThema = k; return k;
   }
   const glieder = () => [...panel.children].filter((e) => !IMMER(e));
@@ -82,9 +85,9 @@
       nav.setAttribute('aria-label', WORT.themen[l]); if (zurueck.textContent !== WORT.alle[l]) zurueck.textContent = WORT.alle[l];
       farbenZeile(l);
       const alle = glieder(), zahl = new Map(), rot = new Set();
-      for (const e of alle) { const k = themaVon(e); zahl.set(k, (zahl.get(k) || 0) + 1); if (FEHLER.test(e.textContent || '')) rot.add(k); e.classList.toggle('pb-thema-aus', k !== thema); }
+      for (const e of alle) { const k = themaVon(e); zahl.set(k, (zahl.get(k) || 0) + 1); if (k !== 'recht' && FEHLER.test(e.textContent || '')) rot.add(k); /* der Rechtstext sagt selbst „nicht verfügbar“ */ e.classList.toggle('pb-thema-aus', k !== thema); }
       nav.hidden = !!thema; kopf.hidden = !thema;
-      const liste = [...THEMEN, WEITERES].filter(([k]) => zahl.get(k));
+      const liste = [...THEMEN, WEITERES, RECHT].filter(([k]) => zahl.get(k));
       const t = liste.find(([k]) => k === thema); titel.textContent = t ? NAMEN[t[0]][l] : '';
       const fokus = nav.contains(document.activeElement) ? document.activeElement.dataset.thema : '';
       nav.replaceChildren(...liste.map(([k]) => {

@@ -735,12 +735,25 @@
       <h3 data-i18n="installH">⬇ Als App installieren</h3>
       <p data-i18n="installP">Legt Private Brain als eigene App aufs Gerät. Bietet der Browser es gerade nicht an, sagt ein Tipp, warum — und wie es von Hand geht.</p>
     </div>
+    <!-- Rechtliches nur hier, keine Fußzeile (Klaus 23.12.2026: Platz sparen). Zahnrad → „Impressum & Rechtliches“ = zwei Tipps.
+         Die Texte stehen einmal, in impressum.html; assets/rechtliches.js zeigt sie hier. -->
+    <div class="note" id="pbRechtliches">
+      <h3 data-i18n="footerImpressum">Impressum, Datenschutz &amp; Lizenz</h3>
+      <div id="pbRechtText"></div>
+      <p class="hint" id="pbRechtLizenzen"></p>
+      <footer>
+        <span data-i18n="footer1">Private Brain — dein privates zweites Gehirn. In Heimarbeit gebaut, kein großes Unternehmen dahinter.</span><br>
+        <span data-i18n="footer2">Kein Abo · keine Cloud-Pflicht · Originale unantastbar.</span>
+      </footer>
+      <div class="fp-badge-wrap">
+        <a class="fp-badge" href="https://family-projekt.de" target="_blank" rel="noopener"
+           title="Zum Marktplatz family-projekt.de — weitere Werkzeuge und Apps">
+          <span class="fp-dot"></span> Mehr Werkzeuge auf family-projekt.de
+        </a>
+        <div class="fp-copy">&copy; 2026 Klaus Nitzsche &middot; kostenlos, ohne Konto, offline nutzbar</div>
+      </div>
+    </div>
   </section>
-
-  <footer>
-    <span data-i18n="footer1">Private Brain — dein privates zweites Gehirn. In Heimarbeit gebaut, kein großes Unternehmen dahinter.</span><br>
-    <span data-i18n="footer2">Kein Abo · keine Cloud-Pflicht · Originale unantastbar.</span> <a href="impressum.html" data-i18n="footerImpressum">Impressum &amp; Datenschutz</a>
-  </footer>
 </div>
 
 <div class="modal-bg" id="modalBg"><div class="modal" id="modalBox"></div></div>
@@ -3202,7 +3215,7 @@ boot();
       searchInfo:"Wirf zuerst Dateien hinein — dann finde alles nach Sinn, nicht nach Dateinamen.",
       searchEmpty:"Noch kein Katalog. Füge unter „Dateien hinzufügen“ deine Dateien hinzu — schon die erste Suche zeigt den Unterschied zwischen <b>Name</b> und <b>Bedeutung</b>.",
       footer1:"Private Brain — dein privates zweites Gehirn. In Heimarbeit gebaut, kein großes Unternehmen dahinter.",
-      footer2:"Kein Abo · keine Cloud-Pflicht · Originale unantastbar.", footerImpressum:"Impressum & Datenschutz",
+      footer2:"Kein Abo · keine Cloud-Pflicht · Originale unantastbar.", footerImpressum:"Impressum, Datenschutz & Lizenz",
       tresorH:"🔒 Tresor — Verschlüsselung", tresorP:"Schütze deine privaten Inhalte mit einem Passwort (AES-256-GCM). Die App öffnet immer normal — der Tresor wird nur auf deinen Wunsch entsperrt. Dein Passwort bleibt <b>nur in diesem Browser</b> und wird nie ins Netz oder ins Repo geschrieben.",
       tresorSetup:"Tresor einrichten", tresorUnlock:"🔒 Entsperren", tresorLock:"🔓 Sperren", tresorRecover:"Passwort vergessen?",
       dropDnd:"💡 Tipp: Dateien, Bilder, E-Mails oder ganze Ordner hierher ziehen — oder direkt auf einen Knopf ziehen, er geht dann auf.", vaultH:"🗄 Tresor-Inhalt", pickMail:"📧 Mails (.mbox / .eml)", reorgH:"Neu ordnen — Kopie in einen neuen Ordner", reorgP:"Legt die Dateien nach einem Schema aufgeräumt in einen <b>frischen, leeren Zielordner</b>. <b>Deine Originale bleiben unverändert liegen</b> — es werden nur <b>Kopien</b> geschrieben. Rückgängig = den neuen Ordner einfach löschen. (Braucht einen verbundenen Quell-Ordner.)", reorgSchemeL:"Schema", reorgCat:"Nach Kategorie (Rechnungen / Verträge / Fotos …)", reorgCatYear:"Nach Kategorie &amp; Jahr", reorgYear:"Nach Jahr", reorgType:"Nach Dateityp", reorgPreviewB:"Vorschau ansehen", reorgStartB:"In neuen Ordner kopieren …", reorgTileT:"Neuer Ordner", reorgTileS:"Kopie, aufgeräumt"
@@ -3229,7 +3242,7 @@ boot();
       searchInfo:"Drop in files first — then find everything by meaning, not by file name.",
       searchEmpty:"No catalog yet. Use “Add files” to add your files — the very first search shows the difference between <b>name</b> and <b>meaning</b>.",
       footer1:"Private Brain — your private second brain. Home-built, no big company behind it.",
-      footer2:"No subscription · no cloud required · originals untouched.", footerImpressum:"Imprint & Privacy",
+      footer2:"No subscription · no cloud required · originals untouched.", footerImpressum:"Imprint, privacy & licence",
       tresorH:"🔒 Vault — Encryption", tresorP:"Protect your private content with a password (AES-256-GCM). The app always opens normally — the vault only unlocks when you want. Your password stays <b>only in this browser</b> and is never written to the network or the repo.",
       tresorSetup:"Set up vault", tresorUnlock:"🔒 Unlock", tresorLock:"🔓 Lock", tresorRecover:"Forgot password?",
       dropDnd:"💡 Tip: drag files, images, e-mails or whole folders here — or straight onto a button, it opens up.", vaultH:"🗄 Vault contents", pickMail:"📧 Mail (.mbox / .eml)", reorgH:"Reorder — copy into a new folder", reorgP:"Puts the files, tidied by a scheme, into a <b>fresh, empty target folder</b>. <b>Your originals stay where they are, unchanged</b> — only <b>copies</b> are written. Undo = simply delete the new folder. (Needs a connected source folder.)", reorgSchemeL:"Scheme", reorgCat:"By category (invoices / contracts / photos …)", reorgCatYear:"By category &amp; year", reorgYear:"By year", reorgType:"By file type", reorgPreviewB:"Show preview", reorgStartB:"Copy into a new folder …", reorgTileT:"New folder", reorgTileS:"Copy, tidied up"
@@ -3255,7 +3268,7 @@ boot();
       searchInfo:"Сначала забросьте файлы — потом находите всё по смыслу, а не по имени файла.",
       searchEmpty:"Каталога ещё нет. Добавьте файлы в разделе «Добавить файлы» — уже первый поиск покажет разницу между <b>именем</b> и <b>смыслом</b>.",
       footer1:"Private Brain — ваш личный второй мозг. Сделано дома, без большой компании за спиной.",
-      footer2:"Без подписки · без облака · оригиналы нетронуты.", footerImpressum:"Выходные данные и конфиденциальность",
+      footer2:"Без подписки · без облака · оригиналы нетронуты.", footerImpressum:"Выходные данные, конфиденциальность и лицензия",
       tresorH:"🔒 Сейф — шифрование", tresorP:"Защитите свои личные данные паролем (AES-256-GCM). Приложение всегда открывается обычно — сейф разблокируется только по вашему желанию. Пароль остаётся <b>только в этом браузере</b> и никогда не отправляется в сеть или в репозиторий.",
       tresorSetup:"Настроить сейф", tresorUnlock:"🔒 Разблокировать", tresorLock:"🔓 Заблокировать", tresorRecover:"Забыли пароль?",
       dropDnd:"💡 Совет: перетащите сюда файлы, изображения, письма или целые папки — или прямо на кнопку, она откроется.", vaultH:"🗄 Содержимое сейфа", pickMail:"📧 Почта (.mbox / .eml)", reorgH:"Упорядочить заново — копия в новую папку", reorgP:"Раскладывает файлы по схеме в <b>новую пустую целевую папку</b>. <b>Оригиналы остаются на месте без изменений</b> — записываются только <b>копии</b>. Отмена = просто удалить новую папку. (Нужна подключённая исходная папка.)", reorgSchemeL:"Схема", reorgCat:"По категории (счета / договоры / фото …)", reorgCatYear:"По категории и году", reorgYear:"По году", reorgType:"По типу файла", reorgPreviewB:"Показать предпросмотр", reorgStartB:"Скопировать в новую папку …", reorgTileT:"Новая папка", reorgTileS:"Копия, по порядку"
@@ -3281,7 +3294,7 @@ boot();
       searchInfo:"Najpierw wrzuć pliki — potem znajduj wszystko według znaczenia, nie nazwy pliku.",
       searchEmpty:"Brak katalogu. Dodaj pliki w sekcji „Dodaj pliki” — już pierwsze wyszukiwanie pokaże różnicę między <b>nazwą</b> a <b>znaczeniem</b>.",
       footer1:"Private Brain — twój prywatny drugi mózg. Zbudowany domowym sposobem, bez wielkiej firmy za plecami.",
-      footer2:"Bez abonamentu · bez chmury · oryginały nietknięte.", footerImpressum:"Nota prawna i prywatność",
+      footer2:"Bez abonamentu · bez chmury · oryginały nietknięte.", footerImpressum:"Nota prawna, prywatność i licencja",
       tresorH:"🔒 Sejf — szyfrowanie", tresorP:"Chroń swoje prywatne treści hasłem (AES-256-GCM). Aplikacja zawsze otwiera się normalnie — sejf odblokowuje się tylko na Twoje życzenie. Hasło pozostaje <b>tylko w tej przeglądarce</b> i nigdy nie trafia do sieci ani do repozytorium.",
       tresorSetup:"Skonfiguruj sejf", tresorUnlock:"🔒 Odblokuj", tresorLock:"🔓 Zablokuj", tresorRecover:"Nie pamiętasz hasła?",
       dropDnd:"💡 Wskazówka: przeciągnij tutaj pliki, zdjęcia, e-maile lub całe foldery — albo wprost na przycisk, otworzy się.", vaultH:"🗄 Zawartość sejfu", pickMail:"📧 Poczta (.mbox / .eml)", reorgH:"Uporządkuj na nowo — kopia do nowego folderu", reorgP:"Układa pliki według schematu w <b>nowym, pustym folderze docelowym</b>. <b>Oryginały pozostają na miejscu bez zmian</b> — zapisywane są tylko <b>kopie</b>. Cofnięcie = po prostu usuń nowy folder. (Wymaga połączonego folderu źródłowego.)", reorgSchemeL:"Schemat", reorgCat:"Według kategorii (faktury / umowy / zdjęcia …)", reorgCatYear:"Według kategorii i roku", reorgYear:"Według roku", reorgType:"Według typu pliku", reorgPreviewB:"Pokaż podgląd", reorgStartB:"Skopiuj do nowego folderu …", reorgTileT:"Nowy folder", reorgTileS:"Kopia, uporządkowana"
@@ -4004,7 +4017,7 @@ boot();
      dominant auf der ersten Seite (Klaus 2026-07-28). Farbwelt = family-project
      (--accent #6ee7d3). Selbst-enthalten, kein CDN, keine Abhängigkeit. -->
 <style>
-  .fp-badge-wrap{max-width:960px;margin:30px auto 18px;padding:0 16px;text-align:center;
+  .fp-badge-wrap{margin:10px 0 0;padding:0;
     font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;}
   .fp-badge{display:inline-flex;align-items:center;gap:.5em;padding:7px 15px;
     border-radius:999px;border:1px solid rgba(110,231,211,.38);color:#6ee7d3;
@@ -4024,13 +4037,6 @@ boot();
     .fp-copy{color:#5b6b7a;}
   }
 </style>
-<div class="fp-badge-wrap">
-  <a class="fp-badge" href="https://family-projekt.de" target="_blank" rel="noopener"
-     title="Zum Marktplatz family-projekt.de — weitere Werkzeuge und Apps">
-    <span class="fp-dot"></span> Mehr Werkzeuge auf family-projekt.de
-  </a>
-  <div class="fp-copy">&copy; 2026 Klaus Nitzsche &middot; kostenlos, ohne Konto, offline nutzbar</div>
-</div>
 <script src="assets/such-frage.js"></script>
 <script src="assets/eigene-kategorien.js"></script>
 <script src="assets/familienakte-begleitung.js"></script>
@@ -4047,6 +4053,7 @@ boot();
 <script src="assets/live-mail.js"></script>
 <script src="assets/claude-direkt.js"></script>
 <script src="assets/kalender.js"></script>
+<script src="assets/rechtliches.js"></script>
 <script src="assets/einstellungen-themen.js"></script>
 </body>
 </html>

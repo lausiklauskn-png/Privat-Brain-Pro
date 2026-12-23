@@ -148,3 +148,15 @@ html .pb-tresor-blase button{justify-self:start;background:#fff!important;color:
 #panel-settings.on.pb-themen-an{display:flex;flex-direction:column}
 #panel-settings.on.pb-themen-an>*{flex-shrink:0}
 #panel-settings.pb-themen-an>#pbThemen,#panel-settings.pb-themen-an>#pbThemaKopf{order:-1}
+/* Rechtliches (Klaus 23.12.2026): nur in den Einstellungen, assets/rechtliches.js */
+#pbRechtText section{margin:0 0 14px}
+#pbRechtText h2{font-size:1rem;margin:12px 0 4px}
+#pbRechtText .card{padding:0;margin:0 0 8px;border:0;background:none;box-shadow:none}
+#pbRechtText .card h2{font-size:.92rem}
+#pbRechtText pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:0}
+#pbRechtText code{overflow-wrap:anywhere}
+#pbRechtliches footer{margin:0;padding:0;border:0;text-align:left;font-size:.8rem}
+#pbRechtText p,#pbRechtText li,#pbRechtText pre{font-size:.85rem;line-height:1.5}
+#pbRechtText ul{margin:4px 0;padding-left:18px}
+#pbRechtliches .pb-recht-leiste{justify-content:flex-start;gap:4px;margin:4px 0 6px}
+#pbRechtliches .pb-recht-leiste button{min-height:32px;padding:2px 8px;font-size:.8rem}

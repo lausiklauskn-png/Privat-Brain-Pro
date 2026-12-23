@@ -21,7 +21,7 @@ Passwort abkauft oder den Schlüssel, der kann diese Tools benutzen“*. Gewähl
 
 ## Herausgeber-Studio (nur Klaus)
 
-**Versteckt (ab .28, Klaus 2026-10-22):** ganz unten in den Einstellungen steht „© 2026“. **Lange darauf drücken
+**Versteckt (ab .28, Klaus 2026-10-22):** ganz in den Einstellungen unter „Impressum & Rechtliches“ steht „© 2026“. **Lange darauf drücken
 (1,5 s)** blendet das Studio ein (Meldung „🛠 Herausgeber-Studio eingeblendet“), noch einmal lange drücken blendet es aus
 (`localStorage` `pb_studio_visible`). Wie bei den anderen Studios (PWA Toolpoint, family-projekt.de, Kimboard, Sage):
 Klaus wollte zuerst 5 Klicks, dann *„nicht fünfmal … einmal langer dauerhafter Druck“*. Kurz tippen öffnet nichts, wer

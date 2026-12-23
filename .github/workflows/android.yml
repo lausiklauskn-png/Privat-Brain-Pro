@@ -66,10 +66,12 @@ jobs:
           node tools/native/gegenprobe-lesekern.mjs
           node tools/native/gegenprobe-stapel.mjs
           node tools/native/test-knopf-ziel.mjs
+          node tools/native/test-rechtliches.mjs
           node tools/native/test-handyleiste.mjs
           node tools/native/test-richter-sperre.mjs
           node tools/native/test-organizer-eingang.mjs
           node tools/native/gegenprobe-knopf-ziel.mjs
+          node tools/native/gegenprobe-rechtliches.mjs
           node tools/native/gegenprobe-handyleiste.mjs
           node tools/native/gegenprobe-richter-sperre.mjs
           node tools/native/gegenprobe-organizer-eingang.mjs

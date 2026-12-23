@@ -18,7 +18,6 @@ const BROWSER_RUNTIME=`/* Browser capabilities, installation and scoped updates;
   };
   function start(){
     const settings=document.getElementById('panel-settings');
-    for(const node of document.querySelectorAll('.wrap>footer,body>.fp-badge-wrap'))settings?.append(node);
     document.getElementById('pbVersion')?.remove();
     const status=settings?.querySelector(':scope>.native-status')||document.createElement('p');status.className='native-status pb-pages-status';status.setAttribute('role','status');
     if(!status.isConnected){const install=document.getElementById('install-box');if(install)install.after(status);else settings?.append(status);}
