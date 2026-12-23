@@ -10,11 +10,12 @@ Text für Veröffentlichung, Marktplatz und Pull Request.
 **Besserer Schutz, wenn du eine KI nutzt**
 - Platzhalterzeichen in einem fremden Text schalten das Verdecken nicht mehr ab.
 - Unsichtbare Zeichen und besondere Leerzeichen oder Bindestriche machen Namen und Kontonummern nicht mehr lesbar.
-- Verdeckt werden jetzt auch Straßen wie „Karl-Marx-Straße 5“ oder „Lange Straße 7“ Telefonnummern wie „(04321) 987654“ und Nachnamen in Großbuchstaben nach einer Anrede („Frau TESTFELD“).
+- Verdeckt werden jetzt auch Straßen wie „Karl-Marx-Straße 5“ oder „Lange Straße 7“, Telefonnummern wie „(04321) 987654“ und Nachnamen in Großbuchstaben nach einer Anrede („Frau TESTFELD“).
+- Auch in Dateinamen werden Namen, Telefonnummern, IBAN und Anschriften verdeckt, zum Beispiel „Brief_Mara_Testfeld_2026.pdf“ oder „Tel_04321_987654.pdf“.
 - „KI zu einer Datei“ verdeckt Frage und Text, bevor etwas hinausgeht.
 - Lange Strich-Zeilen in Rechnungen halten die App beim Verdecken nicht mehr auf.
 
 **Was noch nicht geht**
 - Übersetzung über eine KI im Netz und das ältere Postfach-Fenster verdecken noch keine Anschriften und nicht jede Schreibweise einer Telefonnummer. Bitte dort die Vorschau ansehen, bevor du sendest.
 - Bilder und Scans für die Texterkennung im Netz gehen unverdeckt hinaus, nur mit deinem eigenen Schlüssel.
-- Einen Namen, den weder Anrede noch Sammlung verrät, erkennt die App nicht sicher, zum Beispiel „Mara TESTFELD“ ohne „Frau“ davor.
+- Einen Namen, den weder Anrede noch Sammlung verrät, erkennt die App nicht sicher, zum Beispiel „Mara TESTFELD“ ohne „Frau“ davor. In Dateinamen gilt das auch, wenn der Nachname zuerst steht („Testfeld_Mara_Rechnung.pdf“) oder alles klein oder zusammengeschrieben ist.

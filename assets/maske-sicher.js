@@ -135,10 +135,117 @@ const KOMMA = '\uE002';
 const hausKomma = (text) => text.replace(/(?<=(?:straße|strasse|str\.|weg|allee|platz|gasse|ring|damm|ufer|chaussee)[ \t]?\d{1,4}[a-z]?),(?=\d{1,3}(?!\d))(?!00(?!\d))(?!\d+[ \t]*(?:€|Euro|EUR|%|Prozent|Uhr|km|Kilometer|m|cm|Meter|qm|kg|Std|Stunden|Tage|Wochen|Monate|Jahre)(?!\p{L}))/giu, (z, ab) => (/(?:park|stell|sitz|liege|steh)platz[ \t]?\d{1,4}$/i.test(text.slice(Math.max(0, ab - 20), ab)) ? z : KOMMA));
 const kommaZurueck = (x) => (typeof x === 'string' ? x.replaceAll(KOMMA, ',') : x);
 
+/**
+ * Dateinamen (Funde Private Akte und hier, 23.12.2026): „Brief_Mara_Testfeld_2026.pdf“, „Tel_04321_987654.pdf“, „DE02_1203_….pdf“, „Lindenweg_17.pdf“ blieben
+ * ohne Leck lesbar, wenn die Person sonst nirgends steht; auch „Tel 04321 987654.pdf“, weil die Endung an der Nummer klebt. Nur zum Erkennen gilt dort: Endung
+ * ab, _ und - (und Punkte zwischen Wörtern) als Leerzeichen, Zeichen für Zeichen, damit die Stelle im Original dieselbe ist. Nie in Adressen mit @ oder im Netz.
+ * erkennen(geglättet) ist die Maske selbst, zurueck setzt Firmen ein. Rückgabe: Stellen { ab, bis, typ, klar }. Lässt sich das Ergebnis nicht zuordnen, gilt der ganze Name.
+ * Grenze: Nachname zuerst („Testfeld_Mara_Rechnung.pdf“), klein oder zusammengeschrieben erkennt die Maske auch mit Leerzeichen nicht.
+ */
+const ENDUNG = '(?:pdf|docx?|odt|rtf|txt|md|pages|eml|msg|html?|xml|json|csv|xlsx?|ods|pptx?|odp|jpe?g|png|gif|webp|hei[cf]|tiff?|bmp|svg|mp[34]|m4a|wav|ogg|mov|avi|zip|7z|rar|ics|vcf|p7[ms]|asc)';
+const MIT_ENDUNG = new RegExp(`[\\p{L}\\p{N})]\\.${ENDUNG}(?![\\p{L}\\p{N}])`, 'iu'), PUNKT_ENDUNG = new RegExp(`\\.(?=${ENDUNG}(?![\\p{L}\\p{N}]))`, 'giu');
+/** Vornamen aus maske.ts der Familienakte dba6a8c (2.28.137), unverändert. Die Maske dieser Fassung hält zwei beliebige große Wörter für einen Namen; in Dateinamen träfe
+ *  das fast jeden („Urlaub_Ostsee.pdf“). Darum zählt ein solcher unsicherer Fund dort nicht; dafür gilt Vorname und ein oder zwei große Wörter danach („Mara_Testfeld“). Entfällt mit der neuen Maske (1.0.79). */
+const VORNAMEN = new Set(`aaron achim ada adam adelheid adem adrian adriana agathe agnes ahmed ahmet aida aileen alan albert albrecht alena alessia alessandro alex alexa alexander alexandra
+alexandru alexej alfons alfred ali alia alice alicia alina alisa allan alma alois alwin amalia amanda amelie amina amir amira ana anastasia andre andré andrea andreas
+andrej andrzej andy anette angela angelika angelina anika anita anja anna annabell anne annegret anneke anneliese annelie annemarie annett annette annika ansgar antje
+anton antonia antonio apollonia ariane arian arif arndt arne arno arnold arthur artur arved asad ashley astrid axel aylin ayse ayşe balthasar barbara bärbel bartosz
+bastian beate beatrice beatrix ben benedikt benjamin bennet benno bent bernadette bernard bernd bernhard bert berta bertha bertold bertram bettina bianca bilal birgit
+birte birthe björn bodo boris brigitta brigitte britt britta bruno burkhard camilla carina carl carla carlo carlos carmen carola carolin carolina caroline carsten caspar
+catharina cathrin cecilia celina celine cem charlotte chiara chris christa christel christian christiane christina christine christof christoph christopher clara clarissa
+claudia claus clemens conny constantin constanze cora cordula corina corinna cornelia cornelius cosima dagmar damian dana daniel daniela dariusz david davide deborah
+denise dennis denis derya detlef detlev diana dieter dietmar dietrich dilara dimitri dirk dominic dominik dominique dora doreen doris dorit dorothea dorothee ebru eckart
+eckhard edda edeltraud edgar edith eduard edwin egon ehsan eike ekkehard elena eleni eleonore elfriede elena elias elif elina elisa elisabeth elke ella ellen elli elmar
+elsa else elvira emanuel emil emilia emilie emily emine emma emre enno enrico erhard eric erich erik erika erkan erna erwin esra esther eugen eva eveline evelyn ewa ewald
+fabian fabienne fatima fatma felicitas felix ferdinand fernando finja finn fiona florian folkert frank franz franziska frauke fred frederik frederike frieda friedel
+friedemann friederike friedhelm friedrich fritz gabi gabriel gabriela gabriele galina georg georgios gerald gerd gerda gerhard gerlinde germaine gernot gero gerrit
+gertraud gertrud gesa gesine gina giovanni gisela giuseppe gitta gottfried götz grażyna greta grete gudrun guido günter günther gunnar gustav hakan halina hanna hannah
+hannelore hannes hans hansjörg harald harry hartmut hasan hatice hauke hedda hedwig heidemarie heidi heidrun heike heiko heiner heino heinrich heinz helene helena helga
+hella helge hellmut helmut helmuth henning henri henriette henrik henry herbert heribert hermann hermine herta hertha hilde hildegard hiltrud holger horst hubert hubertus
+hugo hülya hussein ibrahim ida igor ilona ilse ilka ilva imke ina ines inga inge ingeborg ingo ingrid insa irene irina irma irmgard irmtraud isabel isabell isabella
+isabelle ismail ivan ivana ivo iwan jaqueline jacqueline jakob jakub jan jana janina janine janna janne jannik jannis jannes jaroslaw jasmina jasper jean jeanette jella
+jennifer jenny jens jeremias jerzy jessica jessika jette joachim joana jochen joel johan johann johanna johannes jolanta jonas jonathan jonna jörg jörn josef josefa
+josefine josephine joseph joshua juan judith jule julia julian juliana juliane julius juri jürgen jurij jutta justin justus kai karen karim karin karina karl karla
+karlheinz karola karolin karolina karoline karsten kaspar katarina katarzyna käte käthe katharina kathleen kathrin kati katja katrin kay kemal kerstin kevin kilian kim
+kirsten kjell klaas klara klaus knut konrad konstantin konstanze korbinian kornelia krystyna kristian kristin kristina krzysztof kurt lara larissa lars lasse laura
+laurenz laurin lea leah leander lena leni lennard lennart leo leon leona leonard leonhard leonie leonore leopold leyla liane lidia lilian liliana lilli lilly lina linda
+linnea linus lisa lisbeth liselotte lorena lorenz lotta lotte louis louisa louise luca lucas lucia lucie ludger ludmila ludwig luis luisa luise luka lukas lutz lydia
+madeleine magda magdalena maik maike maja makbule malgorzata malte malwina mandy manfred manja manuel manuela mara marc marcel marcin marco marcus marek mareike maren
+margarete margaretha margit margitta margot margrit margret maria marian mariana marianne marie marieke mariele marija marika marina mario marion marisa marita marius
+mariusz marko markus marlen marlene marlies marlis marta martha marthe martin martina marvin mathias mathilda mathilde matteo matthias mattis maurice max maxi maximilian
+maximiliane maya mechthild mehmet meike melanie melina melissa meral merle merlin merve meta metin mia micha michael michaela michail michal michel michelle miguel mike
+mikhail milan milena mila minna mira miriam mirko mirjam mohamed mohammad mohammed mona monika moritz muhammed murat mustafa myriam nadine nadja nancy natalia natalie
+natascha nele nelli nermin nick niclas nico nicola nicolas nicole niels nikita niklas niko nikola nikolai nikolaus nils nina nino noah noel nora norbert nuray nuri oktay
+olaf ole oleg olga oliver olivia omar onno orhan ortrud ortwin oskar osman oswald otmar ottilie otto özlem pablo pascal patricia patrick patrizia paul paula paulina
+pauline pavel pawel peer peter petra philine philip philipp phillip pia pierre piotr rabea rafael raik raimund rainer ralf ralph ramona raphael raphaela rasmus rebecca
+rebekka regina regine reiner reinhard reinhardt reinhold renate rené renee ricarda ricardo richard rita rieke robert roberto robin roderich roger roland rolf romina romy
+ronald ronja ronny rosalie rosemarie rosina roswitha rüdiger rudi rudolf rupert ruth sabine sabrina salome salvatore samira samuel sandra sandro sara sarah sascha saskia
+sebastian selin selina selma semra serdar sergej sergio serkan sibylle siegbert siegfried sieglinde siegmund siegrid sigmund sigrid silas silja silke silvana silvia
+silvio simon simona simone sina sinan snežana sofia sofie solveig sönke sonja sophia sophie sören stefan stefanie steffen steffi stella stephan stephanie steve steven
+stjepan stine susan susann susanna susanne suse sven svenja svetlana swantje swen sybille sylke sylvia sylwia tabea tamara tanja tarek tatjana tessa thea theodor theo
+theresa therese theresia thies thilo thomas thore thorben thorge thorsten tilda till tillmann tilman tilo tim timm timo timon tina tino tjark tjorben tobias tom tomas
+tomasz toni tore torben torge torsten traute traudel trude udo ulf uli ulla ulrich ulrike ursel ursula uschi uta ute utz uwe valentin valentina valerie vanessa vasile
+vera verena verona veronika vicky victor viktor viktoria vincent vinzenz viola vitali vivian vivien volker volkmar walburga waldemar walter waltraud waltraut wanda werner
+wiebke wieland wilfried wilhelm wilhelmine willi willy wilma winfried witold wladimir wojciech wolf wolfgang wolfram wulf xaver yannick yannik yannis yasemin yasmin yusuf
+yvonne zbigniew zeynep zoe zofia`.split(/\s+/));
+function dateiGlatt(wort) {
+  const namen = MIT_ENDUNG.test(wort);
+  let w = wort.replace(PUNKT_ENDUNG, '\n').replace(/(?<!\d)(\d{4})_(\d{2})_(\d{2})(?!\d)|(?<!\d)(\d{2})_(\d{2})_(\d{4})(?!\d)/g, (z) => z.replace(/_/g, '-')).replace(/_/g, ' ').replace(/(?<!\d)[\\/]|[\\/](?!\d)/g, '\n');
+  if (namen) w = w.replace(/(?<=\p{L}{3})\.(?=\p{L}{3})/gu, ' ').replace(/\d{4}-\d{2}-\d{2}|\d{2}-\d{2}-\d{4}|-/g, (z) => (z === '-' ? ' ' : z));
+  return w;
+}
+export function dateiStellen(text, erkennen, zurueck = (x) => x) {
+  const worte = [], stuecke = [];
+  if (!text.includes('_') && !MIT_ENDUNG.test(text)) return [];
+  for (const m of text.matchAll(/[^\s"„“”«»<>|⟦⟧]+/gu)) {
+    const w = m[0]; if (/@|:\/\/|^www\./i.test(w) || !(/[\p{L}\p{N}]_+[\p{L}\p{N}]/u.test(w) || MIT_ENDUNG.test(w))) continue;
+    const ab = m.index, bis = ab + w.length, zeile = text.lastIndexOf('\n', ab - 1) + 1, zu = text.indexOf('\n', bis);
+    let a = Math.max(zeile, ab - 200), b = Math.min(zu < 0 ? text.length : zu, bis + 60);
+    while (a > zeile && a < ab && !/\s/.test(text[a - 1])) a++;
+    while (b > bis && b < text.length && !/\s/.test(text[b])) b--;
+    worte.push({ ab, bis });
+    if (stuecke.length && a <= stuecke.at(-1).b) stuecke.at(-1).b = Math.max(b, stuecke.at(-1).b); else stuecke.push({ a, b });
+  }
+  if (!worte.length) return [];
+  let glatt = '', i = 0; const lage = [];
+  for (const { a, b } of stuecke) {
+    let p = a; const dazu = (s) => { for (let k = 0; k < s.length; k++) lage.push(p + k); glatt += s; p += s.length; };
+    for (; i < worte.length && worte[i].ab < b; i++) { dazu(text.slice(p, worte[i].ab)); dazu(dateiGlatt(text.slice(worte[i].ab, worte[i].bis))); }
+    dazu(text.slice(p, b)); lage.push(b, b); glatt += '\n\n';
+  }
+  const r = erkennen(glatt), ganz = () => worte.map(({ ab, bis }) => ({ ab, bis, typ: 'NAME', klar: '' }));
+  if (!r || !r.map || r.schonPseudonymisiert !== false || r.gestoppt) return ganz();
+  const weiter = (s, p) => { for (const c of s.split('')) { if (/\s/.test(c)) { if (/\s/.test(glatt[p] || '')) p++; continue; } while (/\s/.test(glatt[p] || '')) p++; if ((glatt[p] || '').toLowerCase() !== c.toLowerCase()) return -1; p++; } return p; };
+  const aus = []; let p = 0, icd = false;
+  for (let teil of r.text.replace(/^⟦PSEUDONYMISIERT[^⟧]*⟧\n?/, '').split(/(⟦[A-Z][A-Z0-9_]*-?\d+⟧)/)) {
+    if (/^⟦/.test(teil) && teil in r.map) {
+      const wert = r.map[teil]; while (/\s/.test(glatt[p] || '') && !/^\s/.test(wert)) p++;
+      const e = weiter(wert, p); if (e < 0) return ganz();
+      const ab = lage[p], bis = lage[e - 1] + 1; if (worte.some((w) => ab < w.bis && bis > w.ab)) {
+        const unsicher = (r.unsicher || []).some((x) => x.replace(/\s+/g, ' ') === wert.replace(/\s+/g, ' '));
+        if (!unsicher) aus.push({ ab, bis, typ: teil.slice(1, teil.lastIndexOf('-')), klar: glatt.slice(p, e) });
+      }
+      p = e; icd = teil.startsWith('⟦ICD-'); continue;
+    }
+    if (/^⟦/.test(teil) && !glatt.startsWith(teil, p)) teil = zurueck(teil);
+    if (icd) teil = teil.replace(/^ \[[^\]\n]*\]/, (z) => (glatt.startsWith(z, p) ? z : '')); // die Maske schreibt hinter ICD-Nummern ihre Gruppe
+    icd = false; if ((p = weiter(teil, p)) < 0) return ganz();
+  }
+  for (const m of glatt.matchAll(/(?<![\p{L}\p{N}])\p{Lu}\p{L}+/gu)) {
+    if (!VORNAMEN.has(m[0].toLocaleLowerCase('de'))) continue;
+    const nach = /^(?: (?:von|van|de|zu|der|den))* \p{Lu}\p{L}+(?: \p{Lu}\p{L}+)?/u.exec(glatt.slice(m.index + m[0].length, m.index + 120)); if (!nach) continue;
+    const e = m.index + m[0].length + nach[0].length, ab = lage[m.index], bis = lage[e - 1] + 1;
+    if (worte.some((w) => ab < w.bis && bis > w.ab) && !aus.some((x) => ab < x.bis && bis > x.ab)) aus.push({ ab, bis, typ: 'NAME', klar: glatt.slice(m.index, e) });
+  }
+  return aus;
+}
+
 /** Maske mit allem davor und danach. Straßen und Telefonnummern stehen währenddessen als ⟦S1⟧ da (wie Firmen als ⟦F1⟧), dann als ⟦ADRESSE-n⟧, ⟦TELEFON-n⟧. */
-function maskiereMitSchutz(maskieren, P, text, profil, map) {
+function maskiereMitSchutz(maskieren, P, text, profil, map, firmen) {
+  const datei = firmen ? dateiStellen(text, (x) => maskiereMitSchutz(maskieren, P, firmen.schuetzen(x), profil, {}), firmen.zurueck) : [];
+  if (datei.length) profil = { ...profil, personen: [...profil.personen, ...datei.filter((x) => x.klar && /^(?:NAME|PERSON)$/.test(x.typ)).map((x) => x.klar)] };
   const funde = []; let t = '', p = 0;
-  for (const { ab, bis, typ } of [...strassenStellen(hausKomma(text)), ...telefonStellen(text)].sort((a, b) => a.ab - b.ab)) {
+  for (const { ab, bis, typ } of [...datei, ...strassenStellen(hausKomma(text)), ...telefonStellen(text)].sort((a, b) => a.ab - b.ab)) {
     if (ab < p) continue;
     const w = text.slice(ab, bis); let i = funde.findIndex((x) => x.w === w && x.typ === typ); if (i < 0) i = funde.push({ w, typ }) - 1; t += text.slice(p, ab) + `⟦S${i + 1}⟧`; p = bis;
   }
@@ -162,7 +269,7 @@ export function sicherVerdecken({ maskieren, P, firmen, text, profil, map = {} }
   const liste = (l) => (l || []).map(entschaerfen);
   const p = { ...profil, personen: liste(profil.personen), stellen: liste(profil.stellen), nieVerdecken: liste(profil.nieVerdecken), zusatz: liste(profil.zusatz) };
   return mitUrschrift(klammern(String(text ?? '').replace(UNSICHTBAR, '')), map, (glatt, vorher) => {
-    const r = maskiereMitSchutz(maskieren, P, firmen.schuetzen(klammern(glatt)), p, vorher);
+    const r = maskiereMitSchutz(maskieren, P, firmen.schuetzen(klammern(glatt)), p, vorher, firmen);
     if (r.schonPseudonymisiert !== false) return { text: '', map, leck: GESTOPPT, gestoppt: true };
     return { text: firmen.zurueck(r.text).replace(/^⟦PSEUDONYMISIERT[^⟧]*⟧\n?/, ''), map: r.map, leck: r.leck, gestoppt: false };
   });

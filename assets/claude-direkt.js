@@ -158,7 +158,7 @@
       lernen(text) {
         if (!String(text || '').trim()) return;
         const kennt = new Set(p2.personen.map((n) => n.toLowerCase()));
-        for (const [k, w] of Object.entries(verdecke(text, {}).map)) if (/^⟦(?:NAME|PERSON)-\d+⟧$/.test(k) && w.trim().length >= 3 && !kennt.has(w.toLowerCase())) p2.personen.push(w);
+        for (const [k, wert] of Object.entries(verdecke(text, {}).map)) { const w = wert.replace(/_/g, ' '); /* aus „Brief_Mara_Testfeld.pdf“ */ if (/^⟦(?:NAME|PERSON)-\d+⟧$/.test(k) && w.trim().length >= 3 && !kennt.has(w.toLowerCase())) p2.personen.push(w); }
       },
       verdecken: verdecke,
       zurueck(text, map) { const r = B.maske.zurueckfuehren(P, text, map); return { text: ohneMarke(r.text), offen: r.offen }; },
