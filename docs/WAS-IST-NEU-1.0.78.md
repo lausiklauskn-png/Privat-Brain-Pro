@@ -17,6 +17,6 @@ Text für Veröffentlichung, Marktplatz und Pull Request.
 - Lange Strich-Zeilen in Rechnungen halten die App beim Verdecken nicht mehr auf.
 
 **Was noch nicht geht**
-- Übersetzung über eine KI im Netz und das ältere Postfach-Fenster verdecken noch keine Anschriften und die meisten Telefonnummern ohne Ländervorwahl nicht. Bitte dort die Vorschau ansehen, bevor du sendest.
+- Übersetzung über eine KI im Netz und das ältere Postfach-Fenster verdecken noch keine Anschriften. Telefonnummern ohne Ländervorwahl bleiben im älteren Postfach-Fenster meist lesbar, in der Übersetzung einzelne Schreibweisen. Bitte dort die Vorschau ansehen, bevor du sendest.
 - Bilder und Scans für die Texterkennung im Netz gehen unverdeckt hinaus, nur mit deinem eigenen Schlüssel.
 - Einen Namen, den weder Anrede noch Sammlung verrät, erkennt die App nicht sicher, zum Beispiel „Mara TESTFELD“ ohne „Frau“ davor. In Dateinamen gilt das auch, wenn der Nachname zuerst steht („Testfeld_Mara_Rechnung.pdf“) oder alles klein oder zusammengeschrieben ist. Auch zwei Namen mit nur einem Leerzeichen dazwischen erkennt sie nicht ganz.
