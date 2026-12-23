@@ -100,7 +100,7 @@ const satzD = verdecke('Fasse Brief_Mara_Testfeld_2026.pdf zusammen. Testfeld za
 ok('Dateinamen: der Name daraus ist auch im übrigen Text verdeckt', !/Testfeld|Mara/.test(satzD.text) && !satzD.leck, sagt(satzD));
 ok('Dateinamen: hinter einer Diagnose wird nur der Name verdeckt, nicht die ganze Datei', /Arztbrief_an_Frau_⟦NAME-1⟧\.pdf$/.test(diag.text), sagt(diag));
 ok('Dateinamen: eine Mailadresse mit Unterstrich bleibt ein Stück', /^⟦MAIL-1⟧$/.test(verdecke('mara_testfeld@example.test', leerP).text));
-const kaputt = verdecke('Brief_Mara_Testfeld.pdf liegt da', leerP, (p, text, ...rest) => { const r = M.maskieren(p, text, ...rest); return /_/.test(text) ? r : { ...r, text: 'ganz anders ' + r.text }; });
+const kaputt = verdecke('Brief_an_Frau_Testfeld.pdf liegt da', leerP, (p, text, ...rest) => { const r = M.maskieren(p, text, ...rest); return /_/.test(text) ? r : { ...r, text: 'ganz anders ' + r.text }; });
 ok('Dateinamen: lässt sich die Stelle nicht zuordnen, ist der ganze Name verdeckt', !/Mara|Testfeld/.test(kaputt.text), sagt(kaputt));
 const dZeit = performance.now(); for (const x of [Array.from({ length: 300 }, (_, i) => `Brief_Mara_Testfeld_${i}.pdf liegt da`).join('\n'), 'a_'.repeat(20000), 'a-'.repeat(3000) + '.pdf ' + 'x_y '.repeat(5000)]) verdecke(x, leerP);
 ok('Dateinamen: lange Listen und Ketten laufen nicht fest', performance.now() - dZeit < 4000, Math.round(performance.now() - dZeit) + ' ms');
