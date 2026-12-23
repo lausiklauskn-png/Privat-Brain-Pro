@@ -420,6 +420,7 @@
     <img id="lightboxImg" alt="">
     <div id="lightboxCap"></div>
     <div id="lightboxBtns"><button id="lightboxOpen">↗ Original öffnen</button><button id="lightboxRedesc" title="Steckbrief neu erzeugen — mit Mistral (EU), wenn eingeschaltet">🔗 Neu beschreiben</button><button id="lightboxDel" style="border-color:#5b2731;color:var(--bad)" title="Dieses Bild wegwerfen">🗑 Löschen</button><button id="lightboxClose">✕ Schließen</button></div>
+    <p class="hint" data-ki-offen="knopf" hidden></p>
   </div>
 
   <nav class="tabs main-pages" aria-label="Hauptseiten">
@@ -456,6 +457,7 @@
         <button id="pickDir" class="ghost" data-i18n="pickDir" title="Zeiger auf den Ordner — es wird nichts kopiert">📁 Ordner verbinden</button>
         <button id="pickMail" class="ghost" data-i18n="pickMail" title="Gmail-Export (.mbox) oder einzelne .eml — jede Mail wird ein Eintrag">📧 Mails (.mbox / .eml)</button>
       </div>
+      <p class="hint" data-ki-offen="import" hidden></p>
       <input id="fileInput" type="file" multiple style="display:none">
       <input id="mailInput" type="file" accept=".mbox,.eml,message/rfc822" multiple style="display:none">
     </div>
@@ -657,6 +659,7 @@
           <option value="google">Google Cloud Vision (EU-Endpunkt) — DOCUMENT_TEXT_DETECTION</option>
         </select>
       </label>
+      <p class="hint" data-ki-offen="anbieter" hidden></p>
       <div class="switch"><input type="checkbox" id="euOnly"><label for="euOnly" style="color:var(--mut);font-size:.84rem">Nur EU-Anbieter zulassen (Datenhoheit erzwingen)</label></div>
       <label class="field"><span>API-Schlüssel (nur in diesem Browser)</span>
         <input id="aiKey" type="password" placeholder="sk-…" autocomplete="off"></label>
@@ -673,6 +676,7 @@
         <input id="capServer" type="text" placeholder="https://dein-server.de/pb-models/" autocomplete="off"></label>
       <p class="hint" data-i18n="capServerP">Leer lassen = Modell liegt neben der App (models/). Für ein fremdes Gerät das Modell auf deinen Server legen und hier die Adresse eintragen — der Server muss dann CORS erlauben (Header <code>Access-Control-Allow-Origin</code>). Siehe <code>tools/fetch-image-model.sh</code>.</p>
       <div class="switch"><input type="checkbox" id="capEU"><label for="capEU" style="color:var(--mut);font-size:.84rem">Bessere Beschreibung per <b>Mistral (EU)</b> — beschreibt auf <b>Deutsch</b> und deutlich genauer. Nutzt deinen Mistral-Schlüssel (Einstellungen, Thema „KI-Schlüssel (EU)“); es wird <b>nur die verkleinerte Arbeitskopie</b> (max 1024 px) an Mistral (EU) gesendet, nie das Original. Das lokale Modell bleibt als Offline-Rückfall.</label></div>
+      <p class="hint" data-ki-offen="foto" hidden></p>
       <div class="hint" id="capStatus"></div>
       <div class="hint" id="capCrashHint" style="display:none">⚠️ Der Modell-Start ist <b>abgestürzt oder wiederholt gescheitert</b> („Can't create a session" = zu wenig Speicher — das lokale Modell ist für dieses Gerät zu schwer). Der Auto-Start ist pausiert, damit die App stabil bleibt. <b>Tipp:</b> Schalte oben „Bessere Beschreibung per Mistral (EU)" ein — die braucht das lokale Modell nicht. <button id="capRetry" class="ghost" style="margin-left:6px">▶ Trotzdem erneut versuchen</button></div>
     </div>
@@ -2553,7 +2557,27 @@ function saveAI(){
   localStorage.setItem("cb_ai_euonly", AI.euOnly?"1":"0");
   if($("#aiPersist").checked){ localStorage.setItem("cb_ai_provider",AI.provider); localStorage.setItem("cb_ai_key",AI.key); }
   else { localStorage.removeItem("cb_ai_provider"); localStorage.removeItem("cb_ai_key"); }
+  kiOffenZeigen();
 }
+/* Bilder lassen sich nicht verdecken (Befund Private Akte über HS5, 23.12.2026): wo eins an Mistral oder Google geht, steht es dabei. Texte an Mistral
+   laufen durch die Maske. In der App liest die Texterkennung auf dem Gerät (native-ocr.js, PBOCR), dort geht nur die Bildbeschreibung hinaus. */
+const KI_OFFEN={
+  de:{import:"Unverdeckt an {z}: {w}, auch mit Namen und Anschriften darauf.", knopf:"„Neu beschreiben“ schickt das Foto unverdeckt an {z}.", foto:"Unverdeckt an Mistral: Fotos, auch schon eingelesene ohne Beschreibung.", fotos:"Fotos", scans:"Bilder und Scans ohne lesbaren Text"},
+  en:{import:"Sent unmasked to {z}: {w}, including any names and addresses on them.", knopf:"\"Neu beschreiben\" sends the photo unmasked to {z}.", foto:"Sent unmasked to Mistral: photos, including ones already added without a description.", fotos:"photos", scans:"images and scans without readable text"},
+  ru:{import:"Без маскировки в {z}: {w}, в том числе с именами и адресами на них.", knopf:"«Neu beschreiben» отправляет фото в {z} без маскировки.", foto:"Без маскировки в Mistral: фото, в том числе уже добавленные без описания.", fotos:"фото", scans:"изображения и сканы без читаемого текста"},
+  pl:{import:"Bez zasłaniania do {z}: {w}, także z nazwiskami i adresami.", knopf:"„Neu beschreiben” wysyła zdjęcie do {z} bez zasłaniania.", foto:"Bez zasłaniania do Mistral: zdjęcia, także już dodane bez opisu.", fotos:"zdjęcia", scans:"obrazy i skany bez czytelnego tekstu"}};
+function kiOffenZiel(mitSchluessel){ // {ziel, was} oder null: wohin ein Bild beim Einlesen unverdeckt geht
+  const ziel={mistral:"Mistral",google:"Google"}[AI.provider]; if(!ziel || (mitSchluessel && !AI.key)) return null;
+  if(!window.PBOCR) return {ziel, was:"scans"};
+  return AI.provider==="mistral" && localStorage.getItem("pb_caption_eu")==="1" ? {ziel, was:"fotos"} : null;
+}
+function kiOffenZeigen(){
+  const T=KI_OFFEN[(document.documentElement.lang||"de").slice(0,2)]||KI_OFFEN.de, an=kiOffenZiel(true), wahl=kiOffenZiel(false);
+  const satz=(z,x)=>z?T[x].replace("{z}",z.ziel).replace("{w}",T[z.was]):"";
+  const texte={anbieter:satz(wahl,"import"), import:satz(an,"import"), knopf:$("#lightboxRedesc").style.display==="none"?"":satz(an,"knopf"), foto:T.foto};
+  document.querySelectorAll("[data-ki-offen]").forEach(el=>{ const t=texte[el.dataset.kiOffen]||""; if(el.textContent!==t) el.textContent=t; el.hidden=!t; });
+}
+window.addEventListener("pblang", kiOffenZeigen); window.addEventListener("load", kiOffenZeigen); // load: erst dann steht fest, ob PBOCR da ist
 /* Reinigung vor der KI (Klaus 2026-10-14): Mistral OCR bekommt NUR noch Bilder —
    ein Foto neu gezeichnet (ohne EXIF/GPS), ein PDF als gezeichnete Seiten (mistralOcrPdf).
    Bis hierher ging ein PDF ROH hinaus, samt Text, den man auf der Seite nicht sieht. */
@@ -2725,6 +2749,7 @@ async function openLightbox(hash){
   $("#lightboxOpen").onclick = ()=>openFile(hash);
   $("#lightboxRedesc").style.display = quelle==="Original" ? "" : "none"; // braucht das lesbare Original
   $("#lightboxRedesc").onclick = ()=>{ closeLightbox(); redescribe(hash); };
+  kiOffenZeigen();
   $("#lightboxDel").onclick = ()=>{ closeLightbox(); if(window.PBDelete&&PBDelete.choose) PBDelete.choose(hash); }; // sofort wegwerfen (mit Wahl)
   $("#lightboxBg").classList.add("on");
 }
@@ -3076,7 +3101,7 @@ if($("#attToggle")){
   $("#attToggle").checked = localStorage.getItem("pb_mail_attach")!=="0";
   $("#attToggle").addEventListener("change", ()=>localStorage.setItem("pb_mail_attach", $("#attToggle").checked?"1":"0"));
 }
-$("#capEU").addEventListener("change", ()=>{ localStorage.setItem("pb_caption_eu", $("#capEU").checked?"1":"0"); if($("#capEU").checked) captionBackfill(); });
+$("#capEU").addEventListener("change", ()=>{ localStorage.setItem("pb_caption_eu", $("#capEU").checked?"1":"0"); kiOffenZeigen(); if($("#capEU").checked) captionBackfill(); });
 $("#capRetry").addEventListener("click", ()=>{ localStorage.removeItem("pb_model_crashed"); localStorage.removeItem("pb_model_failcount"); updateCapCrashHint(); diag("Modell-Start auf Klaus' Knopf erneut angestoßen"); toast("Modell-Start wird erneut versucht …"); captionBackfill(); });
 $("#diagCopy").addEventListener("click", async ()=>{ try{ const list=JSON.parse(localStorage.getItem(DIAG_KEY)||"[]"); await navigator.clipboard.writeText(list.map(e=>`${e.t} ${e.mem?"["+e.mem+"] ":""}${e.msg}`).join("\n")); toast("Verlauf kopiert"); }catch(e){ toast("Kopieren nicht möglich"); } });
 $("#diagClear").addEventListener("click", ()=>{ localStorage.removeItem(DIAG_KEY); renderDiag(); toast("Verlauf geleert"); });
