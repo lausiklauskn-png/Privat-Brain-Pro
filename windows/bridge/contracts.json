@@ -139,6 +139,7 @@
     "tresorVerzeichnis",
     "tresorFach",
     "tresorUebergabe",
+    "tresorEinmal",
     "tresorMarken",
     "aufraeumSperre",
     "tresorKopieAendern"

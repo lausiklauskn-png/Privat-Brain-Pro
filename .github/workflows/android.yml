@@ -94,6 +94,8 @@ jobs:
           export CB_CHROMIUM="$(node --input-type=module -e 'import {chromium} from "playwright-core"; process.stdout.write(chromium.executablePath())')"
           DROSSEL=4 BLOCK_MS=1000 node tools/native/test-tempo.mjs
           node tools/native/gegenprobe-tempo.mjs
+          node tools/native/test-einmal-modell.mjs
+          node tools/native/gegenprobe-einmal-modell.mjs
   validate:
     runs-on: ubuntu-24.04
     steps:

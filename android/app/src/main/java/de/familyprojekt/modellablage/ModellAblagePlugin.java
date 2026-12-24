@@ -6,6 +6,7 @@ package de.familyprojekt.modellablage;
 //  · eigenes Paket, damit Apps, die das Paket privatebrain/pro übernehmen, diese Klasse (und androidx.webkit) nicht brauchen.
 //  · COOP/COEP nur, wenn die Seite es einschaltet (isolation, nur bei Wahl „Auf dem Gerät“).
 //  · bedeutungDa()/bedeutung(): das Bedeutungsmodell der App (e5-small) kann direkt aus dem Ordner gelesen werden.
+//  · lage()/kannte(): ist der Ordner gerade nicht erreichbar, wird nichts zum Laden angeboten (24.12.2026).
 //  · groesse()/sha256()/oeffne(): Lesezugang für Mittel/Groß der Bedeutungssuche (GeteilteStufe, Brief 02.12.2026); nur lesen.
 // Gemeinsame Ablage der Sprachmodelle (Bauregel Sage docs/BAUREGEL_WHISPER_ABLAGE.md, gebaut 01.12.2026 in Mein Mixarium).
 // Baustein für jede Pro-App: wortgleich übernehmen, nur {appId} wird ersetzt (paket/android/nachbessern.mjs).
@@ -194,6 +195,23 @@ public class ModellAblagePlugin extends Plugin {
         return s.toString();
     }
 
+    /** Ist der gewählte Ordner gerade da (Klaus 24.12.2026: „einmal geladen soll es bleiben“)? "keine" (nie gewählt), "erlaubnis" (Android hat
+     *  die Freigabe zurückgenommen), "fern" (z. B. Karte nicht eingesteckt) oder "da". Nur lesen. */
+    public static String lage(Context c) {
+        if (prefs(c).getString("baum", null) == null) return "keine";
+        Uri b = baum(c); if (b == null) return "erlaubnis";
+        try (Cursor k = c.getContentResolver().query(DocumentsContract.buildDocumentUriUsingTree(b, wurzelId(b)), new String[] { Document.COLUMN_DOCUMENT_ID }, null, null, null)) {
+            return k != null && k.moveToFirst() ? "da" : "fern";
+        } catch (Exception e) { return "fern"; }
+    }
+    /** Lag diese Datei schon einmal geprüft im jetzt gewählten Ordner? (Aus der gemerkten Prüfsumme; gilt auch, wenn der Ordner gerade fehlt.) */
+    public static boolean kannte(Context c, String pfad) {
+        String b = prefs(c).getString("baum", null); if (b == null) return false;
+        String anfang = "sha:" + Uri.parse(b) + "|" + pfad + "|";
+        for (String k : prefs(c).getAll().keySet()) if (k.startsWith(anfang)) return true;
+        return false;
+    }
+
     /** Größe einer Datei im gewählten Ordner, -1 wenn sie fehlt (für GeteilteStufe über ModellAblageZugang). */
     public static long groesse(Context c, String pfad) {
         try { Uri b = baum(c); String[] k = b == null || pfad.contains("..") ? null : finde(c.getContentResolver(), b, pfad);
@@ -220,7 +238,7 @@ public class ModellAblagePlugin extends Plugin {
     @PluginMethod
     public void stand(PluginCall call) {
         JSObject r = new JSObject(); Uri b = baum();
-        r.put("gewaehlt", b != null);
+        r.put("gewaehlt", b != null); r.put("lage", lage(getContext()));
         r.put("ort", b != null ? prefs().getString("ort", "") : "");
         r.put("schreiben", WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER));
         r.put("binaer", WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_ARRAY_BUFFER));

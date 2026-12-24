@@ -447,7 +447,99 @@ public class ProVaultPlugin extends Plugin {
     }
     private ProTresorordner tresor() { return ProTresorordner.get(getContext()); }
     @PluginMethod public void tresorUebergabe(PluginCall call) { tresorWork(call, () -> tresor().uebergabe(call.getData())); }
-    @PluginMethod public void tresorZustand(PluginCall call) { tresorWork(call, () -> tresor().zustand(vault)); }
+    @PluginMethod public void tresorZustand(PluginCall call) { tresorWork(call, () -> mitOrt(tresor().zustand(vault))); }
+    /** „SanDisk SD-Karte/Family_Projekt_de“: Datenträger, wie Android ihn nennt, und Ordner. Zwei Tresore ließen sich sonst nicht unterscheiden. */
+    private String tresorOrt(Uri baum, String darin) {
+        try {
+            String[] t = android.provider.DocumentsContract.getTreeDocumentId(baum).split(":", 2); String traeger = "primary".equals(t[0]) ? "Gerät" : "SD/USB";
+            StorageManager storage = (StorageManager) getContext().getSystemService(Context.STORAGE_SERVICE);
+            if (!"primary".equals(t[0]) && Build.VERSION.SDK_INT >= 24 && storage != null) for (StorageVolume v : storage.getStorageVolumes())
+                if (t[0].equalsIgnoreCase(v.getUuid())) { String n = v.getDescription(getContext()); if (n != null && !n.trim().isEmpty()) traeger = n.trim(); }
+            String pfad = t.length > 1 ? t[1] : ""; if (!darin.isEmpty()) pfad += (pfad.isEmpty() ? "" : "/") + darin;
+            return pfad.isEmpty() ? traeger : traeger + "/" + pfad;
+        } catch (Exception e) { return darin; }
+    }
+    private JSONObject mitOrt(JSONObject z) throws Exception {
+        Uri baum = tresor().baumUri(); if (baum == null) return z;
+        String ganz = tresor().pfad(), id = android.provider.DocumentsContract.getTreeDocumentId(baum), selbst = id.contains(":") ? id.substring(id.indexOf(':') + 1) : id;
+        return z.put("ort", tresorOrt(baum, ganz.length() > selbst.length() && ganz.startsWith(selbst) ? ganz.substring(selbst.length()).replaceAll("^/", "") : ""));
+    }
+
+    // ---------- „Briefe aus der Familienakte holen“ (1.0.80, Klaus 24.12.2026 über HS-WPP; gleiche Worte wie Private Akte) ----------
+    private static final String[][] E_WORTE = {
+        {"Passwort für ", "Das Passwort passt nicht zu diesem Tresor.", "Öffnen", "Abbrechen", "Nur für dieses eine Mal. Das Passwort wird nicht gemerkt, deine feste Verbindung bleibt."},
+        {"Password for ", "The password does not fit this vault.", "Open", "Cancel", "Only this once. The password is not remembered, your fixed connection stays."},
+        {"Пароль для ", "Пароль не подходит к этому сейфу.", "Открыть", "Отмена", "Только один раз. Пароль не сохраняется, постоянное подключение остаётся."},
+        {"Hasło do ", "Hasło nie pasuje do tego sejfu.", "Otwórz", "Anuluj", "Tylko tym razem. Hasło nie jest zapamiętywane, stałe połączenie pozostaje."}
+    };
+    @PluginMethod public void tresorEinmal(PluginCall call) {
+        if ("schliessen".equals(call.getString("aktion"))) { tresorWork(call, () -> tresor().einmalSchliessen()); return; }
+        if (!tresorBusy.compareAndSet(false, true)) { call.reject("VAULT_BUSY", "VAULT_BUSY"); return; }
+        // Ohne dauerhafte Freigabe: sie gilt nur, bis die App endet. Die Auswahl beginnt auf dem Datenträger des eigenen Tresors.
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+        try {
+            Uri eigen = tresor().baumUri();
+            if (eigen != null && Build.VERSION.SDK_INT >= 26) {
+                String id = android.provider.DocumentsContract.getTreeDocumentId(eigen); int p = id.indexOf(':');
+                if (p > 0) intent.putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI, android.provider.DocumentsContract.buildDocumentUri(eigen.getAuthority(), id.substring(0, p + 1)));
+            }
+        } catch (Exception ohne) { /* dann beginnt sie wie sonst */ }
+        try { startActivityForResult(call, intent, "einmalGewaehlt"); }
+        catch (Exception error) { tresorBusy.set(false); call.reject("TRESOR_ORDNER_NICHT_ERREICHBAR", "TRESOR_ORDNER_NICHT_ERREICHBAR"); }
+    }
+    @ActivityCallback private void einmalGewaehlt(PluginCall call, ActivityResult result) {
+        if (call == null) { tresorBusy.set(false); return; }
+        Intent data = result.getData();
+        if (result.getResultCode() != Activity.RESULT_OK || data == null || data.getData() == null) { tresorBusy.set(false); call.resolve(new JSObject().put("abgebrochen", true)); return; }
+        Uri baum = data.getData();
+        try {
+            worker.execute(() -> {
+                try {
+                    String name = ordnerName(baum); AndererTresor f = tresor().einmalFinden(baum, name);
+                    if (!f.grund.isEmpty()) {
+                        tresorBusy.set(false);
+                        call.resolve(new JSObject().put("grund", f.grund).put("ordner", name == null ? "" : name).put("namen", new com.getcapacitor.JSArray(f.namen))); return;
+                    }
+                    String ort = tresorOrt(baum, f.pfad);
+                    getActivity().runOnUiThread(() -> einmalPasswort(call, f, ort));
+                } catch (Exception error) { tresorBusy.set(false); String code = tresorCode(error); call.reject(code, code); }
+            });
+        } catch (java.util.concurrent.RejectedExecutionException closed) { tresorBusy.set(false); call.reject("NATIVE_ACTIVITY_CLOSED", "NATIVE_ACTIVITY_CLOSED"); }
+    }
+    private void einmalPasswort(PluginCall call, AndererTresor f, String ort) {
+        Activity activity = getActivity(); int lang = language(call.getString("language", "de")); String[] t = WORDS[lang], w = E_WORTE[lang];
+        ContextThemeWrapper context = new ContextThemeWrapper(activity, call.getBoolean("dark", false) ?
+            androidx.appcompat.R.style.Theme_AppCompat_Dialog_Alert : androidx.appcompat.R.style.Theme_AppCompat_Light_Dialog_Alert);
+        LinearLayout form = new LinearLayout(context); form.setOrientation(LinearLayout.VERTICAL);
+        int padding = Math.round(20 * activity.getResources().getDisplayMetrics().density); form.setPadding(padding, padding / 2, padding, padding / 2);
+        TextView help = new TextView(context); help.setText(w[4]); form.addView(help);
+        EditText feld = password(context, form, t[3].replaceAll(" \\(.*\\)$", ""));
+        TextView status = new TextView(context); status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE); form.addView(status);
+        ScrollView scroll = new ScrollView(context); scroll.addView(form);
+        AlertDialog dialog = new AlertDialog.Builder(context).setTitle(w[0] + ort).setView(scroll).setPositiveButton(w[2], null).setNegativeButton(w[3], null).create();
+        AtomicBoolean finished = new AtomicBoolean(false), busy = new AtomicBoolean(false);
+        Runnable cancel = () -> { feld.setText(""); if (finished.compareAndSet(false, true)) { tresorBusy.set(false); call.resolve(new JSObject().put("abgebrochen", true)); } };
+        dialog.setOnCancelListener(d -> cancel.run()); dialog.setOnDismissListener(d -> cancel.run());
+        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            if (busy.get() || feld.length() == 0) return;
+            busy.set(true); status.setText(t[19]); dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
+            CharSequence value = feld.getText(); char[] chars = new char[value.length()]; for (int i = 0; i < chars.length; i++) chars[i] = value.charAt(i);
+            worker.execute(() -> {
+                try {
+                    JSObject lage = JSObject.fromJSONObject(tresor().einmalOeffnen(f, ort, java.nio.CharBuffer.wrap(chars)));
+                    activity.runOnUiThread(() -> { if (!finished.compareAndSet(false, true)) return; tresorBusy.set(false); call.resolve(lage); feld.setText(""); dialog.dismiss(); });
+                } catch (Exception error) {
+                    String code = tresorCode(error);
+                    activity.runOnUiThread(() -> {
+                        feld.setText("");
+                        if ("TRESOR_PASSWORT_FALSCH".equals(code) || "TRESOR_PASSWORT".equals(code)) { busy.set(false); status.setText(w[1]); dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true); }
+                        else if (finished.compareAndSet(false, true)) { tresorBusy.set(false); call.reject(code, code); dialog.dismiss(); }
+                    });
+                } finally { java.util.Arrays.fill(chars, '\0'); }
+            });
+        }));
+        dialog.show();
+    }
     @PluginMethod public void tresorSperren(PluginCall call) { tresorWork(call, () -> { tresor().sperren(call.getBoolean("vergessen", false)); return tresor().zustand(vault); }); }
     @PluginMethod public void tresorVerzeichnis(PluginCall call) {
         tresorWork(call, () -> {

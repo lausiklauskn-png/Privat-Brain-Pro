@@ -117,9 +117,11 @@ public class ProSemanticPlugin extends Plugin {
     private JSObject state() {
         SemanticModel m = model(getContext());
         SharedPreferences p = prefs(getContext());
+        boolean app = m.installed(), ablage = !app && ModellAblageZugang.bedeutungDa(getContext());
         return new JSObject()
-            .put("installed", m.installed() || ModellAblageZugang.bedeutungDa(getContext()))
-            .put("ablage", !m.installed() && ModellAblageZugang.bedeutungDa(getContext()))
+            .put("installed", app || ablage)
+            .put("ablage", ablage)
+            .put("fern", app || ablage ? "" : ModellAblageZugang.fehltGerade(getContext(), GeteilteStufe.pfad("Xenova/multilingual-e5-small", "model/onnx/model_quantized.onnx")))
             .put("running", running.get())
             .put("present", m.present())
             .put("total", m.total())

@@ -20,7 +20,7 @@
   const ROOT = window.Capacitor?.getPlatform?.() === 'windows' ? 'https://pbmodel.localhost/models/' : location.origin + '/models/';
   const WAHL = 'pb_meaning_stufe_v1', DB = 'pb_meaning_v1';
   const W = {
-    de: { title: 'Größeres Modell für die Suche in der App', aus: 'Aus', mittel: 'Mittel', gross: 'Groß', empfohlen: 'empfohlen',
+    de: { title: 'Größeres Modell für die Suche in der App', fern: 'Das Modell liegt in der gemeinsamen Ablage. Sie ist gerade nicht erreichbar, zum Beispiel weil die Karte nicht steckt. Ist sie wieder da, geht es ohne neues Laden weiter. Kommt sie nicht wieder, unter „Spracherkennung“ einen anderen Ordner wählen.', erlaubnis: 'Das Modell liegt in der gemeinsamen Ablage. Android hat die Erlaubnis für den Ordner zurückgenommen. Unter „Spracherkennung“ den Ordner noch einmal wählen, dann geht es ohne neues Laden weiter.', nachsehen: 'Noch einmal nachsehen', aus: 'Aus', mittel: 'Mittel', gross: 'Groß', empfohlen: 'empfohlen',
       passt: 'passt', knapp: 'knapp', nein: 'nicht empfohlen',
       info: 'Zusätzlich zum Modell für SBKIM und Siegel kann die Suche in dieser App ein größeres Modell nutzen: Mittel (multilingual-e5-base, etwa {mMb} MB) oder Groß (multilingual-e5-large, etwa {gMb} MB). SBKIM, Siegel und andere Geräte bleiben beim kleinen Modell. Ob das größere Modell bei deinen Dateien besser findet, ist nicht gemessen: die kleine Probe im Lernlauf fand mit allen drei Stufen dieselben Treffer. Nach dem Laden „Einordnen“ tippen: dann rechnet die App jede Datei einmal neu, im Hintergrund, abbrechbar. Die Werte bleiben auf dem Gerät, getrennt vom kleinen Modell. Nichts startet von selbst.',
       offText: 'Aus: die Suche nutzt das Modell für SBKIM und Siegel.',
@@ -39,7 +39,7 @@
       ortAblage: 'Liegt in der gemeinsamen Ablage (KI-Modelle › Bedeutungsmodelle), andere Pro-Apps nutzen es mit.', ortApp: 'Liegt nur in dieser App.', ortFalsch: 'In der gemeinsamen Ablage liegt diese Stufe, aber eine Datei trägt nicht den festen Fingerabdruck. Sie wird nicht benutzt.',
       ablage: 'In die gemeinsame Ablage legen', umgezogen: 'Das Modell liegt jetzt in der gemeinsamen Ablage; der Speicher dieser App ist geräumt.', confirmAblage: 'Das Modell liegt in der gemeinsamen Ablage und wird auch von {apps} benutzt. Trotzdem löschen?', confirmAblageAllein: 'Das Modell aus der gemeinsamen Ablage löschen?',
       confirmRemove: 'Größeres Modell und seine eingeordneten Werte vom Gerät entfernen? Die Suche nutzt dann das kleine Modell.' },
-    en: { title: 'Larger model for the search in the app', aus: 'Off', mittel: 'Medium', gross: 'Large', empfohlen: 'recommended',
+    en: { title: 'Larger model for the search in the app', fern: 'The model is in the shared folder. It cannot be reached right now, for example because the card is not inserted. Once it is back, everything continues without loading again. If it is gone for good, choose another folder under “Speech recognition”.', erlaubnis: 'The model is in the shared folder. Android has withdrawn the permission for the folder. Choose the folder once more under “Speech recognition”, then everything continues without loading again.', nachsehen: 'Check again', aus: 'Off', mittel: 'Medium', gross: 'Large', empfohlen: 'recommended',
       passt: 'fits', knapp: 'tight', nein: 'not recommended',
       info: 'Besides the model for SBKIM and seal, the search in this app can use a larger model: Medium (multilingual-e5-base, about {mMb} MB) or Large (multilingual-e5-large, about {gMb} MB). SBKIM, seal and other devices keep the small model. Whether the larger model finds better in your files is not measured: the small sample in the learning run found the same hits with all three levels. After loading, tap “Index”: the app computes every file once more, in the background, can be cancelled. The values stay on the device, apart from the small model. Nothing starts by itself.',
       offText: 'Off: search uses the model for SBKIM and seal.',
@@ -58,7 +58,7 @@
       ortAblage: 'Stored in the shared folder (KI-Modelle › Bedeutungsmodelle), other Pro apps use it too.', ortApp: 'Stored only in this app.', ortFalsch: 'This level is in the shared folder, but a file does not carry the fixed fingerprint. It is not used.',
       ablage: 'Put into the shared folder', umgezogen: 'The model is now in the shared folder; this app’s storage has been cleared.', confirmAblage: 'The model is in the shared folder and is also used by {apps}. Delete anyway?', confirmAblageAllein: 'Delete the model from the shared folder?',
       confirmRemove: 'Remove the larger model and its indexed values from the device? Search goes back to the small model.' },
-    ru: { title: 'Большая модель для поиска в приложении', aus: 'Выкл.', mittel: 'Средняя', gross: 'Большая', empfohlen: 'рекомендуется',
+    ru: { title: 'Большая модель для поиска в приложении', fern: 'Модель лежит в общей папке. Сейчас она недоступна, например карта не вставлена. Когда папка вернётся, загружать заново не нужно. Если она больше не вернётся, выберите другую папку в разделе распознавания речи.', erlaubnis: 'Модель лежит в общей папке. Android отозвал разрешение на папку. Выберите её ещё раз в разделе распознавания речи, загружать заново не нужно.', nachsehen: 'Проверить снова', aus: 'Выкл.', mittel: 'Средняя', gross: 'Большая', empfohlen: 'рекомендуется',
       passt: 'подходит', knapp: 'на пределе', nein: 'не рекомендуется',
       info: 'Помимо модели для SBKIM и печати, поиск в этом приложении может использовать большую модель: Средняя (multilingual-e5-base, около {mMb} МБ) или Большая (multilingual-e5-large, около {gMb} МБ). SBKIM, печать и другие устройства остаются на малой модели. Находит ли большая модель лучше в ваших файлах, не измерено. После загрузки нажмите «Индексировать»: приложение заново обработает каждый файл в фоне, можно прервать. Значения остаются на устройстве. Само ничего не запускается.',
       offText: 'Выкл.: поиск использует модель для SBKIM и печати.',
@@ -77,7 +77,7 @@
       ortAblage: 'Хранится в общей папке (KI-Modelle › Bedeutungsmodelle), другие Pro-приложения тоже её используют.', ortApp: 'Хранится только в этом приложении.', ortFalsch: 'Этот уровень есть в общей папке, но файл не совпадает с отпечатком. Он не используется.',
       ablage: 'Переместить в общую папку', umgezogen: 'Модель теперь в общей папке; память приложения освобождена.', confirmAblage: 'Модель в общей папке используется также {apps}. Всё равно удалить?', confirmAblageAllein: 'Удалить модель из общей папки?',
       confirmRemove: 'Удалить большую модель и её значения с устройства? Поиск вернётся к малой модели.' },
-    pl: { title: 'Większy model do wyszukiwania w aplikacji', aus: 'Wył.', mittel: 'Średni', gross: 'Duży', empfohlen: 'zalecane',
+    pl: { title: 'Większy model do wyszukiwania w aplikacji', fern: 'Model jest we wspólnym folderze. Teraz jest on niedostępny, na przykład karta nie jest włożona. Gdy wróci, nie trzeba pobierać ponownie. Jeśli już nie wróci, wybierz inny folder w sekcji rozpoznawania mowy.', erlaubnis: 'Model jest we wspólnym folderze. Android cofnął uprawnienie do folderu. Wybierz go ponownie w sekcji rozpoznawania mowy, nie trzeba pobierać ponownie.', nachsehen: 'Sprawdź ponownie', aus: 'Wył.', mittel: 'Średni', gross: 'Duży', empfohlen: 'zalecane',
       passt: 'pasuje', knapp: 'na granicy', nein: 'niezalecane',
       info: 'Oprócz modelu dla SBKIM i pieczęci wyszukiwanie w tej aplikacji może używać większego modelu: Średni (multilingual-e5-base, około {mMb} MB) lub Duży (multilingual-e5-large, około {gMb} MB). SBKIM, pieczęć i inne urządzenia zostają przy małym modelu. Czy większy model znajduje lepiej w twoich plikach, nie zmierzono. Po pobraniu stuknij „Indeksuj”: aplikacja przeliczy każdy plik jeszcze raz w tle, można przerwać. Wartości zostają na urządzeniu. Nic nie uruchamia się samo.',
       offText: 'Wył.: wyszukiwanie używa modelu dla SBKIM i pieczęci.',
@@ -104,8 +104,8 @@
   let pins = null;                                  // meaning-models.json (ids, revisions, sizes)
   let native = { stages: {}, running: '' };         // ProMeaning.getState()
   let live = null, message = '', geraet = null;
-  let wahl = '';
-  try { wahl = STUFEN.includes(localStorage.getItem(WAHL)) ? localStorage.getItem(WAHL) : ''; } catch { /* ohne Merken */ }
+  let wahl = '', gemerkt = null;                    // gemerkt: null = nie gewählt oder Merkzettel weg, 'aus' = ausdrücklich aus
+  try { gemerkt = localStorage.getItem(WAHL); wahl = STUFEN.includes(gemerkt) ? gemerkt : ''; } catch { /* ohne Merken */ }
   const st = s => native.stages?.[s] || { installed: false, running: false, present: 0, total: 0, crashes: 0 };
   const modelId = s => pins?.models?.[s]?.id || (s === 'gross' ? 'Xenova/multilingual-e5-large' : 'Xenova/multilingual-e5-base');
   const revision = s => pins?.models?.[s]?.revision || '';
@@ -301,7 +301,7 @@
     if (stage === wahl) return;
     if (job) job.abort.abort();
     wahl = stage; message = ''; live = null;
-    try { if (stage) localStorage.setItem(WAHL, stage); else localStorage.removeItem(WAHL); } catch { /* ohne Merken */ }
+    try { gemerkt = stage || 'aus'; localStorage.setItem(WAHL, gemerkt); } catch { /* ohne Merken */ }
     if (workerStage && workerStage !== stage) stopWorker();
     await loadVectors(stage); render(); rerun();
   }
@@ -324,7 +324,7 @@
     const bar = el('div', 'pb-semantic-bar'); bar.append(el('span')); bar.hidden = true;
     const text = el('p'); text.dataset.m = 'text'; text.setAttribute('role', 'status');
     const actions = el('div', 'pb-semantic-actions');
-    actions.append(knopf('load', laden), knopf('cancel', () => plugin.cancel({ stage: wahl }).catch(() => {})), knopf('einordnen', einordnen),
+    actions.append(knopf('load', laden), knopf('nachsehen', () => { message = ''; void refresh(); }), knopf('cancel', () => plugin.cancel({ stage: wahl }).catch(() => {})), knopf('einordnen', einordnen),
       knopf('stop', () => job?.abort.abort()), knopf('retry', nochmal), knopf('ablage', inAblage), knopf('remove', entfernen));
     const ort = el('p', 'pb-semantic-geraet'); ort.dataset.m = 'ort';
     box.append(kopf, infoBox, wahlZeile, geraetZeile, bar, text, ort, actions);
@@ -368,6 +368,7 @@
       else if (z.installed && phase === 'startFailed' && workerStage === s && !job) { text = t('startFailed'); state = 'startFailed'; }
       else if (job) { text = t('job', { i: job.i, n: job.n }); state = 'einordnen'; }
       else if (z.installed) { const x = stand(); text = phase === 'starting' && workerStage === s ? t('starting') : x.komplett ? t('aktiv', { m: x.m }) : t('ready', { mb: mb(total) }) + ' ' + t('offen', { n: x.n, m: x.m }); state = x.komplett ? 'aktiv' : 'bereit'; }
+      else if (z.fern) { text = t(z.fern); state = 'fern'; }   // liegt geprüft in der Ablage, die gerade fehlt (24.12.2026)
       else if (z.present > 0) { text = t('partial', { done: mb(z.present), mb: mb(total) }); state = 'partial'; }
       else { text = t('none', { mb: mb(total) }); state = 'none'; }
     }
@@ -388,11 +389,12 @@
       else if (job) visible.add('stop');
       else if (z.installed && z.crashes > 0) { visible.add('retry'); next = 'retry'; }
       else if (z.installed) { const x = stand(); if (!x.komplett && x.m > 0) { visible.add('einordnen'); next = 'einordnen'; btn('einordnen').textContent = t('einordnen', { n: x.m - x.n }); } }
+      else if (z.fern) { visible.add('nachsehen'); next = 'nachsehen'; }
       else { visible.add('load'); next = 'load'; }
       if (!running && !job && (z.installed || z.present > 0)) visible.add('remove');
       if (!running && !job && z.ort === 'app' && AB()?.gewaehlt()) visible.add('ablage');
     }
-    for (const n of ['load', 'cancel', 'einordnen', 'stop', 'retry', 'ablage', 'remove']) {
+    for (const n of ['load', 'nachsehen', 'cancel', 'einordnen', 'stop', 'retry', 'ablage', 'remove']) {
       const k = btn(n); if (n !== 'einordnen') k.textContent = t(n);
       k.hidden = !visible.has(n);
       if (n === next) k.dataset.proHaupt = ''; else delete k.dataset.proHaupt;
@@ -434,8 +436,11 @@
     try { const r = await fetch('meaning-models.json'); if (r.ok) pins = await r.json(); } catch { /* Größen kommen aus ProMeaning */ }
     await loadVectors(wahl);
     await refresh();
+    // Ist der Merkzettel weg, aber genau eine Stufe geladen, gilt diese wieder: einmal geladen soll es bleiben (Klaus 24.12.2026).
+    if (gemerkt === null) { const da = STUFEN.filter(s => st(s).installed || st(s).fern); if (da.length === 1) await waehlen(da[0]); }
     if (window.ProGeraet) { try { geraet = await window.ProGeraet.messen(); } catch { geraet = null; } render(); }
   }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && wahl && st(wahl).fern) void refresh(); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true }); else boot();
   new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
   // The settings page is rebuilt by the app in places; re-attach the box when it went missing.
