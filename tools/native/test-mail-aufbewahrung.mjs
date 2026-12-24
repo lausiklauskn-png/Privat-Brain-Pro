@@ -128,10 +128,11 @@ try{
     let geordnet=0;const lauf=PBSortierkern.nachordnen({alle:true}).then(n=>{geordnet=n;});await idbGet('catalog',a.hash);
     await PBMailAufbewahrung.wegNehmen(c);const sofort=!(await idbGet('catalog',c.hash));await lauf;await new Promise(f=>setTimeout(f,50));
     const danach=!(await idbGet('catalog',c.hash)),andere=Boolean(await idbGet('catalog',a.hash))&&Boolean(await idbGet('catalog',b.hash));
+    await idbPutDa(c);const auchNicht=!(await idbGet('catalog',c.hash)); // die übrigen Hintergrund-Arbeiten (Bedeutung, Bildbeschreibung …)
     await idbPut('catalog',c);const wieder=Boolean(await idbGet('catalog',c.hash));
     for(const r of[a,b,c])await PBMailAufbewahrung.wegNehmen(r);
-    return{geordnet,anzahl:CATALOG.length,sofort,danach,andere,wieder};});
-  ok('Endgültig gelöscht bleibt gelöscht, auch wenn das Einordnen im Hintergrund den Eintrag noch in der Hand hat',nachlauf.sofort&&nachlauf.danach&&nachlauf.andere&&nachlauf.geordnet===nachlauf.anzahl+3,nachlauf);
+    return{geordnet,anzahl:CATALOG.length,sofort,danach,auchNicht,andere,wieder};});
+  ok('Endgültig gelöscht bleibt gelöscht, auch wenn das Einordnen im Hintergrund den Eintrag noch in der Hand hat',nachlauf.sofort&&nachlauf.danach&&nachlauf.auchNicht&&nachlauf.andere&&nachlauf.geordnet===nachlauf.anzahl+3,nachlauf);
   ok('Dieselbe Datei neu aufgenommen wird wieder gespeichert',nachlauf.wieder,nachlauf);
   const huelle=await readFile(resolve(root,'index.html'),'utf8');
   ok('Bedeutung, Bildbeschreibung und Vorschaubild speichern im Hintergrund über dieselbe Sperre',['await idbPutDa(batch[k])','r.needsCap = false; await idbPutDa(r)','if(r.thumb){ await idbPutDa(r)'].every(x=>huelle.includes(x)));
