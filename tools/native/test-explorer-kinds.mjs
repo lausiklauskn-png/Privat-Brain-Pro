@@ -22,7 +22,7 @@ try{
   const page=await browser.newPage({viewport:{width:1280,height:900}});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',r=>r.request().url().startsWith(url)?r.continue():r.abort());
-  await page.goto(url);await page.waitForFunction(()=>window.PBWorkspace&&typeof db!=='undefined'&&db);
+  await page.goto(url);await page.waitForFunction(()=>window.PBWorkspace&&window.PBSortierkern&&typeof db!=='undefined'&&db);
   await page.evaluate(async()=>{
     const add=async(name,path,extra={})=>{const toks=tokens(name);const r={hash:await sha256(new TextEncoder().encode(path).buffer),name,path,type:'',ext:name.split('.').pop(),date:Date.now(),size:1000,snippet:'',via:'test',vector:buildVector(toks),tf:termFreq(toks),summary:'',category:'',dirId:null,nameTokens:tokens(name),dupes:[],tags:[],...extra};CATALOG.push(r);HASHSET.add(r.hash);await idbPut('catalog',r);return r;};
     await add('Bremsscheiben','Mail/klaus@example.invalid/Bremsscheiben',{mail:{from:'klaus@example.invalid',subject:'Bremsscheiben'},mailBody:'Link'});
@@ -33,7 +33,8 @@ try{
     await add('Foto.jpg','Mail-Anhang/Erika  erika@example.invalid/Foto.jpg',{type:'image/jpeg'});
     await add('Mietvertrag.pdf','Unterlagen/Mietvertrag.pdf');
     await add('Urlaub.jpg','Urlaub.jpg',{type:'image/jpeg'});
-    rebuildIndex();refreshAll();
+    // Das Einordnen im Hintergrund zeichnet den Baum neu; vorher abwarten, sonst misst eine Zeile an einem schon ersetzten Knopf.
+    await PBSortierkern.nachordnen();rebuildIndex();refreshAll();
   });
   await page.locator('[data-tab="explorer"]').click();
   const tree=page.locator('#explorerTree');
@@ -111,7 +112,7 @@ try{
     const add=async(name,path,extra={})=>{const toks=tokens(name);const r={hash:await sha256(new TextEncoder().encode(path).buffer),name,path,type:'',ext:name.split('.').pop(),date:Date.now(),size:1000,snippet:'',via:'icon-test',vector:buildVector(toks),tf:termFreq(toks),summary:'',category:'',dirId:null,nameTokens:tokens(name),dupes:[],tags:[],...extra};CATALOG.push(r);HASHSET.add(r.hash);await idbPut('catalog',r);return r;};
     const unusual=await add('👤 Keep this name.weird','📁 Personal/👤 Keep this name.weird',{pruefung:{funde:[{k:'READER_INSTRUCTION'}],ungeprueft:false,zeit:Date.now()}});
     const mail=await add('✉️ Keep this subject','Mail/Person/✉️ Keep this subject',{mail:{from:'person@example.invalid',subject:'✉️ Keep this subject'},mailBody:'Only a synthetic message.',mailStar:true});
-    window.iconTestHashes={file:unusual.hash,mail:mail.hash};rebuildIndex();refreshAll();PBWorkspace.restoreExplorer({path:'dir:doc:📁 Personal'});
+    window.iconTestHashes={file:unusual.hash,mail:mail.hash};await PBSortierkern.nachordnen();rebuildIndex();refreshAll();PBWorkspace.restoreExplorer({path:'dir:doc:📁 Personal'});
   });
   await page.waitForFunction(()=>document.querySelector('#explorerFiles .explorer-row .at-art'));
   const unusual=page.locator('#explorerFiles .explorer-row').filter({hasText:'Keep this name.weird'}),ownFolder=node('dir:doc:📁 Personal');
