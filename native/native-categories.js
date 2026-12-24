@@ -137,6 +137,14 @@
     },
     scores, DEFS
   };
+  // Vorrat in freien Augenblicken füllen, damit das erste Öffnen des Explorers nicht alle Texte auf einmal liest (1.0.80).
+  if (typeof requestIdleCallback === 'function') {
+    let laeuft = false;
+    const vorrat = () => { if (laeuft) return; laeuft = true; const list = records().filter(r => !cache.has(r.hash));
+      const weiter = frei => { while (list.length && frei.timeRemaining() > 4) scores(list.pop()); if (list.length) requestIdleCallback(weiter); else laeuft = false; };
+      requestIdleCallback(weiter); };
+    addEventListener('pb-workspace-refresh', vorrat);
+  }
   new MutationObserver(refresh).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
   refresh();
 })();

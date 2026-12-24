@@ -33,6 +33,7 @@
     showIn:['Im Explorer zeigen','Show in Explorer','Показать в проводнике','Pokaż w eksploratorze'],
     looseAttach:['Anhänge, Mail nicht zugeordnet','Attachments, email not matched','Вложения без письма','Załączniki bez wiadomości'],
     looseHint:['Diese Anhänge wurden vor .28 eingelesen und wissen nicht, zu welcher Mail sie gehören. Lies die E-Mail-Datei (.mbox/.eml) noch einmal ein, dann stehen sie unter ihrer Mail und ihr Original ist wieder da.','These attachments were added before .28 and do not know their email. Add the email file (.mbox/.eml) once more and they move under their email, with their original back.','Эти вложения добавлены до .28. Добавьте файл письма ещё раз — они встанут под своё письмо.','Te załączniki dodano przed .28. Dodaj plik e-maila ponownie, a trafią pod swoją wiadomość.'],
+    moreRows:['Weitere anzeigen ({n})','Show more ({n})','Показать ещё ({n})','Pokaż więcej ({n})'],
     noSubject:['(kein Betreff)','(no subject)','(без темы)','(bez tematu)'],from:['von','from','от','od'],
     files:['Dateien','files','файлов','plików'],oneFile:['Datei','file','файл','plik'],withFind:['mit Fund','with a finding','с находкой','ze znaleziskiem'],
     partlyShort:['teilweise geprüft','partly checked','частично','częściowo'],noOriginal:['Original fehlt','original missing','нет оригинала','brak oryginału'],
@@ -83,7 +84,7 @@
       const url=location.pathname+location.search+(page==='search'?'':'#'+page);
       if(replace || url!==location.pathname+location.search+location.hash)history[replace?'replaceState':'pushState']({pbPage:page},'',url);
     }
-    syncNavigation();
+    syncNavigation();   // die Dateiliste baut sich danach (Beobachter unten): einmal, auch wenn gleich ein Ordner gewählt wird
   }
   let folderPath = '', library = null, ready = null, revealSelectedPath = true;
   let libraryId = localStorage.getItem('pb_library_id');
@@ -537,7 +538,27 @@
   function categoryChip(label,key){const raw=decodeURIComponent(String(key).replace(/^category:/,''));
     const name=String(label).startsWith('category:')?raw:label;
     return {feld:'gruppe',wert:raw,label:name,quelle:key};}
+  // Tempo (1.0.80, Messung mit 600 Unterlagen): die Dateiliste wird nur gebaut, wenn sie zu sehen ist, und in Teilen von SEITE Zeilen –
+  // die nächsten kommen beim Blättern von selbst. Vorher entstanden bei jeder Änderung alle Zeilen, auch auf anderen Seiten.
+  const SEITE=14, gezeigt=new Map();let explorerVeraltet=false,mehrWaechter=null,weitereZeilen=null;
+  const explorerSichtbar=()=>el('panel-explorer').classList.contains('on');
+  function explorerNachholen(){if(explorerVeraltet&&explorerSichtbar())renderExplorer();}
+  const ansichtKey=()=>[folderPath,el('explorerFilter').value,el('explorerSort').value,explorerReverse,JSON.stringify(chips)].join('\n');
+  /** Zeilen bis zur Datei mit dieser Kennung bauen (z. B. um ihren Stift zu öffnen). */
+  function zeigeZeile(hash){explorerNachholen();const da=()=>el('explorerFiles').querySelector('.explorer-row[data-hash="'+CSS.escape(hash)+'"]');while(!da()&&weitereZeilen?.())/* nächster Teil */;return da();}
+  function inTeilen(files,anzahl,zeile,bisMindestens=0){
+    const key=ansichtKey();let i=0;const marke=document.createElement('div'),knopf=button('',()=>weiter());marke.className='explorer-mehr';knopf.className='ghost';marke.append(knopf);files.append(marke);
+    const bis=ziel=>{const teil=document.createDocumentFragment();while(i<anzahl&&i<ziel)zeile(i++,teil);marke.before(teil);
+      gezeigt.delete(key);gezeigt.set(key,i);if(gezeigt.size>30)gezeigt.delete(gezeigt.keys().next().value);
+      if(i>=anzahl){marke.remove();mehrWaechter?.disconnect();return;}
+      knopf.textContent=text('moreRows').replace('{n}',anzahl-i);mehrWaechter?.unobserve(marke);mehrWaechter?.observe(marke);};
+    const weiter=()=>{if(!marke.isConnected||i>=anzahl)return false;bis(i+SEITE);return true;};
+    mehrWaechter?.disconnect();mehrWaechter=typeof IntersectionObserver==='function'?new IntersectionObserver(l=>{if(l.some(x=>x.isIntersecting))weiter();},{rootMargin:'600px'}):null;
+    weitereZeilen=weiter;bis(Math.max(SEITE,gezeigt.get(key)||0,bisMindestens));
+  }
   function renderExplorer() {
+    if(!explorerSichtbar()){explorerVeraltet=true;lastModel=null;orderLabel();return;}
+    explorerVeraltet=false;weitereZeilen=null;mehrWaechter?.disconnect();
     if(folderPath.startsWith('category:')){setChip(categoryChip(folderPath,folderPath));folderPath='';}
     const all=entries(), tree=el('explorerTree'), files=el('explorerFiles');
     tree.replaceChildren(); files.replaceChildren(); window.PBArbeitstisch?.kopf(files);
@@ -612,13 +633,13 @@
     if(found?.teilweise)files.append(Object.assign(document.createElement('p'),{className:'hint explorer-partly',textContent:text('partly')}));
     const best=found&&found.frage.einzahl&&!gk&&list.length>1;
     let lastGroup=null;
-    list.forEach((e,i)=>{
-      if(gk){const g=gk(e.r)||'';if(g!==lastGroup){lastGroup=g;const h=heading(g||text(sort==='absender'||autoGroup?'noSenderGroup':'noGroup'));h.classList.add('explorer-group');h.dataset.group=g;files.append(h);}}
-      else if(best&&(i===0||i===1)){const h=heading(text(i===0?'best':'more'));h.classList.add('explorer-group');files.append(h);}
+    inTeilen(files,list.length,(i,teil)=>{const e=list[i];
+      if(gk){const g=gk(e.r)||'';if(g!==lastGroup){lastGroup=g;const h=heading(g||text(sort==='absender'||autoGroup?'noSenderGroup':'noGroup'));h.classList.add('explorer-group');h.dataset.group=g;teil.append(h);}}
+      else if(best&&(i===0||i===1)){const h=heading(text(i===0?'best':'more'));h.classList.add('explorer-group');teil.append(h);}
       const row=fileRow(e,view);if(best&&i===0)row.classList.add('explorer-best');
       if(e.hit&&e.hit.wo!=='feld'){const m=row.querySelector('.explorer-meta');if(m)m.append(' · '+text('inContentFound'));row.dataset.hit=e.hit.wo;}
-      files.append(row);delete e.hit;
-    });
+      teil.append(row);delete e.hit;
+    },1+list.findIndex(e=>e.r.hash===window.PBArbeitstisch?.offen?.()));
     if(found&&!list.length&&found.ohne.length){const box=document.createElement('div');box.className='explorer-without';
       for(const o of found.ohne){const b=button(text('without').replace('{x}',o.k.label).replace('{n}',o.n),()=>{if(chips.includes(o.k))chips=chips.filter(x=>x!==o.k);else chipIgnore.add(o.k.wort);renderExplorer();});box.append(b);}files.append(box);}
     if(found&&found.frage.rest.length)meaningRows(found,files,new Set(list.map(e=>e.r.hash)),pool);
@@ -658,11 +679,12 @@
   el('explorerHome').onclick=()=>openFolder('',{clear:true});
   el('explorerUp').onclick=()=>openFolder(folderPath.startsWith('topic:')?'':lastModel?.get(folderPath)?.parent??'');
   new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  new MutationObserver(explorerNachholen).observe(el('panel-explorer'),{attributes:true,attributeFilter:['class']});
   new MutationObserver(syncNavigation).observe(el('panel-search'),{attributes:true,attributeFilter:['class']});
   window.addEventListener('popstate',()=>navigate(location.hash.slice(1)||'search',{record:false}));
   window.addEventListener('hashchange',()=>navigate(location.hash.slice(1)||'search',{record:false}));
   window.addEventListener('pb-originals-change',refresh);
-  window.PBWorkspace={addChip:c=>addChip(c),renderExplorer:()=>renderExplorer(),prepareImport,storeItem,refresh,navigate,explorerState,restoreExplorer,kindOf,importSummary,showKind,explorerSections,explorerSection,overview:overviewSummary};
+  window.PBWorkspace={addChip:c=>addChip(c),renderExplorer:()=>renderExplorer(),zeigeZeile,prepareImport,storeItem,refresh,navigate,explorerState,restoreExplorer,kindOf,importSummary,showKind,explorerSections,explorerSection,overview:overviewSummary};
   navigate(location.hash.slice(1)||'search',{replace:true});
   const wait=setInterval(()=>{if(db){clearInterval(wait);ready=restore().catch(()=>refresh());}},50);
   refresh();

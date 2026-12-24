@@ -113,9 +113,10 @@ async function receiveEinmal(){
  const offen=[],sammlung={abbruch:false,nr:0,gesamt:holen.length,fertigSortiert:false},abbrechen=()=>{sammlung.abbruch=true;};
  const lauf=holen.length?window.PBActivity?.start({label:()=>holText(Math.min(sammlung.nr+1,holen.length),holen.length),percent:()=>sammlung.nr/holen.length*100}):null;
  window.addEventListener('pb-import-abbrechen',abbrechen);if(holen.length)window.PBSammelt=true; // Listen zeichnet erst sammlungFertig
+ let gezeigt=0;
  try{for(let n=0;n<holen.length;n++){
   if(sammlung.abbruch){e.rest=holen.length-n;for(const x of holen.slice(n))offen.push(x.m);break;}
-  const {item,m,s,wer}=holen[n];sammlung.nr=n;lauf?.update({});
+  const {item,m,s,wer}=holen[n];sammlung.nr=n;if(performance.now()-gezeigt>300){gezeigt=performance.now();lauf?.update({});}
   try{
    const r=await reserve('eingang',z.kennung,m);await active(z.kennung);
    const file=await nativeFile(z,item,m),vorgelesen=s?K.vorlageAus(s,wer):null;sammlung.fertigSortiert=!!K?.vomOrganizer(m);

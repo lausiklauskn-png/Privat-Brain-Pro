@@ -34,7 +34,7 @@ const FAELLE = [
   // viele Dateien auf einmal (kleine Menge genügt)
   ...[
     { name: 'Menge: Abbrechen hält die Abholung nicht an', datei: 'native-pro-verbund.js', alt: 'if(sammlung.abbruch){e.rest=', neu: 'if(false){e.rest=', zeile: 'Abbrechen hält' },
-    { name: 'Menge: kein Fortschritt', datei: 'native-pro-verbund.js', alt: 'sammlung.nr=n;lauf?.update({});', neu: 'sammlung.nr=0;', zeile: 'Fortschritt' },
+    { name: 'Menge: kein Fortschritt', datei: 'native-pro-verbund.js', alt: 'sammlung.nr=n;if(performance.now()-gezeigt>300)', neu: 'sammlung.nr=0;if(performance.now()-gezeigt>300)', zeile: 'Fortschritt' },
     { name: 'Menge: Dateien werden festgehalten', datei: 'index.html', alt: 'if(sammlung) for(const hash of hashes) SESSION_FILES.delete(hash);', neu: '', zeile: 'Keine übernommene Datei' },
     { name: 'Menge: Stapel prüfen läuft trotzdem', datei: 'native-stapel.js', alt: ' && !options?.sammlung?.fertigSortiert', neu: '', zeile: 'Fertig sortierte PDFs' },
     { name: 'Menge: nicht quittiert', datei: 'native-pro-verbund.js', alt: 'await quittieren(z,item,m);e.imported++;', neu: 'e.imported++;', zeile: 'Abbrechen hält' },

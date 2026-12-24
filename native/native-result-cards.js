@@ -22,13 +22,13 @@
     const head=Math.ceil(low*.45),tail=low-head;
     return points.slice(0,head).join('')+ellipsis+(tail?points.slice(-tail).join(''):'');
   }
-  function fit(button){
-    const state=states.get(button);if(!state)return;
-    const style=getComputedStyle(button),width=Math.max(12,state.caption.getBoundingClientRect().width);
-    write(state.caption,shorten(state.short,width,style.font));
+  // Erst alle Breiten lesen, dann alle Namen schreiben: abwechselnd rechnete der Browser die Seite je Karte neu aus (1.0.80).
+  function fitAll(buttons){
+    const lage=[];for(const button of buttons){const state=states.get(button);if(state)lage.push([state,Math.max(12,state.caption.getBoundingClientRect().width),getComputedStyle(button).font]);}
+    for(const [state,width,font] of lage)write(state.caption,shorten(state.short,width,font));
   }
   const resize=typeof ResizeObserver==='function'?new ResizeObserver(entries=>{
-    for(const entry of entries)fit(entry.target);
+    fitAll(entries.map(entry=>entry.target));
     if(active)position();
   }):null;
   function close(){
@@ -109,11 +109,12 @@
     write(state.status,status);if(state.status.hidden!==!status)state.status.hidden=!status;
     attr(button,'aria-label',text(0)+': '+path+(availability.label?'. '+availability.label:''));
     attr(button,'data-original',availability.key||'unknown');
-    fit(button);if(active===button)show(button);
+    return button;
   }
   function refresh(){
     pending=false;for(const button of observed)if(!button.isConnected){resize?.unobserve(button);observed.delete(button);}
-    for(const card of cards())enhance(card);
+    const buttons=[];for(const card of cards()){const button=enhance(card);if(button)buttons.push(button);}
+    fitAll(buttons);if(active&&buttons.includes(active))show(active);
     if(active&&!active.isConnected)close();
   }
   function schedule(){if(pending)return;pending=true;requestAnimationFrame(refresh);}
@@ -122,7 +123,7 @@
   new MutationObserver(schedule).observe(results,{subtree:true,childList:true});
   new MutationObserver(schedule).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   window.addEventListener('pb-originals-change',schedule);
-  window.addEventListener('resize',()=>{for(const button of document.querySelectorAll('#results .pb-result-path'))fit(button);if(active)position();});
+  window.addEventListener('resize',()=>{fitAll(document.querySelectorAll('#results .pb-result-path'));if(active)position();});
   document.addEventListener('pointerdown',event=>{if(active&&!active.contains(event.target)&&!popup?.contains(event.target))close();},true);
   document.addEventListener('keydown',event=>{if(event.key==='Escape'&&active){event.preventDefault();event.stopPropagation();close();}},true);
   document.addEventListener('scroll',()=>{if(active)position();},true);

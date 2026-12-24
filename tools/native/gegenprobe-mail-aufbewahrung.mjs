@@ -19,7 +19,7 @@ const faelle = [
   ['Einordnen speichert Gelöschtes erneut', 'www/assets/sortierkern-anschluss.js', 'if (typeof idbFelder === "function") await idbFelder(r.hash, { kern: r.kern }); else if', 'if'],
   ['Löschen wird nicht gemerkt', 'www/index.html', 'if(store==="catalog") ENTFERNT.add(key);', ''],
   ['Neu Aufgenommenes bleibt gesperrt', 'www/index.html', 'if(store==="catalog" && val) ENTFERNT.delete(val.hash);', 'if(store==="catalog" && val && ENTFERNT.has(val.hash)) return Promise.resolve();'],
-  ['Bedeutung speichert Gelöschtes erneut', 'www/index.html', 'await idbPutDa(batch[k]);', 'await idbPut("catalog", batch[k]);'],
+  ['Bedeutung speichert Gelöschtes erneut', 'www/index.html', 'await idbFelder(batch[k].hash,{evec:batch[k].evec});', 'await idbPut("catalog", batch[k]);'],
   ['Verweis ohne „Papierkorb/“', T, "(r.papierkorb ? 'Papierkorb/' : '')", "''"],
   ['Frist-Wahl wird nicht beachtet', A, "return TAGE_ERLAUBT.includes(n) ? n : TAGE_AB_WERK; }", "return TAGE_AB_WERK; }"],
   ['Kein Grabstein beim Endgültig-Löschen', A, '    if (istMail(r)) grabsteinSetzen(r);\n', ''],

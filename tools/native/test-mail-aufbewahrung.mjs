@@ -135,7 +135,7 @@ try{
   ok('Endgültig gelöscht bleibt gelöscht, auch wenn das Einordnen im Hintergrund den Eintrag noch in der Hand hat',nachlauf.sofort&&nachlauf.danach&&nachlauf.auchNicht&&nachlauf.andere&&nachlauf.geordnet===nachlauf.anzahl+3,nachlauf);
   ok('Dieselbe Datei neu aufgenommen wird wieder gespeichert',nachlauf.wieder,nachlauf);
   const huelle=await readFile(resolve(root,'index.html'),'utf8');
-  ok('Bedeutung, Bildbeschreibung und Vorschaubild speichern im Hintergrund über dieselbe Sperre',['await idbPutDa(batch[k])','r.needsCap = false; await idbPutDa(r)','if(r.thumb){ await idbPutDa(r)'].every(x=>huelle.includes(x)));
+  ok('Bedeutung, Bildbeschreibung und Vorschaubild speichern im Hintergrund über dieselbe Sperre',['await idbFelder(batch[k].hash,{evec:batch[k].evec})','r.needsCap = false; await idbPutDa(r)','if(r.thumb){ await idbPutDa(r)'].every(x=>huelle.includes(x)));
   // Die Mail 101 liegt beim Anbieter noch im Papierkorb: der nächste Abruf legt sie nicht wieder an.
   await page.evaluate(()=>{const s=window.server['11111111-1111-4111-8111-111111111111'];s.Papierkorb.push(window.m(101,'Kollegin <kollegin@example.invalid>','Unterlagen',4));});
   await sync();

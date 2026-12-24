@@ -89,7 +89,7 @@ export function vorlageAus(s, absender) {
     organizer: {
       schriftstueck: leer(s.schriftstueck) ? undefined : kurz(s.schriftstueck, 60),
       kurzfassung: typeof s.kurzfassung === 'string' ? kurz(s.kurzfassung, 400) : undefined,
-      frist: typeof s.frist === 'string' ? s.frist.slice(0, 10) : undefined,
+      frist: typeof s.frist === 'string' && !/kontoauszug/i.test(String(s.schriftstueck || '')) ? /* ein Kontoauszug hat nie eine Frist */ s.frist.slice(0, 10) : undefined,
       betrag: typeof s.betrag === 'string' ? kurz(s.betrag, 40) : undefined,
       sicherheit: s.sicherheit && typeof s.sicherheit === 'object' ? { ...s.sicherheit } : undefined,
     },

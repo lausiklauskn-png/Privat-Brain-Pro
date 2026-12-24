@@ -212,7 +212,7 @@
   function scheduleOrder() { if (!orderQueued) { orderQueued = true; queueMicrotask(() => { orderQueued = false; orderBar(); }); } }
   // Only while the explorer is on screen; it catches up as soon as it is shown again.
   const explorerShown = () => !!panel && panel.classList.contains('on');
-  function scheduleSync() { if (!syncQueued && explorerShown()) { syncQueued = true; queueMicrotask(() => { syncQueued = false; syncBar(); apply(); }); } }
+  function scheduleSync() { if (!syncQueued && explorerShown()) { syncQueued = true; (document.hidden ? setTimeout : requestAnimationFrame)(() => { syncQueued = false; syncBar(); apply(); }); } }   // mit dem nächsten Bild statt mitten im Tipp (1.0.80)
 
   // ---------- Punkt 2: Anordnung je Ansicht ----------
   const KEY = 'pb_arrange_v1';

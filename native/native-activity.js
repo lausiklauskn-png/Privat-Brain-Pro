@@ -28,6 +28,7 @@
   }
   function render() {
     const job = [...jobs.values()].at(-1);
+    document.documentElement.classList.toggle('pb-arbeitet', jobs.size > 0);   // Mauszeiger als Rad (Klaus 24.12.2026), activity-layout.css
     if (!row) {
       row = document.createElement('div'); row.id = 'pb-activity'; row.className = 'pb-activity'; row.hidden = true;
       row.setAttribute('role', 'status'); row.setAttribute('aria-live', 'polite'); row.setAttribute('aria-atomic', 'true');
@@ -108,7 +109,7 @@
   window.PBActivity = Object.freeze({start, run});
 
   // Klaus 15.11.2026: „Überall, wo es zu Ladeverzögerungen kommt, muss man sehen, dass gerade geladen wird.“
-  // Jeder Aufruf ans Gerät (Android/Windows), der länger als eine halbe Sekunde dauert, zeigt die kreisenden Punkte.
+  // Jeder Aufruf ans Gerät (Android/Windows), der länger als 0,3 Sekunden dauert (bis 1.0.79: eine halbe), zeigt die kreisenden Punkte.
   // Stille Hintergrund-Abfragen bleiben still; Aufgaben mit eigenem Fortschrittsbalken zeigen ihn weiter selbst.
   const SILENT = /^(ProUpdates\.check|ProNetwork\.getState|ProDevice\.getInfo|ProVault\.(state|tresorZustand|diagnose)|ProMeaning\.getState|ProSemantic\.getState|ProCaption\.getState|ProShare\.(pending|take)|ProSpeech\.inputs|.*\.addListener|.*\.removeAllListeners)$/;
   // Klaus 16.11.2026: „Bitte warten …“ sprang ohne Grund an (Hintergrund-Aufrufe der App). Jetzt nur, wenn der Nutzer gerade
@@ -131,7 +132,7 @@
   function callStart(id, name) {
     if (SILENT.test(name) || Date.now() - lastGesture > 2000) return;
     const what = WHAT[String(name).split('.')[0]];
-    calls.set(id, setTimeout(() => { calls.set(id, start(what ? {label: () => what[langIndex()]} : {})); }, 500));
+    calls.set(id, setTimeout(() => { calls.set(id, start(what ? {label: () => what[langIndex()]} : {})); }, 300));
   }
   function callEnd(id) {
     const c = calls.get(id); if (c === undefined) return; calls.delete(id);

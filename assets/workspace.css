@@ -148,3 +148,5 @@ html .pb-tresor-blase button{justify-self:start;background:#fff!important;color:
 #panel-settings.on.pb-themen-an{display:flex;flex-direction:column}
 #panel-settings.on.pb-themen-an>*{flex-shrink:0}
 #panel-settings.pb-themen-an>#pbThemen,#panel-settings.pb-themen-an>#pbThemaKopf{order:-1}
+/* Lange Listen in Teilen (1.0.80) */
+.explorer-mehr,.liste-mehr{list-style:none;display:flex;justify-content:center;padding:8px 0}
