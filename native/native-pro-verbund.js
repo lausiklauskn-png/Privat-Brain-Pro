@@ -260,7 +260,8 @@ async function render(){
  if(z.gewaehlt)button(row,t(3),()=>connect(true));
  if(z.offen){button(row,t(5),()=>api.tresorSperren({}));button(row,t(10),receive);button(mehrRow,t(11),confirm);
  if(own.unlocked&&z.pruefung==='PASST'&&!z.eingezogen)button(mehrRow,t(26),async()=>{await api.tresorEinziehen(options());await window.PBTresorordner?.aktualisieren(true);});}
- const einmalDa=typeof api.tresorEinmal==='function',einmalOben=einmalDa&&(leer||!z.gewaehlt||z.fachDa===false||z.erreichbar===false);
+ const einmalDa=typeof api.tresorEinmal==='function'&&!window.PBAkte?.imRahmen?.(),   // im Rahmen einer Akte holt die Akte selbst
+ einmalOben=einmalDa&&(leer||!z.gewaehlt||z.fachDa===false||z.erreichbar===false);
  if(einmalDa&&!einmalOben)button(mehrRow,einmalWort('mehr'),einmalHolen).dataset.proEinmalMehr='';
  if(mehrRow.childElementCount)row.append(mehr);panel.append(zeile);
  const notice=make('p',note);notice.className='pv-meldung';notice.setAttribute('role','status');panel.append(notice);
