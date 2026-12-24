@@ -1542,6 +1542,14 @@ async function signFile(entryFile, path, dirId, vor){ // vor: was der Datei-Orga
 }
 function termFreq(toks){ const m={}; for(const t of toks){ const s=stem(t); m[s]=(m[s]||0)+1; } return m; }
 
+// Text nachtragen (Pro-Tresor, Index kam nach der Datei): nur, wo Private Brain selbst keinen Text gelesen hat.
+function textNachtragen(rec, text){
+  if(!rec || rec.mail || !String(text||"").trim() || String(rec.snippet||"").trim()) return false;
+  const toks = tokens((rec.name+" ").repeat(2)+" "+text);
+  Object.assign(rec,{snippet:text.slice(0,SNIPPET_LEN), ende:textEnde(text), summary:summarize(text), vector:buildVector(toks), tf:termFreq(toks), via:"Datei-Organizer (Text nachgetragen)", evec:null});
+  return true;
+}
+
 /* --- „Gerade hinzugefügt" (Klaus 2026-11-16, V3): was in dieser Sitzung eingelesen wurde, neueste oben.
    Nur Zustände, die der Einlese-Lauf selbst meldet: läuft (mit dem Schritt aus PBImportStep), eingelesen,
    gleicher Inhalt schon bekannt, Fehler mit dem Grund. Wird nicht gespeichert. --- */
@@ -1560,7 +1568,13 @@ function recentStart(item, state){
 }
 function recentStep(e, word){ if(e && e.state==="reading" && e.step!==word){ e.step=word; renderRecent(); } }
 function recentEnd(e, state, extra){ if(!e) return; e.state=state; e.step=""; Object.assign(e, extra||{}); renderRecent(); }
+let recentSpaeter=0;
 function renderRecent(){
+  // Beim Abholen vieler Dateien höchstens zweimal je Sekunde zeichnen, sonst bremst die Liste das Abholen.
+  if(window.PBSammelt){ if(!recentSpaeter) recentSpaeter=setTimeout(()=>{ recentSpaeter=0; recentZeichnen(); },500); return; }
+  recentZeichnen();
+}
+function recentZeichnen(){
   const box=$("#recentAdded"); if(!box) return;
   const w=recentWords(), list=$("#recentList"), more=$("#recentMore");
   box.hidden=!RECENT.length;
@@ -1608,6 +1622,9 @@ function signNext(cancelled){
 }
 async function signBatchRun(items, options, rows){
   const accepted=[], durable=options.durable===true;
+  // Abholen aus dem Pro-Tresor (1.0.79): viele Einzelläufe hintereinander, options.sammlung={abbruch}. Anzeige, Suche und Nachläufe macht
+  // der Aufrufer (sammlungFertig); „Abbrechen“ gilt für die ganze Abholung.
+  const sammlung=options.sammlung||null;
   signing=true; cancelReq=false;
   let lauf=null;   // gemeinsame Ladezeile (Klaus 16.11.2026, V8): auf jeder Seite sichtbar, was gerade eingelesen wird
   try {
@@ -1616,7 +1633,7 @@ async function signBatchRun(items, options, rows){
   KI_LAUF = KiReinigung.reiniger();   // Reinigung vor der KI: einmal anhalten je Einlese-Lauf
   const prog=$("#prog"), fill=$("#barFill"), cur=$("#progCur"), cnt=$("#progCount");
   prog.classList.add("on");
-  let done=0, skipped=0, added=0, failed=0; const total=items.length;
+  let done=sammlung?sammlung.nr:0, skipped=0, added=0, failed=0; const total=sammlung?sammlung.gesamt:items.length;
   const filed=[]; // Klaus 2026-10-22: afterwards say where each file went (E-Mails, Dokumente, Fotos, Notizen)
   // Klaus 2026-10-21: der Balken sprang erst am Ende einer Datei. Kopie und Lesen melden jetzt
   // ihren Stand innerhalb der Datei (0…1) und den Schritt; der Balken zeigt (fertige + Anteil) / alle.
@@ -1624,7 +1641,7 @@ async function signBatchRun(items, options, rows){
     ru:["Сохраняю копию","Читаю текст","Подписываю"],pl:["Zapisywanie kopii","Czytanie tekstu","Podpisywanie"]};
   let stepName="", teil=0;
   const GELESEN={de:"{d} von {n} Dateien gelesen",en:"{d} of {n} files read",ru:"Прочитано файлов: {d} из {n}",pl:"Przeczytano plików: {d} z {n}"};
-  lauf=window.PBActivity?.start({label:()=>(GELESEN[(document.documentElement.lang||"de").slice(0,2)]||GELESEN.de).replace("{d}",done).replace("{n}",total)+(stepName?" · "+String(stepName).split("/").pop().slice(0,40):""),percent:()=>total?(done+teil)/total*100:null})||null;
+  if(!sammlung) lauf=window.PBActivity?.start({label:()=>(GELESEN[(document.documentElement.lang||"de").slice(0,2)]||GELESEN.de).replace("{d}",done).replace("{n}",total)+(stepName?" · "+String(stepName).split("/").pop().slice(0,40):""),percent:()=>total?(done+teil)/total*100:null})||null;
   window.PBImportStep=(fraction, phase)=>{
     const x=Math.max(0,Math.min(1,Number(fraction)||0)); teil=x; lauf?.update({});
     fill.style.width=((done+x)/total*100).toFixed(1)+"%";
@@ -1659,7 +1676,9 @@ async function signBatchRun(items, options, rows){
         if(!hashes.length) throw new Error("Kein gespeicherter Eintrag");
         for(const hash of hashes) if((await idbGet("catalog",hash))?.hash!==hash) throw new Error("Katalogeintrag fehlt");
         await PBOriginals.verifyStored(local.file.pbOriginalHash,local.file.size);
-        accepted.push({index:done,sha256:local.file.pbOriginalHash,hashes});
+        accepted.push({index:nr,sha256:local.file.pbOriginalHash,hashes});
+        // Das Original liegt geprüft in der App: die Datei selbst nicht bis zum Schließen im Speicher halten (1.0.79).
+        if(sammlung) for(const hash of hashes) SESSION_FILES.delete(hash);
       }
     }
     catch(e){ failed++; diag("✗ Import fehlgeschlagen: "+(it.path||it.file.name)+" — "+(e&&e.message||e)); /* eine Datei darf nicht alles stoppen */
@@ -1670,6 +1689,7 @@ async function signBatchRun(items, options, rows){
     if(done%5===0) await new Promise(r=>setTimeout(r)); // UI atmen lassen
   }
   delete window.PBImportStep;
+  if(sammlung) return accepted;
   rebuildIndex();
   refreshAll();
   embedBackfill();   // neue Dateien mit echtem Bedeutungs-Vektor nachziehen (fail-soft)
@@ -1687,9 +1707,16 @@ async function signBatchRun(items, options, rows){
     // wartende Zeilen dieses Stapels, die nicht mehr gelesen wurden (Abbruch, Ablage abgelehnt), nicht auf „wartet“ stehen lassen
     if(rows) for(const e of rows) if(e && e.state==="wait") recentEnd(e,"fail",{reason:sw("cancelled"),hash:null});
     const cancelled=cancelReq;
-    signing=false; KI_LAUF=null; delete window.PBImportStep; lauf?.finish(); window.PBWorkspace?.refresh();
+    if(sammlung && cancelled) sammlung.abbruch=true;
+    signing=false; KI_LAUF=null; delete window.PBImportStep; lauf?.finish(); if(!sammlung) window.PBWorkspace?.refresh();
     signNext(cancelled);
   }
+}
+
+// Nach einer Sammlung (und zwischendurch): Suche, Listen und Nachläufe einmal für alle.
+function sammlungFertig(schluss=true){
+  rebuildIndex(); refreshAll(); window.PBWorkspace?.refresh(); window.dispatchEvent(new Event("pb-originals-change"));
+  if(schluss){ embedBackfill(); captionBackfill(); thumbBackfill(); setTimeout(()=>{ if(!signing) $("#prog").classList.remove("on"); }, 900); }
 }
 
 /* ============================================================================
@@ -3058,7 +3085,7 @@ function pickDirGuarded(){
 }
 $("#pickDir").addEventListener("click", pickDirGuarded);
 $("#pickFiles").addEventListener("click", pickFiles);
-$("#cancelSign").addEventListener("click", ()=>{ cancelReq=true; });
+$("#cancelSign").addEventListener("click", ()=>{ cancelReq=true; window.dispatchEvent(new Event("pb-import-abbrechen")); });
 // Ergebnis-Klicks (delegiert)
 document.addEventListener("click", e=>{
   const ob=e.target.closest(".openBtn"); if(ob){ openFile(ob.dataset.hash); return; }

@@ -61,10 +61,9 @@ async function reserve(kind,vaultId,m){
 /* Organizer-Eingang (Klaus 21.12.2026 über HS5): Dateien des Datei-Organizers kommen mit seinem Index „organizer-index.json“ (zuletzt
    geschrieben). Der Index wird zuerst gelesen; jede Datei bekommt daraus den schon gelesenen Text (keine zweite Texterkennung), den
    Anzeigenamen „Art · Absender · Datum“, den Bereich als Kategorie, Absender und Datum (assets/organizer-eingang.js). Eine Datei des
-   Organizers ohne ihren Index wartet bis zu WARTEN_HOECHSTENS Abholungen, dann geht sie ohne. Der Index selbst wird kein Eintrag; er wird
-   quittiert, sobald keine seiner Dateien mehr im Eingang liegt. */
+   Organizers ohne ihren Index wartet, solange der Absender noch sendet. Der Index selbst wird kein Eintrag; er wird quittiert, wenn alle seine
+    Dateien übernommen sind. */
 let OE=null;const organizerKern=()=>OE||(OE=import(new URL('assets/organizer-eingang.js',document.baseURI).href));
-const warten=new Map();
 async function nativeFile(z,item,m){
  const native=await api.tresorUebergabe({aktion:'lesen',vaultId:z.kennung,entryId:item.entryId});
  if(native.entryId!==item.entryId||native.originalHash!==m.sha256||JSON.stringify(contract(native.vertrag,APP))!==JSON.stringify(m))throw Error(t(22));
@@ -75,38 +74,79 @@ async function quittieren(z,item,m){await active(z.kennung);const ack=await api.
    dieselben Einträge zu). Ein zweiter Aufruf wartet auf den laufenden und bekommt dessen Ergebnis. */
 let abholung=null;
 function receive(){return abholung||(abholung=receiveEinmal().finally(()=>{abholung=null;}));}
+/* 1.0.79 (Fund HS-WPP/PB 24.12.2026, bis 557 Dateien auf einmal): „k von n“ mit Abbrechen, der Rest bleibt im Eingang; ohne Index wird
+   gewartet, solange der Absender noch sendet (WARTEN_RUHE_MS nach der letzten neuen Datei, übersteht Neustarts); der Index wird erst
+   abgehakt, wenn alle seine Dateien da sind, und trägt nach, was früher ohne ihn kam; Dateien ohne lesbaren Text werden genannt. */
+const WARTE_KEY='pb_organizer_warten_v1',ZWISCHENSTAND=100;
+const wartenLesen=()=>{try{return JSON.parse(localStorage.getItem(WARTE_KEY)||'{}');}catch{return{};}};
+const wartenMerken=stand=>{try{Object.keys(stand).length?localStorage.setItem(WARTE_KEY,JSON.stringify(stand)):localStorage.removeItem(WARTE_KEY);}catch{}};
+const katalogEintrag=h=>(typeof CATALOG!=='undefined'?CATALOG:[]).find(r=>r.hash===h);
+const ohneLesbarenText=r=>!!r&&!r.mail&&!String(r.snippet||'').trim()&&!/^image\//.test(r.type||'')&&!(typeof IMG_EXT!=='undefined'&&IMG_EXT.has(r.ext));
 async function receiveEinmal(){
- const z=await active(),items=(await api.tresorUebergabe({aktion:'eingang',vaultId:z.kennung})).items||[];let imported=0,failed=0,waiting=0,organizer=0;
+ const z=await active(),items=(await api.tresorUebergabe({aktion:'eingang',vaultId:z.kennung})).items||[];
+ const e={imported:0,failed:0,waiting:0,organizer:0,ohneText:0,rest:0,fehlt:0,nachgetragen:0};
  const K=await organizerKern().catch(()=>null);
+ // Schon übernommen (dauerhafte Quittungen): Prüfsumme → Katalogeinträge, dazu Übergabe + Name für Index-Zeilen ohne Prüfsumme
+ const da=new Map(),daNamen=new Set(),nameKey=(bezug,name)=>JSON.stringify([bezug||'',String(name).toLocaleLowerCase('de')]);
+ const istDa=(m,hashes)=>{da.set(m.sha256,hashes);daNamen.add(nameKey(m.bezug,m.name));};
+ if(items.length)for(const r of await receipts())if(r.kind==='eingang'&&r.stand==='gespeichert'&&r.hashes?.length)istDa(r.vertrag,r.hashes);
  // 1. Verträge prüfen, Indexe zuerst lesen
  const liste=[],indexe=[];
- for(const item of items){try{if(item.fehler)throw Error(t(22));const m=contract(item.vertrag,APP);(K?.istIndex(m)?indexe:liste).push({item,m});}catch{failed++;}}
- for(const x of indexe){try{const f=await nativeFile(z,x.item,x.m);x.index=K.indexAuswerten(await f.text());if(!x.index.ok)throw Error(x.index.grund||t(22));}catch{x.index=null;failed++;}}
+ for(const item of items){try{if(item.fehler)throw Error(t(22));const m=contract(item.vertrag,APP);(K?.istIndex(m)?indexe:liste).push({item,m});}catch{e.failed++;}}
+ for(const x of indexe){try{const f=await nativeFile(z,x.item,x.m);x.index=K.indexAuswerten(await f.text());if(!x.index.ok)throw Error(x.index.grund||t(22));}catch{x.index=null;e.failed++;}}
  const indexFuer=m=>{for(const x of indexe)if(x.index&&(m.bezug?x.m.bezug===m.bezug:true)&&K.steckbriefFuer(x.index,m))return x;return null;};
- // 2. Absender gegen die schon bekannten vereinheitlichen (Kern abgleich.js) – über alle Dateien dieser Abholung
+ const bekannteAbsender=()=>(typeof CATALOG!=='undefined'?CATALOG:[]).map(r=>r.absender).filter(Boolean);
+ // 2. Der Index kam später als seine Dateien: Angaben nachtragen, nie überschreiben, was du gesetzt hast
+ for(const x of indexe)if(x.index)try{
+  const spaet=x.index.dateien.map(s=>({s,r:katalogEintrag((da.get(s.sha256)||[])[0])})).filter(({r})=>r&&!r.mail&&!r.organizer);
+  const wer=spaet.length?K.absenderAbgleichen(spaet.map(({s})=>s),bekannteAbsender()):[];
+  for(let n=0;n<spaet.length;n++){const {s,r}=spaet[n],v=K.vorlageAus(s,wer[n]);const text=typeof textNachtragen==='function'&&textNachtragen(r,v.text);if(K.anwenden(r,v,true)||text){await idbPutDa(r);e.nachgetragen++;}}
+ }catch{e.failed++;}
+ // 3. Absender gegen die schon bekannten vereinheitlichen (Kern abgleich.js) – über alle Dateien dieser Abholung
  const zuIndex=liste.map(({m})=>{const x=indexFuer(m);return x?K.steckbriefFuer(x.index,m):null;});
- let absender=[];try{if(K)absender=K.absenderAbgleichen(zuIndex.map(s=>s||{}),(typeof CATALOG!=='undefined'?CATALOG:[]).map(r=>r.absender).filter(Boolean));}catch{absender=[];}
- const offen=new Set();
- for(let n=0;n<liste.length;n++){const {item,m}=liste[n];try{
-  const s=zuIndex[n];
-  if(!s&&K?.vomOrganizer(m)){const w=(warten.get(item.entryId)||0)+1;warten.set(item.entryId,w);if(w<K.WARTEN_HOECHSTENS){waiting++;offen.add(m.bezug);continue;}}
-  const r=await reserve('eingang',z.kennung,m);await active(z.kennung);
-  const file=await nativeFile(z,item,m),vorgelesen=s?K.vorlageAus(s,absender[n]):null;
-  const accepted=await signBatch([{file,path:m.name,dirId:null,...(vorgelesen?{vorgelesen}:{})}],{durable:true});
-  if(accepted?.length!==1||accepted[0].index!==0||accepted[0].sha256!==m.sha256)throw Error(t(20));
-  await change(r.id,old=>{if(!old||JSON.stringify(old.vertrag)!==JSON.stringify(m))throw Error(t(23));return{...old,hashes:accepted[0].hashes,stand:'gespeichert'};});
-  await quittieren(z,item,m);imported++;warten.delete(item.entryId);if(vorgelesen)organizer++;
- }catch{failed++;offen.add(m.bezug);}}
- // 3. Index quittieren, wenn keine seiner Dateien mehr wartet oder fehlschlug (sonst bleibt er für die nächste Abholung liegen)
+ let absender=[];try{if(K)absender=K.absenderAbgleichen(zuIndex.map(s=>s||{}),bekannteAbsender());}catch{absender=[];}
+ // 4. Was noch auf seinen Index wartet, bleibt liegen
+ const ohne=liste.filter(({m},n)=>!zuIndex[n]&&K?.vomOrganizer(m)).map(({item,m})=>({id:item.entryId,bezug:m.bezug}));
+ const W=K?K.wartenFortschreiben(wartenLesen(),ohne):{stand:{},fertig:()=>true};wartenMerken(W.stand);
+ const holen=liste.map((x,n)=>({...x,s:zuIndex[n],wer:absender[n]})).filter(({m,s})=>{if(s||!K?.vomOrganizer(m)||W.fertig(m.bezug))return true;e.waiting++;return false;});
+ // 5. Eine Datei nach der anderen: lesen, speichern, quittieren
+ const offen=[],sammlung={abbruch:false,nr:0,gesamt:holen.length,fertigSortiert:false},abbrechen=()=>{sammlung.abbruch=true;};
+ const lauf=holen.length?window.PBActivity?.start({label:()=>holText(Math.min(sammlung.nr+1,holen.length),holen.length),percent:()=>sammlung.nr/holen.length*100}):null;
+ window.addEventListener('pb-import-abbrechen',abbrechen);if(holen.length)window.PBSammelt=true; // Listen zeichnet erst sammlungFertig
+ try{for(let n=0;n<holen.length;n++){
+  if(sammlung.abbruch){e.rest=holen.length-n;for(const x of holen.slice(n))offen.push(x.m);break;}
+  const {item,m,s,wer}=holen[n];sammlung.nr=n;lauf?.update({});
+  try{
+   const r=await reserve('eingang',z.kennung,m);await active(z.kennung);
+   const file=await nativeFile(z,item,m),vorgelesen=s?K.vorlageAus(s,wer):null;sammlung.fertigSortiert=!!K?.vomOrganizer(m);
+   const accepted=await signBatch([{file,path:m.name,dirId:null,...(vorgelesen?{vorgelesen}:{})}],{durable:true,sammlung});
+   if(accepted?.length!==1||accepted[0].index!==0||accepted[0].sha256!==m.sha256){if(sammlung.abbruch&&!accepted?.length){e.rest=holen.length-n;for(const x of holen.slice(n))offen.push(x.m);break;}throw Error(t(20));}
+   await change(r.id,old=>{if(!old||JSON.stringify(old.vertrag)!==JSON.stringify(m))throw Error(t(23));return{...old,hashes:accepted[0].hashes,stand:'gespeichert'};});
+   await quittieren(z,item,m);e.imported++;istDa(m,accepted[0].hashes);if(vorgelesen)e.organizer++;
+   if(ohneLesbarenText(katalogEintrag(accepted[0].hashes[0])))e.ohneText++;
+  }catch{e.failed++;offen.push(m);}
+  if((n+1)%ZWISCHENSTAND===0&&n+1<holen.length&&typeof sammlungFertig==='function')sammlungFertig(false);
+ }}finally{window.PBSammelt=false;window.removeEventListener('pb-import-abbrechen',abbrechen);lauf?.finish();if((holen.length||e.nachgetragen)&&typeof sammlungFertig==='function')sammlungFertig();}
+ // 6. Index erst quittieren, wenn alle seine Dateien übernommen sind (sonst bleibt er für die nächste Abholung liegen)
  for(const x of indexe){if(!x.index)continue;try{
-  if(offen.has(x.m.bezug)||(!x.m.bezug&&offen.size))continue;
+  const fehlt=K.fehlende(x.index,(sha,name)=>sha?da.has(sha)||(typeof HASHSET!=='undefined'&&HASHSET.has(sha)):daNamen.has(nameKey(x.m.bezug,name)));
+  if(fehlt.length||offen.some(m=>(!m.bezug||m.bezug===x.m.bezug)&&K.steckbriefFuer(x.index,m))){if(!offen.length)e.fehlt+=fehlt.length;continue;}
   const r=await reserve('eingang',z.kennung,x.m);await quittieren(z,x.item,x.m);
   await change(r.id,old=>{if(!old)throw Error(t(23));return{...old,stand:'gespeichert'};});
- }catch{failed++;}}
- note=items.length?t(25).replace('{n}',String(imported)).replace('{f}',String(failed))+(waiting?' '+wartetText(waiting):''):t(30);
- return{imported,failed,waiting,organizer};
+ }catch{e.failed++;}}
+ note=items.length?[t(25).replace('{n}',String(e.imported)).replace('{f}',String(e.failed)),...zusatz(e)].join(' '):t(30);
+ return e;
 }
-const wartetText=n=>(({de:'{n} warten auf das Inhaltsverzeichnis des Organizers.',en:'{n} waiting for the organizer\'s index.',ru:'Ожидают оглавление органайзера: {n}.',pl:'Czeka na spis organizera: {n}.'})[document.documentElement.lang]||'{n} warten auf das Inhaltsverzeichnis des Organizers.').replace('{n}',String(n));
+/* Kurze Sätze zum Ergebnis (Kasten und Meldung). Ein Satz je Sachverhalt, nur wenn er zutrifft. */
+const EINGANG={
+ de:{holen:'Aus dem Pro-Tresor: {k} von {n}',warten:'{n} warten auf das Inhaltsverzeichnis des Organizers.',ohneText1:'1 Datei ohne lesbaren Text.',ohneText:'{n} Dateien ohne lesbaren Text.',rest:'Abgebrochen, {n} liegen noch im Eingang.',fehlt:'{n} angekündigte Dateien fehlen noch.'},
+ en:{holen:'From the Pro vault: {k} of {n}',warten:'{n} waiting for the organizer\'s index.',ohneText1:'1 file without readable text.',ohneText:'{n} files without readable text.',rest:'Cancelled, {n} still in the inbox.',fehlt:'{n} announced files are still missing.'},
+ ru:{holen:'Из Pro-сейфа: {k} из {n}',warten:'Ожидают оглавление органайзера: {n}.',ohneText1:'1 файл без читаемого текста.',ohneText:'Файлов без читаемого текста: {n}.',rest:'Отменено, во входящих осталось: {n}.',fehlt:'Ещё не поступило объявленных файлов: {n}.'},
+ pl:{holen:'Z sejfu Pro: {k} z {n}',warten:'Czeka na spis organizera: {n}.',ohneText1:'1 plik bez czytelnego tekstu.',ohneText:'Pliki bez czytelnego tekstu: {n}.',rest:'Anulowano, w skrzynce pozostało: {n}.',fehlt:'Brakuje jeszcze zapowiedzianych plików: {n}.'}
+};
+const et=(k,n)=>(EINGANG[document.documentElement.lang]||EINGANG.de)[k].replace('{n}',String(n));
+const holText=(k,n)=>et('holen',n).replace('{k}',String(k));
+const zusatz=e=>[e.waiting&&et('warten',e.waiting),e.ohneText&&et(e.ohneText===1?'ohneText1':'ohneText',e.ohneText),e.rest&&et('rest',e.rest),e.fehlt&&et('fehlt',e.fehlt)].filter(Boolean);
 /* Automatisch abholen (Klaus 21.12.2026 über HS5): beim Öffnen der App, beim Zurückholen und nach dem Entsperren – nur wenn der Pro-Tresor
    offen ist und etwas im Eingang liegt; still, außer es wurde etwas übernommen. Der Knopf „Eingang prüfen und übernehmen“ bleibt. */
 let autoLaeuft=false,autoZuletzt=0;
@@ -115,7 +155,7 @@ async function autoAbholen(grund){
  try{const z=await api.tresorZustand({});if(!z?.offen||!z.uebergaben)return null;
   const items=(await api.tresorUebergabe({aktion:'eingang',vaultId:z.kennung})).items||[];if(!items.length)return null;
   busy=true;const r=await receive();
-  if(r.imported){const eins=r.imported===1,satz=(({de:eins?'1 Datei aus dem Pro-Tresor übernommen (Explorer › Dateien).':'{n} Dateien aus dem Pro-Tresor übernommen (Explorer › Dateien).',en:eins?'1 file taken over from the Pro vault (Explorer › Files).':'{n} files taken over from the Pro vault (Explorer › Files).',ru:'Принято файлов из Pro-сейфа: {n}.',pl:'Przejęto plików z sejfu Pro: {n}.'})[document.documentElement.lang]||'{n} Dateien aus dem Pro-Tresor übernommen.').replace('{n}',String(r.imported));
+  if(r.imported){const eins=r.imported===1,satz=(({de:eins?'1 Datei aus dem Pro-Tresor übernommen (Explorer › Dateien).':'{n} Dateien aus dem Pro-Tresor übernommen (Explorer › Dateien).',en:eins?'1 file taken over from the Pro vault (Explorer › Files).':'{n} files taken over from the Pro vault (Explorer › Files).',ru:'Принято файлов из Pro-сейфа: {n}.',pl:'Przejęto plików z sejfu Pro: {n}.'})[document.documentElement.lang]||'{n} Dateien aus dem Pro-Tresor übernommen.').replace('{n}',String(r.imported))+zusatz({...r,waiting:0,fehlt:0}).map(x=>' '+x).join('');
    try{typeof toast==='function'?toast(satz):null;}catch{}window.dispatchEvent(new CustomEvent('pb-organizer-eingang',{detail:{...r,grund}}));}
   return r;
  }catch{return null;}finally{busy=false;autoLaeuft=false;void render().catch(()=>{});}

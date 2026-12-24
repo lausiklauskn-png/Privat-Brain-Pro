@@ -68,6 +68,7 @@ jobs:
           node tools/native/test-knopf-ziel.mjs
           node tools/native/test-richter-sperre.mjs
           node tools/native/test-organizer-eingang.mjs
+          KB=30 node tools/native/test-eingang-menge.mjs
           node tools/native/gegenprobe-knopf-ziel.mjs
           node tools/native/gegenprobe-richter-sperre.mjs
           node tools/native/gegenprobe-organizer-eingang.mjs

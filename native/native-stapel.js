@@ -473,7 +473,8 @@ function anschliessen() {
   const alt = window.signBatch; if (typeof alt !== 'function' || alt.__stapel) return;
   const neu = async function (items, options) {
     const erg = await alt.apply(this, arguments);
-    if (!ablageLaeuft) {
+    // Vom Datei-Organizer fertig Getrenntes und Sortiertes nicht noch einmal trennen und lesen (1.0.79).
+    if (!ablageLaeuft && !options?.sammlung?.fertigSortiert) {
       const pdfs = (items || []).map((x) => x && x.file).filter((f) => f && (/\.pdf$/i.test(f.name || '') || f.type === 'application/pdf'));
       if (pdfs.length) void (async () => {
         const lib = await pdfjs().catch(() => null); if (!lib) return; const mehr = [];

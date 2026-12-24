@@ -13,31 +13,53 @@ export const INDEX_NAME = INDEX_DATEI;
 export const istIndex = (vertrag) => !!vertrag && vertrag.name === INDEX_DATEI;
 /** Übergaben des Organizers tragen „organizer-…“ als Bezug (lib/organizer-ziel.ts der Familienakte: bezugFuer). */
 export const vomOrganizer = (vertrag) => !!vertrag && typeof vertrag.bezug === 'string' && vertrag.bezug.startsWith('organizer-');
-/** Wie oft eine Datei des Organizers auf ihren Index wartet, bevor sie ohne ihn übernommen wird (der Index kommt zuletzt). */
-export const WARTEN_HOECHSTENS = 3;
+/** Der Index kommt zuletzt. Solange der Absender noch sendet, wartet eine Datei auf ihn; erst wenn so lange nichts Neues derselben Übergabe
+ *  dazukam, wird sie ohne ihn übernommen (1.0.79; vorher nach drei Abholungen, auch mitten im Senden). Kommt der Index später, trägt
+ *  native-pro-verbund.js seine Angaben nach. */
+export const WARTEN_RUHE_MS = 30 * 60 * 1000;
+/** Rein: Stand des Wartens je Übergabe fortschreiben. alt = { bezug: { ids: [], neu } }, eintraege = [{ id, bezug }] ohne Index.
+ *  Ergebnis: neuer Stand (nur Übergaben, die noch warten) und fertig(bezug) = Ruhezeit ist um. */
+export function wartenFortschreiben(alt, eintraege, jetzt = Date.now()) {
+  const je = new Map(), neu = {};
+  for (const e of eintraege) { if (!je.has(e.bezug)) je.set(e.bezug, []); je.get(e.bezug).push(e.id); }
+  for (const [bezug, ids] of je) {
+    const v = alt && typeof alt === 'object' && Object.prototype.hasOwnProperty.call(alt, bezug) ? alt[bezug] : null, bekannt = new Set(Array.isArray(v?.ids) ? v.ids : []);
+    const seit = Number(v?.neu), gueltig = Number.isFinite(seit) && seit > 0 && seit <= jetzt; // Uhr zurückgestellt: neu zählen
+    Object.defineProperty(neu, bezug, { value: { ids, neu: gueltig && ids.every((i) => bekannt.has(i)) ? seit : jetzt }, enumerable: true });
+  }
+  return { stand: neu, fertig: (bezug) => jetzt - neu[bezug].neu >= WARTEN_RUHE_MS };
+}
 
 const leer = (v) => v === undefined || v === null || String(v).trim() === '' || /^unbekannt$/i.test(String(v).trim());
 const kurz = (v, n) => String(v).replace(/\s+/g, ' ').trim().slice(0, n);
 
-/** Index-Text → { ok, grund?, bySha: Map, byName: Map }. */
+const kurzName = (p) => String(p || '').split(/[\\/]/).pop().toLocaleLowerCase('de');
+
+/** Index-Text → { ok, grund?, bySha: Map, byName: Map, dateien: [] }. */
 export function indexAuswerten(text) {
   const r = indexLesen(String(text || ''));
-  if (!r.ok) return { ok: false, grund: r.grund, bySha: new Map(), byName: new Map() };
-  const bySha = new Map(), byName = new Map();
+  if (!r.ok) return { ok: false, grund: r.grund, bySha: new Map(), byName: new Map(), dateien: [] };
+  const bySha = new Map(), byName = new Map(), dateien = [];
   for (const s of r.index.dateien) {
     if (!s || typeof s !== 'object') continue;
-    if (typeof s.sha256 === 'string' && /^[a-f0-9]{64}$/.test(s.sha256)) bySha.set(s.sha256, s);
-    const n = String(s.pfad || s.name || '').split(/[\\/]/).pop().toLocaleLowerCase('de');
-    if (n) byName.set(n, s);
+    dateien.push(s);
+    if (typeof s.sha256 === 'string' && /^[a-f0-9]{64}$/.test(s.sha256)) { bySha.set(s.sha256, s); continue; }
+    // Über den Namen nur, was selbst keine Prüfsumme trägt; steht der Name zweimal da, ist er kein Beweis (null).
+    const n = kurzName(s.pfad || s.name);
+    if (n) byName.set(n, byName.has(n) ? null : s);
   }
-  return { ok: true, bySha, byName, app: r.index.app };
+  return { ok: true, bySha, byName, dateien, app: r.index.app };
 }
 
-/** Steckbrief zu einer übergebenen Datei: zuerst über die Prüfsumme, sonst über den Dateinamen. */
+/** Steckbrief zu einer übergebenen Datei: über die Prüfsumme; über den Dateinamen nur, wenn der Index zu diesem Namen keine Prüfsumme
+ *  nennt und ihn genau einmal führt. Sonst bekäme eine Datei Text, Titel und Absender einer anderen gleichen Namens (Fund 24.12.2026). */
 export function steckbriefFuer(index, vertrag) {
   if (!index?.ok || !vertrag) return null;
-  return index.bySha.get(vertrag.sha256) || index.byName.get(String(vertrag.name || '').toLocaleLowerCase('de')) || null;
+  return index.bySha.get(vertrag.sha256) || index.byName.get(kurzName(vertrag.name)) || null;
 }
+
+/** Dateien des Index, die noch nicht übernommen sind. da(sha256, name) sagt, ob eine Datei schon da ist. */
+export const fehlende = (index, da) => (index?.dateien || []).filter((s) => !da(/^[a-f0-9]{64}$/.test(s.sha256 || '') ? s.sha256 : '', kurzName(s.pfad || s.name)));
 
 /** Absender gegen die in Private Brain schon bekannten vereinheitlichen („Stadtwerke Kiel AG“ ≈ „Stadtwerke Kiel“), Kern abgleich.js. */
 export function absenderAbgleichen(steckbriefe, bekannt = []) {
@@ -81,11 +103,11 @@ export function vorlageAus(s, absender) {
  *  der Nutzer schon gesetzt hat. Gibt true zurück, wenn sich etwas geändert hat. */
 export function anwenden(rec, v, nurFehlendes = false) {
   if (!rec || !v) return false;
-  let neu = false;
+  let neu = false; const vonHand = nurFehlendes && !leer(rec.bereich); // Bereich schon gewählt: Kategorie bleibt
   const setze = (k, w) => { if (w === undefined || w === null || w === '') return; if (nurFehlendes && rec[k] !== undefined && rec[k] !== '') return; if (rec[k] !== w) { rec[k] = w; neu = true; } };
   if (v.titel && v.titel !== rec.name) setze('titel', v.titel);
   setze('bereich', v.bereich);
-  if (v.bereich && (!nurFehlendes || !rec.organizer)) { if (rec.category !== v.bereich) { rec.category = v.bereich; neu = true; } }
+  if (v.bereich && !vonHand && (!nurFehlendes || !rec.organizer)) { if (rec.category !== v.bereich) { rec.category = v.bereich; neu = true; } }
   setze('absender', v.absender);
   if (v.datum) setze('dokDatum', Date.parse(v.datum + 'T12:00:00'));
   if (!nurFehlendes || !rec.organizer) { rec.organizer = { ...v.organizer, uebernommen: true }; neu = true; }

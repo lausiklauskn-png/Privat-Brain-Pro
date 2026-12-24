@@ -5,7 +5,7 @@
   if(typeof files?.beginImport!=='function')return;
   const stored=new Set(),cache=new Map(),chunk=256*1024,observed=new Map();
   let originalsReady=false,originalsError=false;
-  const changed=()=>window.dispatchEvent(new Event('pb-originals-change'));
+  const changed=()=>window.PBSammelt||window.dispatchEvent(new Event('pb-originals-change'));
   // A loaded metadata list is not a byte-integrity check. Observed read failures
   // are kept separate from a missing entry; no extra native reads are made here.
   function statusFor(hash){
