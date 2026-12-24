@@ -20,14 +20,22 @@ ordnet sie in seinen Dateibaum ein.
 - **Abholen** automatisch beim Öffnen der App, beim Zurückholen und nach dem Entsperren des Pro-Tresors (nur wenn er offen ist und etwas
   im Eingang liegt); Meldung „n Dateien aus dem Pro-Tresor übernommen (Explorer › Dateien)“. Der Knopf „Eingang prüfen und übernehmen“
   (Einstellungen › Tresor & Ablage › Zusammenarbeit mit Pro-Apps) bleibt. Immer nur ein Abholen zugleich.
-- **Index zuerst lesen** (`indexLesen` aus dem Sortier-Kern). Jede Datei bekommt ihren Steckbrief (über SHA-256, sonst Dateiname):
+- **Index zuerst lesen** (`indexLesen` aus dem Sortier-Kern). Jede Datei bekommt ihren Steckbrief über SHA-256; über den
+  Dateinamen nur, wenn der Index dort keine Prüfsumme nennt und der Name genau einmal vorkommt (1.0.79):
   - **Text aus dem Index – keine zweite Texterkennung.** Fehlt der Text im Index, liest Private Brain wie sonst selbst.
   - **Anzeigename „Art · Absender · Datum“** (`r.titel`); die Originaldatei behält ihren Namen.
   - **Bereich = Kategorie** (`r.bereich`, `r.category`), am Stift änderbar (ändert dann auch die Kategorie).
   - **Absender** gegen die in Private Brain schon bekannten vereinheitlicht (`absenderVereinheitlichen`, Kern `abgleich.js`), **Datum** als Dokumentdatum.
 - **Nichts doppelt:** gleiche Datei (SHA-256) wird kein zweiter Eintrag; dort wird nur ergänzt, was fehlt – nie überschrieben, was du gesetzt hast.
-- **Warten auf den Index:** eine Datei mit Organizer-Bezug ohne ihren Index wartet bis zu drei Abholungen, dann wird sie ohne übernommen.
-- **Der Index wird kein Eintrag**; er wird quittiert, sobald keine seiner Dateien mehr wartet oder fehlschlug.
+- **Warten auf den Index (1.0.79):** eine Datei mit Organizer-Bezug ohne ihren Index wartet, bis 30 Minuten nichts Neues derselben Übergabe
+  dazugekommen ist (`WARTEN_RUHE_MS`, gemerkt in `pb_organizer_warten_v1`, übersteht Neustarts); dann wird sie beim nächsten Abholen ohne übernommen.
+  Kommt der Index später, werden Name, Bereich, Absender, Datum und (nur wo selbst kein Text gelesen wurde) der Text nachgetragen – nie
+  überschrieben, was du gesetzt hast.
+- **Fortschritt und Abbruch (1.0.79):** „Aus dem Pro-Tresor: k von n“; „Abbrechen“ hält nach der laufenden Datei an, auch nach einem Schließen
+  der App kommt genau der Rest. Dateien ohne lesbaren Text werden genannt (Bilder zählen nicht mit).
+- **Speicher (1.0.79):** übernommene Dateien werden nicht in `SESSION_FILES` gehalten; Suche und Listen ziehen alle 100 Dateien und am Ende nach
+  (`sammlungFertig`), nicht je Datei. Dateien des Organizers gehen nicht mehr durch „Stapel prüfen“.
+- **Der Index wird kein Eintrag**; er wird quittiert, wenn **alle** seine Dateien übernommen sind (1.0.79; „n angekündigte Dateien fehlen noch“).
 - **Nur die App** (Android, Windows). Die PWA hat keinen Tresor-Eingang (Klaus 21.12.).
 
 ## Teile
@@ -41,8 +49,9 @@ ordnet sie in seinen Dateibaum ein.
 
 ## Proben
 
-`tools/native/test-organizer-eingang.mjs` 22 (Teil A Modul in Node, Teil B gebaute App mit gestelltem Tresor und Originalablage;
-`BILDER=` legt die Fotos ab), Gegenprobe `tools/native/gegenprobe-organizer-eingang.mjs` 9/9 (doppelte Texterkennung, kein Warten, Index
+`tools/native/test-eingang-menge.mjs` (1.0.79: 557 erfundene Dateien, Abbruch, Neustart, Speicher; `MENGE=`, `KB=`) und
+`tools/native/test-organizer-eingang.mjs` 36 (Teil A Modul in Node, Teil B gebaute App mit gestelltem Tresor und Originalablage;
+`BILDER=` legt die Fotos ab), Gegenprobe `tools/native/gegenprobe-organizer-eingang.mjs` 29 Fälle, darunter (doppelte Texterkennung, kein Warten, Index
 zu früh quittiert, Überschreiben, kein Absender-Abgleich, alter Absender-Stand, Bereich nicht Kategorie, kein Gleichlauf-Schutz, kein
 automatisches Abholen). Beim Bau gefunden: ohne Gleichlauf-Sperre griffen Knopf und automatisches Abholen auf dieselben Einträge zu.
 

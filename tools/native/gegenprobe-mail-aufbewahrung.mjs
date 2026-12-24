@@ -16,7 +16,7 @@ const faelle = [
   ['Kopie im Papierkorb zählt in den Listen mit', I, 'indexed().filter(r => !r.mailTrashed && !r.papierkorb && inUse(r))', 'indexed().filter(r => !r.mailTrashed && inUse(r))'],
   ['Wiedergefundene Mail bleibt im Papierkorb', I, '    if (rec.papierkorb && !ASIDE.includes(loc.role)) window.PBMailAufbewahrung?.wiedergefunden(rec);\n', ''],
   ['Grabstein wird beim Abruf nicht beachtet', I, "        if (!known && item.messageId && window.PBMailAufbewahrung?.begraben(item.messageId)) continue;\n", ''],
-  ['Einordnen speichert Gelöschtes erneut', 'www/assets/sortierkern-anschluss.js', 'if (typeof idbPutDa === "function") await idbPutDa(r); else if', 'if'],
+  ['Einordnen speichert Gelöschtes erneut', 'www/assets/sortierkern-anschluss.js', 'if (typeof idbFelder === "function") await idbFelder(r.hash, { kern: r.kern }); else if', 'if'],
   ['Löschen wird nicht gemerkt', 'www/index.html', 'if(store==="catalog") ENTFERNT.add(key);', ''],
   ['Neu Aufgenommenes bleibt gesperrt', 'www/index.html', 'if(store==="catalog" && val) ENTFERNT.delete(val.hash);', 'if(store==="catalog" && val && ENTFERNT.has(val.hash)) return Promise.resolve();'],
   ['Bedeutung speichert Gelöschtes erneut', 'www/index.html', 'await idbPutDa(batch[k]);', 'await idbPut("catalog", batch[k]);'],

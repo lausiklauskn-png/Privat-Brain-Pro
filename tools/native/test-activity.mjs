@@ -117,12 +117,14 @@ try{
     await frames(2);const before=fixtureActivityFrames,mutations=[];
     const observer=new MutationObserver(records=>{for(const item of records)if(mutations.length<40)mutations.push({type:item.type,id:item.target.id||'',attribute:item.attributeName,old:item.oldValue,value:item.attributeName?item.target.getAttribute(item.attributeName):null});});
     observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeOldValue:true,attributeFilter:['class','hidden','data-state','disabled']});
-    fixtureIdleCallers=[];window.fixtureMeasureIdle=true;await frames(5);window.fixtureMeasureIdle=false;observer.disconnect();
+    fixtureIdleCallers=[];window.fixtureMeasureIdle=true;await frames(60);window.fixtureMeasureIdle=false;observer.disconnect();
     return{frames:fixtureActivityFrames-before,callers:fixtureIdleCallers,mutations};
   });
   const idleFrames=idle.frames;
-  if(idleFrames>1)console.error('Idle activity diagnostic: '+JSON.stringify(idle));
-  ok('Idle feedback has no continuously scheduled JavaScript animation loop',idleFrames<=1);
+  // Eine Schleife bucht jedes Bild (60 von 60). Einzelne Bilder sind erlaubt: Diagnose und Nachläufe ändern ab und zu wirklich etwas
+  // (gemessen 13 in 900). Vorher nur 5 Bilder und höchstens 1 – zwei solche Änderungen im Fenster machten die Zeile rot.
+  if(idleFrames>10)console.error('Idle activity diagnostic: '+JSON.stringify(idle));
+  ok('Idle feedback has no continuously scheduled JavaScript animation loop',idleFrames<=10);
   const redundantHelpWrites=await page.evaluate(async()=>{
     const records=[],observer=new MutationObserver(mutations=>{for(const item of mutations)if(
       item.attributeName==='hidden'&&['pb-intake-heading','pb-theme-settings'].includes(item.target.id)||

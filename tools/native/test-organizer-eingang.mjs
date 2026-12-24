@@ -2,8 +2,8 @@
 // Vertrag familienakte-uebergabe/1, ziel "private-brain", Index „organizer-index.json“ zuletzt) in Private Brain an.
 // Teil A (Node, rein): assets/organizer-eingang.js. Teil B (gebaute App www/, echter Katalog und IndexedDB, Pro-Tresor und Originalablage
 // gestellt wie in test-pro-verbund): Text aus dem Index übernommen und KEINE zweite Texterkennung, Anzeigename „Art · Absender · Datum“,
-// Bereich = Kategorie, Absender vereinheitlicht, Warten auf den Index, Index wird kein Eintrag und erst quittiert, wenn seine Dateien drin
-// sind, nichts doppelt, nichts überschrieben, automatisch abholen. Nur erfundene Testdaten.
+// Bereich = Kategorie, Absender vereinheitlicht, Warten auf den Index, solange gesendet wird, Nachtrag bei spätem Index, Index wird kein Eintrag und erst
+// quittiert, wenn alle seine Dateien drin sind, nichts doppelt, nichts überschrieben, automatisch abholen. Nur erfundene Testdaten.
 // Mit GEGEN=1 meldet die Probe nur GRÜN/ROT je Zeile (für tools/native/gegenprobe-organizer-eingang.mjs).
 // BILDER=<Ordner> legt am Ende Fotos (360×740, 1280×800) der Dateien-Ansicht und der Meldung ab.
 import assert from 'node:assert/strict';
@@ -32,12 +32,23 @@ const indexText = (dateien) => JSON.stringify({ format: 'datei-organizer-index',
 const idx = OE.indexAuswerten(indexText([steck('Rechnung.txt', RECHNUNG, { text: 'Erfundener Indextext: Rechnung Stadtwerke Beispielstadt Kundennummer 0815.' })]));
 ok('A: Index des Organizers wird gelesen (Kern indexLesen)', idx.ok && idx.bySha.size === 1, idx);
 ok('A: fremdes JSON ist kein Index', !OE.indexAuswerten('{"format":"etwas"}').ok);
-ok('A: Steckbrief über die Prüfsumme, sonst über den Namen', !!OE.steckbriefFuer(idx, { sha256: digest(RECHNUNG), name: 'x' }) && !!OE.steckbriefFuer(idx, { sha256: '0'.repeat(64), name: 'RECHNUNG.TXT' }));
+ok('A: Steckbrief über die Prüfsumme', !!OE.steckbriefFuer(idx, { sha256: digest(RECHNUNG), name: 'x' }));
+// 1.0.79 (Fund 24.12.2026): gleicher Name, andere Datei – nie deren Text, Titel oder Absender
+ok('A: gleicher Name, aber andere Prüfsumme – kein Steckbrief einer fremden Datei', OE.steckbriefFuer(idx, { sha256: '0'.repeat(64), name: 'RECHNUNG.TXT' }) === null);
+const ohneSumme = OE.indexAuswerten(indexText([{ name: 'Einzeln.txt', text: 'E' }, { name: 'a/Doppelt.txt', text: 'D1' }, { name: 'b/Doppelt.txt', text: 'D2' }]));
+ok('A: über den Namen nur, wenn der Index keine Prüfsumme nennt und der Name genau einmal vorkommt', OE.steckbriefFuer(ohneSumme, { sha256: '0'.repeat(64), name: 'einzeln.TXT' })?.text === 'E' && OE.steckbriefFuer(ohneSumme, { sha256: '0'.repeat(64), name: 'Doppelt.txt' }) === null);
+{ const RUHE = OE.WARTEN_RUHE_MS, e = (...ids) => ids.map((id) => ({ id, bezug: 'organizer-x' }));
+  const a = OE.wartenFortschreiben({}, e('1'), 1000), b = OE.wartenFortschreiben(a.stand, e('1', '2'), 1000 + RUHE - 1), c = OE.wartenFortschreiben(b.stand, e('1', '2'), 1000 + RUHE), d = OE.wartenFortschreiben(c.stand, e('1', '2'), 1000 + 2 * RUHE);
+  ok('A: gewartet wird, solange noch Dateien dazukommen; erst nach der Ruhezeit ohne Index', RUHE >= 10 * 60000 && ![a, b, c].some((x) => x.fertig('organizer-x')) && d.fertig('organizer-x') && !Object.keys(OE.wartenFortschreiben(d.stand, [], 1).stand).length && !OE.wartenFortschreiben({ 'organizer-x': { ids: ['1'], neu: 9e15 } }, e('1'), 5000).fertig('organizer-x'), { a, b, c, d }); }
 ok('A: Anzeigename „Art · Absender · Datum“', OE.anzeigename(steck('a', RECHNUNG)) === 'Rechnung · Stadtwerke Beispielstadt · 03.11.2026', OE.anzeigename(steck('a', RECHNUNG)));
 ok('A: Absender gegen bekannte vereinheitlicht (Kern abgleich.js)', OE.absenderAbgleichen([steck('a', RECHNUNG)], ['Stadtwerke Beispielstadt GmbH'])[0] === 'Stadtwerke Beispielstadt GmbH');
 const vorhanden = { name: 'a.txt', titel: 'Mein Titel', bereich: 'Steuer', category: 'Steuer', organizer: { uebernommen: true } };
 OE.anwenden(vorhanden, OE.vorlageAus(steck('a', RECHNUNG)), true);
 ok('A: schon vorhandener Eintrag – nichts überschrieben, was gesetzt ist', vorhanden.titel === 'Mein Titel' && vorhanden.bereich === 'Steuer' && vorhanden.category === 'Steuer', vorhanden);
+
+const gewaehlt = { name: 'b.txt', bereich: 'Steuer', category: 'Dokumente' };
+OE.anwenden(gewaehlt, OE.vorlageAus(steck('b', RECHNUNG)), true);
+ok('A: Nachtrag – am Stift gewählter Bereich und Kategorie bleiben, Fehlendes kommt dazu', gewaehlt.bereich === 'Steuer' && gewaehlt.category === 'Dokumente' && gewaehlt.titel?.startsWith('Rechnung ·') && gewaehlt.organizer?.uebernommen, gewaehlt);
 
 // ---------- Teil B: gebaute App ----------
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.png': 'image/png' };
@@ -145,11 +156,43 @@ try {
   failRead = ''; r = await empfang();
   ok('B: beim nächsten Mal Rest und Index übernommen', !incoming.has('i3') && !incoming.has('k3') && (await katalog('Bon.txt'))[0]?.category === 'Haushalt', r);
 
-  // 5. Datei des Organizers, deren Index nie kommt: nach höchstens 3 Abholungen ohne ihn übernommen (dann liest Private Brain selbst)
-  const ALLEIN = Buffer.from('Erfundene Notiz ohne Index.\n');
-  add('n5', 'Notiz.txt', ALLEIN, { bezug: 'organizer-ohne-index' });
-  const runden = []; for (let i = 0; i < 3; i++) { runden.push((await empfang()).imported); }
-  ok('B: ohne Index nach 3 Abholungen trotzdem übernommen (dann selbst gelesen)', runden.join(',') === '0,0,1' && (await page.evaluate(() => window.gelesen.includes('Notiz.txt'))), runden);
+  // 5. Datei des Organizers ohne Index: warten, solange gesendet wird (1.0.79) – auch über viele Abholungen und einen Neustart hinweg
+  const B5 = 'organizer-spaet', ALLEIN = Buffer.from('Erfundene Notiz ohne Index.\n'), LEER = Buffer.from('%PDF-1.7 erfundenes gesperrtes Dokument'), WAHL = Buffer.from('Erfundene Notiz mit eigener Wahl.\n');
+  const zurueckdrehen = (min) => page.evaluate((m) => { const k = 'pb_organizer_warten_v1', w = JSON.parse(localStorage.getItem(k) || '{}'); for (const b of Object.values(w)) b.neu -= m * 60000; localStorage.setItem(k, JSON.stringify(w)); }, min);
+  add('n5', 'Notiz.txt', ALLEIN, { bezug: B5 }); add('l5', 'Gesperrt.pdf', LEER, { bezug: B5, mime: 'application/pdf' });
+  const runden = []; for (let i = 0; i < 5; i++) runden.push((await empfang()).imported);
+  await zurueckdrehen(29); runden.push((await empfang()).imported);
+  add('w5', 'Wahl.txt', WAHL, { bezug: B5 }); runden.push((await empfang()).imported); // etwas Neues kommt: es wird noch gesendet
+  await zurueckdrehen(29); r = await empfang(); runden.push(r.imported);
+  ok('B: ohne Index wird gewartet, solange der Absender noch sendet (nicht nach 3 Abholungen aufgenommen)', runden.join('') === '00000000' && r.waiting === 3, { runden, r });
+  await zurueckdrehen(2); r = await empfang();
+  ok('B: kommt nichts mehr nach, wird nach der Ruhezeit ohne Index übernommen (dann selbst gelesen)', r.imported === 3 && r.waiting === 0 && (await page.evaluate(() => window.gelesen.includes('Notiz.txt'))), r);
+  const hinweis = () => page.locator('#pro-verbund').textContent();
+  await page.evaluate(() => PBProVerbund.render());
+  ok('B: Datei ohne lesbaren Text wird aufgenommen und genannt („1 Datei ohne lesbaren Text“)', r.ohneText === 1 && (await katalog('Gesperrt.pdf')).length === 1 && /1 Datei ohne lesbaren Text\./.test(await hinweis()), { r, h: await hinweis() });
+  // Index kommt später: Angaben nachtragen, eigene Wahl bleibt
+  await page.evaluate(async () => { const x = CATALOG.find((r) => r.name === 'Wahl.txt'); x.titel = 'Mein Name'; x.bereich = 'Mein Bereich'; await idbPut('catalog', x); });
+  addIndex('i5', B5, [steck('Notiz.txt', ALLEIN, { schriftstueck: 'Notiz', absender: 'Beispielkasse', kategorie: 'Gesundheit', text: 'Anderer Text' }), steck('Gesperrt.pdf', LEER, { schriftstueck: 'Vertrag', kategorie: 'Wohnen', text: 'Erfundener Mietvertrag Zeichenfolge Wellensittich.' }), steck('Wahl.txt', WAHL, { kategorie: 'Haushalt', text: 'x' })]);
+  r = await empfang();
+  const no = (await katalog('Notiz.txt'))[0], ge = (await katalog('Gesperrt.pdf'))[0], wa = (await katalog('Wahl.txt'))[0];
+  ok('B: Index kommt später – Name, Bereich und Absender nachgetragen, eigener Text bleibt', r.nachgetragen === 3 && no.titel === 'Notiz · Beispielkasse · 03.11.2026' && no.category === 'Gesundheit' && /Erfundene Notiz ohne Index/.test(no.snippet) && ack.includes('i5'), { r, no });
+  ok('B: Nachtrag überschreibt nichts, was du gewählt hast', wa.titel === 'Mein Name' && wa.bereich === 'Mein Bereich' && wa.category !== 'Haushalt', wa);
+  ok('B: Datei ohne lesbaren Text bekommt den Text des Organizers nach und wird damit gefunden', /Wellensittich/.test(ge.snippet) && await page.evaluate(async () => (await search('Wellensittich')).some((x) => (x.r || x.rec || x).name === 'Gesperrt.pdf')), ge);
+  ok('B: Nachtrag ist dauerhaft gespeichert', await page.evaluate(async () => (await idbGetAll('catalog')).find((r) => r.name === 'Gesperrt.pdf')?.organizer?.uebernommen === true));
+
+  // 5b. Index nennt eine Datei, die noch nicht da ist: er bleibt, bis alle da sind
+  const B5b = 'organizer-luecke', TEIL1 = Buffer.from('Erfundener Teil eins.\n'), TEIL2 = Buffer.from('Erfundener Teil zwei.\n');
+  add('t1', 'Teil1.txt', TEIL1, { bezug: B5b }); addIndex('i5b', B5b, [steck('Teil1.txt', TEIL1, { text: 'Erfundener Text eins' }), steck('Teil2.txt', TEIL2, { kategorie: 'Schule', text: 'Erfundener Text zwei' })]);
+  r = await empfang();
+  ok('B: Index bleibt liegen, bis alle seine Dateien übernommen sind', r.imported === 1 && r.fehlt === 1 && incoming.has('i5b'), r);
+  add('t2', 'Teil2.txt', TEIL2, { bezug: B5b }); r = await empfang();
+  ok('B: Nachzügler bekommt Text und Bereich aus dem Index, dann ist der Index abgehakt', r.imported === 1 && r.fehlt === 0 && (await katalog('Teil2.txt'))[0]?.category === 'Schule' && !incoming.has('i5b'), r);
+
+  // 5c. gleicher Name, andere Datei, im Index nur die eine: die andere wartet und bekommt nichts Fremdes
+  const B5c = 'organizer-namen', S1 = Buffer.from('Erfundener Scan A.\n'), S2 = Buffer.from('Erfundener Scan B.\n');
+  add('s1', 'Scan.txt', S1, { bezug: B5c }); add('s2', 'Scan.txt', S2, { bezug: B5c }); addIndex('i5c', B5c, [steck('Scan.txt', S1, { absender: 'Beispielamt', text: 'Text nur von A' })]);
+  r = await empfang(); await zurueckdrehen(31); const r5c = await empfang(), scans = await katalog('Scan.txt');
+  ok('B: gleicher Name, andere Datei – beide da, die zweite ohne Text, Titel und Absender der ersten', r.imported === 1 && r5c.imported === 1 && scans.length === 2 && scans.filter((x) => /Text nur von A/.test(x.snippet) && x.absender === 'Beispielamt').length === 1 && scans.some((x) => /Scan B/.test(x.snippet) && !x.titel && !x.absender), { r, r5c, scans });
 
   // 6. Datei ohne Organizer-Bezug (andere Pro-App) wie bisher sofort
   add('fa6', 'Familienbrief.txt', Buffer.from('Erfundener Brief aus der Familienakte.\n'));
@@ -171,6 +214,7 @@ try {
   const laeufe = await page.evaluate(async () => { await new Promise((res) => setTimeout(res, 21000)); await PBProVerbund.autoAbholen('probe'); return window.__laeufe; });
   r = laeufe.length === 1 ? laeufe[0] : { imported: 0, laeufe };
   ok('B: automatisch abgeholt – Vertrag drin, Kategorie Versicherung', r?.imported === 1 && (await katalog('Vertrag.txt'))[0]?.category === 'Versicherung' && ack.includes('i7'), r);
+  ok('B: übernommene Dateien werden nicht im Speicher festgehalten, bleiben aber lesbar', await page.evaluate(async () => { const x = CATALOG.find((r) => r.name === 'Vertrag.txt'); return SESSION_FILES.size === 0 && /Beispielversicherung/.test(await (await resolveFile(x)).text()); }));
   ok('B: keine Seitenfehler', !fehler.length, fehler);
   if (process.env.BILDER) {
     const ziel = resolve(process.env.BILDER);
