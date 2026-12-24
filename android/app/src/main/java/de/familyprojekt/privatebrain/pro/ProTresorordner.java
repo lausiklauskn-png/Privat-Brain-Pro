@@ -281,6 +281,7 @@ final class ProTresorordner {
     synchronized void sperren(boolean vergessen) {
         schliessen();
         vonHandGesperrt = true;
+        if (einmal != null) einmal.close(); einmal = null;
         if (vergessen) prefs().edit().remove("merken").remove("kennung").commit();
     }
 

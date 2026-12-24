@@ -120,7 +120,7 @@ final class DesktopProTresor {
         return switch(method){
             case "tresorZustand" -> status();
             case "tresorEinziehen" -> connect(args);
-            case "tresorSperren" -> {close();manuallyLocked=true;if(args.optBoolean("vergessen")&&!prefs().edit().remove("merken").remove("kennung").commit())throw new IOException("TRESOR_NICHT_VERFUEGBAR");yield status();}
+            case "tresorSperren" -> {close();if(einmal!=null)einmal.close();einmal=null;manuallyLocked=true;if(args.optBoolean("vergessen")&&!prefs().edit().remove("merken").remove("kennung").commit())throw new IOException("TRESOR_NICHT_VERFUEGBAR");yield status();}
             case "tresorEinmal" -> once(args);
             case "tresorUebergabe" -> einmal!=null&&einmal.id().equals(args.optString("vaultId"))?ProVerbund.einmal(einmal,originals,args):ProVerbund.call(checked(),originals,args);
             case "tresorFach" -> {String slug=args.getString("fach");Fach.nachSlug(slug);JSONArray items=new JSONArray();for(Eintrag entry:checked().verzeichnis(slug))items.put(new JSONObject(entry.alsMap()));yield new JSONObject().put("fach",slug).put("eintraege",items);}

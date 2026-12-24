@@ -13,7 +13,7 @@ const FAELLE = [
   { name: 'Absender nicht abgeglichen', datei: 'native-pro-verbund.js', alt: 'if(K)absender=K.absenderAbgleichen(', neu: 'if(false)absender=K.absenderAbgleichen(', zeile: 'B: Absender gegen den schon bekannten' },
   { name: 'Datei-Organizer als Absender nicht erlaubt (alter Stand)', datei: 'native-pro-verbund.js', alt: ",'datei-organizer','private-akte'],MAX", neu: '],MAX', zeile: 'B: beide Dateien übernommen' },
   { name: 'Bereich wird nicht zur Kategorie', datei: 'assets/organizer-eingang.js', alt: 'if (rec.category !== v.bereich) { rec.category = v.bereich; neu = true; }', neu: '', zeile: 'B: Bereich des Organizers = Kategorie' },
-  { name: 'Abholen nicht gegen Gleichlauf gesperrt', datei: 'native-pro-verbund.js', alt: 'function receive(){return abholung||(abholung=receiveEinmal().finally(()=>{abholung=null;}));}', neu: 'function receive(){return receiveEinmal();}', zeile: 'B: zweimal gleichzeitig abholen' },
+  { name: 'Abholen nicht gegen Gleichlauf gesperrt', datei: 'native-pro-verbund.js', alt: 'function receive(vaultId){return abholung||(abholung=receiveEinmal(vaultId).finally(()=>{abholung=null;}));}', neu: 'function receive(vaultId){return receiveEinmal(vaultId);}', zeile: 'B: zweimal gleichzeitig abholen' },
   { name: 'Kein automatisches Abholen', datei: 'native-pro-verbund.js', alt: "if(!items.length)return null;\n  busy=true;", neu: "return null;\n  busy=true;", zeile: 'B: automatisch abgeholt' },
   // 1.0.79: Empfang vieler Dateien
   { name: 'Gleicher Name bekommt fremden Steckbrief (alter Stand)', datei: 'assets/organizer-eingang.js', alt: 'bySha.set(s.sha256, s); continue; }', neu: 'bySha.set(s.sha256, s); }', zeile: 'A: gleicher Name, aber andere Prüfsumme' },
