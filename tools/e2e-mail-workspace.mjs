@@ -40,7 +40,10 @@ try{
  ok('KI erhält Platzhalter und keine Anhänge oder persönlichen Werte',aiCalls===1 && !JSON.stringify(aiPayload).includes('erika@example.test') && !JSON.stringify(aiPayload).includes('89,90') && !JSON.stringify(aiPayload).includes('2345678') && aiPayload.messages[0].content.includes('DATEN'));
  await page.getByRole('button',{name:'Als Antwortentwurf übernehmen',exact:true}).click();await settled();
  ok('Antwort bekommt echte Angaben lokal zurück',(await page.locator('#pb-mail-body').inputValue()).includes('89,90 EUR'));
- ok('Rückweg: die Telefonnummer steht im Entwurf Zeichen für Zeichen wie in der Mail, der übrige Text ging unverändert hinaus',(await page.locator('#pb-mail-body').inputValue()).includes('Rückruf an +49 171\u2011765\u00A043 21.')&&aiPayload.messages[1].content.includes('Rückruf\u00A0bitte: ⟦TELEFON-')&&!/171|765/.test(aiPayload.messages[1].content));
+ // Die erste und letzte Zeile sind Marken mit einer zufälligen Kennung; sie enthält in gut 1 von 100 Läufen selbst „171“ oder „765“ (rot auf main am 24.12.2026).
+ const zeilen=aiPayload.messages[1].content.split('\n'),ohneMarken=zeilen.slice(1,-1).join('\n');
+ ok('Selbst-Riegel: nur die beiden Marken sind weggelassen',/^MAIL-[0-9a-f-]{36}$/.test(zeilen[0])&&zeilen.at(-1)==='ENDE-'+zeilen[0]&&ohneMarken.includes('Zentrale,⟦TELEFON-'));
+ ok('Rückweg: die Telefonnummer steht im Entwurf Zeichen für Zeichen wie in der Mail, der übrige Text ging unverändert hinaus',(await page.locator('#pb-mail-body').inputValue()).includes('Rückruf an +49 171\u2011765\u00A043 21.')&&aiPayload.messages[1].content.includes('Rückruf\u00A0bitte: ⟦TELEFON-')&&!/171|765/.test(ohneMarken));
  ok('Antwortempfänger ist der ursprüngliche Absender',(await page.locator('#pb-mail-to').inputValue()).includes('erika@example.test'));
  ok('Lokaler Entwurf zeigt Speichern vor den Empfängerfeldern',await page.locator('.mail-compose-actions [data-mail-text="save"]').evaluate(b=>b.classList.contains('mail-primary')&&b.getBoundingClientRect().bottom<=document.getElementById('pb-mail-to').getBoundingClientRect().top));
  ok('Leere lokale Cc/Bcc sind eingeklappt',!await page.locator('#pb-mail-cc').isVisible());
