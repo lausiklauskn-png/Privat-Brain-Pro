@@ -83,14 +83,16 @@ try{
       };
     },tags);
   }
+  // Die Bedingung wartet selbst: waitForFunction nimmt ein Versprechen sofort als erfüllt.
+  const gespeichert=tags=>page.evaluate(async soll=>{for(let i=0;i<200;i++){const r=CATALOG.find(r=>r.name==='Tagprobe.txt');if(JSON.stringify(r.tags)===soll&&JSON.stringify((await idbGet('catalog',r.hash)).tags)===soll)return true;await new Promise(f=>setTimeout(f,25));}return false;},JSON.stringify(tags));
   const afterFrames=()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   await heldTagWrite(['erste','zweite']);
   await card.locator('[data-tagdel][data-tag="erste"]').click();await page.waitForFunction(()=>typeof fixtureTagRelease==='function');
   await card.locator('[data-tagdel][data-tag="zweite"]').click();await afterFrames();
   ok('Two quick removals wait for the preceding committed tag state instead of writing stale snapshots',await page.evaluate(()=>fixtureTagCalls.length===1));
   await page.evaluate(()=>fixtureTagRelease());
-  await page.waitForFunction(async()=>{const r=CATALOG.find(r=>r.name==='Tagprobe.txt');return r.tags.length===0&&(await idbGet('catalog',r.hash)).tags.length===0;});
-  ok('Both quick removals are preserved without resurrecting either tag',await page.evaluate(()=>JSON.stringify(fixtureTagCalls)===JSON.stringify([['zweite'],[]])));
+  const leer=await gespeichert([]);
+  ok('Both quick removals are preserved without resurrecting either tag',leer&&await page.evaluate(()=>JSON.stringify(fixtureTagCalls)===JSON.stringify([['zweite'],[]])));
   await page.evaluate(()=>{window.idbPut=fixtureTagPut;delete window.fixtureTagRelease;});
   await heldTagWrite(['bestehend']);
   await card.locator('[data-tagadd]').click();await field.fill('neu');await dialog.getByRole('button',{name:'Übernehmen',exact:true}).click();
@@ -98,8 +100,14 @@ try{
   await card.locator('[data-tagdel][data-tag="bestehend"]').click();await afterFrames();
   ok('Adding and removing on the same entry never overwrite a still-pending tag operation',await page.evaluate(()=>fixtureTagCalls.length===1));
   await page.evaluate(()=>fixtureTagRelease());
-  await page.waitForFunction(async()=>{const r=CATALOG.find(r=>r.name==='Tagprobe.txt');return JSON.stringify(r.tags)==='["neu"]'&&JSON.stringify((await idbGet('catalog',r.hash)).tags)==='["neu"]';});
-  ok('The queued add/remove result contains the new tag and no removed tag',true);
+  ok('The queued add/remove result contains the new tag and no removed tag',await gespeichert(['neu']));
+  await page.evaluate(()=>{window.idbPut=fixtureTagPut;delete window.fixtureTagRelease;});
+  // Fund 24.12.2026: das Einordnen im Hintergrund schrieb den ganzen Eintrag und damit alte Schlagwörter über die gerade gespeicherte Änderung.
+  await heldTagWrite(['alt','bleibt']);
+  await card.locator('[data-tagdel][data-tag="alt"]').click();await page.waitForFunction(()=>typeof fixtureTagRelease==='function');
+  const hintergrund=await page.evaluate(async()=>{const n=await PBSortierkern.nachordnen({alle:true});const r=CATALOG.find(r=>r.name==='Tagprobe.txt'),s=await idbGet('catalog',r.hash);fixtureTagRelease();return{n,tags:s.tags,kern:Boolean(s.kern)};});
+  ok('Background sorting during a tag change never writes the old tags back',hintergrund.n>0&&hintergrund.kern&&JSON.stringify(hintergrund.tags)==='["bleibt"]'||console.log(JSON.stringify(hintergrund)));
+  await page.waitForFunction(()=>JSON.stringify(CATALOG.find(r=>r.name==='Tagprobe.txt').tags)==='["bleibt"]');
   await page.evaluate(()=>{window.idbPut=fixtureTagPut;delete window.fixtureTagRelease;delete window.fixtureTagPut;});
 
 

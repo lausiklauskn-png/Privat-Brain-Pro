@@ -10,5 +10,8 @@ Text für Veröffentlichung, Marktplatz und Pull Request.
 - Übernommene Dateien belegen nicht mehr bis zum Schließen der App Speicher.
 - Fertig sortierte PDFs vom Datei-Organizer gehen nicht noch einmal durch „Stapel prüfen“.
 
+**Behoben**
+- Änderst du ein Schlagwort, während die App im Hintergrund einordnet, bleibt die Änderung auch nach einem Neustart erhalten.
+
 **Was noch nicht geht**
 - Kommt das Inhaltsverzeichnis des Organizers gar nicht, werden seine Dateien erst 30 Minuten nach der letzten neuen Datei ohne seine Angaben übernommen, beim nächsten Abholen.

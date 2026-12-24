@@ -251,7 +251,8 @@ try{
   {
     const r=await rahmen(false);
     ok('In a frame without a file: back from the list goes to the folders',await r.ebene()==='ordner');
-    await r.f.locator('[data-mail-zurueck]').click();await r.p.waitForTimeout(300);
+    // Auf den Seitenwechsel warten statt fest 300 ms (Browser-Zurück kommt unter Last später an); bleibt er aus, wird die Zeile rot.
+    await r.f.locator('[data-mail-zurueck]').click();const t0=Date.now();await r.f.waitForFunction(()=>document.querySelector('.panel.on')?.id!=='panel-mail',null,{timeout:5000}).catch(()=>{});if(process.env.ZEIT)console.log('Seitenwechsel nach '+(Date.now()-t0)+' ms');await r.p.waitForTimeout(150);
     const an=await r.zurueckAn(),seite=await r.f.evaluate(()=>document.querySelector('.panel.on')?.id);
     ok('In a frame without a file: back on the folder level leaves the mailbox as before, nothing sent',an.length===0&&seite!=='panel-mail',{an,seite});
     await r.p.close();

@@ -48,7 +48,7 @@ async function durchgang({ alle = false } = {}) {
     const offen = CATALOG.filter((r) => alle || !r.kern || r.kern.v !== fassung);
     for (let i = 0; i < offen.length; i += PORTION) {
       for (const r of offen.slice(i, i + PORTION)) {
-        try { r.kern = felder(r, r.fromMail ? nachHash.get(r.fromMail) : null); n++; if (typeof idbPutDa === "function") await idbPutDa(r); else if (typeof idbPut === "function") await idbPut("catalog", r); } catch (e) { r.kern = { v: fassung, fehler: String(e && e.message || e).slice(0, 120) }; }
+        try { r.kern = felder(r, r.fromMail ? nachHash.get(r.fromMail) : null); n++; if (typeof idbFelder === "function") await idbFelder(r.hash, { kern: r.kern }); else if (typeof idbPut === "function") await idbPut("catalog", r); } catch (e) { r.kern = { v: fassung, fehler: String(e && e.message || e).slice(0, 120) }; }
       }
       await new Promise((ok) => (window.requestIdleCallback ? requestIdleCallback(ok, { timeout: 200 }) : setTimeout(ok, 0)));
     }

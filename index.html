@@ -836,6 +836,9 @@ function idbWrite(store, action){
 const ENTFERNT = new Set();
 function idbPut(store,val){ if(store==="catalog" && val) ENTFERNT.delete(val.hash); return idbWrite(store, st => st.put(val)); }
 function idbPutDa(val){ return ENTFERNT.has(val.hash) ? Promise.resolve() : idbPut("catalog", val); }
+// Nur einzelne Felder eines gespeicherten Eintrags setzen (eine Transaktion): was gleichzeitig an ihm geändert wird (Schlagwort, Titel …),
+// bleibt; Gelöschtes kommt nicht wieder. Für Arbeiten im Hintergrund, die nicht den ganzen Eintrag schreiben müssen (Fund 24.12.2026).
+function idbFelder(hash,felder){ return idbWrite("catalog", st => { const g=st.get(hash); g.onsuccess=()=>{ if(g.result) st.put(Object.assign(g.result,felder)); }; }); }
 function idbGetAll(store){ return new Promise((res,rej)=>{ const r=tx(store).getAll(); r.onsuccess=()=>res(r.result||[]); r.onerror=()=>rej(r.error); }); }
 function idbGet(store,key){ return new Promise((res,rej)=>{ const r=tx(store).get(key); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
 function idbClear(store){ if(store==="catalog") for(const r of CATALOG) ENTFERNT.add(r.hash); return idbWrite(store, st => st.clear()); }
