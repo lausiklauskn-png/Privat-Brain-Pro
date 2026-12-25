@@ -130,10 +130,10 @@
       : z.gewaehlt && z.vorhanden && z.pruefung === 'PASST' && !z.offen ? 'gesperrt' : 'neu';
     section.dataset.zustand = zustand;
     const P = window.ProBedienung;
-    const ortSig = [Boolean(P && z.gewaehlt), zustand, z.pfad, z.ordner, document.documentElement.lang, typeof api.ordnerOeffnen].join('|');
+    const ortSig = [Boolean(P && z.gewaehlt), zustand, z.ort, z.pfad, z.ordner, document.documentElement.lang, typeof api.ordnerOeffnen].join('|');
     if (ort.dataset.sig !== ortSig) { ort.dataset.sig = ortSig; ort.replaceChildren(); }
     if (P && z.gewaehlt && !ort.firstChild) {
-      const pfad = z.pfad || z.ordner || '';
+      const pfad = z.ort || z.pfad || z.ordner || ''; // mit dem Datenträger, wie Android ihn nennt (1.0.81)
       const oeffnen = typeof api.ordnerOeffnen === 'function' ? async () => {
         let text = '';
         try { await api.ordnerOeffnen({ welcher: 'tresor' }); } catch (error) { text = error?.code === 'KEIN_DATEIEN_PROGRAMM' ? t('noFilesApp') + pfad : message(error); }

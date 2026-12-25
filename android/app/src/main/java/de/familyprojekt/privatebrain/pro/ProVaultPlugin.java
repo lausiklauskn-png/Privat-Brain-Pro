@@ -62,7 +62,9 @@ public class ProVaultPlugin extends Plugin {
         return code.equals("CONNECTION_FAILED") ? "VAULT_UNAVAILABLE" : code;
     }
 
-    @PluginMethod public void state(PluginCall call) { work(reader, call, () -> vault.state()); }
+    @PluginMethod public void state(PluginCall call) { work(reader, call, () -> {
+        JSONObject z = vault.state(); String[] adresse = vault.ordnerAdresse();
+        return adresse == null ? z : z.put("datentraeger", Datentraeger.name(getContext(), Uri.parse(adresse[0]))); }); }
     /** Tresor-Hilfe (Klaus 15.11.2026): welcher Fall – Karte fehlt, Erlaubnis zurückgenommen, Ordner fehlt – oder alles da. Nur lesen. */
     @PluginMethod public void diagnose(PluginCall call) { work(reader, call, this::diagnoseAblage); }
     private JSONObject diagnoseAblage() {
@@ -71,7 +73,7 @@ public class ProVaultPlugin extends Plugin {
             if (!vault.configured()) return d.put("fall", "nicht-eingerichtet");
             String[] adresse = vault.ordnerAdresse();
             Uri tree = Uri.parse(adresse[0]); String root = adresse[1];
-            d.put("pfad", vault.pfad()).put("ort", Vault.location(getContext(), tree));
+            d.put("pfad", vault.pfad()).put("ort", Vault.location(getContext(), tree)).put("datentraeger", Datentraeger.name(getContext(), tree));
             if ("com.android.externalstorage.documents".equals(tree.getAuthority())) {
                 String id = DocumentsContract.getTreeDocumentId(tree), volume = id.contains(":") ? id.substring(0, id.indexOf(':')) : id;
                 d.put("volume", "primary".equalsIgnoreCase(volume) ? "primary" : volume);
@@ -100,6 +102,16 @@ public class ProVaultPlugin extends Plugin {
         } catch (Exception error) {
             try { return d.put("fall", "unbekannt").put("problem", String.valueOf(error.getMessage())); } catch (Exception ignored) { return d; }
         }
+    }
+    /** Solange viele Dateien geholt werden, bleibt der Bildschirm an (Seite: native-holen.js). Gilt nur für dieses Fenster. */
+    @PluginMethod public void bildschirmWach(PluginCall call) {
+        boolean an = call.getBoolean("an", false); Activity activity = getActivity();
+        if (activity == null) { call.resolve(); return; }
+        activity.runOnUiThread(() -> {
+            if (an) activity.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            else activity.getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            call.resolve(new JSObject().put("an", an));
+        });
     }
     @PluginMethod public void volumes(PluginCall call) {
         work(reader, call, () -> {
@@ -451,10 +463,8 @@ public class ProVaultPlugin extends Plugin {
     /** „SanDisk SD-Karte/Family_Projekt_de“: Datenträger, wie Android ihn nennt, und Ordner. Zwei Tresore ließen sich sonst nicht unterscheiden. */
     private String tresorOrt(Uri baum, String darin) {
         try {
-            String[] t = android.provider.DocumentsContract.getTreeDocumentId(baum).split(":", 2); String traeger = "primary".equals(t[0]) ? "Gerät" : "SD/USB";
-            StorageManager storage = (StorageManager) getContext().getSystemService(Context.STORAGE_SERVICE);
-            if (!"primary".equals(t[0]) && Build.VERSION.SDK_INT >= 24 && storage != null) for (StorageVolume v : storage.getStorageVolumes())
-                if (t[0].equalsIgnoreCase(v.getUuid())) { String n = v.getDescription(getContext()); if (n != null && !n.trim().isEmpty()) traeger = n.trim(); }
+            String[] t = android.provider.DocumentsContract.getTreeDocumentId(baum).split(":", 2); String traeger = "primary".equals(t[0]) ? "Gerät" : Datentraeger.name(getContext(), t[0]);
+            if (traeger.isEmpty()) traeger = "SD/USB";
             String pfad = t.length > 1 ? t[1] : ""; if (!darin.isEmpty()) pfad += (pfad.isEmpty() ? "" : "/") + darin;
             return pfad.isEmpty() ? traeger : traeger + "/" + pfad;
         } catch (Exception e) { return darin; }

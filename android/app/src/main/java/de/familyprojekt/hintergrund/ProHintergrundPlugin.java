@@ -44,7 +44,7 @@ public class ProHintergrundPlugin extends Plugin {
             try { ContextCompat.startForegroundService(ctx, new Intent(ctx, ProHintergrundDienst.class)); }
             catch (RuntimeException verweigert) { geschuetzt = false; } // z. B. Start aus dem Hintergrund (Android 12+): Aufgabe läuft trotzdem
             vorrang(true);
-            JSObject r = new JSObject(); r.put("geschuetzt", geschuetzt); call.resolve(r);
+            JSObject r = new JSObject(); r.put("geschuetzt", geschuetzt); r.put("wach", ProHintergrundDienst.wachHalten(ctx)); call.resolve(r);
         });
     }
 
@@ -54,7 +54,7 @@ public class ProHintergrundPlugin extends Plugin {
         int i = call.getInt("i", 0), n = call.getInt("n", 0);
         MAIN.post(() -> {
             String[] a = AUFGABEN.get(id);
-            if (a != null) { a[1] = text; a[2] = String.valueOf(i); a[3] = String.valueOf(n); ProHintergrundDienst.erneuern(getContext()); }
+            if (a != null) { a[1] = text; a[2] = String.valueOf(i); a[3] = String.valueOf(n); ProHintergrundDienst.wachHalten(getContext()); ProHintergrundDienst.erneuern(getContext()); }
             call.resolve();
         });
     }
@@ -99,7 +99,7 @@ public class ProHintergrundPlugin extends Plugin {
         else ProHintergrundDienst.erneuern(ctx);
     }
 
-    /** Abbrechen aus der Mitteilung: jede laufende Aufgabe bekommt „abbruch“; die Seite hält an und meldet „ende“. */
+    /** „Anhalten“ in der Mitteilung: jede laufende Aufgabe bekommt „abbruch“; die Seite hält an und meldet „ende“. */
     static void abbruchAlle(String grund) {
         MAIN.post(() -> {
             if (aktuell == null) return;

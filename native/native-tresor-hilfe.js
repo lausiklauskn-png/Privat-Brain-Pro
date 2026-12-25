@@ -13,6 +13,7 @@
   if (!vault || typeof vault.diagnose !== 'function' || window.PBTresorHilfe) return;
   const W = {
     de: {
+      karteName: '„{name}“ ist nicht angeschlossen. Mails gehen trotzdem auf, werden aber nicht gesichert.', karteinName: '„{name}“ anschließen, dann „Erneut prüfen“.',
       karte: 'Die SD-Karte ist nicht eingesteckt. Mails gehen trotzdem auf, werden aber nicht gesichert.',
       erlaubnis: 'Android hat den Zugriff auf den Ablageordner zurückgenommen. Mails gehen trotzdem auf, werden aber nicht gesichert.',
       ordner: 'Der Ablageordner „{pfad}“ ist nicht mehr da (gelöscht oder umbenannt). Mails gehen trotzdem auf, werden aber nicht gesichert.',
@@ -40,6 +41,7 @@
       s2: 'Hier tippen und denselben Ordner wählen, in dem „tresorordner.json“ liegt.', schritt: 'Schritt {n} von {m}', ende: 'Hilfe beenden'
     },
     en: {
+      karteName: '“{name}” is not connected. Emails still open but are not saved.', karteinName: 'Connect “{name}”, then “Check again”.',
       karte: 'The SD card is not inserted. Emails still open but are not saved.',
       erlaubnis: 'Android withdrew access to the storage folder. Emails still open but are not saved.',
       ordner: 'The storage folder “{pfad}” is gone (deleted or renamed). Emails still open but are not saved.',
@@ -82,7 +84,7 @@
       const ablagePfad = String(d.pfad || ''), tresorPfad = String(z.pfad || '').replace(/\/+$/, '');
       const einBaum = !z.gewaehlt || !ablagePfad || !tresorPfad ? null : ablagePfad === tresorPfad || ablagePfad.startsWith(tresorPfad + '/');
       const tresorOk = !z.gewaehlt ? null : z.erreichbar !== false;
-      befund = { fall: d.fall || 'unbekannt', problem: d.problem || '', pfad: ablagePfad, volume: d.volume || '', tresor: tresorOk, tresorPfad, einBaum, zeit: Date.now() };
+      befund = { fall: d.fall || 'unbekannt', problem: d.problem || '', pfad: ablagePfad, volume: d.volume || '', datentraeger: d.datentraeger || '', tresor: tresorOk, tresorPfad, einBaum, zeit: Date.now() };
       // Plan „Ein Arbeitsplatz, zwei Fragen“ (Klaus 03.12.2026): eine Ablage außerhalb des Tresors ist kein Fehler mehr (keine rote
       // Leiste), sondern ein ruhiger Hinweis mit „Ablage in den Tresor umziehen“.
       befund.ok = ['ok', 'nicht-eingerichtet'].includes(befund.fall) && tresorOk !== false;
@@ -94,6 +96,7 @@
     return laeuft;
   }
   function satz(b) {
+    if (b.fall === 'karte' && b.datentraeger) return t('karteName', { name: b.datentraeger });
     if (['karte', 'erlaubnis', 'ordner'].includes(b.fall)) return t(b.fall, { pfad: b.pfad || '?' });
     if (b.tresor === false) return t('tresor');
     return '';
@@ -172,7 +175,7 @@
     const reihe = make('div', 'btnrow');
     const d = dialog(t('titel'), make('p', null, satz(b) || t('inOrdnung')), status, tipp, mehr, reihe);
     const schliessen = knopf(t('zu'), () => d.close());
-    if (b.fall === 'karte') { status.textContent = t('kartein'); reihe.append(knopf(t('pruefen'), async () => { await gegenprobe(); d.close(); if (!befund.ok) beheben(); }, 'primary'), schliessen); return; }
+    if (b.fall === 'karte') { status.textContent = b.datentraeger ? t('karteinName', { name: b.datentraeger }) : t('kartein'); reihe.append(knopf(t('pruefen'), async () => { await gegenprobe(); d.close(); if (!befund.ok) beheben(); }, 'primary'), schliessen); return; }
     if (b.fall === 'erlaubnis') {
       status.textContent = t('zeigeErlaubnis', { pfad: b.pfad });
       reihe.append(knopf(t('weiter'), () => { d.close(); fuehren([{ thema: 'tresor', ziel: '#vault-openExisting', text: t('s1erlaubnis', { pfad: b.pfad }) }]); document.getElementById('vault-openExisting')?.click(); }, 'primary'), knopf(t('schritte'), () => { d.close(); fuehren(schritteFuer(b)); }), schliessen);

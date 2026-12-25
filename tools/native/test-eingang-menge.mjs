@@ -111,7 +111,7 @@ try {
   ok('Abbrechen hält nach der laufenden Datei an, der Rest bleibt im Eingang', r.imported === nachAbbruch && nachAbbruch < MENGE && r.rest === MENGE - nachAbbruch && r.failed === 0 && incoming.has('index'), { r, nachAbbruch });
   ok('Nach dem Abbrechen steht da, wie viele noch liegen', await page.evaluate(async (x) => { await PBProVerbund.render(); return document.getElementById('pro-verbund').textContent.includes(`Abgebrochen, ${x} liegen noch im Eingang.`); }, r.rest));
   const staende1 = await page.evaluate(() => staende.slice());
-  ok('Fortschritt „k von n“ zählt sichtbar mit', staende1.length > 5 && staende1.every((t) => t.endsWith(` von ${MENGE}`)) && staende1.map((t) => +/: (\d+)/.exec(t)[1]).every((x, i, a) => !i || x >= a[i - 1]), staende1.slice(-3));
+  ok('Fortschritt „noch k von n“ zählt sichtbar rückwärts, mit Restzeit', staende1.length > 5 && staende1.every((t) => t.includes(` von ${MENGE}`)) && staende1.map((t) => +/: noch (\d+)/.exec(t)[1]).every((x, i, a) => !i || x <= a[i - 1]) && staende1.some((t) => / · (etwa \d+ min|unter 1 min)$/.test(t)), staende1.slice(-3));
   // 2. App mittendrin geschlossen (Seite neu geladen)
   fertig = false; void page.evaluate(() => PBProVerbund.receive()).then(() => { fertig = true; }, () => {});
   while (ack.length < 2 * drittel && !fertig) await new Promise((r) => setTimeout(r, 20));

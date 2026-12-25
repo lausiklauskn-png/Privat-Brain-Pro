@@ -122,20 +122,22 @@
   // Generalprüfung 16.11.2026: der Sprung von „Hinzufügen“ öffnet gleich das Thema „Tresor & Ablage“ (ohne Themen-Ansicht: die Seite wie bisher).
   lineButton.onclick = () => { window.PBWorkspace?.navigate('settings'); window.PBEinstellungen?.oeffne?.('tresor'); };
 
+  // Der Datenträger heißt, wie Android ihn nennt („Extreme SSD“, „SanDisk SD-Karte“): eine USB-Platte stand sonst als „SD-Karte“ da (1.0.81).
+  const ortName = () => (state.location !== 'device' && state.datentraeger) || t(state.location === 'sdcard' ? 'sdcard' : state.location === 'device' ? 'device' : state.location === 'removable' ? 'removable' : 'other');
   function place() {
     if (!state.configured) return '';
-    return t(state.location === 'sdcard' ? 'sdcard' : state.location === 'device' ? 'device' : state.location === 'removable' ? 'removable' : 'other') + (state.folder ? ' · „' + state.folder + '“' : '');
+    return ortName() + (state.folder ? ' · „' + state.folder + '“' : '');
   }
   function render() {
     heading.textContent = t('title'); help.textContent = t('help'); summary.textContent = t('limits');
     ablageKopf.textContent = t('ablage');
     const P = window.ProBedienung;
     // Nur neu bauen, wenn sich Zustand, Pfad oder Sprache ändern (sonst wäre jedes Neuzeichnen eine DOM-Änderung).
-    const ortSig = [Boolean(P && state.configured), state.unlocked, state.location, state.pfad, state.folder, document.documentElement.lang, typeof api.ordnerOeffnen].join('|');
+    const ortSig = [Boolean(P && state.configured), state.unlocked, state.location, state.datentraeger, state.pfad, state.folder, document.documentElement.lang, typeof api.ordnerOeffnen].join('|');
     if (ablageZeile.dataset.sig !== ortSig) { ablageZeile.dataset.sig = ortSig; ablageZeile.replaceChildren(); }
     if (P && state.configured && !ablageZeile.firstChild) {
       // Zustand ● und ganzer Pfad + „In Dateien öffnen“ (Leitfaden § 2, § 5).
-      const pfad = t(state.location === 'sdcard' ? 'sdcard' : state.location === 'device' ? 'device' : state.location === 'removable' ? 'removable' : 'other') + '/' + (state.pfad || state.folder || '');
+      const pfad = ortName() + '/' + (state.pfad || state.folder || '');
       const oeffnen = typeof api.ordnerOeffnen === 'function' ? () => act(async () => {
         try { await api.ordnerOeffnen({ welcher: 'ablage' }); }
         catch (error) { note = error?.code === 'KEIN_DATEIEN_PROGRAMM' ? t('KEIN_DATEIEN_PROGRAMM') + pfad : errorText(error); }
@@ -192,7 +194,7 @@
       const add = (label, volume, primary) => { const b = make('button', label, primary ? 'primary' : 'ghost'); b.type = 'button'; b.onclick = () => { chosen = { volume }; dialog.close(); }; dialog.append(b); };
       const cards = volumes.filter(v => v.removable);
       for (const v of volumes.filter(v => v.primary)) add('📱 ' + t('device'), v.id, !cards.length);
-      for (const v of cards) add('💾 ' + t('sdcard') + (v.label ? ' – ' + v.label : ''), v.id, true);
+      for (const v of cards) add('💾 ' + (v.label || t('sdcard')), v.id, true);
       if (!cards.length) dialog.append(make('p', t('noCard'), 'hint'));
       add('📁 ' + t('otherFolder'), '', false);
       const cancel = make('button', t('cancel'), 'ghost'); cancel.type = 'button'; cancel.onclick = () => dialog.close(); dialog.append(cancel);

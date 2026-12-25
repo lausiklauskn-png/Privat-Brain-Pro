@@ -18,7 +18,8 @@ focus_diagnostics() {
 # (tools/ci/gradle-mit-wiederholung.sh). Damit sind alle Abhängigkeiten geladen; der Testlauf darunter bleibt einmalig und unverändert.
 (cd android && bash ../tools/ci/gradle-mit-wiederholung.sh --no-daemon --max-workers=2 :app:assembleDebug :app:assembleDebugAndroidTest)
 focus_diagnostics before-instrumentation
-if (cd android && ./gradlew --no-daemon --max-workers=2 :app:connectedDebugAndroidTest); then
+if (cd android && ./gradlew --no-daemon --max-workers=2 :app:connectedDebugAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.notClass=de.familyprojekt.privatebrain.pro.NativeHintergrundTest); then # eigener Lauf: run-hintergrund.sh (schaltet den Bildschirm aus)
   python3 tools/native/assert-instrumentation.py
 else
   instrumentation_status=$?

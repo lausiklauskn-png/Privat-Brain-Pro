@@ -24,3 +24,6 @@
 .pb-mail-translation>.pb-progress-busy { float:inline-end; }
 @keyframes pb-activity-turn { to { transform:rotate(360deg); } }
 @media(prefers-reduced-motion:reduce) { .pb-activity-dots,.pb-activity-target::after { animation:none!important; } }
+/* Schlussmeldung nach dem Holen (native-holen.js, 1.0.81): bleibt stehen, bis man sie schließt. */
+.pb-holen-fertig { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; flex:none; padding:8px 10px; margin:0 0 5px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--ink); font-size:.86rem; min-width:0; }
+.pb-holen-fertig>p { flex:1 1 100%; min-width:0; margin:0; overflow-wrap:anywhere; }

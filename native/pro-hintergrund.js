@@ -3,7 +3,8 @@
    kopiert nach Workflow PDF Pro und BookLedgerPro, gepinnt mit den Bedien-Bausteinen (pro-bedienung-herkunft.json).
 
    Gerechnet wird weiter in der Seite. Solange eine Aufgabe läuft, hält der Android-Dienst ProHintergrundDienst die App
-   am Leben (Mitteilung „Läuft im Hintergrund“ mit Stand und „Abbrechen“) und die WebView behält ihre Priorität.
+   am Leben (Mitteilung „Läuft im Hintergrund“ mit Stand und „Anhalten“), der Prozessor schläft
+   bei dunklem Bildschirm nicht ein (Wake Lock) und die WebView behält ihre Priorität.
    Ohne Android-Brücke (PWA, Windows, Probe) läuft dieselbe Arbeit einfach so — nichts wird vorgetäuscht:
    `aufgabe.geschuetzt` sagt, ob der Dienst wirklich steht.
 
@@ -13,10 +14,44 @@
 (() => {
   'use strict';
   if (window.ProHintergrund) return;
-  const FASSUNG = 1;
+  const FASSUNG = 2;
   const plugin = () => window.Capacitor?.isNativePlatform?.() ? window.Capacitor?.Plugins?.ProHintergrund : null;
   const laufend = new Map();
   let zaehler = 0, gefragt = false, hoerer = null;
+
+  /* Fassung 2 (25.12.2026): Ist die Seite verdeckt (Bildschirm aus, andere App vorn), kommt requestAnimationFrame gar nicht mehr und
+     setTimeout nur noch einmal je Sekunde, später einmal je Minute. pdf.js zeichnet aber über requestAnimationFrame: eine Aufgabe, die
+     gescannte Seiten liest, blieb dort stehen, obwohl der Dienst lief. Solange eine Aufgabe läuft und die Seite verdeckt ist, kommen beide
+     aus der Uhr eines kleinen Arbeiters (Arbeiter werden nicht gebremst). Sichtbar oder ohne Aufgabe bleibt alles beim Browser. */
+  const echt = { bild: window.requestAnimationFrame?.bind(window), bildAb: window.cancelAnimationFrame?.bind(window), zeit: window.setTimeout.bind(window), zeitAb: window.clearTimeout.bind(window) };
+  const wartet = new Map();          // eigene Kennungen sind negativ: id → {fn, bild}
+  let nr = 0, uhr = null;
+  function ablaufen(id) { const x = wartet.get(id); if (!x) return; wartet.delete(id); if (x.frame) echt.bildAb?.(x.frame); x.fn(); }
+  function stellen() {
+    if (uhr !== null) return uhr;
+    try {
+      const adresse = URL.createObjectURL(new Blob(['onmessage=e=>setTimeout(()=>postMessage(e.data[0]),e.data[1])'], { type: 'text/javascript' }));
+      uhr = new Worker(adresse); uhr.onmessage = e => ablaufen(e.data); uhr.onerror = () => { const alle = [...wartet.keys()]; uhr = false; for (const id of alle) echt.zeit(() => ablaufen(id), 0); };
+    } catch { uhr = false; }
+    return uhr;
+  }
+  const verdeckt = () => laufend.size > 0 && document.hidden;
+  if (echt.bild && typeof Worker === 'function') {
+    window.requestAnimationFrame = fn => {
+      if (!laufend.size) return echt.bild(fn);
+      const id = -(++nr), x = { fn: () => fn(performance.now()), bild: true, frame: 0 }; wartet.set(id, x);
+      if (document.hidden && stellen()) uhr.postMessage([id, 16]); else x.frame = echt.bild(() => { x.frame = 0; ablaufen(id); });
+      return id;
+    };
+    window.cancelAnimationFrame = id => { if (id < 0) { const x = wartet.get(id); if (x?.frame) echt.bildAb(x.frame); wartet.delete(id); } else echt.bildAb(id); };
+    window.setTimeout = (fn, ms, ...werte) => {
+      if (typeof fn !== 'function' || !verdeckt() || !stellen()) return echt.zeit(fn, ms, ...werte);
+      const id = -(++nr); wartet.set(id, { fn: () => fn(...werte) }); uhr.postMessage([id, Math.max(0, Number(ms) || 0)]); return id;
+    };
+    window.clearTimeout = id => { if (id < 0) wartet.delete(id); else echt.zeitAb(id); };
+    // Was beim Verdecken gerade auf ein Bild wartet, bekäme keins mehr.
+    document.addEventListener('visibilitychange', () => { if (verdeckt() && stellen()) for (const [id, x] of wartet) if (x.bild && x.frame) uhr.postMessage([id, 16]); });
+  }
 
   function zuhoeren(p) {
     if (hoerer || typeof p?.addListener !== 'function') return;

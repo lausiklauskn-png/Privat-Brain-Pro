@@ -3886,7 +3886,7 @@ boot();
     var date=h["date"]||""; var ms=Date.parse(date); if(isNaN(ms)) ms=Date.now();
     var body=extractBody(h, sb.body, 0);
     var atts=[]; try{ collectAttachments(h, sb.body, atts, 0); }catch(e){}
-    return { subject:subject, from:from, to:to, cc:decodeWords(h["cc"]||""), date:date, dateMs:ms, body:(body||"").slice(0,20000), attachments:atts, raw:raw };
+    return { subject:subject, from:from, to:to, messageId:(h["message-id"]||"").trim(), cc:decodeWords(h["cc"]||""), date:date, dateMs:ms, body:(body||"").slice(0,20000), attachments:atts, raw:raw };
   }
   function parseMbox(raw){
     raw=String(raw).replace(/\r\n/g,"\n");
@@ -3904,7 +3904,20 @@ boot();
 
   // App-Globale: klassische Skripte teilen den globalen Scope (sha256/tokens/… sind
   // Funktionsdeklarationen; CATALOG/HASHSET/SNIPPET_LEN globale const — direkt erreichbar).
-  async function addMailEntry(msg, source){
+  // Eine einzelne .eml gilt an der Prüfsumme der Datei (1.0.81, Fund 25.12.2026): zwei verschiedene Dateien mit gleichem Absender, Betreff,
+  // Datum und Textanfang (Formularbriefe) ergaben sonst EINEN Eintrag. Gleich bleiben: dieselbe Datei, dieselbe Mail aus dem Postfach
+  // (Eintrag ohne eigene Datei) und dieselbe Mail in zwei Abschriften (gleiche Message-ID) – sonst käme sie doppelt.
+  async function eigeneMail(key, dateiHash, msg){
+    if(!dateiHash || dateiHash===key) return key;
+    if(HASHSET.has(dateiHash)) return dateiHash;
+    const da=CATALOG.find(r=>r.hash===key); if(!da) return key;
+    const andere=da.mailDatei || (/\.mbox$/i.test(da.localSource?.name||"")?"":da.localSource?.originalHash);
+    if(!andere || andere===dateiHash) return key;
+    let id=da.mailDateiId;
+    if(id===undefined){ try{ id=parseEml(await (await PBOriginals.verifyStored(andere)).text()).messageId; }catch{ id=""; } }
+    return id && id===msg.messageId ? key : dateiHash;
+  }
+  async function addMailEntry(msg, source, dateiHash){
     if(typeof CATALOG==="undefined" || typeof sha256==="undefined") return false;
     var SL=(typeof SNIPPET_LEN!=="undefined")?SNIPPET_LEN:600;
     var name=(msg.subject||"(kein Betreff)").slice(0,140);
@@ -3912,7 +3925,7 @@ boot();
     var path="Mail/"+fromShort+"/"+name.slice(0,80);
     var text=[msg.subject, "Von: "+msg.from, "An: "+msg.to, msg.body].filter(Boolean).join("\n");
     var key=(msg.from||"")+"|"+(msg.subject||"")+"|"+(msg.date||"")+"|"+(msg.body||"").slice(0,4000);
-    var hash=await sha256(new TextEncoder().encode(key).buffer);
+    var hash=await eigeneMail(await sha256(new TextEncoder().encode(key).buffer), dateiHash, msg);
     msg._pbHash=hash; // attachments remember their mail (explorer tree, Klaus 2026-10-22)
     if(msg.raw) rawMails.set(hash,msg.raw);
     if(HASHSET.has(hash)) {
@@ -3927,6 +3940,7 @@ boot();
       vector:buildVector(toks), tf:termFreq(toks), summary:summarize(msg.body||""),
       category:"E-Mail", dirId:null, nameTokens:tokens(name), dupes:[], tags:[],
       mail:{from:msg.from,to:msg.to,cc:msg.cc||"",subject:msg.subject,date:msg.date}, mailBody:(msg.body||"").slice(0,20000), localSource:source||null };
+    if(dateiHash){ rec.mailDatei=dateiHash; rec.mailDateiId=msg.messageId||""; }
     await idbPut("catalog", rec);
     CATALOG.push(rec); HASHSET.add(hash);
     return true;
@@ -3970,11 +3984,13 @@ boot();
     var msgs = name.endsWith(".mbox") ? parseMbox(raw)
              : name.endsWith(".eml")  ? [parseEml(raw)]
              : (raw.indexOf("\nFrom ")>=0 || /^From /.test(raw)) ? parseMbox(raw) : [parseEml(raw)];
+    // Nur eine Datei mit genau einer Mail hat eine Prüfsumme, die für diese Mail steht; Sammeldateien (.mbox) bleiben wie bisher.
+    const dateiHash=name.endsWith(".eml") ? (file.pbOriginalHash || await sha256(await file.arrayBuffer())) : null;
     var added=0; const hashes=[];
     var doAtt = (typeof localStorage==="undefined") || localStorage.getItem("pb_mail_attach")!=="0"; // Standard AN
     for(var i=0;i<msgs.length;i++){
       try{
-        if(await addMailEntry(msgs[i], source)) added++;
+        if(await addMailEntry(msgs[i], source, dateiHash)) added++;
         if(options.durable){
           const hash=msgs[i]._pbHash;
           if(!hash || (await idbGet("catalog",hash))?.hash!==hash) throw new Error("E-Mail nicht gespeichert");
@@ -4010,6 +4026,7 @@ boot();
     }
     const raw=await file.text();
     const messages=file.name.toLowerCase().endsWith(".mbox")?parseMbox(raw):[parseEml(raw)];
+    if(rec.mailDatei===hash && messages.length===1){rawMails.set(hash,messages[0].raw);return messages[0].raw;} // Eintrag an der Prüfsumme der Datei
     for(const msg of messages){
       const key=(msg.from||"")+"|"+(msg.subject||"")+"|"+(msg.date||"")+"|"+(msg.body||"").slice(0,4000);
       if(await sha256(new TextEncoder().encode(key).buffer)===hash){rawMails.set(hash,msg.raw);return msg.raw;}

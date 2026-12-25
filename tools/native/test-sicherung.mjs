@@ -165,6 +165,10 @@ try {
   // Ein Bit kippt beim Schreiben (Laufwerk kaputt): die Prüfung fängt es, der Kopf wird nicht geschrieben
   const kaputt = await page.evaluate(async () => { FS.kaputt = true; const r = await PBSicherung.sichern('backup'); FS.kaputt = false; return { r, kopf: FS.backup.dirs.get(r.ordner)?.has('Vollsicherung_Verschluesselt.json') }; });
   ok('Prüfung nach dem Schreiben: gekipptes Bit → nicht gelungen, ohne Kopf (gilt als unvollständig)', !kaputt.r.ok && kaputt.kopf === false);
+  // Hintergrundaufgabe (1.0.81): Mitteilung mit Stand, „Anhalten“ hinterlässt keine Sicherung, die fertig aussieht
+  const halt = await page.evaluate(async () => { const alt = window.ProHintergrund, ab = new AbortController(), log = []; window.ProHintergrund = { beginnen: async (a) => { log.push(a.art + ':' + a.titel); return { signal: ab.signal, stand: (s, i, n) => { log.push(i + '/' + n); ab.abort(); }, ende: () => log.push('ende') }; } };
+    const r = await PBSicherung.sichern('backup'); window.ProHintergrund = alt; const kopf = FS.backup.dirs.get(r.ordner)?.has('Vollsicherung_Verschluesselt.json'); return { r, kopf, log }; });
+  ok('Sichern meldet sich als Hintergrundaufgabe an; „Anhalten“ hält an, sagt es und hinterlässt keine fertige Sicherung', halt.log[0].startsWith('sichern:') && /^1\/\d+$/.test(halt.log[1]) && halt.log.at(-1) === 'ende' && halt.log.length === 3 && !halt.r.ok && /Angehalten/.test(halt.r.grund) && !halt.kopf, halt);
   await page.evaluate((n) => { for (const k of [...FS.backup.dirs.keys()]) if (k !== n) FS.backup.dirs.delete(k); }, ordner.name);
   // Einlesen in eine leere App: mit dem Notfallschlüssel; danach Katalog und Originale gleich
   const vorher = await page.evaluate(() => ({ katalog: JSON.stringify(CATALOG), b: Array.from(ORIG.get('b'.repeat(64)).bytes.subarray(4194300, 4194320)), n: ORIG.get('b'.repeat(64)).bytes.length }));

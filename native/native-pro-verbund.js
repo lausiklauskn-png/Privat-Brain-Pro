@@ -122,7 +122,8 @@ async function receiveEinmal(vaultId){
  const holen=liste.map((x,n)=>({...x,s:zuIndex[n],wer:absender[n]})).filter(({m,s})=>{if(s||!K?.vomOrganizer(m)||W.fertig(m.bezug))return true;e.waiting++;return false;});
  // 5. Eine Datei nach der anderen: lesen, speichern, quittieren
  const offen=[],sammlung={abbruch:false,nr:0,gesamt:holen.length,fertigSortiert:false},abbrechen=()=>{sammlung.abbruch=true;};
- const lauf=holen.length?window.PBActivity?.start({label:()=>holText(Math.min(sammlung.nr+1,holen.length),holen.length),percent:()=>sammlung.nr/holen.length*100}):null;
+ const hole=holen.length?window.PBHolen?.beginnen({gesamt:holen.length,abbrechen}):null;
+ const lauf=holen.length?window.PBActivity?.start({label:()=>hole?hole.text():'',percent:()=>sammlung.nr/holen.length*100}):null;
  window.addEventListener('pb-import-abbrechen',abbrechen);if(holen.length)window.PBSammelt=true; // Listen zeichnet erst sammlungFertig
  let gezeigt=0;
  try{for(let n=0;n<holen.length;n++){
@@ -137,8 +138,9 @@ async function receiveEinmal(vaultId){
    await quittieren(z,item,m);e.imported++;istDa(m,accepted[0].hashes);if(vorgelesen)e.organizer++;
    if(ohneLesbarenText(katalogEintrag(accepted[0].hashes[0])))e.ohneText++;
   }catch{e.failed++;offen.push(m);}
+  hole?.fertig(n+1);
   if((n+1)%ZWISCHENSTAND===0&&n+1<holen.length&&typeof sammlungFertig==='function')sammlungFertig(false);
- }}finally{window.PBSammelt=false;window.removeEventListener('pb-import-abbrechen',abbrechen);lauf?.finish();if((holen.length||e.nachgetragen)&&typeof sammlungFertig==='function')sammlungFertig();}
+ }}finally{window.PBSammelt=false;window.removeEventListener('pb-import-abbrechen',abbrechen);lauf?.finish();hole?.ende();if((holen.length||e.nachgetragen)&&typeof sammlungFertig==='function')sammlungFertig();}
  // 6. Index erst quittieren, wenn alle seine Dateien übernommen sind (sonst bleibt er für die nächste Abholung liegen)
  for(const x of indexe){if(!x.index)continue;try{
   const fehlt=K.fehlende(x.index,(sha,name)=>sha?da.has(sha)||(typeof HASHSET!=='undefined'&&HASHSET.has(sha)):daNamen.has(nameKey(x.m.bezug,name)));
@@ -148,6 +150,7 @@ async function receiveEinmal(vaultId){
  }catch{e.failed++;}}
  // Ehrlich sagen, wo nachgesehen wurde: zwei Tresore auf einer Karte sahen sonst beide „leer“ aus.
  const anderer=einmal&&z.kennung===einmal.kennung,ort=z.ort||z.pfad||z.ordner||'';
+ if(holen.length&&(anderer||holen.length>=GROSS)){e.karte=true;await schlussmeldung(e,z.kennung,holen.length,ort).catch(()=>{});}
  if(!anderer)leer=!items.length;
  if(!items.length)note=anderer?einmalWort('nichts')+' '+einmalWort('einmalOrt',{o:ort}):einmalWort(z.fachDa===false?'keinFach':'nichts')+' '+einmalWort('ort',{o:ort});
  else note=(anderer?einmalWort('fertig',{o:ort})+' ':'')+[t(25).replace('{n}',String(e.imported)).replace('{f}',String(e.failed)),...zusatz(e)].join(' ');
@@ -176,13 +179,19 @@ async function einmalHolen(){
 }
 /* Kurze Sätze zum Ergebnis (Kasten und Meldung). Ein Satz je Sachverhalt, nur wenn er zutrifft. */
 const EINGANG={
- de:{holen:'Aus dem Pro-Tresor: {k} von {n}',warten:'{n} warten auf das Inhaltsverzeichnis des Organizers.',ohneText1:'1 Datei ohne lesbaren Text.',ohneText:'{n} Dateien ohne lesbaren Text.',rest:'Abgebrochen, {n} liegen noch im Eingang.',fehlt:'{n} angekündigte Dateien fehlen noch.'},
- en:{holen:'From the Pro vault: {k} of {n}',warten:'{n} waiting for the organizer\'s index.',ohneText1:'1 file without readable text.',ohneText:'{n} files without readable text.',rest:'Cancelled, {n} still in the inbox.',fehlt:'{n} announced files are still missing.'},
- ru:{holen:'Из Pro-сейфа: {k} из {n}',warten:'Ожидают оглавление органайзера: {n}.',ohneText1:'1 файл без читаемого текста.',ohneText:'Файлов без читаемого текста: {n}.',rest:'Отменено, во входящих осталось: {n}.',fehlt:'Ещё не поступило объявленных файлов: {n}.'},
- pl:{holen:'Z sejfu Pro: {k} z {n}',warten:'Czeka na spis organizera: {n}.',ohneText1:'1 plik bez czytelnego tekstu.',ohneText:'Pliki bez czytelnego tekstu: {n}.',rest:'Anulowano, w skrzynce pozostało: {n}.',fehlt:'Brakuje jeszcze zapowiedzianych plików: {n}.'}
+ de:{warten:'{n} warten auf das Inhaltsverzeichnis des Organizers.',ohneText1:'1 Datei ohne lesbaren Text.',ohneText:'{n} Dateien ohne lesbaren Text.',rest:'Abgebrochen, {n} liegen noch im Eingang.',fehlt:'{n} angekündigte Dateien fehlen noch.'},
+ en:{warten:'{n} waiting for the organizer\'s index.',ohneText1:'1 file without readable text.',ohneText:'{n} files without readable text.',rest:'Cancelled, {n} still in the inbox.',fehlt:'{n} announced files are still missing.'},
+ ru:{warten:'Ожидают оглавление органайзера: {n}.',ohneText1:'1 файл без читаемого текста.',ohneText:'Файлов без читаемого текста: {n}.',rest:'Отменено, во входящих осталось: {n}.',fehlt:'Ещё не поступило объявленных файлов: {n}.'},
+ pl:{warten:'Czeka na spis organizera: {n}.',ohneText1:'1 plik bez czytelnego tekstu.',ohneText:'Pliki bez czytelnego tekstu: {n}.',rest:'Anulowano, w skrzynce pozostało: {n}.',fehlt:'Brakuje jeszcze zapowiedzianych plików: {n}.'}
 };
 const et=(k,n)=>(EINGANG[document.documentElement.lang]||EINGANG.de)[k].replace('{n}',String(n));
-const holText=(k,n)=>et('holen',n).replace('{k}',String(k));
+/* Ab so vielen Dateien (und immer nach „Briefe aus der Familienakte holen“) bleibt eine Schlussmeldung stehen (native-holen.js); darunter
+   genügt der kurze Hinweis. Insgesamt und Doppelte kommen aus den dauerhaften Quittungen, nicht aus diesem einen Lauf. */
+const GROSS=5;
+async function schlussmeldung(e,vaultId,gesamt,ort){
+ const alle=(await receipts()).filter(r=>r.kind==='eingang'&&r.vaultId===vaultId&&r.stand==='gespeichert'&&r.hashes?.length);
+ window.PBHolen?.fertigMelden({geholt:e.imported,gesamt,offen:e.failed+e.rest+e.waiting,insgesamt:alle.length,doppelt:alle.length-new Set(alle.map(r=>r.vertrag.sha256)).size,ort,zusatz:zusatz({...e,rest:0})});
+}
 const zusatz=e=>[e.waiting&&et('warten',e.waiting),e.ohneText&&et(e.ohneText===1?'ohneText1':'ohneText',e.ohneText),e.rest&&et('rest',e.rest),e.fehlt&&et('fehlt',e.fehlt)].filter(Boolean);
 /* Automatisch abholen (Klaus 21.12.2026 über HS5): beim Öffnen der App, beim Zurückholen und nach dem Entsperren – nur wenn der Pro-Tresor
    offen ist und etwas im Eingang liegt; still, außer es wurde etwas übernommen. Der Knopf „Eingang prüfen und übernehmen“ bleibt. */
@@ -193,7 +202,7 @@ async function autoAbholen(grund){
   const items=(await api.tresorUebergabe({aktion:'eingang',vaultId:z.kennung})).items||[];if(!items.length)return null;
   busy=true;const r=await receive();
   if(r.imported){const eins=r.imported===1,satz=(({de:eins?'1 Datei aus dem Pro-Tresor übernommen (Explorer › Dateien).':'{n} Dateien aus dem Pro-Tresor übernommen (Explorer › Dateien).',en:eins?'1 file taken over from the Pro vault (Explorer › Files).':'{n} files taken over from the Pro vault (Explorer › Files).',ru:'Принято файлов из Pro-сейфа: {n}.',pl:'Przejęto plików z sejfu Pro: {n}.'})[document.documentElement.lang]||'{n} Dateien aus dem Pro-Tresor übernommen.').replace('{n}',String(r.imported))+zusatz({...r,waiting:0,fehlt:0}).map(x=>' '+x).join('');
-   try{typeof toast==='function'?toast(satz):null;}catch{}window.dispatchEvent(new CustomEvent('pb-organizer-eingang',{detail:{...r,grund}}));}
+   try{!r.karte&&typeof toast==='function'?toast(satz):null;}catch{}window.dispatchEvent(new CustomEvent('pb-organizer-eingang',{detail:{...r,grund}}));}
   return r;
  }catch{return null;}finally{busy=false;autoLaeuft=false;void render().catch(()=>{});}
 }
@@ -235,7 +244,7 @@ async function render(){
  // Klaus 15.11.2026 (Punkt B): eine Reihe – Zustand, Knöpfe, seltene Knöpfe hinter „Mehr“, die Erklärung hinter dem i.
  // Klaus 03.12.2026: kein Kasten im Kasten – Überschrift mit ⓘ (Kreis) rechts, die Erklärung klappt darunter auf.
  const kopf=make('div');kopf.className='pv-kopf';const titel=make('h4',t(0));kopf.append(titel);panel.replaceChildren(kopf);
- const status=make('span',z.erreichbar===false?t(9)+(z.ordner||''):z.offen?t(7)+(z.ordner||''):z.gewaehlt?t(8)+(z.ordner||''):t(6));status.setAttribute('role','status');status.className='pv-zustand';
+ const status=make('span',z.erreichbar===false?t(9)+(z.ordner||''):z.offen?t(7)+(z.ort||z.ordner||''):z.gewaehlt?t(8)+(z.ort||z.ordner||''):t(6));status.setAttribute('role','status');status.className='pv-zustand';
  const zeile=make('div');zeile.className='pv-zeile';const row=make('div');row.className='btnrow';zeile.append(status,row);
  const mehr=make('details');mehr.className='pv-mehr';const mehrKopf=make('summary',({de:'Mehr',en:'More',ru:'Ещё',pl:'Więcej'})[document.documentElement.lang]||'Mehr');const mehrRow=make('div');mehrRow.className='btnrow';mehr.append(mehrKopf,mehrRow);
  const infoText=make('p',t(1)+(window.PBOrdnerHinweis?' '+PBOrdnerHinweis.hinweis():''));infoText.className='pv-info-text';infoText.hidden=!infoOffen;

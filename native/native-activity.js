@@ -111,7 +111,7 @@
   // Klaus 15.11.2026: „Überall, wo es zu Ladeverzögerungen kommt, muss man sehen, dass gerade geladen wird.“
   // Jeder Aufruf ans Gerät (Android/Windows), der länger als 0,3 Sekunden dauert (bis 1.0.79: eine halbe), zeigt die kreisenden Punkte.
   // Stille Hintergrund-Abfragen bleiben still; Aufgaben mit eigenem Fortschrittsbalken zeigen ihn weiter selbst.
-  const SILENT = /^(ProUpdates\.check|ProNetwork\.getState|ProDevice\.getInfo|ProVault\.(state|tresorZustand|diagnose)|ProMeaning\.getState|ProSemantic\.getState|ProCaption\.getState|ProShare\.(pending|take)|ProSpeech\.inputs|.*\.addListener|.*\.removeAllListeners)$/;
+  const SILENT = /^(ProUpdates\.check|ProNetwork\.getState|ProDevice\.getInfo|ProVault\.(state|tresorZustand|diagnose|bildschirmWach)|ProMeaning\.getState|ProSemantic\.getState|ProCaption\.getState|ProShare\.(pending|take)|ProSpeech\.inputs|.*\.addListener|.*\.removeAllListeners)$/;
   // Klaus 16.11.2026: „Bitte warten …“ sprang ohne Grund an (Hintergrund-Aufrufe der App). Jetzt nur, wenn der Nutzer gerade
   // selbst etwas getan hat (Tipp, Taste – höchstens 2 s vorher), und mit dem Namen dessen, was lädt.
   let lastGesture = 0;
