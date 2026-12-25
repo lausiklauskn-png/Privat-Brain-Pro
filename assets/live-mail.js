@@ -506,7 +506,10 @@
     kopf.append(zurueck, titel, knoepfe);
     host.prepend(kopf); // vor allem anderen: der Zurück-Pfeil steht immer an derselben Stelle
     app.append(fab, decke);
+    // Dasselbe Symbol bleibt stehen: ausgetauscht zwischen Drücken und Loslassen (Auffrischen im Hintergrund), ging der Klick verloren.
     const symbol = (node, key, label) => {
+      if (node.dataset.symbol === key && node.title === label) return node;
+      node.dataset.symbol = key;
       const s = window.PBIcons?.create?.(key);
       node.replaceChildren(s || document.createTextNode(label));
       node.setAttribute("aria-label", label); node.title = label;

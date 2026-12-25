@@ -15,6 +15,10 @@ Text für Veröffentlichung, Marktplatz und Pull Request.
 - Fehlen die Angaben, nimmt die App Art und Absender aus dem gelesenen Text. Stehen sie dort nicht klar, bleibt der Dateiname.
 - Beim Teilen schlägt die App den lesbaren Namen vor.
 
+**Suchen, wie man spricht**
+- „Ich suche meine Krankschreibungen“ zeigt jetzt die Arbeitsunfähigkeitsbescheinigungen ganz oben. Eine Gehaltsabrechnung, in der das Wort nur vorkommt, steht darunter. Das gilt auch für Lohnzettel, Fahrzeugschein, TÜV, Knöllchen und andere Alltagswörter.
+- Kennt die Suche noch nicht alles, sagt sie es dazu: „nach Bedeutung bisher 120 von 557 Dateien · 40 Dateien werden noch gelesen“.
+
 **Datenträger mit ihrem Namen**
 - Dort steht jetzt der Name, den Android anzeigt, zum Beispiel „Extreme SSD“. Eine angesteckte SSD hieß vorher „SD-Karte“.
 
@@ -23,3 +27,4 @@ Text für Veröffentlichung, Marktplatz und Pull Request.
 - Hatte Android die App mitten in der Texterkennung beendet, kamen alle weiteren eingescannten Briefe ohne Text an. Solche Briefe aus dem Pro-Tresor liest sie jetzt einmal von selbst nach.
 - Verschiedene Mail-Dateien (.eml) mit gleichem Absender, Betreff, Datum und Textanfang ergaben nur einen Eintrag. Jetzt bekommt jede ihren eigenen. Dieselbe Mail kommt trotzdem nicht doppelt.
 - Im Postfach verschwand die Meldung „An die Familienakte übergeben“ manchmal gleich wieder. Jetzt bleibt sie stehen.
+- Im Postfach ging ein Klick auf „Zurück“ manchmal verloren, wenn sich die Ansicht gerade auffrischte.

@@ -20,6 +20,8 @@ const SHELL = [
   "./assets/arbeitstisch.css",
   "./assets/sortierkern-anschluss.js",
   "./assets/such-frage.js",
+  "./assets/alltag-anschluss.js",
+  "./assets/alltag/alltagswoerter.js",
   "./assets/eigene-kategorien.js",
   "./assets/familienakte-begleitung.js",
   "./assets/einstellungen-themen.js",

@@ -118,6 +118,8 @@ jobs:
           node tools/native/gegenprobe-holen.mjs
           node tools/native/test-namen.mjs
           node tools/native/gegenprobe-namen.mjs
+          node tools/native/test-alltag.mjs
+          node tools/native/gegenprobe-alltag.mjs
   validate:
     runs-on: ubuntu-24.04
     steps:

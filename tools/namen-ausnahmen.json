@@ -351,7 +351,8 @@
     "> /\\.pdf$/i.test(String(r.name || '')) || String",
     "|| (!!k.weich && worte([r.name, r.mail?.subject]",
     "return fold([r.titel, r.name, r.path, r.catego",
-    "r((w) => fold([r.titel, r.name].filter(Boolean)."
+    "r((w) => fold([r.titel, r.name].filter(Boolean).",
+    "= (r) => fold([r.titel, r.name, r.mail?.subject]"
    ]
   }
  ],

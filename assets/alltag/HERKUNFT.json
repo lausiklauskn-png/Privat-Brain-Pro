@@ -1,0 +1,8 @@
+{
+ "quelle": "lausiklauskn-png/Meine-Familienakte lib/alltagswoerter.ts",
+ "commit": "256028d9e9d4b134d59427a18db6045de8823b58",
+ "werkzeug": "tools/alltag-nachziehen.mjs",
+ "hinweis": "Nie von Hand ändern. In der Familienakte pflegen, dann hier nachziehen.",
+ "ts": "af23132fcd7d5e1673254e73df83784720d83b5d387b4f393bb5e2d2f7f97760",
+ "js": "823d107cd12368f628538bd2eb654b6b302a28cea4d9332796ca730c6ce14fa6"
+}
