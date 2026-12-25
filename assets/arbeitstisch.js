@@ -164,18 +164,23 @@
     f.onsubmit = async (ev) => {
       ev.preventDefault();
       const v = Object.fromEntries(new FormData(f));
-      const titel = String(v.titel || '').trim(), vorher = r.titel || ''; r.titel = titel && titel !== r.name ? titel.slice(0, 160) : undefined; if (!r.titel) delete r.titel;
-      if ((r.titel || '') !== vorher) { r.titelVonHand = true; delete r.titelAus; } // auch geleert ist gewollt: nichts trägt ihn wieder ein
-      const bereich = String(v.bereich || '').trim().slice(0, 60); if (bereich) r.bereich = bereich; else delete r.bereich; if (r.organizer && bereich) r.category = bereich; // Organizer-Bereich = Kategorie, am Stift änderbar (21.12.2026)
-      if (v.datum && v.datum !== iso) r.dokDatum = Date.parse(v.datum + 'T12:00:00'); else if (!v.datum) delete r.dokDatum;
-      const abs = String(v.absender || '').trim().slice(0, 160); if (abs && abs !== tidy(r.mail?.from)) r.absender = abs; else delete r.absender;
-      const notiz = String(v.notiz || '').trim().slice(0, 2000); if (notiz) r.notiz = notiz; else delete r.notiz;
-      if (cb.checked) r.erledigt = r.erledigt || Date.now(); else delete r.erledigt;
+      if (geaendert('titel')) { const titel = String(v.titel || '').trim(); r.titel = titel && titel !== r.name ? titel.slice(0, 160) : undefined; if (!r.titel) delete r.titel; r.titelVonHand = true; delete r.titelAus; } // auch geleert ist gewollt: nichts trägt ihn wieder ein
+      if (gewaehlt('bereich')) { const bereich = String(v.bereich || '').trim().slice(0, 60); if (bereich) r.bereich = bereich; else delete r.bereich; if (r.organizer && bereich) r.category = bereich; } // Organizer-Bereich = Kategorie, am Stift änderbar (21.12.2026)
+      if (geaendert('datum')) { if (v.datum) r.dokDatum = Date.parse(v.datum + 'T12:00:00'); else delete r.dokDatum; }
+      if (gewaehlt('absender')) { const abs = String(v.absender || '').trim().slice(0, 160); if (abs && abs !== tidy(r.mail?.from)) r.absender = abs; else delete r.absender; }
+      if (geaendert('notiz')) { const notiz = String(v.notiz || '').trim().slice(0, 2000); if (notiz) r.notiz = notiz; else delete r.notiz; }
+      if (geaendert('erledigt')) if (cb.checked) r.erledigt = r.erledigt || Date.now(); else delete r.erledigt;
       await speichern(r); offen = null; entwurf = null; hinweis(t('gespeichert')); neu();
     };
+    // Übernommen wird nur, was du geändert hast: verglichen mit dem, was beim Öffnen (oder beim ersten Tippen in dieses Feld) dastand.
+    // Kam der Name inzwischen im Hintergrund, bleibt er, wenn du nur die Notiz geändert hast.
+    const wertVon = (i) => (i.type === 'checkbox' ? i.checked : i.value), felder = () => [...f.elements].filter((i) => i.name);
+    const start = Object.fromEntries(felder().map((i) => [i.name, wertVon(i)])), geaendert = (k) => wertVon(f.elements[k]) !== start[k];
+    // Einen vorgeschlagenen Bereich oder Absender bestätigst du auch, indem du ihn noch einmal eingibst oder auswählst.
+    const angefasst = new Set(wieder && entwurf?.hash === r.hash ? entwurf.angefasst : []), gewaehlt = (k) => geaendert(k) || angefasst.has(k);
     // Zeichnet die Liste neu, während jemand tippt (Nachordnen, Prüfung im Hintergrund), bleibt das Getippte stehen.
-    if (wieder && entwurf && entwurf.hash === r.hash) for (const [k, v] of Object.entries(entwurf.werte)) { const i = f.elements[k]; if (!i) continue; if (i.type === 'checkbox') i.checked = !!v; else i.value = v; }
-    f.addEventListener('input', () => { entwurf = { hash: r.hash, werte: Object.fromEntries([...f.elements].filter((i) => i.name).map((i) => [i.name, i.type === 'checkbox' ? i.checked : i.value])) }; });
+    if (wieder && entwurf && entwurf.hash === r.hash) for (const [k, v] of Object.entries(entwurf.werte)) { const i = f.elements[k]; if (!i) continue; start[k] = entwurf.start[k]; if (i.type === 'checkbox') i.checked = !!v; else i.value = v; }
+    f.addEventListener('input', (ev) => { if (ev.target.name) angefasst.add(ev.target.name); const neu = felder().filter((i) => gewaehlt(i.name)); entwurf = { hash: r.hash, angefasst: [...angefasst], werte: Object.fromEntries(neu.map((i) => [i.name, wertVon(i)])), start: { ...start } }; });
     alt?.remove(); row.append(f);
     if (!wieder) f.querySelector('input')?.focus();
   }

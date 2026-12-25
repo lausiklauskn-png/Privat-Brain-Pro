@@ -53,6 +53,16 @@
   }
   const text = (offen, gesamt, ms, wort = 'noch') => { const r = restText(ms ?? NaN); return w(wort, { k: offen, n: gesamt }) + (r ? ' · ' + r : ''); };
 
+  /* Android ab 12 darf den Start eines neuen Dienstes ablehnen, wenn die App verdeckt ist. Endet das Holen bei dunklem Bildschirm und sind noch
+     Texte zu lesen, läuft deshalb derselbe Dienst weiter: ende() gibt ihn nicht ab, sondern legt ihn für das Lesen bereit. */
+  const BEREIT_MS = 60000; let bereit = null;
+  function bereitlegen(a) {
+    const b = { a, uhr: 0 }, weg = () => { if (bereit !== b) return; bereit = null; clearTimeout(b.uhr); a.ende(); };
+    b.uhr = setTimeout(weg, BEREIT_MS); bereit = b;
+    a.signal.addEventListener('abort', () => { if (bereit === b) { window.PBNachlesen?.anhalten(); weg(); } });
+  }
+  function uebernehmen(titel) { const b = bereit; if (!b) return null; bereit = null; clearTimeout(b.uhr); b.a.titel?.(titel); return b.a; }
+
   /** Ein Holen (oder mit art „lesen“ ein Nachlesen) von `gesamt` Dateien. fertig(n) nach jeder; ende() immer (finally). abbrechen läuft bei „Abbrechen“ in der Mitteilung. */
   function beginnen({ gesamt, abbrechen, art = 'holen', wach: bildschirm = true }) {
     const lesen = art === 'lesen';
@@ -61,7 +71,8 @@
     const satz = () => text(gesamt - da, gesamt, rest(), lesen ? 'lesen' : 'noch');
     if (bildschirm) void wach(true);
     // Nicht darauf warten: die Frage nach der Mitteilung (einmal je Gerät) soll das Holen nicht aufhalten.
-    const dienst = Promise.resolve(window.ProHintergrund?.beginnen({ art, titel: w(lesen ? 'titelLesen' : 'titel'), text: satz() })).then((a) => {
+    const titel = w(lesen ? 'titelLesen' : 'titel');
+    const dienst = Promise.resolve((lesen && uebernehmen(titel)) || window.ProHintergrund?.beginnen({ art, titel, text: satz() })).then((a) => {
       if (vorbei) { a?.ende(); return null; }
       a?.signal?.addEventListener('abort', () => { if (!vorbei) abbrechen?.(); }); if (a) a.stand(satz(), da, gesamt); return a;
     }).catch(() => null);
@@ -70,7 +81,7 @@
       text: satz, prozent: () => (gesamt ? da / gesamt * 100 : 0),
       gesamtWird(n) { if (n > gesamt) gesamt = n; },   // es kam noch etwas dazu
       fertig(n) { const t = performance.now(); if (n > da) { dauer.push((t - zuletzt) / (n - da)); if (dauer.length > LETZTE) dauer.shift(); } zuletzt = t; da = n; aufgabe?.stand(satz(), da, gesamt); },
-      ende() { if (vorbei) return; vorbei = true; if (bildschirm) void wach(false); void dienst.then((a) => a?.ende()); }
+      ende() { if (vorbei) return; vorbei = true; if (bildschirm) void wach(false); if (!lesen && aufgabe && !aufgabe.signal.aborted && !bereit && window.PBNachlesen?.offen()) bereitlegen(aufgabe); /* gleich, nicht erst im nächsten Zug: das Lesen beginnt sofort */ else void dienst.then((a) => a?.ende()); }
     });
   }
 
@@ -99,7 +110,7 @@
   function fertigMelden(e) { try { localStorage.setItem(FERTIG, JSON.stringify(e)); } catch { /* ohne Speicher nur bis zum Neustart nicht da */ } zeigen(); }
 
   /** Nach dem Nachlesen: was ohne lesbaren Text blieb, steht in der Schlussmeldung; gibt es keine, kurz als Hinweis. */
-  function nachtrag({ ohneText }) { const e = lesen(); if (e) { fertigMelden({ ...e, ohneText: (e.ohneText || 0) + ohneText }); return; } if (ohneText) try { toast(w(ohneText === 1 ? 'ohne1' : 'ohne', { n: ohneText })); } catch { /* ohne Hinweis */ } }
+  function nachtrag({ ohneText }) { const e = lesen(); if (e) { fertigMelden({ ...e, ohneText: Math.max(0, (e.ohneText || 0) + ohneText) }); return; } if (ohneText > 0) try { toast(w(ohneText === 1 ? 'ohne1' : 'ohne', { n: ohneText })); } catch { /* ohne Hinweis */ } }
   window.addEventListener('pb-nachlesen', zeigen);
 
   window.PBHolen = Object.freeze({ beginnen, wort: w, nachtrag, fertigMelden, text, restText, saetze: satzTeile });

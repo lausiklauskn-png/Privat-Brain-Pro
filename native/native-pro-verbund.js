@@ -111,8 +111,11 @@ async function receiveEinmal(vaultId){
  for(const x of indexe)if(x.index)try{
   const spaet=x.index.dateien.map(s=>({s,r:katalogEintrag((da.get(s.sha256)||[])[0])})).filter(({r})=>r&&!r.mail&&!r.organizer);
   const wer=spaet.length?K.absenderAbgleichen(spaet.map(({s})=>s),bekannteAbsender()):[];
-  for(let n=0;n<spaet.length;n++){const {s,r}=spaet[n],v=K.vorlageAus(s,wer[n]),hiess=r.titel||'';const text=typeof textNachtragen==='function'&&textNachtragen(r,v.text);if(K.anwenden(r,v,true)||text){await idbPutDa(r);e.nachgetragen++;if((r.titel||'')!==hiess)e.benannt++;}}
- }catch{e.failed++;}
+  for(let n=0;n<spaet.length;n++){const {s,r}=spaet[n],hiess=r.titel||'',vorher={...r};
+   // Scheitert das Speichern bei einem Brief, kommen die übrigen trotzdem dran; er selbst steht wieder wie vorher da, und der Index bleibt liegen.
+   try{const v=K.vorlageAus(s,wer[n]),text=typeof textNachtragen==='function'&&textNachtragen(r,v.text);if(K.anwenden(r,v,true)||text){await idbPutDa(r);e.nachgetragen++;if((r.titel||'')!==hiess)e.benannt++;}}
+   catch{for(const k of Object.keys(r))if(!(k in vorher))delete r[k];Object.assign(r,vorher);x.nachtragOffen=true;e.failed++;}}
+ }catch{x.nachtragOffen=true;e.failed++;}
  if(e.nachgetragen&&typeof sammlungFertig==='function')sammlungFertig(false); // Namen gleich zeigen, nicht erst nach dem letzten Brief
  // 3. Absender gegen die schon bekannten vereinheitlichen (Kern abgleich.js) – über alle Dateien dieser Abholung
  const zuIndex=liste.map(({m})=>{const x=indexFuer(m);return x?K.steckbriefFuer(x.index,m):null;});
@@ -143,7 +146,7 @@ async function receiveEinmal(vaultId){
   if((n+1)%ZWISCHENSTAND===0&&n+1<holen.length&&typeof sammlungFertig==='function')sammlungFertig(false);
  }}finally{window.PBSammelt=false;window.removeEventListener('pb-import-abbrechen',abbrechen);lauf?.finish();hole?.ende();if((holen.length||e.nachgetragen)&&typeof sammlungFertig==='function')sammlungFertig();}
  // 6. Index erst quittieren, wenn alle seine Dateien übernommen sind (sonst bleibt er für die nächste Abholung liegen)
- for(const x of indexe){if(!x.index)continue;try{
+ for(const x of indexe){if(!x.index||x.nachtragOffen)continue;try{
   const fehlt=K.fehlende(x.index,(sha,name)=>sha?da.has(sha)||(typeof HASHSET!=='undefined'&&HASHSET.has(sha)):daNamen.has(nameKey(x.m.bezug,name)));
   if(fehlt.length||offen.some(m=>(!m.bezug||m.bezug===x.m.bezug)&&K.steckbriefFuer(x.index,m))){if(!offen.length)e.fehlt+=fehlt.length;continue;}
   const r=await reserve('eingang',z.kennung,x.m);await quittieren(z,x.item,x.m);

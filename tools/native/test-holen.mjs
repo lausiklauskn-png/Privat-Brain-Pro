@@ -229,6 +229,88 @@ try {
       ok('E: keine Seitenfehler (ohne Index)', !Z.fehler.length, Z.fehler); await ctx.close();
     }
   }
+  /* ---------- F: Befunde der Gegenprüfung (25.12.2026) ---------- */
+  if (teil('F')) {
+    const unter = (k) => !process.env.UNTER || process.env.UNTER === k, BEZUG = 'organizer-pruefung', hin = (page) => page.evaluate(async () => (await idbGetAll('catalog')).map((r) => ({ name: r.name, titel: r.titel || '', hand: !!r.titelVonHand, notiz: r.notiz || '', nachlesen: r.nachlesen || 0, stopp: !!r.leseStopp, text: r.snippet || '', bereich: r.bereich || '' })));
+    /** Einträge und Quittungen, als wären sie aus dem anderen Tresor geholt. */
+    const da = (page, briefe) => page.evaluate(async ({ briefe, BEZUG }) => { const zeilen = [];
+      for (const b of briefe) { const toks = tokens(b.name + ' ' + (b.text || '')); const r = { hash: b.sha, name: b.name, path: b.name, type: b.art || 'application/pdf', ext: b.name.split('.').pop(), date: Date.now(), size: b.groesse || 9, snippet: b.text || '', summary: '', vector: buildVector(toks), tf: termFreq(toks), nameTokens: tokens(b.name), category: 'Dokumente', dupes: [], tags: [], ...(b.mehr || {}) }; await idbPut('catalog', r);
+        const v = { vertrag: 'familienakte-uebergabe/1', id: 'fa-' + b.sha.slice(0, 12), quelle: 'familienakte', ziel: 'private-brain', dokumentId: 'akte-' + b.sha.slice(0, 12), name: b.name, mime: r.type, groesse: r.size, sha256: b.sha, bezug: BEZUG }; zeilen.push({ id: 'eingang-' + b.sha, kind: 'eingang', vaultId: 'anderer-tresor', vertrag: v, stand: 'gespeichert', date: 1, hashes: [b.sha] }); }
+      const t = db.transaction('proUebergaben', 'readwrite'); for (const z of zeilen) t.objectStore('proUebergaben').put(z); await new Promise((ok, no) => { t.oncomplete = ok; t.onerror = no; }); }, { briefe, BEZUG });
+    const b = (name, text, mehr) => ({ name, text, sha: digest('F' + name), mehr });
+
+    // A1: der Ersatz-Titel erfindet nichts
+    if (unter('A1')) {
+      const { page, Z, ctx } = await seite({ dateien: [] }), kopf = 'Stadtwerke Beispielstadt GmbH\nMusterweg 1, 24103 Kiel\nRechnung\nRechnungsnummer 4711\n', ende = 'Sehr geehrte Damen und Herren, wir berechnen 54,20 Euro.\nMit freundlichen Grüßen\nStadtwerke Beispielstadt GmbH';
+      await da(page, [b('F-mit.pdf', kopf + 'Rechnungsdatum 03.11.2026\n' + ende), b('F-ohne.pdf', kopf + ende), b('F-unklar.pdf', 'Text 2\nErfundener Inhalt ohne Kopf und ohne Gruß.'), b('F-alt.pdf', kopf + ende, { kern: { v: await page.evaluate(() => PBSortierkern.fassung), art: 'Rechnung', artSicher: true, absender: 'Stadtwerke Beispielstadt', absenderSicher: true, datum: '2026-12-25' } })]);
+      await Z.auf(); await page.waitForFunction(() => CATALOG.filter((r) => r.titelAus).length >= 3, null, { timeout: 9000 }).catch(() => {}); await page.waitForTimeout(400);
+      const l = await hin(page), t = (n) => l.find((r) => r.name === n).titel;
+      ok('F: ohne Datum im Text steht keins im Ersatz-Titel, mit Datum das aus dem Text', /^Rechnung · Stadtwerke Beispielstadt[^·]*$/.test(t('F-ohne.pdf')) && /^Rechnung · Stadtwerke Beispielstadt[^·]* · 03\.11\.2026$/.test(t('F-mit.pdf')), l.map((r) => [r.name, r.titel]));
+      ok('F: auch eine Einordnung aus 1.0.80 bringt den Tag des Holens nicht hinein', /^Rechnung · /.test(t('F-alt.pdf')) && !/2026/.test(t('F-alt.pdf')), t('F-alt.pdf'));
+      const unsicher = await page.evaluate(async () => { const K = await import('./assets/organizer-eingang.js'), r = (k) => K.ersatzTitel({ name: 'a.pdf', kern: { art: 'Bescheid', artSicher: true, absender: 'Beispielkasse', absenderSicher: true, datum: '2026-12-25', datumSicher: true, ...k } }); return [r({}), r({ artSicher: false }), r({ absenderSicher: false }), r({ datumSicher: false })]; });
+      ok('F: ist Art oder Absender unsicher, bleibt der Dateiname', t('F-unklar.pdf') === '' && unsicher.join('|') === 'Bescheid · Beispielkasse · 25.12.2026|||Bescheid · Beispielkasse', unsicher);
+      ok('F: keine Seitenfehler (Ersatz)', !Z.fehler.length, Z.fehler); await ctx.close();
+    }
+    // B1: ein Schreibfehler beim Nachtragen
+    if (unter('B1')) {
+      const { page, Z, ctx } = await seite({ dateien: [] }), drei = [1, 2, 3].map((i) => b(`F-Brief-${i}.pdf`, 'Erfundener Text ' + i)); await da(page, drei);
+      Z.legen([['organizer-index.json', Buffer.from(JSON.stringify({ format: 'datei-organizer-index', fassung: 1, app: 'Familienakte', dateien: drei.map((x, i) => ({ name: x.name, sha256: x.sha, schriftstueck: 'Rechnung', absender: 'Beispielkasse', datum: '2026-11-0' + (i + 1), kategorie: 'Wohnen' })) })), { bezug: BEZUG }]]); await Z.auf();
+      await page.evaluate((h) => { const alt = window.idbPutDa; window.stoerung = true; window.idbPutDa = async (r) => { if (stoerung && r.hash === h) throw Error('Speicher voll'); return alt(r); }; }, drei[1].sha);
+      await Z.holen(); await Z.fertig(); const l1 = await hin(page), lebt = await page.evaluate((h) => { const r = CATALOG.find((x) => x.hash === h); return [r.titel || '', !!r.organizer, r.bereich || '']; }, drei[1].sha), rest1 = Z.liste.size;
+      ok('F: scheitert das Speichern bei einem Brief, bekommen die übrigen trotzdem ihren Namen', l1.filter((r) => /^Rechnung · Beispielkasse/.test(r.titel)).length === 2 && lebt.join() === ',false,', { l1, lebt });
+      ok('F: der Index bleibt dann liegen', rest1 === 1, rest1);
+      await page.evaluate(() => { window.stoerung = false; }); await Z.holen(); await Z.fertig(); const l2 = await hin(page);
+      ok('F: beim nächsten Mal kommt der fehlende Name, erst dann ist der Index erledigt', l2.every((r) => /^Rechnung · Beispielkasse/.test(r.titel)) && Z.liste.size === 0, { l2, rest: Z.liste.size });
+      ok('F: keine Seitenfehler (Nachtragen)', !Z.fehler.length, Z.fehler); await ctx.close();
+    }
+    // B2: Stift offen, der Name kommt im Hintergrund, nur die Notiz wird geändert
+    if (unter('B2')) {
+      const { page, Z, ctx } = await seite({ dateien: [] }), x = b('F-Stift.pdf', 'Erfundener Text'), y = b('F-Stift2.pdf', 'Erfundener Text zwei'); await da(page, [x, y]); await Z.auf(); await page.evaluate(() => PBWorkspace.navigate('explorer'));
+      const zeile = (n) => page.locator('#explorerFiles .at-row', { has: page.locator('.at-name', { hasText: n }) });
+      const kommt = (h, neuZeichnen) => page.evaluate(async ({ h, neuZeichnen }) => { const K = await import('./assets/organizer-eingang.js'), r = CATALOG.find((q) => q.hash === h); K.anwenden(r, { titel: 'Rechnung · Beispielkasse · 01.11.2026', bereich: 'Wohnen', absender: 'Beispielkasse', datum: '2026-11-01', organizer: {} }, true); await idbPut('catalog', r); if (neuZeichnen) PBWorkspace.refresh(); }, { h, neuZeichnen });
+      const erg = [];
+      for (const [q, neu] of [[x, false], [y, true]]) {
+        await zeile(q.name).locator('[data-at="stift"]').click(); const f = page.locator(`[data-at-stift="${q.sha}"]`); await f.locator('[name=notiz]').fill('nur eine Notiz'); await kommt(q.sha, neu); await page.waitForTimeout(300);
+        if (neu) ok('F: wird die Liste dabei neu gezeichnet, zeigt der Stift den neuen Namen und die getippte Notiz', await f.locator('[name=titel]').inputValue() === 'Rechnung · Beispielkasse · 01.11.2026' && await f.locator('[name=notiz]').inputValue() === 'nur eine Notiz', await f.locator('[name=titel]').inputValue());
+        await f.locator('button[type=submit]').click(); await page.waitForTimeout(300); erg.push((await hin(page)).find((r) => r.name === q.name)); }
+      ok('F: nur die Notiz geändert: der Name, der inzwischen kam, bleibt und gilt nicht als von Hand', erg.every((r) => r.titel === 'Rechnung · Beispielkasse · 01.11.2026' && !r.hand && r.notiz === 'nur eine Notiz' && r.bereich === 'Wohnen'), erg);
+      const z2 = page.locator(`#explorerFiles .at-row[data-hash="${x.sha}"]`); await z2.locator('[data-at="stift"]').click(); const f2 = page.locator(`[data-at-stift="${x.sha}"]`); await f2.locator('[name=titel]').fill(''); await f2.locator('button[type=submit]').click(); await page.waitForTimeout(300); const leer = (await hin(page)).find((r) => r.name === x.name);
+      ok('F: ein selbst geleerter Name bleibt geleert', leer.titel === '' && leer.hand, leer);
+      ok('F: keine Seitenfehler (Stift)', !Z.fehler.length, Z.fehler); await ctx.close();
+    }
+    // B3: Android beendet die App mitten in der (echten) Texterkennung eines Fotos
+    if (unter('B3')) {
+      const { page, Z, ctx } = await seite({ dateien: [] });
+      const png = Buffer.from(await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 900; c.height = 240; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 900, 240); g.fillStyle = '#000'; g.font = '64px sans-serif'; g.fillText('Leuchtturm Quittung', 40, 140); return c.toDataURL('image/png').split(',')[1]; }), 'base64'), foto = { name: 'F-Foto.png', art: 'image/png', sha: digest(png), groesse: png.length };
+      await Z.legen([[foto.name, png, { mime: 'image/png' }]]);
+      const mitten = () => page.waitForFunction((h) => (localStorage.getItem('pb_ocr_in_progress_v1') || '').split('|')[2] === h, foto.sha, { timeout: 20000, polling: 5 });
+      await Z.holen(); await mitten(); const v1 = (await hin(page))[0]; await Z.auf();
+      const sperre1 = await page.evaluate(() => PBOCR.getState().interrupted); await mitten().catch(() => {}); const v2 = (await hin(page))[0];
+      ok('F: nach dem ersten Abbruch gibt es wirklich einen zweiten Versuch', v1.nachlesen === 2 && sperre1 && v2.nachlesen === 3 && !v2.text, { v1, v2, sperre1 });
+      await Z.auf(); await page.waitForFunction(() => !PBNachlesen.offen() && !PBNachlesen.laeuft(), null, { timeout: 15000 }).catch(() => {}); await page.waitForTimeout(500); const v3 = (await hin(page))[0], k = await Z.karte();
+      ok('F: nach dem zweiten ist Schluss, und auch ein Foto zählt als „ohne lesbaren Text“', v3.nachlesen === 0 && v3.stopp && k.includes('1 Datei ohne lesbaren Text.'), { v3, k });
+      await page.evaluate(() => PBWorkspace.navigate('settings')); const da3 = await page.evaluate(() => !document.querySelector('[data-ocr="resume"]').hidden); await page.evaluate(() => document.querySelector('[data-ocr="resume"]').click());
+      await page.waitForFunction(() => /Leuchtturm/i.test(CATALOG[0].snippet || '') && !PBNachlesen.laeuft(), null, { timeout: 60000 }).catch(() => {}); await page.waitForTimeout(500); const v4 = (await hin(page))[0], k4 = await Z.karte();
+      ok('F: „Texterkennung erneut freigeben“ liest es wirklich nach, die Meldung stimmt danach', da3 && /Leuchtturm/i.test(v4.text) && !v4.stopp && !k4.includes('ohne lesbaren Text') && await page.evaluate(() => document.querySelector('[data-ocr="resume"]').hidden), { da3, v4, k4 });
+      ok('F: keine Seitenfehler (Texterkennung)', !Z.fehler.length, Z.fehler); await ctx.close();
+    }
+    // B4, B6: gleich nach „Anhalten“ weiterlesen; Holen und Lesen teilen sich EINEN Dienst
+    if (unter('B4')) {
+      const { page, Z, ctx } = await seite({ dateien: Array.from({ length: 6 }, (_, i) => [`F-Scan-${i}.pdf`, Buffer.from('%PDF-1.4 erfunden ' + i)]) });
+      await page.evaluate(() => { window.gelesen = []; window.readContent = async (f) => { gelesen.push(f.name); await new Promise((r) => setTimeout(r, 700)); return { text: 'Text ' + f.name, via: 'Probe' }; }; PBCheck.checkFile = async () => {}; });
+      await Z.holen(); await Z.fertig(); await page.waitForFunction(() => gelesen.length === 1); await page.waitForTimeout(100); const starts = Z.dienst.filter(([w]) => w === 'beginnen'), enden = Z.dienst.filter(([w]) => w === 'ende');
+      ok('F: nach dem Holen läuft für das Lesen derselbe Dienst weiter, kein neuer Start', starts.length === 1 && !enden.length, Z.dienst.map(([w, a]) => [w, a?.titel]));
+      await page.waitForFunction(() => gelesen.length === 2); await page.waitForTimeout(400); ok('F: die Mitteilung nennt jetzt das Lesen', Z.dienst.some(([w, a]) => w === 'stand' && a.titel === 'Texte werden gelesen' && /^Texte lesen: noch/.test(a.text)), Z.dienst.at(-1));
+      const knoepfe = await page.evaluate(async () => { document.querySelector('.pb-activity-stop').click(); await new Promise((r) => setTimeout(r, 30)); const w = document.querySelector('[data-holen=weiter]'); w?.click(); await new Promise((r) => setTimeout(r, 30)); return [!!w, PBNachlesen.laeuft(), !!document.querySelector('[data-holen=weiter]')]; });
+      await page.waitForFunction(() => !PBNachlesen.offen() && !PBNachlesen.laeuft(), null, { timeout: 9000 }).catch(() => {}); const g = await page.evaluate(() => ({ offen: PBNachlesen.offen(), gelesen }));
+      ok('F: „Weiter lesen“ gleich nach „Lesen anhalten“ liest weiter, jeden Brief genau einmal', knoepfe.join() === 'true,true,false' && g.offen === 0 && g.gelesen.length === 6 && new Set(g.gelesen).size === 6, { knoepfe, g });
+      await page.waitForTimeout(200); const n = (w) => Z.dienst.filter(([x]) => x === w).length; ok('F: am Ende ist jeder Dienst beendet', n('beginnen') === n('ende'), Z.dienst.map(([w]) => w).filter((w) => w !== 'stand'));
+      // Weiter, dann doch wieder anhalten: es bleibt angehalten
+      await page.evaluate(async () => { for (const r of CATALOG.slice(0, 3)) { r.nachlesen = 1; r.snippet = ''; await idbPut('catalog', r); } gelesen = []; void PBNachlesen.lesen(); }); await page.waitForFunction(() => gelesen.length === 1);
+      await page.evaluate(() => { PBNachlesen.anhalten(); void PBNachlesen.lesen(); PBNachlesen.anhalten(); }); await page.waitForTimeout(1800); ok('F: wer danach doch wieder anhält, bei dem bleibt es angehalten', await page.evaluate(() => gelesen.length === 1 && PBNachlesen.offen() === 2 && !PBNachlesen.laeuft()));
+      ok('F: keine Seitenfehler (Lesen)', !Z.fehler.length, Z.fehler); await ctx.close();
+    }
+  }
   /* ---------- C: .eml ---------- */
   if (teil('C')) {
     const { page, Z, ctx } = await seite({ dateien: mails });

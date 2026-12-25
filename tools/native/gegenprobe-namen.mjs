@@ -29,6 +29,8 @@ const FAELLE = [
   { name: 'Verzeichnis mit dem alten Namen', datei: 'native-tresorordner.js', alt: "window.teilName?.(r)", neu: "''", zeile: 'Das Inhaltsverzeichnis' },
   { name: 'Name kann die Endung wechseln', datei: I, alt: 'return s ? s.slice(0,120).trim()+endung : name;', neu: 'return s || name;', zeile: 'Der vorgeschlagene' },
   { name: 'Copilot nennt den Dateinamen', datei: 'assets/claude-direkt.js', alt: "kurz(zeigeName(x.r), 48)", neu: "kurz(titelVon(x.r), 48)", zeile: 'Copilot' },
+  { name: '„gefunden über“ nennt den Dateinamen (alter Stand)', datei: I, alt: 'viaName: bvia && anzeigeName(bvia)', neu: 'viaName: bvia && bvia.name', zeile: '„gefunden über“' },
+  { name: 'Vorlesetext nennt den Dateinamen (alter Stand)', datei: N, alt: 'img.alt=active.titel||active.name;', neu: 'img.alt=active.name;', zeile: 'Der Vorlesetext' },
 ];
 const quelle = join(process.cwd(), 'www'), nur = process.env.NUR_FALL?.split('|');
 let gefangen = 0, durch = 0, tot = 0;

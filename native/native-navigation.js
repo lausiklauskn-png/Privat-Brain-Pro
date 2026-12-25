@@ -59,7 +59,7 @@
     if(!active){body.append(make('p','',t(4)));buttons();return;}
     const file=active.file,ext=active.name.split('.').pop().toLowerCase();
     if(/^image\/(png|jpeg|gif|webp|avif|bmp)$/.test(file.type)||/^(png|jpe?g|gif|webp|avif|bmp)$/.test(ext)){
-      const img=make('img','native-file-image');img.alt=active.name;objectURL=URL.createObjectURL(file);img.src=objectURL;
+      const img=make('img','native-file-image');img.alt=active.titel||active.name;objectURL=URL.createObjectURL(file);img.src=objectURL;
       img.onerror=()=>{if(version===generation)body.replaceChildren(make('p','',t(5)));};body.append(img);
     }else if(file.type==='application/pdf'||ext==='pdf'){
       pdfCleanup=window.PBPDF.mount(file,body);

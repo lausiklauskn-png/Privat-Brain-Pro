@@ -56,11 +56,13 @@
   const aborted = () => new DOMException(copy().stopped, 'AbortError');
   // Beendet Android die App mitten im Lesen, bleibt die Marke stehen. Gesperrt wird dann nur die Datei, bei der es geschah (bis 1.0.80 jede
   // weitere: alle folgenden Scans kamen ohne Text an, 25.12.2026). Eine Marke im alten Format nennt keine Datei und sperrt nichts mehr.
-  let storageProblem = false; const gesperrt = new Set();
+  // gesperrt: Prüfsumme des Bildes → Brief, zu dem es gehört (native-nachlesen.js); so bekommt ein Brief gezielt seinen zweiten Versuch.
+  let storageProblem = false, brief = ''; const gesperrt = new Map();
+  const sperrenMerken = () => localStorage.setItem(GESPERRT, JSON.stringify([...gesperrt].slice(-200).map(([sha, zu]) => (zu ? sha + '|' + zu : sha))));
   try {
-    for (const x of JSON.parse(localStorage.getItem(GESPERRT) || '[]')) gesperrt.add(String(x));
-    const datei = String(localStorage.getItem(MARKER) || '').split('|')[1];
-    if (datei) { gesperrt.add(datei); localStorage.setItem(GESPERRT, JSON.stringify([...gesperrt].slice(-200))); }
+    for (const x of JSON.parse(localStorage.getItem(GESPERRT) || '[]')) { const [sha, zu = ''] = String(x).split('|'); gesperrt.set(sha, zu); }
+    const [, datei, zu = ''] = String(localStorage.getItem(MARKER) || '').split('|');
+    if (datei) { gesperrt.set(datei, zu); sperrenMerken(); }
     localStorage.removeItem(MARKER);
   } catch { storageProblem = true; }
   let library = null, loading = null, worker = null, starting = null, workerEpoch = 0, idle = 0, recognitionAbort = null, workerLanguages = '';
@@ -122,7 +124,7 @@
     if (job.marked) return;
     if (gesperrt.has(job.sha)) throw new Error(copy().interrupted);
     if (storageProblem) throw new Error(copy().storage);
-    job.marker = 'ocr-' + job.id + '-' + Date.now() + '|' + job.sha;
+    job.marker = 'ocr-' + job.id + '-' + Date.now() + '|' + job.sha + (brief ? '|' + brief : '');
     try {
       localStorage.setItem(MARKER, job.marker);
       if (localStorage.getItem(MARKER) !== job.marker) throw new Error('not saved');
@@ -370,7 +372,15 @@
   function resume() {
     try { localStorage.removeItem(MARKER); localStorage.removeItem(GESPERRT); gesperrt.clear(); storageProblem = false; cache.clear(); }
     catch { storageProblem = true; }
+    if (!storageProblem) window.dispatchEvent(new Event('pb-ocr-freigegeben'));   // native-nachlesen.js holt nach, was deshalb ohne Text blieb
     mountSettings(); return !gesperrt.size && !storageProblem;
+  }
+  /** Welcher Brief gerade gelesen wird ('' = keiner); steht in der Marke, falls Android die App dabei beendet. */
+  function fuerBrief(hash = '') { brief = String(hash); }
+  /** Die Sperre eines Briefs für einen zweiten Versuch aufheben; stirbt die App noch einmal daran, steht sie wieder. */
+  function nochmal(hash) {
+    for (const [sha, zu] of [...gesperrt]) if (sha === hash || zu === hash) gesperrt.delete(sha);
+    try { sperrenMerken(); } catch { storageProblem = true; } mountSettings();
   }
   function reindex(record, result, bytes) {
     // Called only by an explicit re-check. A failed/blank OCR must preserve the
@@ -471,9 +481,10 @@
     }
     const w = copy();
     for (const key of ['title','installed','help','resume']) { const element = card.querySelector('[data-ocr="' + key + '"]'); if (element.textContent !== w[key]) element.textContent = w[key]; }
-    const state = gesperrt.size ? w.interrupted : storageProblem ? w.storage : w.ready;
+    const steht = gesperrt.size > 0 || !!window.PBNachlesen?.gestoppt?.();
+    const state = steht ? w.interrupted : storageProblem ? w.storage : w.ready;
     const info = card.querySelector('[data-ocr="state"]'); if (info.textContent !== state) info.textContent = state;
-    card.querySelector('[data-ocr="resume"]').hidden = !gesperrt.size && !storageProblem;
+    card.querySelector('[data-ocr="resume"]').hidden = !steht && !storageProblem;
     const flag = document.getElementById('ocrFlag');
     if (flag) {
       if (flag.textContent !== w.installed) flag.textContent = w.installed;
@@ -482,7 +493,7 @@
     }
   }
   window.renderOcrFlag = mountSettings;
-  window.PBOCR = Object.freeze({analyze, lesen, cancel, resume, reindex, get engine() { return engineOf(currentLanguages()); },
+  window.PBOCR = Object.freeze({analyze, lesen, cancel, resume, nochmal, fuerBrief, reindex, get engine() { return engineOf(currentLanguages()); },
     get languages() { return currentLanguages(); }, bundledLanguages:ALL_LANGUAGES,
     getState:() => ({active:Boolean(active), queued:queue.length, interrupted:gesperrt.size > 0, storageProblem, workerReady:Boolean(worker), workerMode, cached:cache.size}),
     clearCache:() => cache.clear()});

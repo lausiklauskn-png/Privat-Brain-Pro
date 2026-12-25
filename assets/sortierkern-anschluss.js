@@ -37,7 +37,7 @@ export function felder(r, mutter) {
   const art = wert(f.schriftstueck);
   return {
     v: fassung, art, artSicher: !!f.schriftstueck?.sicher, bereich: wert(f.kategorie), bereichSicher: !!f.kategorie?.sicher,
-    absender, absenderSicher, frist: ohneFrist(art) ? "" : wert(f.frist), person: wert(f.betrifft), betrag: wert(f.betrag), datum: wert(f.datum),
+    absender, absenderSicher, frist: ohneFrist(art) ? "" : wert(f.frist), person: wert(f.betrifft), betrag: wert(f.betrag), datum: wert(f.datum), datumSicher: !!f.datum?.sicher, // unsicher = im Text steht keins, der Kern nahm das Änderungsdatum der Datei
   };
 }
 

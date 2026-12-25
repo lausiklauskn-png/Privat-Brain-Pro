@@ -1934,7 +1934,7 @@ function multiHopSearch(query, qe){
       let bvia=via, bshare=-1;
       seeds.forEach((s,i)=>{ const ov=contentTerms(r,12).filter(t=>seedTerms[i].has(t)).length; if(ov>bshare){ bshare=ov; bvia=s; } });
       related.push({ r, score:rel, cos:best, eco, kind:"related",
-        why:{related:true, viaName: bvia && bvia.name, viaCategory: bvia && bvia.category, shared} });
+        why:{related:true, viaName: bvia && anzeigeName(bvia), viaCategory: bvia && bvia.category, shared} });
     }
   }
   related.sort((a,b)=>b.score-a.score);

@@ -12,7 +12,7 @@ Text für Veröffentlichung, Marktplatz und Pull Request.
 **Briefe heißen überall, wie sie heißen sollen**
 - „Rechnung · Stadtwerke · 03.11.2026“ steht jetzt in der Dateiliste, der Suche, den Vorschlägen, bei Doppelten, im Papierkorb und in allen Fenstern. Der Dateiname steht klein darunter und lässt sich weiter suchen.
 - Briefe, die schon da sind, bekommen ihren Namen nachträglich. Was du selbst benannt hast, bleibt.
-- Fehlen die Angaben, nimmt die App Art und Absender aus dem gelesenen Text. Stehen sie dort nicht klar, bleibt der Dateiname.
+- Fehlen die Angaben, nimmt die App Art und Absender aus dem gelesenen Text, aber nur, wenn beides sicher erkannt ist. Sonst bleibt der Dateiname. Ein Datum steht nur dabei, wenn es im Brief steht.
 - Beim Teilen schlägt die App den lesbaren Namen vor.
 
 **Suchen, wie man spricht**
@@ -28,3 +28,4 @@ Text für Veröffentlichung, Marktplatz und Pull Request.
 - Verschiedene Mail-Dateien (.eml) mit gleichem Absender, Betreff, Datum und Textanfang ergaben nur einen Eintrag. Jetzt bekommt jede ihren eigenen. Dieselbe Mail kommt trotzdem nicht doppelt.
 - Im Postfach verschwand die Meldung „An die Familienakte übergeben“ manchmal gleich wieder. Jetzt bleibt sie stehen.
 - Im Postfach ging ein Klick auf „Zurück“ manchmal verloren, wenn sich die Ansicht gerade auffrischte.
+- Wer am Stift nur die Notiz ändert, verliert den Namen nicht mehr, der inzwischen im Hintergrund dazukam.

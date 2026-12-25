@@ -2,7 +2,8 @@
    die ganze Übernahme). Beim Holen aus dem Pro-Tresor bekommen PDFs und Bilder nur ihren Eintrag und die Marke `nachlesen`; ist alles
    sicher da, liest diese Schleife Brief für Brief: Text (wenn der Absender keinen mitgegeben hat) und Prüfung. Sie läuft bei dunklem
    Bildschirm weiter, zählt „noch k von n“, lässt sich anhalten und macht nach einem Neustart von selbst weiter.
-   `nachlesen` zählt die Versuche (dauerhaft, VOR dem Lesen geschrieben): eine Datei, an der die App zweimal stirbt, hält die übrigen nicht auf. */
+   `nachlesen` zählt die Versuche (dauerhaft, VOR dem Lesen geschrieben): eine Datei, an der die App zweimal stirbt, hält die übrigen nicht auf.
+   Sie bekommt `leseStopp`, zählt als „ohne lesbaren Text“, und „Texterkennung erneut freigeben“ holt sie nach. */
 (() => {
   'use strict';
   if (window.PBNachlesen) return;
@@ -31,6 +32,8 @@
     const versuch = Number(rec.nachlesen) || 1;
     if (versuch <= VERSUCHE) {
       rec.nachlesen = versuch + 1; await idbFelder(rec.hash, { nachlesen: rec.nachlesen });
+      if (versuch > 1) window.PBOCR?.nochmal?.(rec.hash);   // der abgebrochene erste Versuch hat die Datei gesperrt
+      window.PBOCR?.fuerBrief?.(rec.hash);
       const leer = ohneText(rec), gesperrt = unterbrochen(rec);
       if (leer) {
         const war = suggestCategory(rec.name, ''), gelesen = await readContent(file, await file.arrayBuffer(), ki);
@@ -44,6 +47,7 @@
       // Foto mit Aufnahmedaten, dessen Schrift wegen der Sperre fehlt: hier trägt die Prüfung den Text nach. Sonst bleibt der Text, wie er ist.
       if (!rec.pruefung || gesperrt) await window.PBCheck?.checkFile?.(file, rec, { reindex: gesperrt && !leer });
     }
+    if (versuch > VERSUCHE || unterbrochen(rec)) rec.leseStopp = 1; else delete rec.leseStopp;
     delete rec.nachlesen; await idbPutDa(rec);
   }
   /** Briefe aus dem Pro-Tresor ohne Titel bekommen „Art · Absender · Datum“ aus ihrem gelesenen Text (organizer-eingang.js, ersatzTitel).
@@ -51,7 +55,7 @@
   async function benennen() {
     const ohne = CATALOG.filter(r => !r.mail && !r.titel && !r.titelVonHand && !r.organizer && !r.nachlesen && r.kern?.art && r.kern?.absender); if (!ohne.length) return 0;
     const OE = await import(new URL('assets/organizer-eingang.js', document.baseURI).href), ausTresor = await ausDemTresor(); let n = 0;
-    for (const r of ohne) if (ausTresor.has(r.hash)) { const t = OE.ersatzTitel(r); if (t) { r.titel = t; r.titelAus = t; await idbFelder(r.hash, { titel: t, titelAus: t }); /* titelAus = der Ersatz selbst: steht inzwischen etwas anderes da, ist es deins */ n++; } }
+    for (const r of ohne) if (ausTresor.has(r.hash)) { /* Einordnung aus 1.0.80: sagt noch nicht, ob das Datum aus dem Text ist */ if (r.kern.datumSicher === undefined && window.PBSortierkern) { r.kern = PBSortierkern.felder(r); await idbFelder(r.hash, { kern: r.kern }); } const t = OE.ersatzTitel(r); if (t) { r.titel = t; r.titelAus = t; await idbFelder(r.hash, { titel: t, titelAus: t }); /* titelAus = der Ersatz selbst: steht inzwischen etwas anderes da, ist es deins */ n++; } }
     if (n) { refreshAll(); window.PBWorkspace?.refresh?.(); } return n;
   }
   const ausDemTresor = async () => new Set((await idbGetAll('proUebergaben')).filter(r => r.kind === 'eingang' && r.stand === 'gespeichert').flatMap(r => r.hashes || []));
@@ -70,21 +74,32 @@
       for (let rec; !halt && (rec = naechster());) {
         if (beschaeftigt()) { await warten(400); continue; }   // Holen und Hinzufügen gehen vor
         hole?.gesamtWird(e.gelesen + zahl()); zeile?.update({});
-        const leer = ohneText(rec);
-        try { await einer(rec, ki); } catch (fehler) { fern.add(rec.hash); diag('✗ Nachlesen: ' + rec.name + ' — ' + (fehler?.message || fehler)); }
-        if (leer && !rec.nachlesen && ohneText(rec) && !/^image\//.test(rec.type || '') && !IMG_EXT.has(rec.ext)) e.ohneText++;
+        const leer = ohneText(rec), stand = rec.leseStopp ? 1 : 0;   // schon einmal als „ohne lesbaren Text“ gezählt
+        try { await einer(rec, ki); } catch (fehler) { fern.add(rec.hash); diag('✗ Nachlesen: ' + rec.name + ' — ' + (fehler?.message || fehler)); } finally { window.PBOCR?.fuerBrief?.(); }
+        // Ein Foto ohne Schrift ist nichts Fehlendes; ein Foto, dessen Lesen zweimal abbrach, schon.
+        if (!rec.nachlesen) e.ohneText += (rec.leseStopp || leer && ohneText(rec) && !/^image\//.test(rec.type || '') && !IMG_EXT.has(rec.ext) ? 1 : 0) - stand;
         e.gelesen++; hole?.fertig(e.gelesen); melden();
         if (e.gelesen % ORDNEN === 0) ordnen();
         await warten(0);
       }
-    } finally { zeile?.finish(); hole?.ende(); if (e.gelesen) { ordnen(); captionBackfill(); } window.PBHolen?.nachtrag({ ohneText: e.ohneText }); }
+    } finally { zeile?.finish(); hole?.ende(); if (e.gelesen) { ordnen(); captionBackfill(); } window.PBHolen?.nachtrag({ ohneText: e.ohneText }); window.renderOcrFlag?.(); }
     return e;
   }
-  /** Weiterlesen (aus einem Tipp oder von selbst); ein zweiter Aufruf hängt sich an den laufenden. */
-  function lesen() { if (!laeuft) { halt = angehalten = false; melden(); laeuft = lauf().finally(() => { laeuft = null; melden(); }); } return laeuft; }
+  /** Weiterlesen (aus einem Tipp oder von selbst); ein zweiter Aufruf hängt sich an den laufenden. Wird der gerade erst angehalten (er liest
+   *  seinen Brief noch zu Ende), geht es danach weiter – sonst täte „Weiter lesen“ gleich nach „Lesen anhalten“ nichts. */
+  let wieder = null;
+  function lesen() {
+    if (laeuft && halt) { angehalten = false; wieder ||= laeuft.catch(() => {}).then(() => { wieder = null; return angehalten ? null : lesen(); }); melden(); return wieder; }
+    if (!laeuft) { halt = angehalten = false; melden(); laeuft = lauf().finally(() => { laeuft = null; melden(); }); } return laeuft;
+  }
   function anhalten() { halt = angehalten = true; melden(); }
 
-  window.PBNachlesen = Object.freeze({ lesen, benennen, anhalten, offen: () => offen().length, laeuft: () => !!laeuft && !halt });
+  window.PBNachlesen = Object.freeze({ lesen, benennen, anhalten, offen: () => offen().length, laeuft: () => !!laeuft && !halt || !!wieder && !angehalten, gestoppt: () => typeof CATALOG !== 'undefined' && CATALOG.some(r => r.leseStopp) });
+  // „Texterkennung erneut freigeben“ in den Einstellungen: was deshalb ohne Text blieb, wird jetzt wirklich gelesen.
+  window.addEventListener('pb-ocr-freigegeben', async () => {
+    for (const r of typeof CATALOG === 'undefined' ? [] : CATALOG) if (!r.mail && !r.nachlesen && (r.leseStopp || ohneText(r) && unterbrochen(r))) { r.nachlesen = 1; await idbFelder(r.hash, { nachlesen: 1 }).catch(() => {}); }
+    if (offen().length) void lesen();
+  });
   const start = async () => { if (typeof db !== 'undefined' && db && window.PBOriginals && CATALOG.length) { await altesVormerken().catch(() => {}); void benennen().catch(() => {}); if (offen().length && !angehalten) void lesen(); } else if (++n < 40) setTimeout(start, 500); };
   let n = 0; setTimeout(start, 2500);
 })();

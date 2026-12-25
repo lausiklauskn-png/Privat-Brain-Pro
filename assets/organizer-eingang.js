@@ -77,10 +77,11 @@ export function anzeigename(s, absender) {
 }
 
 /** Ersatz, wenn der Absender keine Angaben mitgegeben hat (1.0.81): „Art · Absender · Datum“ aus der Einordnung des selbst gelesenen Textes.
- *  Nur mit Art UND Absender, sonst bleibt der Dateiname; nichts wird geraten. Von Hand Benanntes, Geleertes und Übernommenes bleibt. */
+ *  Nur mit sicherer Art UND sicherem Absender, sonst bleibt der Dateiname; ein Datum nur, wenn es im Text steht (sonst käme der Tag des Holens hinein). Von Hand Benanntes, Geleertes und Übernommenes bleibt. */
 export function ersatzTitel(rec) {
   if (!rec || rec.mail || rec.titel || rec.titelVonHand || rec.organizer || rec.nachlesen || leer(rec.kern?.art) || leer(rec.kern?.absender)) return '';
-  const t = anzeigename({ schriftstueck: rec.kern.art, datum: rec.kern.datum }, rec.kern.absender); return t && t !== rec.name ? t : '';
+  if (rec.kern.artSicher !== true || rec.kern.absenderSicher !== true) return '';
+  const t = anzeigename({ schriftstueck: rec.kern.art, datum: rec.kern.datumSicher === true ? rec.kern.datum : undefined }, rec.kern.absender); return t && t !== rec.name ? t : '';
 }
 
 /** Steckbrief → was signFile an den Eintrag schreibt. text nur, wenn der Organizer ihn mitgeschickt hat (sonst liest Private Brain selbst). */

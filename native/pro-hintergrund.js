@@ -75,17 +75,19 @@
   async function beginnen({ art = 'arbeit', titel = '', text = '' } = {}) {
     const p = plugin(), id = art + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7) + '-' + (++zaehler);
     const abbruch = new AbortController();
-    let letzte = 0, offen = null, beendet = false;
+    let letzte = 0, offen = null, beendet = false, neuerTitel = '';
     const a = {
       id, art, signal: abbruch.signal, _abbruch: abbruch, geschuetzt: false, grund: '',
       // Stand höchstens einmal je Sekunde an Android (die Mitteilung flackert sonst); der letzte gewinnt.
       stand(t = '', i = 0, n = 0) {
         if (beendet || !p) return;
-        const senden = () => { offen = null; letzte = Date.now(); p.stand({ id, text: String(t || ''), i: Math.max(0, i | 0), n: Math.max(0, n | 0) }).catch(() => {}); };
+        const senden = () => { offen = null; letzte = Date.now(); p.stand({ id, ...(neuerTitel ? { titel: neuerTitel } : {}), text: String(t || ''), i: Math.max(0, i | 0), n: Math.max(0, n | 0) }).catch(() => {}); };
         if (offen) clearTimeout(offen);
         const warte = 1000 - (Date.now() - letzte);
         if (warte <= 0) senden(); else offen = setTimeout(senden, warte);
       },
+      /** Dieselbe Aufgabe geht mit anderer Arbeit weiter (erst holen, dann lesen): neuer Titel ab dem nächsten Stand, kein neuer Dienst. */
+      titel(t) { neuerTitel = String(t || ''); },
       abbrechen(grund = 'seite') { a.grund = grund; abbruch.abort(grund); },
       ende() {
         if (beendet) return; beendet = true; laufend.delete(id); if (offen) clearTimeout(offen);

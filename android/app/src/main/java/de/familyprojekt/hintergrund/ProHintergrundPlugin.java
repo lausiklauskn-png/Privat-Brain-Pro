@@ -52,11 +52,11 @@ public class ProHintergrundPlugin extends Plugin {
 
     @PluginMethod public void stand(PluginCall call) {
         String id = call.getString("id");
-        String text = call.getString("text", "");
+        String text = call.getString("text", ""), titel = call.getString("titel");
         int i = call.getInt("i", 0), n = call.getInt("n", 0);
         MAIN.post(() -> {
             String[] a = AUFGABEN.get(id);
-            if (a != null) { a[1] = text; a[2] = String.valueOf(i); a[3] = String.valueOf(n); ProHintergrundDienst.wachHalten(getContext()); ProHintergrundDienst.erneuern(getContext()); }
+            if (a != null) { if (titel != null) a[0] = titel; a[1] = text; a[2] = String.valueOf(i); a[3] = String.valueOf(n); ProHintergrundDienst.wachHalten(getContext()); ProHintergrundDienst.erneuern(getContext()); }
             call.resolve();
         });
     }
