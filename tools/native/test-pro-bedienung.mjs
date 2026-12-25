@@ -160,6 +160,15 @@ try {
   ok('„Abbrechen“ in der Mitteilung bricht die Aufgabe ab (signal)', h.abgebrochen);
   ok('ende genau einmal; lauf meldet ende auch bei Fehler', h.log.filter(e => e[0] === 'ende').length === 2 && h.zweite === 'kaputt' && h.aktiv === 0);
 
+  // ---------- Hauptseite und Rahmen zugleich (Private Akte: Private Brain im Rahmen derselben WebView) ----------
+  const zwei = await browser.newPage(); await leer(zwei); await zwei.goto('https://pro-bedienung.test/');
+  await zwei.evaluate(() => { const log = window.__log = [], hoerer = window.__hoerer = []; window.Capacitor = { isNativePlatform: () => true, Plugins: { ProHintergrund: { aufraeumen: async () => { log.push('aufraeumen'); }, beginnen: async (o) => { log.push('an ' + o.titel); return { geschuetzt: true }; }, stand: async () => {}, ende: async (o) => { log.push('ende ' + o.id.split('-')[0]); }, addListener: (_, fn) => { hoerer.push(fn); return { remove() {} }; } } } }; });
+  await zwei.addScriptTag({ content: hjs });
+  const rahmen = await zwei.evaluate(async (js) => { const a = await ProHintergrund.beginnen({ art: 'haupt', titel: 'Haupt' }); const f = document.createElement('iframe'); f.src = 'about:blank'; document.body.append(f); const w = f.contentWindow; w.Capacitor = window.Capacitor; w.eval(js);
+    const b = await w.ProHintergrund.beginnen({ art: 'rahmen', titel: 'Rahmen' }); const vor = [...__log]; const beide = [a.signal.aborted, b.signal.aborted]; for (const id of [a.id, b.id]) for (const h of __hoerer) h({ id, grund: 'mitteilung' }); const ab = [a.signal.aborted, b.signal.aborted];
+    f.remove(); await new Promise((r) => setTimeout(r, 100)); const nach = __log.slice(vor.length); return { vor, beide, ab, nach, ids: a.id !== b.id }; }, hjs);
+  ok('Ein Rahmen nimmt der Hauptseite ihre Aufgabe nicht weg; „Anhalten“ erreicht beide; verlässt man ihn, endet nur seine', rahmen.vor.join() === 'aufraeumen,an Haupt,an Rahmen' && !rahmen.beide.some(Boolean) && rahmen.ab.every(Boolean) && rahmen.nach.join() === 'ende rahmen' && rahmen.ids, rahmen);
+
   // ---------- Verdeckte Seite: Bilder und Zeiten kommen aus dem Arbeiter, nur solange eine Aufgabe läuft ----------
   const zu = await browser.newPage(); await leer(zu); await zu.goto('https://pro-bedienung.test/');
   await zu.evaluate(() => { let h = false; Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); window.__verdecken = (x) => { h = x; document.dispatchEvent(new Event('visibilitychange')); };

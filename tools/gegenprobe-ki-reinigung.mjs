@@ -14,7 +14,7 @@ const F = [
   ['A: OCR schickt das Original', 'index.html', 'const sauber = schonSauber ? blob : await KiReinigung.bildOhneMeta(blob, 2048);', 'const sauber = blob;', 'Mistral OCR bekam ein Bild, kein Original'],
   ['A: Vision schickt das Original', 'index.html', 'const sauber = await KiReinigung.bildOhneMeta(blob, 2048);   // nie', 'const sauber = blob;   // nie', 'Google Vision bekam ein Bild ohne die Marke'],
   ['A: kaputtes Bild geht als Original', 'modules/ki-reinigung.js', '    } catch (_e) { return null; }\n  }\n\n  function seiteJpeg', '    } catch (_e) { return blob; }\n  }\n\n  function seiteJpeg', 'ein unlesbares Bild ergibt null'],
-  ['B: PDF geht wieder roh an OCR', 'index.html', 'const o = await mistralOcrPdf(u8, file.name, KI_LAUF || KiReinigung.reiniger());',
+  ['B: PDF geht wieder roh an OCR', 'index.html', 'const o = await mistralOcrPdf(u8, file.name, ki || KI_LAUF || KiReinigung.reiniger());',
     'const o = {text: await (async()=>{const d=await blobToDataURL(new Blob([u8],{type:"application/pdf"}));const r=await fetch("https://api.mistral.ai/v1/ocr",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"mistral-ocr-latest",document:{type:"document_url",document_url:d}})});return ((await r.json()).pages||[]).map(p=>p.markdown).join("\\n");})(), liste:[]};', 'kein PDF ging roh hinaus'],
   ['B: kein Halt bei verstecktem Text', 'index.html', '  if(!(await rein.halt(name, r.liste))) return null;\n', '', 'der Halt „Versteckten Text gefunden" erscheint'],
   // Gemessen an der WINZIGEN, dunklen Schrift — weißer Text auf Weiß sähe zugedeckt gleich aus (benannt in der Probe).

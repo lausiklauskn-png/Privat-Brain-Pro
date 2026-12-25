@@ -63,7 +63,7 @@ async function seite({ native = true, dateien, langsam = 0 }) {
     if (!native) Object.defineProperty(navigator, 'wakeLock', { value: { request: async (art) => { sperren.push('an:' + art); return { addEventListener() {}, release: async () => { sperren.push('aus'); } }; } } });
   }, native);
   Z.auf = async () => { await page.goto(url); await page.waitForFunction(() => window.PBProVerbund && window.PBHolen && typeof db !== 'undefined' && db && window.PBOriginals && document.querySelector('#pro-verbund button'));
-    await page.evaluate(() => { new MutationObserver(() => { const t = document.querySelector('#pb-activity:not([hidden]) .pb-activity-text')?.textContent || ''; if (/noch \d+ von/.test(t) && staende.at(-1) !== t) staende.push(t); }).observe(document.body, { subtree: true, childList: true, characterData: true }); PBWorkspace.navigate('settings'); }); };
+    await page.evaluate(() => { new MutationObserver(() => { const t = document.querySelector('#pb-activity:not([hidden]) .pb-activity-text')?.textContent || ''; if (/Noch \d+ von/.test(t) && staende.at(-1) !== t) staende.push(t); }).observe(document.body, { subtree: true, childList: true, characterData: true }); PBWorkspace.navigate('settings'); }); };
   Z.holen = async () => { await page.evaluate(() => { window.holt = PBProVerbund.einmalHolen(); }); await page.locator('dialog[data-pro-einmal] [data-einmal=ja]').click(); };
   Z.fertig = () => page.evaluate(() => window.holt);
   Z.karte = () => page.evaluate(() => { const k = document.querySelector('#pbHolenFertig'); return k && k.offsetParent ? k.querySelector('p').textContent : ''; });
@@ -78,10 +78,10 @@ try {
     await Z.holen(); await page.waitForFunction(() => staende.length > 1);
     ok('A: beim Holen bleibt der Bildschirm an, und der Vordergrund-Dienst läuft', Z.wach.at(-1) === true && Z.dienst.filter(([w]) => w === 'beginnen').length === 1 && Z.dienst.find(([w]) => w === 'beginnen')[1].titel === 'Briefe werden geholt', { w: Z.wach, d: Z.dienst });
     await page.waitForFunction(() => staende.some((t) => / · /.test(t))); if (process.env.BILDER) await page.screenshot({ path: process.env.BILDER + '/holen-laeuft.png' });
-    await Z.fertig(); await page.waitForTimeout(1300); const st = await page.evaluate(() => staende), zahl = st.map((t) => +/noch (\d+) von 10/.exec(t)?.[1]);
+    await Z.fertig(); await page.waitForTimeout(1300); const st = await page.evaluate(() => staende), zahl = st.map((t) => +/Noch (\d+) von 10/.exec(t)?.[1]);
     ok('A: die Zahl läuft rückwärts von 10 bis 1', zahl[0] >= 9 && zahl.at(-1) === 1 && zahl.every((x, i) => !i || x < zahl[i - 1] || x === zahl[i - 1]), st);
-    ok('A: die Restzeit steht erst nach einigen Dateien da', st.every((t) => +/noch (\d+)/.exec(t)[1] <= 5 || !t.includes(' · ')) && st.at(-1).endsWith(' · unter 1 min'), st);
-    ok('A: die Mitteilung zeigt denselben Stand', Z.dienst.some(([w, a]) => w === 'stand' && a.n === 10 && a.i > 0 && /noch \d+ von 10/.test(a.text)), Z.dienst);
+    ok('A: die Restzeit steht erst nach einigen Dateien da', st.every((t) => +/Noch (\d+)/.exec(t)[1] <= 5 || !t.includes(' · ')) && st.at(-1).endsWith(' · unter 1 min'), st);
+    ok('A: die Mitteilung zeigt denselben Stand', Z.dienst.some(([w, a]) => w === 'stand' && a.n === 10 && a.i > 0 && /Noch \d+ von 10/.test(a.text)), Z.dienst);
     ok('A: danach ist der Bildschirm wieder frei und der Dienst beendet', Z.wach.at(-1) === false && Z.dienst.at(-1)[0] === 'ende', { w: Z.wach, d: Z.dienst.at(-1) });
     const k1 = await Z.karte(); ok('A: die Schlussmeldung nennt Zahl, Ort und dass nichts offen ist', k1.includes('Geholt: 10 von 10, aus ' + ANDERER) && k1.includes('Nichts ist offen geblieben.'), k1);
     ok('A: byte-gleiche Dateien werden genannt (ein Eintrag weniger)', k1.includes('1 Datei kam mit genau gleichem Inhalt zweimal') && await page.evaluate(() => CATALOG.length) === 9, k1);
@@ -90,7 +90,7 @@ try {
     await page.waitForTimeout(4500); const spaeter = await Z.karte(); await Z.auf(); const neu = await Z.karte();
     ok('A: sie bleibt stehen, auch nach einem Neustart', spaeter === k1 && neu === k1, { spaeter, neu });
     // zweites Holen, aus der Mitteilung abgebrochen
-    Z.legen(Array.from({ length: 6 }, (_, i) => [`Nachzug-${i}.txt`, Buffer.from('Nachzug ' + i)])); await Z.holen(); await page.waitForFunction(() => staende.some((t) => /noch [45] von 6/.test(t)));
+    Z.legen(Array.from({ length: 6 }, (_, i) => [`Nachzug-${i}.txt`, Buffer.from('Nachzug ' + i)])); await Z.holen(); await page.waitForFunction(() => staende.some((t) => /Noch [45] von 6/.test(t)));
     const id = Z.dienst.filter(([w]) => w === 'beginnen').at(-1)[1].id; await page.evaluate((id) => dienstAbbruch({ id, grund: 'mitteilung' }), id); await Z.fertig(); await page.waitForTimeout(200);
     const rest = Z.liste.size, k2 = await Z.karte();
     ok('A: „Abbrechen“ in der Mitteilung hält an, der Rest bleibt im Tresor und wird genannt', rest > 0 && rest < 6 && k2.includes(`Geholt: ${6 - rest} von 6`) && k2.includes(`Noch offen: ${rest}.`), { rest, k2 });
@@ -102,6 +102,51 @@ try {
     await page.evaluate(() => document.querySelector('#vault-choose').click()); const wahl = await page.locator('.native-vault-where').textContent();
     ok('A: auch in der Auswahl des Speicherorts', wahl.includes(TRAEGER) && !/SD-Karte – /.test(wahl), wahl);
     ok('A: keine Seitenfehler', !Z.fehler.length, Z.fehler); await ctx.close();
+  }
+  /* ---------- D: erst ablegen, dann lesen ---------- */
+  {
+    const pdf = (i) => Buffer.from(`%PDF-1.4\n% erfunden ${i}\n1 0 obj\n<</Type/Catalog/Pages 2 0 R>>\nendobj\n2 0 obj\n<</Type/Pages/Kids[3 0 R 3 0 R]/Count 2>>\nendobj\n3 0 obj\n<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>\nendobj\ntrailer<</Root 1 0 R>>\n%%EOF\n`);
+    const { page, Z, ctx } = await seite({ dateien: Array.from({ length: 6 }, (_, i) => [`Scan-${i}.pdf`, pdf(i)]), langsam: 150 });
+    const vorlesen = () => page.evaluate(() => { window.gelesen = []; window.hoehen = new Set(); window.stapel = 0; window.nebenSah = new Set();
+      window.readContent = async (f) => { const a = PBActivity.start({ label: 'Texterkennung · Lesedurchgang 1' }); gelesen.push([f.name, CATALOG.length, window.PBSammelt === true]); await new Promise((r) => setTimeout(r, 400)); a.finish(); return f.name === 'Scan-5.pdf' ? { text: '', via: 'nur Name/Metadaten' } : { text: 'Erfundener Brieftext ' + f.name + ' Kennwort' + f.name.replace(/\D/g, ''), via: 'Texterkennung' }; };
+      const pr = PBCheck.checkFile; window.geprueft = [];
+      new MutationObserver(() => { const z = document.querySelector('#pb-activity.pb-activity-fest:not([hidden])'); if (z) { hoehen.add(Math.round(z.getBoundingClientRect().height)); const n = z.querySelector('.pb-activity-neben').textContent; if (n) nebenSah.add(n); } }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true }); });
+    await vorlesen(); await Z.holen(); await page.waitForFunction(() => document.querySelector('#pb-activity.pb-activity-fest .pb-activity-stop:not([hidden])'));
+    const knopf = await page.locator('.pb-activity-stop').textContent(); await Z.fertig(); const d1 = await page.evaluate(() => ({ da: CATALOG.length, offen: PBNachlesen.offen(), geprueft: CATALOG.filter((r) => r.pruefung).length }));
+    ok('D: beim Holen wird nur abgelegt, gelesen wird erst danach', d1.da === 6 && d1.offen >= 5 && d1.geprueft <= 1 && await page.evaluate(() => gelesen.every(([, da, holt]) => da === 6 && !holt)), d1);
+    ok('D: der Knopf sagt, was er anhält', knopf === 'Holen anhalten', knopf);
+    await page.waitForFunction(() => gelesen.length >= 2); const k = await Z.karte(); ok('D: die Schlussmeldung steht schon da und nennt das Lesen', k.includes('Geholt: 6 von 6') && /Alle Dateien liegen sicher da\. Die Texte werden noch gelesen: \d offen\./.test(k), k);
+    const beim = await page.evaluate(() => ({ stop: document.querySelector('.pb-activity-stop').textContent, zeile: document.querySelector('.pb-activity-text').textContent, h: [...hoehen], neben: [...nebenSah], ocr: !!document.querySelector('.pb-ocr-status:not([hidden])') }));
+    ok('D: die feste Zeile zählt Briefe, die Texterkennung steht klein dabei, die Höhe bleibt gleich', /^Texte lesen: noch \d von 6/.test(beim.zeile) && beim.neben.includes('Texterkennung · Lesedurchgang 1') && beim.h.length === 1 && !beim.ocr, beim);
+    if (process.env.BILDER) await page.screenshot({ path: process.env.BILDER + '/nachlesen.png' });
+    await page.locator('.pb-activity-stop').click(); await page.waitForFunction(() => !PBNachlesen.laeuft() && !document.querySelector('#pb-activity.pb-activity-fest:not([hidden])')); await page.waitForTimeout(600);
+    const h = await page.evaluate(() => ({ n: gelesen.length, offen: PBNachlesen.offen() })), kh = await Z.karte();
+    ok('D: „Lesen anhalten“ hält nach dem laufenden Brief an und bietet „Weiter lesen“', beim.stop === 'Lesen anhalten' && h.offen > 0 && h.offen < 6 && kh.includes(`Noch nicht gelesen: ${h.offen}.`) && await page.locator('[data-holen=weiter]').isVisible(), { h, kh });
+    await Z.auf(); await vorlesen(); await page.waitForFunction(() => !PBNachlesen.offen() && !PBNachlesen.laeuft(), null, { timeout: 15000 }); await page.waitForTimeout(300);
+    const d2 = await page.evaluate(() => ({ n: gelesen.length, texte: CATALOG.filter((r) => /Kennwort\d/.test(r.snippet)).length, richtig: CATALOG.filter((r) => r.snippet).every((r) => r.snippet.includes(r.name)), geprueft: CATALOG.filter((r) => r.pruefung).length, treffer: search('Kennwort3', null)[0]?.r.name, gespeichert: 0 }));
+    d2.gespeichert = await page.evaluate(async () => (await idbGetAll('catalog')).filter((r) => /Kennwort/.test(r.snippet) && !r.nachlesen).length);
+    ok('D: nach einem Neustart geht es von selbst weiter, nur mit dem Rest', d2.n === h.offen, { d2, h });
+    ok('D: danach trägt jeder Brief seinen eigenen Text, ist geprüft, gespeichert und wird gefunden', d2.texte === 5 && d2.richtig && d2.geprueft === 6 && d2.treffer === 'Scan-3.pdf' && d2.gespeichert === 5, d2);
+    const kf = await Z.karte(); ok('D: was ohne lesbaren Text blieb, steht am Ende da', kf.includes('1 Datei ohne lesbaren Text.') && !kf.includes('noch gelesen'), kf);
+    ok('D: Briefe aus der Familienakte gehen nicht noch einmal durch „Stapel prüfen“', await page.evaluate(async () => (await PBStapel._alle()).length) === 0);
+    // Nach dem Update: Scans ohne Text aus 1.0.80 und schon abgelegte Stapel
+    await page.evaluate(async () => { for (const [i, r] of CATALOG.filter((x) => /Scan-[0-2]/.test(x.name)).entries()) { r.snippet = i ? '' : 'Aufgenommen am 01.11.2026'; r.via = 'nur Name/Metadaten'; r.pruefung = { zeit: 1, funde: [], angaben: [], hinweise: i === 1 ? [] : ['Bild nicht gelesen: Die letzte Texterkennung wurde unterbrochen. Starte sie bei Bedarf erneut'], ungeprueft: true }; await idbPut('catalog', r); }
+      const eigen = { hash: 'e'.repeat(64), name: 'Eigenes-Foto.pdf', path: 'Eigenes-Foto.pdf', ext: 'pdf', type: 'application/pdf', snippet: '', summary: '', tf: {}, vector: [], nameTokens: [], dupes: [], tags: [], date: 1, size: 1 }; await idbPut('catalog', eigen); localStorage.removeItem('pb_nachlesen_alt_v1');
+      const o = indexedDB.open('pb_stapel_v1'); const sdb = await new Promise((r) => { o.onsuccess = () => r(o.result); }); const t = sdb.transaction('stapel', 'readwrite'), s = t.objectStore('stapel'); const plan = { schnitte: {}, gruende: {}, weg: [], teile: [[0], [1]] };
+      const h = CATALOG.filter((x) => /Scan-/.test(x.name)).map((x) => x.hash); s.put({ key: h[0].slice(0, 32), name: 'a.pdf', quelle: 'eingang', status: 'bereit', n: 2, plan, vorschlaege: [], abgelegt: [], bytes: new Uint8Array(1), zeit: 1 }); s.put({ key: h[1].slice(0, 32), name: 'b.pdf', quelle: 'eingang', status: 'wartet', n: 0, bytes: new Uint8Array(1), zeit: 2 });
+      s.put({ key: h[2].slice(0, 32), name: 'c.pdf', quelle: 'tipp', status: 'bereit', n: 2, plan, vorschlaege: [], abgelegt: [], bytes: new Uint8Array(1), zeit: 3 }); await new Promise((r) => { t.oncomplete = r; }); sdb.close(); });
+    await Z.auf(); await vorlesen(); await page.waitForFunction(() => gelesen.length >= 2 && !PBNachlesen.offen() && !PBNachlesen.laeuft(), null, { timeout: 12000 }).catch(() => {}); await page.waitForTimeout(300);
+    const alt = await page.evaluate(() => ({ gelesen: gelesen.map(([x]) => x).sort(), gesperrt: CATALOG.filter((r) => (r.pruefung?.hinweise || []).some((x) => /unterbrochen/.test(x))).map((r) => r.name) }));
+    ok('D: Scans aus dem Tresor, die 1.0.80 ohne Text aufgenommen hat, werden einmal von selbst nachgelesen, Eigenes nicht', alt.gelesen.filter((x) => /Scan-[0-2]/.test(x)).length === 2 && !alt.gelesen.includes('Eigenes-Foto.pdf') && !alt.gesperrt.length, alt);
+    await Z.auf(); await vorlesen(); await page.waitForTimeout(3500); ok('D: das geschieht nur einmal, nicht bei jedem Start', await page.evaluate(() => gelesen.length) === 0);
+    const chip = page.locator('#pbStapelMeldung'), c1 = await chip.textContent(), da = await page.evaluate(() => CATALOG.length), karteWeg = await page.evaluate(() => document.querySelector('[data-st-weg]')?.textContent);
+    ok('D: Stapel, deren Brief schon abgelegt ist, gelten nicht als „bereit zum Prüfen“; ein selbst gewählter Stapel schon', c1 === '2 Briefe bereit zum Prüfen' && karteWeg === '2 Stapel sind schon abgelegt · Entfernen', { c1, karteWeg });
+    await page.evaluate(() => document.querySelector('[data-st-weg]').click()); await page.waitForFunction(() => document.querySelector('[data-st-weg]').hidden);
+    ok('D: „Entfernen“ nimmt nur die wartenden Stapel weg, Einträge und Originale bleiben', await page.evaluate(async () => (await PBStapel._alle()).map((s) => s.name).join()) === 'c.pdf' && await page.evaluate(() => CATALOG.length) === da && await page.evaluate(async () => !!(await resolveFile(CATALOG.find((x) => /Scan-/.test(x.name))))));
+    // Eine Datei, an der die App immer wieder stirbt, hält die übrigen nicht auf
+    await page.evaluate(async () => { const r = CATALOG.find((x) => x.name === 'Scan-1.pdf'); r.snippet = ''; r.nachlesen = 3; delete r.pruefung; await idbPut('catalog', r); gelesen = []; await PBNachlesen.lesen(); });
+    ok('D: nach zwei gescheiterten Versuchen wird eine Datei übersprungen', await page.evaluate(() => gelesen.length === 0 && PBNachlesen.offen() === 0));
+    ok('D: keine Seitenfehler', !Z.fehler.length, Z.fehler); await ctx.close();
   }
   /* ---------- B: ohne Android-Brücke (Windows, Browser): Wake Lock der Seite ---------- */
   {

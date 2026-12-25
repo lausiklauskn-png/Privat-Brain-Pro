@@ -7,9 +7,9 @@ import { execFileSync } from 'node:child_process';
 
 const H = 'native-holen.js', V = 'native-pro-verbund.js', I = 'index.html', A = 'native-vault.js';
 const FAELLE = [
-  { name: 'Bildschirm bleibt nicht wach (alter Stand)', datei: H, alt: 'void wach(true);', neu: '', zeile: 'A: beim Holen bleibt' },
-  { name: 'Kein Vordergrund-Dienst (alter Stand)', datei: H, alt: "window.ProHintergrund?.beginnen({ art: 'holen'", neu: "null && ({ art: 'holen'", zeile: 'A: beim Holen bleibt' },
-  { name: 'Bildschirm bleibt danach an', datei: H, alt: 'vorbei = true; void wach(false);', neu: 'vorbei = true;', zeile: 'A: danach ist' },
+  { name: 'Bildschirm bleibt nicht wach (alter Stand)', datei: H, alt: 'if (bildschirm) void wach(true);', neu: '', zeile: 'A: beim Holen bleibt' },
+  { name: 'Kein Vordergrund-Dienst (alter Stand)', datei: H, alt: 'window.ProHintergrund?.beginnen({ art,', neu: 'null && ({ art,', zeile: 'A: beim Holen bleibt' },
+  { name: 'Bildschirm bleibt danach an', datei: H, alt: 'vorbei = true; if (bildschirm) void wach(false);', neu: 'vorbei = true;', zeile: 'A: danach ist' },
   { name: 'Dienst läuft weiter', datei: H, alt: 'void dienst.then((a) => a?.ende()); }', neu: '}', zeile: 'A: danach ist' },
   { name: 'Zählt vorwärts', datei: H, alt: 'const satz = () => text(gesamt - da,', neu: 'const satz = () => text(da,', zeile: 'A: die Zahl läuft' },
   { name: 'Restzeit sofort', datei: H, alt: 'da < MIN_DATEIEN || zuletzt - start < MIN_MS', neu: 'da < 0', zeile: 'A: die Restzeit' },
@@ -27,6 +27,20 @@ const FAELLE = [
   { name: 'Abschrift derselben Mail doppelt', datei: I, alt: 'return id && id===msg.messageId ? key : dateiHash;', neu: 'return dateiHash;', zeile: 'C: dieselbe Mail in zwei' },
   { name: 'Alte Einträge ohne Prüfsumme übersehen', datei: I, alt: '"":da.localSource?.originalHash);', neu: '"":"");', zeile: 'C: neben Einträgen' },
   { name: 'Postfach-Mail doppelt', datei: I, alt: 'if(!andere || andere===dateiHash) return key;', neu: 'if(andere===dateiHash) return key;', zeile: 'C: die .eml einer Mail' },
+  { name: 'Liest schon beim Holen (alter Stand)', datei: I, alt: 'const spaeter = !!(window.PBSammelt', neu: 'const spaeter = false && !!(window.PBSammelt', zeile: 'D: beim Holen wird nur abgelegt' },
+  { name: 'Prüft schon beim Holen (alter Stand)', datei: 'native-check.js', alt: '&& !rec.pruefung && !rec.nachlesen)', neu: '&& !rec.pruefung)', zeile: 'D: beim Holen wird nur abgelegt' },
+  { name: 'Zeile wechselt auf die Texterkennung (alter Stand)', datei: 'native-activity.js', alt: 'alle.filter(j => j.vorrang).at(-1) || alle.at(-1)', neu: 'alle.at(-1)', zeile: 'D: die feste Zeile' },
+  { name: 'Zweite Zeile der Texterkennung kommt dazu (alter Stand)', datei: 'native-activity.js', alt: "rowNeben.hidden = !fest;", neu: "rowNeben.hidden = !klein;", zeile: 'D: die feste Zeile' },
+  { name: 'Lesen lässt sich nicht anhalten', datei: 'native-nachlesen.js', alt: 'halt = true; melden();', neu: 'melden();', zeile: 'D: „Lesen anhalten“' },
+  { name: 'Nach dem Neustart geht es nicht weiter', datei: 'native-nachlesen.js', alt: 'if (offen().length) void lesen();', neu: '', zeile: 'D: nach einem Neustart' },
+  { name: 'Marke bleibt gespeichert', datei: 'native-nachlesen.js', alt: 'delete rec.nachlesen; await idbPutDa(rec);', neu: 'delete rec.nachlesen;', zeile: 'D: danach trägt' },
+  { name: 'Ohne Text verschwiegen', datei: 'native-nachlesen.js', alt: 'e.ohneText++;', neu: ';', zeile: 'D: was ohne lesbaren' },
+  { name: 'Briefe der Akte noch einmal durch den Stapel (alter Stand)', datei: V, alt: "||['familienakte','private-akte'].includes(m.quelle)", neu: '', zeile: 'D: Briefe aus der Familienakte' },
+  { name: 'Alte Scans ohne Text bleiben liegen', datei: 'native-nachlesen.js', alt: 'await altesVormerken().catch(() => {});', neu: '', zeile: 'D: Scans aus dem Tresor' },
+  { name: 'Alles Alte bei jedem Start noch einmal', datei: 'native-nachlesen.js', alt: "localStorage.setItem(ALT, '1');", neu: '', zeile: 'D: das geschieht nur einmal' },
+  { name: 'Abgelegte Stapel bleiben bereit zum Prüfen (alter Stand)', datei: 'native-stapel.js', alt: 'return kandidaten.filter((s) => da.has(s.key));', neu: 'return [];', zeile: 'D: Stapel, deren Brief' },
+  { name: 'Auch selbst gewählte Stapel gelten als abgelegt', datei: 'native-stapel.js', alt: "s.quelle !== 'tipp' && s.status", neu: 's.status', zeile: 'D: Stapel, deren Brief' },
+  { name: 'Kein Versuchszähler', datei: 'native-nachlesen.js', alt: 'if (versuch <= VERSUCHE)', neu: 'if (true)', zeile: 'D: nach zwei' },
   { name: 'USB-Platte heißt SD-Karte (alter Stand)', datei: A, alt: "(state.location !== 'device' && state.datentraeger) || ", neu: '', zeile: 'A: der Datenträger heißt' },
   { name: 'Auswahl nennt SD-Karte (alter Stand)', datei: A, alt: "(v.label || t('sdcard'))", neu: "t('sdcard') + ' – ' + v.label", zeile: 'A: auch in der Auswahl' },
 ];

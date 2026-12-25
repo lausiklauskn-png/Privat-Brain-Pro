@@ -8,7 +8,7 @@
   };
   const waiting = () => words[String(document.documentElement.lang || 'de').slice(0, 2)] || words.de;
   const jobs = new Map(), targets = new WeakMap();
-  let next = 0, row = null, rowText = null, rowPct = null, rowBar = null;
+  let next = 0, row = null, rowText = null, rowPct = null, rowBar = null, rowNeben = null, rowStop = null;
   function dots() {
     const icon = document.createElement('span'); icon.className = 'pb-activity-dots'; icon.setAttribute('aria-hidden', 'true');
     for (let i = 0; i < 3; i++) icon.append(document.createElement('i'));
@@ -27,7 +27,9 @@
     return document.querySelector('.wrap') || document.body || document.documentElement;
   }
   function render() {
-    const job = [...jobs.values()].at(-1);
+    // Eine Zeile mit Vorrang (Holen, Nachlesen) bleibt stehen; was sonst gerade läuft, steht klein in ihrer zweiten Zeile. Ihre Höhe
+    // ändert sich dabei nicht (Gerätebefund 25.12.2026: Text und Knopf kamen und gingen, das Fenster hüpfte).
+    const alle = [...jobs.values()], job = alle.filter(j => j.vorrang).at(-1) || alle.at(-1), fest = Boolean(job?.vorrang);
     document.documentElement.classList.toggle('pb-arbeitet', jobs.size > 0);   // Mauszeiger als Rad (Klaus 24.12.2026), activity-layout.css
     if (!row) {
       row = document.createElement('div'); row.id = 'pb-activity'; row.className = 'pb-activity'; row.hidden = true;
@@ -35,7 +37,10 @@
       rowText = document.createElement('span'); rowText.className = 'pb-activity-text';
       rowPct = document.createElement('span'); rowPct.className = 'pb-activity-pct'; rowPct.hidden = true;
       rowBar = document.createElement('span'); rowBar.className = 'pb-activity-bar'; rowBar.hidden = true; rowBar.append(document.createElement('i'));
-      row.append(dots(), rowText, rowPct, rowBar);
+      rowNeben = document.createElement('small'); rowNeben.className = 'pb-activity-neben'; rowNeben.hidden = true; rowNeben.setAttribute('aria-hidden', 'true');
+      rowStop = document.createElement('button'); rowStop.type = 'button'; rowStop.className = 'ghost pb-activity-stop'; rowStop.hidden = true;
+      rowStop.addEventListener('click', () => { const j = [...jobs.values()].filter(x => x.vorrang).at(-1); if (j?.stop) { rowStop.disabled = true; j.stop.tun(); } });
+      row.append(dots(), rowText, rowPct, rowBar, rowNeben, rowStop);
     }
     if (!job) {
       if (!row.hidden) row.hidden = true;
@@ -52,6 +57,12 @@
     const has = Number.isFinite(pct); pct = has ? Math.max(0, Math.min(100, Math.round(pct))) : 0;
     if (rowPct.hidden === has) { rowPct.hidden = !has; rowBar.hidden = !has; }
     if (has) { const p = pct + ' %'; if (rowPct.textContent !== p) rowPct.textContent = p; rowBar.firstChild.style.width = pct + '%'; }
+    setClass(row, 'pb-activity-fest', fest);
+    const neben = fest ? alle.filter(j => !j.vorrang).at(-1) : null, klein = neben ? label(neben) : '';
+    if (rowNeben.hidden === fest) rowNeben.hidden = !fest; if (rowNeben.textContent !== klein) rowNeben.textContent = klein;
+    const stop = fest && job.stop ? (typeof job.stop.label === 'function' ? job.stop.label() : job.stop.label) : '';
+    if (rowStop.hidden === Boolean(stop)) rowStop.hidden = !stop; if (rowStop.textContent !== stop) rowStop.textContent = stop;
+    if (row.dataset.job !== String(job.id)) { row.dataset.job = String(job.id); rowStop.disabled = false; }
     if (row.hidden) row.hidden = false;
   }
   function paint() {
@@ -70,7 +81,7 @@
   }
   function start(options = {}) {
     const target = options.target?.nodeType === 1 ? options.target : null;
-    const job = {id: ++next, label: options.label, percent: options.percent, target}; jobs.set(job.id, job);
+    const job = {id: ++next, label: options.label, percent: options.percent, vorrang: Boolean(options.vorrang), stop: options.stop || null, target}; jobs.set(job.id, job);
     if (target) {
       let state = targets.get(target);
       if (!state) {
@@ -106,7 +117,7 @@
     try { await token.ready; return await work(); }
     finally { token.finish(); }
   }
-  window.PBActivity = Object.freeze({start, run});
+  window.PBActivity = Object.freeze({start, run, fest: () => [...jobs.values()].some(j => j.vorrang)});
 
   // Klaus 15.11.2026: „Überall, wo es zu Ladeverzögerungen kommt, muss man sehen, dass gerade geladen wird.“
   // Jeder Aufruf ans Gerät (Android/Windows), der länger als 0,3 Sekunden dauert (bis 1.0.79: eine halbe), zeigt die kreisenden Punkte.

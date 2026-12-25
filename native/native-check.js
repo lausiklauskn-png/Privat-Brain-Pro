@@ -239,7 +239,7 @@
       const result = await originalSign.apply(this, arguments);
       try {
         const rec = result?.rec || CATALOG.find(r => r.hash === result?.hash);
-        if (rec && !rec.mail && !rec.pruefung) await checkFile(file, rec, {reindex:false});
+        if (rec && !rec.mail && !rec.pruefung && !rec.nachlesen) await checkFile(file, rec, {reindex:false});
       } catch { /* the import itself must not fail because of the check */ }
       return result;
     };

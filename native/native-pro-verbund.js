@@ -123,7 +123,7 @@ async function receiveEinmal(vaultId){
  // 5. Eine Datei nach der anderen: lesen, speichern, quittieren
  const offen=[],sammlung={abbruch:false,nr:0,gesamt:holen.length,fertigSortiert:false},abbrechen=()=>{sammlung.abbruch=true;};
  const hole=holen.length?window.PBHolen?.beginnen({gesamt:holen.length,abbrechen}):null;
- const lauf=holen.length?window.PBActivity?.start({label:()=>hole?hole.text():'',percent:()=>sammlung.nr/holen.length*100}):null;
+ const lauf=holen.length?window.PBActivity?.start({vorrang:true,label:()=>hole?hole.text():'',percent:()=>sammlung.nr/holen.length*100,stop:{label:()=>window.PBHolen.wort('anhaltenHolen'),tun:abbrechen}}):null;
  window.addEventListener('pb-import-abbrechen',abbrechen);if(holen.length)window.PBSammelt=true; // Listen zeichnet erst sammlungFertig
  let gezeigt=0;
  try{for(let n=0;n<holen.length;n++){
@@ -131,12 +131,12 @@ async function receiveEinmal(vaultId){
   const {item,m,s,wer}=holen[n];sammlung.nr=n;if(performance.now()-gezeigt>300){gezeigt=performance.now();lauf?.update({});}
   try{
    const r=await reserve('eingang',z.kennung,m);await active(z.kennung);
-   const file=await nativeFile(z,item,m),vorgelesen=s?K.vorlageAus(s,wer):null;sammlung.fertigSortiert=!!K?.vomOrganizer(m);
+   const file=await nativeFile(z,item,m),vorgelesen=s?K.vorlageAus(s,wer):null;sammlung.fertigSortiert=!!K?.vomOrganizer(m)||['familienakte','private-akte'].includes(m.quelle); // Briefe aus einer Akte sind schon getrennt: nicht noch einmal durch „Stapel prüfen“
    const accepted=await signBatch([{file,path:m.name,dirId:null,...(vorgelesen?{vorgelesen}:{})}],{durable:true,sammlung});
    if(accepted?.length!==1||accepted[0].index!==0||accepted[0].sha256!==m.sha256){if(sammlung.abbruch&&!accepted?.length){e.rest=holen.length-n;for(const x of holen.slice(n))offen.push(x.m);break;}throw Error(t(20));}
    await change(r.id,old=>{if(!old||JSON.stringify(old.vertrag)!==JSON.stringify(m))throw Error(t(23));return{...old,hashes:accepted[0].hashes,stand:'gespeichert'};});
    await quittieren(z,item,m);e.imported++;istDa(m,accepted[0].hashes);if(vorgelesen)e.organizer++;
-   if(ohneLesbarenText(katalogEintrag(accepted[0].hashes[0])))e.ohneText++;
+   const eintrag=katalogEintrag(accepted[0].hashes[0]);if(!eintrag?.nachlesen&&ohneLesbarenText(eintrag))e.ohneText++;
   }catch{e.failed++;offen.push(m);}
   hole?.fertig(n+1);
   if((n+1)%ZWISCHENSTAND===0&&n+1<holen.length&&typeof sammlungFertig==='function')sammlungFertig(false);

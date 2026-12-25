@@ -68,10 +68,12 @@
   }
 
   // Beim Laden der Seite: eine frühere Seite (neu geladen) kann kein Ende mehr melden.
-  try { const p = plugin(); if (p?.aufraeumen) p.aufraeumen().catch(() => {}); zuhoeren(p); } catch { /* ohne Brücke */ }
+  // In einem Rahmen nie: das nähme der Hauptseite (oder einem anderen Rahmen) ihre laufende Aufgabe weg. Der Rahmen meldet seine eigenen
+  // beim Verlassen selbst ab. Mehrere Seiten der App dürfen zugleich Aufgaben haben: eine Mitteilung, ein Wake Lock, bis die letzte endet.
+  try { const p = plugin(); if (window.top === window) { if (p?.aufraeumen) p.aufraeumen().catch(() => {}); } else window.addEventListener('pagehide', () => { for (const a of [...laufend.values()]) a.ende(); }); zuhoeren(p); } catch { /* ohne Brücke */ }
 
   async function beginnen({ art = 'arbeit', titel = '', text = '' } = {}) {
-    const p = plugin(), id = art + '-' + Date.now().toString(36) + '-' + (++zaehler);
+    const p = plugin(), id = art + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7) + '-' + (++zaehler);
     const abbruch = new AbortController();
     let letzte = 0, offen = null, beendet = false;
     const a = {

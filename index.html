@@ -962,7 +962,7 @@ async function embedBackfill(){
   const emb = embedder(); if(!emb) return;
   // Läuft schon ein Durchgang, danach noch einmal nachsehen: sonst blieb neu Hinzugekommenes ohne Bedeutung (Fund 1.0.80).
   if(EMBED.backfilling){ EMBED.nochmal=true; return; }
-  const todo = CATALOG.filter(r=>!r.evec && (r.snippet||r.name));
+  const todo = CATALOG.filter(r=>!r.evec && (r.snippet||r.name) && !(r.nachlesen && !r.snippet));   // was gerade erst gelesen wird, kommt danach dran
   if(!todo.length) return;
   EMBED.backfilling=true; EMBED.nochmal=false; renderEmbFlag();
   // Treffer nur neu zeichnen, wo jemand gerade nach Bedeutung sucht (vorher je 16 Einträge die ganze Liste, auch unsichtbar).
@@ -1452,7 +1452,7 @@ function summarize(text){
 let signing = false, cancelReq = false;
 let KI_LAUF = null;   // der Halt des laufenden Einlese-Laufs (KiReinigung.reiniger)
 
-async function readContent(file, buf){
+async function readContent(file, buf, ki){   // ki: Halt eines eigenen Laufs (native-nachlesen.js)
   const e = extOf(file.name);
   const u8 = new Uint8Array(buf);
   try{
@@ -1461,7 +1461,7 @@ async function readContent(file, buf){
       // Kein lesbarer Text lokal? -> optional Mistral OCR (EU), wenn Schlüssel gesetzt (auch PDFs)
       if((!text || text.replace(/\s/g,"").length < 20) && AI.key && AI.provider==="mistral"){
         try{
-          const o = await mistralOcrPdf(u8, file.name, KI_LAUF || KiReinigung.reiniger());
+          const o = await mistralOcrPdf(u8, file.name, ki || KI_LAUF || KiReinigung.reiniger());
           if(o && o.text.replace(/\s/g,"").length>=12) return {text: cleanText(o.text), via:"Mistral OCR (EU)", kiEntfernt: o.liste};
         }catch(err){ diag("✗ Mistral OCR (PDF): "+file.name+" — "+(err&&err.message||err)); }
       }
@@ -1515,8 +1515,11 @@ async function signFile(entryFile, path, dirId, vor){ // vor: was der Datei-Orga
   window.PBImportStep?.(0.45, 1);
   // Organizer-Eingang (Klaus 21.12.2026): hat der Datei-Organizer den Text schon gelesen, wird er übernommen – keine zweite Texterkennung.
   const vorText = vor && typeof vor.text==="string" && vor.text.trim() ? vor.text : null;
+  // Beim Holen vieler Dateien (1.0.81): PDFs und Bilder erst sicher ablegen; Text und Prüfung holt native-nachlesen.js danach nach.
+  const spaeter = !!(window.PBSammelt && window.PBNachlesen) && (extOf(file.name)==="pdf" || file.type==="application/pdf" || IMG_EXT.has(extOf(file.name)) || (file.type||"").startsWith("image/"));
   const {text, via, needsCap, kiEntfernt} = vorText!==null
     ? {text:vorText, via:"Datei-Organizer (Text übernommen)", needsCap:((file.type||"").startsWith("image/")||IMG_EXT.has(extOf(file.name))) && (localStorage.getItem("pb_caption_on")==="1"||localStorage.getItem("pb_caption_eu")==="1"), kiEntfernt:null}
+    : spaeter ? {text:"", via:"nur Name/Metadaten"}
     : await readContent(file, buf);
   window.PBImportStep?.(0.85, 2);
   const toks = tokens((file.name+" ").repeat(2) + " " + text); // Name doppelt gewichten
@@ -1534,6 +1537,7 @@ async function signFile(entryFile, path, dirId, vor){ // vor: was der Datei-Orga
     tags: [],
     needsCap: !!needsCap,
   };
+  if(spaeter) rec.nachlesen=1;
   if(kiEntfernt && kiEntfernt.length) KiReinigung.vermerken(rec, kiEntfernt, "Mistral OCR");
   if(vor){ try{ (await import("./assets/organizer-eingang.js")).anwenden(rec, vor, false); }catch(e){ diag("Organizer-Angaben nicht übernommen: "+(e&&e.message||e)); } }
   // Bild-Vorschau (Klaus 2026-07-17): kleines Raster-Bild immer; mittlere Vorschau nur für
@@ -1640,7 +1644,7 @@ async function signBatchRun(items, options, rows){
   cancelReq=false;
   KI_LAUF = KiReinigung.reiniger();   // Reinigung vor der KI: einmal anhalten je Einlese-Lauf
   const prog=$("#prog"), fill=$("#barFill"), cur=$("#progCur"), cnt=$("#progCount");
-  prog.classList.add("on");
+  if(!sammlung) prog.classList.add("on");   // beim Holen zählt die eine feste Zeile oben (PBActivity)
   let done=sammlung?sammlung.nr:0, skipped=0, added=0, failed=0; const total=sammlung?sammlung.gesamt:items.length;
   const filed=[]; // Klaus 2026-10-22: afterwards say where each file went (E-Mails, Dokumente, Fotos, Notizen)
   // Klaus 2026-10-21: der Balken sprang erst am Ende einer Datei. Kopie und Lesen melden jetzt
@@ -1725,7 +1729,7 @@ async function signBatchRun(items, options, rows){
 // Nach einer Sammlung (und zwischendurch): Suche, Listen und Nachläufe einmal für alle.
 function sammlungFertig(schluss=true){
   rebuildIndex(); refreshAll(); window.PBWorkspace?.refresh(); window.dispatchEvent(new Event("pb-originals-change"));
-  if(schluss){ embedBackfill(); captionBackfill(); thumbBackfill(); setTimeout(()=>{ if(!signing) $("#prog").classList.remove("on"); }, 900); }
+  if(schluss){ embedBackfill(); captionBackfill(); thumbBackfill(); void window.PBNachlesen?.lesen(); setTimeout(()=>{ if(!signing) $("#prog").classList.remove("on"); }, 900); }
 }
 
 /* ============================================================================

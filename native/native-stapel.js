@@ -147,7 +147,23 @@ function briefVorschlag(text, name) {
 const zustand = { laeuft: false, text: '', i: 0, n: 0, angehalten: false, abbruch: null };
 const hoerer = new Set();
 const sagen = () => { for (const h of hoerer) try { h(); } catch {} window.dispatchEvent(new CustomEvent('pb:stapel', { detail: { ...zustand, abbruch: undefined } })); };
-async function bereiteBriefe() { const a = await alleStapel(); return a.filter((s) => s.status === 'bereit').reduce((n, s) => n + s.plan.teile.filter((_, j) => !(s.abgelegt || []).includes(j)).length, 0); }
+/** Stapel, die nicht mehr gebraucht werden (1.0.81): bis 1.0.80 gingen Briefe aus der Familienakte, der Privaten Akte und vom Organizer noch
+ *  einmal hier durch, obwohl sie schon getrennt und als Eintrag da sind. Beweis ist die Quittung des Pro-Tresors mit derselben Prüfsumme. */
+async function schonAbgelegt(liste) {
+  const kandidaten = liste.filter((s) => s.quelle !== 'tipp' && s.status !== 'erledigt' && !(s.abgelegt || []).length); if (!kandidaten.length) return [];
+  const quittungen = await window.PBProVerbund?.receipts?.().catch(() => []) || [], da = new Set();
+  for (const r of quittungen) if (r.kind === 'eingang' && r.stand === 'gespeichert' && (['familienakte', 'private-akte'].includes(r.vertrag.quelle) || String(r.vertrag.bezug || '').startsWith('organizer-'))
+    && CATALOG.some((x) => x.hash === r.vertrag.sha256)) da.add(r.vertrag.sha256.slice(0, 32));
+  return kandidaten.filter((s) => da.has(s.key));
+}
+async function offeneStapel() { const a = await alleStapel(), weg = new Set((await schonAbgelegt(a)).map((s) => s.key)); return a.filter((s) => !weg.has(s.key)); }
+const ueberzaehlige = async () => schonAbgelegt(await alleStapel());
+async function ueberzaehligeEntfernen() {
+  const weg = await ueberzaehlige(); for (const s of weg) await stapelLoeschen(s.key, Number(s.n) || 0);
+  melden(weg.length === 1 ? '1 Stapel entfernt. Der Brief und sein Original bleiben.' : `${weg.length} Stapel entfernt. Die Briefe und ihre Originale bleiben.`); sagen(); return weg.length;
+}
+const wegWort = (n) => (n === 1 ? '1 Stapel ist schon abgelegt · Entfernen' : `${n} Stapel sind schon abgelegt · Entfernen`);
+async function bereiteBriefe() { const a = await offeneStapel(); return a.filter((s) => s.status === 'bereit').reduce((n, s) => n + s.plan.teile.filter((_, j) => !(s.abgelegt || []).includes(j)).length, 0); }
 
 /** Dateien zum Prüfen vormerken. quelle „tipp“ = immer zeigen; „eingang“ = nur, wenn es nach mehreren Briefen aussieht. */
 async function hinzufuegen(dateien, quelle = 'tipp') {
@@ -170,7 +186,7 @@ async function laufen() {
   const lauf = window.PBActivity?.start({ label: () => 'Stapel prüfen · ' + zustand.text });
   try {
     for (;;) {
-      const offen = (await alleStapel()).filter((s) => s.status === 'wartet' || s.status === 'liest');
+      const offen = (await offeneStapel()).filter((s) => s.status === 'wartet' || s.status === 'liest');
       if (!offen.length) break;
       const st = offen[0]; st.status = 'liest'; await stapelSchreiben(st);
       const nr = (await alleStapel()).filter((s) => s.status !== 'erledigt').indexOf(st) + 1;
@@ -196,7 +212,7 @@ function abbrechen() { zustand.abbruch?.abort(); }
 /* ---------- Prüffenster: 1 Trennen (Scrollband) · 2 Einordnen · 3 Ablegen ---------- */
 let fenster = null;
 async function pruefen() {
-  const liste = (await alleStapel()).filter((s) => s.status === 'bereit');
+  const liste = (await offeneStapel()).filter((s) => s.status === 'bereit');
   if (!liste.length) { melden('Kein Stapel bereit zum Prüfen.'); return; }
   const ansicht = { liste, k: 0, schritt: 'trennen', seiten: [], schnitte: new Map(), weg: new Map(), kopie: false, offenWort: null, offenText: new Set() };
   fenster?.remove();
@@ -449,24 +465,27 @@ function karte() {
   const abb = $('button', 'ghost', 'Abbrechen'); abb.type = 'button'; abb.dataset.stAbbrechen = ''; abb.onclick = abbrechen;
   const fort = $('button', 'ghost', 'Fortsetzen'); fort.type = 'button'; fort.dataset.stFortsetzen = ''; fort.onclick = () => laufen();
   const bereit = $('button', 'primary', ''); bereit.type = 'button'; bereit.dataset.stBereit = ''; bereit.onclick = () => pruefen();
-  ak.append(abb, fort, bereit);
+  const raus = $('button', 'ghost', ''); raus.type = 'button'; raus.hidden = true; raus.dataset.stWeg = ''; raus.onclick = () => ueberzaehligeEntfernen();
+  ak.append(abb, fort, bereit, raus);
   k.append(h, zeile, st, bar, ak);
   (host.querySelector('#drop') || host).after(k);
   const neu = async () => {
-    const n = await bereiteBriefe().catch(() => 0), offen = (await alleStapel().catch(() => [])).some((s) => s.status === 'wartet' || s.status === 'liest');
+    const n = await bereiteBriefe().catch(() => 0), weg = await ueberzaehlige().catch(() => []), offen = (await offeneStapel().catch(() => [])).some((s) => s.status === 'wartet' || s.status === 'liest');
     st.textContent = zustand.text || (n ? '' : offen ? 'Angehalten – „Fortsetzen“ macht dort weiter.' : '');
     bar.hidden = !zustand.laeuft; fuell.style.width = zustand.n ? (zustand.i / zustand.n * 100).toFixed(1) + '%' : '0%';
     abb.hidden = !zustand.laeuft; fort.hidden = zustand.laeuft || !offen;
     bereit.hidden = !n || zustand.laeuft && !n; bereit.textContent = `${n} ${n === 1 ? 'Brief' : 'Briefe'} bereit zum Prüfen`;
-    chip(n);
+    raus.hidden = !weg.length; raus.textContent = wegWort(weg.length);
+    chip(n, weg.length);
   };
   hoerer.add(() => { void neu(); }); void neu();
 }
-function chip(n) {
+function chip(n, weg = 0) {
   let c = document.getElementById('pbStapelMeldung');
-  if (!n || fenster) { c?.remove(); return; }
-  if (!c) { c = $('button', 'pb-stapel-meldung'); c.id = 'pbStapelMeldung'; c.type = 'button'; c.onclick = () => pruefen(); document.body.append(c); }
-  c.textContent = `${n} ${n === 1 ? 'Brief' : 'Briefe'} bereit zum Prüfen`;
+  if (!(n || weg) || fenster) { c?.remove(); return; }
+  if (!c) { c = $('button', 'pb-stapel-meldung'); c.id = 'pbStapelMeldung'; c.type = 'button'; document.body.append(c); }
+  c.onclick = () => (n ? pruefen() : ueberzaehligeEntfernen());
+  c.textContent = n ? `${n} ${n === 1 ? 'Brief' : 'Briefe'} bereit zum Prüfen` : wegWort(weg);
 }
 /** Mehrseitige PDFs, die über die vorhandenen Wege hereinkommen (Hinzufügen, Teilen, Eingang, Mail-Anhang), werden mitgeprüft. */
 function anschliessen() {
