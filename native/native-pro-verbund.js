@@ -31,6 +31,17 @@ const EIN={
  ru:{knopf:'Настроить сейф – только выбрать хранилище …',info:'Выберите хранилище (устройство или SD-карта). Private Brain Pro найдёт там сейф или создаст главную папку. Один пароль для сейфа и хранилища.',fertig:'Сейф настроен: ',TRESOR_ORDNER_UNTERORDNER:'Это папка внутри сейфа. Выберите само хранилище. Ничего не изменено.',TRESOR_ORDNER_MEHRERE:'В этом хранилище несколько сейфов. Выберите нужную папку сейфа. Ничего не изменено.',TRESOR_NAME_BELEGT:'Папка с этим именем уже есть и не пуста. Выберите другое имя. Ничего не изменено.',VAULT_ANDERER_ORT:'Хранилище Private Brain Pro уже настроено в другом месте и не переносится молча. Ничего не изменено.',VAULT_FOLDER_IN_USE:'В сейфе есть папка «Private Brain» с чужими файлами. Ничего не изменено.',TRESOR_ORDNER_FREMDER_TRESOR:'«Private Brain» в этом сейфе не принадлежит Private Brain Pro. Ничего не изменено.',TRESOR_ABLAGE_PASSWORT_ANDERS:'Пароль открывает сейф, но не хранилище «Private Brain» в нём. Ничего не изменено.'},
  pl:{knopf:'Skonfiguruj sejf – wybierz tylko pamięć …',info:'Wybierz pamięć (urządzenie lub kartę SD). Private Brain Pro znajdzie tam sejf albo utworzy folder główny. Jedno hasło dla sejfu i miejsca zapisu.',fertig:'Sejf skonfigurowany: ',TRESOR_ORDNER_UNTERORDNER:'To folder wewnątrz sejfu. Wybierz samą pamięć. Nic nie zmieniono.',TRESOR_ORDNER_MEHRERE:'W tej pamięci jest kilka sejfów. Wybierz właściwy folder sejfu. Nic nie zmieniono.',TRESOR_NAME_BELEGT:'Folder o tej nazwie już istnieje i nie jest pusty. Wybierz inną nazwę. Nic nie zmieniono.',VAULT_ANDERER_ORT:'Miejsce zapisu Private Brain Pro jest już skonfigurowane gdzie indziej i nie przenosi się po cichu. Nic nie zmieniono.',VAULT_FOLDER_IN_USE:'W sejfie jest folder „Private Brain” z obcymi plikami. Nic nie zmieniono.',TRESOR_ORDNER_FREMDER_TRESOR:'„Private Brain” w tym sejfie nie należy do Private Brain Pro. Nic nie zmieniono.',TRESOR_ABLAGE_PASSWORT_ANDERS:'Hasło otwiera sejf, ale nie miejsce „Private Brain” w nim. Nic nie zmieniono.'}
 };
+/* „Briefe aus der Familienakte holen“ (1.0.80, Klaus 24.12.2026 über HS-WPP: 557 Briefe lagen in einem zweiten Tresor auf derselben Karte).
+   Gleiche Worte wie in der Privaten Akte. Der andere Tresor ist nur für dieses eine Holen offen: Ort, Passwort und Freigabe werden nicht
+   gemerkt, die feste Verbindung bleibt; abgehakt wird dort, danach wird er geschlossen. „Nichts da“ nennt immer den Ort. */
+const EINMAL={
+ de:{knopf:'Briefe aus der Familienakte holen',satz:'Wähle den Ordner, in dem deine Familienakte liegt.',mehr:'Einmal aus einem anderen Tresor holen …',keinFach:'In diesem Tresor hat noch keine App etwas für Private Brain Pro abgelegt. Benutzt die Familienakte einen anderen?',nichts:'Nichts Neues für Private Brain Pro.',ort:'Verbunden mit {o}.',einmalOrt:'{o}: geöffnet, nur für dieses Mal.',fern:'Der Pro-Tresor ist gerade nicht erreichbar, zum Beispiel weil die Karte nicht steckt.',gefunden1:'1 Brief gefunden',gefunden:'{n} Briefe gefunden',in:'In {o}. Deine feste Verbindung bleibt. Der andere Tresor wird danach wieder geschlossen, sein Passwort wird nicht gemerkt.',holen:'Holen',abbrechen:'Abbrechen',KEINER:'In „{o}“ liegt keine Familienakte.',DARIN:'„{o}“ liegt schon im Tresor. Bitte den Ordner darüber wählen.',DERSELBE:'„{o}“ ist der Tresor, mit dem Private Brain Pro schon verbunden ist. Darin liegt nichts Neues.',MEHRERE:'Hier liegen mehrere: {l}. Bitte den richtigen Ordner selbst wählen.',fehler:'Der Ordner ließ sich nicht lesen.',nochmal:'Noch einmal wählen',fertig:'Aus {o}:'},
+ en:{knopf:'Get letters from Familienakte',satz:'Choose the folder that holds your Familienakte.',mehr:'Get once from another vault …',keinFach:'No app has put anything into this vault for Private Brain Pro yet. Does Familienakte use another one?',nichts:'Nothing new for Private Brain Pro.',ort:'Connected to {o}.',einmalOrt:'{o}: opened, only this once.',fern:'The Pro vault cannot be reached right now, for example because the card is not inserted.',gefunden1:'1 letter found',gefunden:'{n} letters found',in:'In {o}. Your fixed connection stays. The other vault is closed afterwards, its password is not remembered.',holen:'Get them',abbrechen:'Cancel',KEINER:'There is no Familienakte in “{o}”.',DARIN:'“{o}” is already inside the vault. Please choose the folder above it.',DERSELBE:'“{o}” is the vault Private Brain Pro is already connected to. There is nothing new in it.',MEHRERE:'There are several here: {l}. Please choose the right folder yourself.',fehler:'The folder could not be read.',nochmal:'Choose again',fertig:'From {o}:'},
+ ru:{knopf:'Забрать письма из Familienakte',satz:'Выберите папку, в которой лежит ваша Familienakte.',mehr:'Один раз забрать из другого сейфа …',keinFach:'В этот сейф ещё ни одно приложение ничего не положило для Private Brain Pro. Familienakte использует другой?',nichts:'Для Private Brain Pro ничего нового.',ort:'Подключено: {o}.',einmalOrt:'{o}: открыт только на этот раз.',fern:'Pro-сейф сейчас недоступен, например карта не вставлена.',gefunden1:'Найдено писем: 1',gefunden:'Найдено писем: {n}',in:'В {o}. Постоянное подключение остаётся. Другой сейф потом закрывается, его пароль не сохраняется.',holen:'Забрать',abbrechen:'Отмена',KEINER:'В «{o}» нет Familienakte.',DARIN:'«{o}» уже внутри сейфа. Выберите папку выше.',DERSELBE:'«{o}» — это сейф, к которому Private Brain Pro уже подключён. Там ничего нового.',MEHRERE:'Здесь несколько: {l}. Выберите нужную папку сами.',fehler:'Не удалось прочитать папку.',nochmal:'Выбрать снова',fertig:'Из {o}:'},
+ pl:{knopf:'Pobierz listy z Familienakte',satz:'Wybierz folder, w którym leży Twoja Familienakte.',mehr:'Pobierz raz z innego sejfu …',keinFach:'Żadna aplikacja nie włożyła jeszcze nic do tego sejfu dla Private Brain Pro. Czy Familienakte używa innego?',nichts:'Nic nowego dla Private Brain Pro.',ort:'Połączono z {o}.',einmalOrt:'{o}: otwarty tylko tym razem.',fern:'Sejf Pro jest teraz niedostępny, na przykład karta nie jest włożona.',gefunden1:'Znaleziono 1 list',gefunden:'Znaleziono listów: {n}',in:'W {o}. Stałe połączenie pozostaje. Drugi sejf zostanie potem zamknięty, jego hasło nie jest zapamiętywane.',holen:'Pobierz',abbrechen:'Anuluj',KEINER:'W „{o}” nie ma Familienakte.',DARIN:'„{o}” leży już w sejfie. Wybierz folder wyżej.',DERSELBE:'„{o}” to sejf, z którym Private Brain Pro jest już połączony. Nie ma tam nic nowego.',MEHRERE:'Jest tu kilka: {l}. Wybierz sam właściwy folder.',fehler:'Nie udało się odczytać folderu.',nochmal:'Wybierz ponownie',fertig:'Z {o}:'}
+};
+const einmalWort=(k,v={})=>(EINMAL[document.documentElement.lang]||EINMAL.de)[k].replace(/\{(\w)\}/g,(_,n)=>v[n]??'');
+let einmal=null,leer=false;   // leer: beim letzten Holen lag im eigenen Tresor nichts – dann steht der Knopf sichtbar da
 const ein=k=>(EIN[document.documentElement.lang]||EIN.de)[k];
 const t=i=>(W[document.documentElement.lang]||W.de)[i],hash=async bytes=>sha256(bytes),textHash=value=>hash(new TextEncoder().encode(JSON.stringify(value)));
 const make=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
@@ -46,7 +57,7 @@ function contract(value,target){
  (value.bezug!==undefined&&!/^[A-Za-z0-9_.-]{1,160}$/.test(value.bezug)))throw Error(t(22));
  return {vertrag:value.vertrag,id:value.id,quelle:value.quelle,ziel:value.ziel,dokumentId:value.dokumentId,name:value.name,mime:value.mime,groesse:value.groesse,sha256:value.sha256,...(value.bezug?{bezug:value.bezug}:{})};
 }
-async function active(id){const state=await api.tresorZustand({});if(!state.offen||!state.kennung||!state.uebergaben||id&&state.kennung!==id)throw Error(t(24));return state;}
+async function active(id){if(einmal&&id===einmal.kennung)return{...einmal,offen:true,uebergaben:true};const state=await api.tresorZustand({});if(!state.offen||!state.kennung||!state.uebergaben||id&&state.kennung!==id)throw Error(t(24));return state;}
 async function change(id,fn){
  const database=db;return new Promise((resolve,reject)=>{const tx=database.transaction('proUebergaben','readwrite'),store=tx.objectStore('proUebergaben');let result,error;
  tx.oncomplete=()=>{window.dispatchEvent(new Event('pb-pro-receipts'));resolve(result);};tx.onabort=()=>reject(error||tx.error||Error(t(20)));tx.onerror=()=>{};
@@ -73,7 +84,7 @@ async function quittieren(z,item,m){await active(z.kennung);const ack=await api.
 /* Immer nur EIN Abholen zugleich (gefunden in der Probe 21.12.2026: Knopf und automatisches Abholen griffen sonst gleichzeitig auf
    dieselben Einträge zu). Ein zweiter Aufruf wartet auf den laufenden und bekommt dessen Ergebnis. */
 let abholung=null;
-function receive(){return abholung||(abholung=receiveEinmal().finally(()=>{abholung=null;}));}
+function receive(vaultId){return abholung||(abholung=receiveEinmal(vaultId).finally(()=>{abholung=null;}));}
 /* 1.0.79 (Fund HS-WPP/PB 24.12.2026, bis 557 Dateien auf einmal): „k von n“ mit Abbrechen, der Rest bleibt im Eingang; ohne Index wird
    gewartet, solange der Absender noch sendet (WARTEN_RUHE_MS nach der letzten neuen Datei, übersteht Neustarts); der Index wird erst
    abgehakt, wenn alle seine Dateien da sind, und trägt nach, was früher ohne ihn kam; Dateien ohne lesbaren Text werden genannt. */
@@ -82,8 +93,8 @@ const wartenLesen=()=>{try{return JSON.parse(localStorage.getItem(WARTE_KEY)||'{
 const wartenMerken=stand=>{try{Object.keys(stand).length?localStorage.setItem(WARTE_KEY,JSON.stringify(stand)):localStorage.removeItem(WARTE_KEY);}catch{}};
 const katalogEintrag=h=>(typeof CATALOG!=='undefined'?CATALOG:[]).find(r=>r.hash===h);
 const ohneLesbarenText=r=>!!r&&!r.mail&&!String(r.snippet||'').trim()&&!/^image\//.test(r.type||'')&&!(typeof IMG_EXT!=='undefined'&&IMG_EXT.has(r.ext));
-async function receiveEinmal(){
- const z=await active(),items=(await api.tresorUebergabe({aktion:'eingang',vaultId:z.kennung})).items||[];
+async function receiveEinmal(vaultId){
+ const z=await active(typeof vaultId==='string'?vaultId:undefined),items=(await api.tresorUebergabe({aktion:'eingang',vaultId:z.kennung})).items||[];
  const e={imported:0,failed:0,waiting:0,organizer:0,ohneText:0,rest:0,fehlt:0,nachgetragen:0};
  const K=await organizerKern().catch(()=>null);
  // Schon übernommen (dauerhafte Quittungen): Prüfsumme → Katalogeinträge, dazu Übergabe + Name für Index-Zeilen ohne Prüfsumme
@@ -113,9 +124,10 @@ async function receiveEinmal(){
  const offen=[],sammlung={abbruch:false,nr:0,gesamt:holen.length,fertigSortiert:false},abbrechen=()=>{sammlung.abbruch=true;};
  const lauf=holen.length?window.PBActivity?.start({label:()=>holText(Math.min(sammlung.nr+1,holen.length),holen.length),percent:()=>sammlung.nr/holen.length*100}):null;
  window.addEventListener('pb-import-abbrechen',abbrechen);if(holen.length)window.PBSammelt=true; // Listen zeichnet erst sammlungFertig
+ let gezeigt=0;
  try{for(let n=0;n<holen.length;n++){
   if(sammlung.abbruch){e.rest=holen.length-n;for(const x of holen.slice(n))offen.push(x.m);break;}
-  const {item,m,s,wer}=holen[n];sammlung.nr=n;lauf?.update({});
+  const {item,m,s,wer}=holen[n];sammlung.nr=n;if(performance.now()-gezeigt>300){gezeigt=performance.now();lauf?.update({});}
   try{
    const r=await reserve('eingang',z.kennung,m);await active(z.kennung);
    const file=await nativeFile(z,item,m),vorgelesen=s?K.vorlageAus(s,wer):null;sammlung.fertigSortiert=!!K?.vomOrganizer(m);
@@ -134,8 +146,33 @@ async function receiveEinmal(){
   const r=await reserve('eingang',z.kennung,x.m);await quittieren(z,x.item,x.m);
   await change(r.id,old=>{if(!old)throw Error(t(23));return{...old,stand:'gespeichert'};});
  }catch{e.failed++;}}
- note=items.length?[t(25).replace('{n}',String(e.imported)).replace('{f}',String(e.failed)),...zusatz(e)].join(' '):t(30);
+ // Ehrlich sagen, wo nachgesehen wurde: zwei Tresore auf einer Karte sahen sonst beide „leer“ aus.
+ const anderer=einmal&&z.kennung===einmal.kennung,ort=z.ort||z.pfad||z.ordner||'';
+ if(!anderer)leer=!items.length;
+ if(!items.length)note=anderer?einmalWort('nichts')+' '+einmalWort('einmalOrt',{o:ort}):einmalWort(z.fachDa===false?'keinFach':'nichts')+' '+einmalWort('ort',{o:ort});
+ else note=(anderer?einmalWort('fertig',{o:ort})+' ':'')+[t(25).replace('{n}',String(e.imported)).replace('{f}',String(e.failed)),...zusatz(e)].join(' ');
  return e;
+}
+/* Ruhige Frage oder Erklärung mit zwei Knöpfen; Ergebnis true = der erste. */
+function einmalFenster(titel,texte,ja){
+ return new Promise(resolve=>{const d=make('dialog');d.className='live-dialog';d.dataset.proEinmal='';d.append(make('h2',titel),...texte.map(x=>make('p',x)));let gut=false;
+  const b=make('button',ja),a=make('button',einmalWort('abbrechen'));b.type=a.type='button';b.className='primary';b.dataset.einmal='ja';a.dataset.einmal='nein';b.onclick=()=>{gut=true;d.close();};a.onclick=()=>d.close();
+  d.append(b,a);document.body.append(d);d.addEventListener('close',()=>{d.remove();resolve(gut);},{once:true});d.showModal();});
+}
+async function einmalHolen(){
+ while(true){
+  let x;try{x=await api.tresorEinmal(options());}catch(error){x={grund:'fehler'};}
+  if(!x||x.abgebrochen)return;
+  if(x.grund){const s=einmalWort(['KEINER','DARIN','DERSELBE','MEHRERE'].includes(x.grund)?x.grund:'fehler',{o:x.ordner||'',l:(x.namen||[]).join(', ')});
+   if(await einmalFenster(einmalWort('knopf'),[s,einmalWort('satz')],einmalWort('nochmal')))continue;return;}
+  try{
+   if(abholung)await abholung.catch(()=>{});   // läuft gerade das eigene Holen, erst das zu Ende
+   einmal=x;
+   if(!x.anzahl){note=einmalWort('nichts')+' '+einmalWort('einmalOrt',{o:x.ort});return;}
+   if(await einmalFenster(x.anzahl===1?einmalWort('gefunden1'):einmalWort('gefunden',{n:String(x.anzahl)}),[einmalWort('in',{o:x.ort})],einmalWort('holen')))await receive(x.kennung);
+  }finally{einmal=null;await api.tresorEinmal({aktion:'schliessen'}).catch(()=>{});}
+  return;
+ }
 }
 /* Kurze Sätze zum Ergebnis (Kasten und Meldung). Ein Satz je Sachverhalt, nur wenn er zutrifft. */
 const EINGANG={
@@ -223,8 +260,12 @@ async function render(){
  if(z.gewaehlt)button(row,t(3),()=>connect(true));
  if(z.offen){button(row,t(5),()=>api.tresorSperren({}));button(row,t(10),receive);button(mehrRow,t(11),confirm);
  if(own.unlocked&&z.pruefung==='PASST'&&!z.eingezogen)button(mehrRow,t(26),async()=>{await api.tresorEinziehen(options());await window.PBTresorordner?.aktualisieren(true);});}
+ const einmalDa=typeof api.tresorEinmal==='function'&&!window.PBAkte?.imRahmen?.(),   // im Rahmen einer Akte holt die Akte selbst
+ einmalOben=einmalDa&&(leer||!z.gewaehlt||z.fachDa===false||z.erreichbar===false);
+ if(einmalDa&&!einmalOben)button(mehrRow,einmalWort('mehr'),einmalHolen).dataset.proEinmalMehr='';
  if(mehrRow.childElementCount)row.append(mehr);panel.append(zeile);
  const notice=make('p',note);notice.className='pv-meldung';notice.setAttribute('role','status');panel.append(notice);
+ if(einmalOben){const block=make('div');block.className='pv-einmal';const b=button(block,einmalWort('knopf'),einmalHolen);b.dataset.proEinmalKnopf='';if(leer||z.fachDa===false)b.className='primary';block.append(make('p',einmalWort('satz')));panel.append(block);}
  const out=all.filter(r=>r.kind==='ausgang'&&r.vaultId===z.kennung);
  // Generalprüfung 16.11.2026: die Begleitdatei der Vorsortierung („familienakte-uebergabe.json“) ist Technik und steht nicht
  // mehr als eigene Zeile da. Sie gehört zu ihrer Mail („mit Vorsortierung“); „Erneut weitergeben“ der Mail schickt beide.
@@ -369,7 +410,7 @@ async function restore(rows){
  });
  window.dispatchEvent(new Event('pb-pro-receipts'));
 }
-window.PBProVerbund={receive,autoAbholen,send,confirm,render,viewer,contract,restore,receipts,mailAnFamilienakte,mailEml,familienakteTresor,familienakteOeffnen};
+window.PBProVerbund={receive,einmalHolen,autoAbholen,send,confirm,render,viewer,contract,restore,receipts,mailAnFamilienakte,mailEml,familienakteTresor,familienakteOeffnen};
 new MutationObserver(()=>void render()).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 const start=()=>{if(typeof db!=='undefined'&&db&&document.querySelector('#vaultPlace')){void render();setTimeout(()=>void autoAbholen('start'),1500);}else setTimeout(start,300);};start();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){void render();void autoAbholen('zurueck');}});

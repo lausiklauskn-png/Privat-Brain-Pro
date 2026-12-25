@@ -282,8 +282,17 @@
   // import disclosure of native-help.js (which collects this block) carries the explanations of both former boxes.
   if(pillars){const hint=make('div','native-import-reassurance'),principles=make('p','native-import-principles'),library=document.querySelector('#panel-intake [data-ws="libraryHelp"]');for(const node of [...pillars.children]){if(principles.childNodes.length)principles.append(document.createTextNode(' · '));principles.append(...node.childNodes);}if(library)hint.append(library);hint.append(principles);document.getElementById('drop').after(hint);pillars.remove();}
   let queued=false;
-  function enhance(){
-    queued=false;
+  // Höchstens einmal je Bild (vorher nach jeder einzelnen Änderung: mit 600 Unterlagen die Hälfte aller Rechenzeit, 1.0.80).
+  // Gleich nach der Änderung, bevor gemessen oder gezeichnet wird: später wüchse die Seite nachträglich und die Leseposition spränge
+  // (16 px in „Alle Postfächer“). Nur beim Einlesen vieler Dateien wartet der nächste Durchgang ein Mehrfaches seiner Dauer.
+  let zuletzt=0,dauer=0;
+  const einlesen=()=>window.PBSammelt||(typeof signing!=='undefined'&&signing);
+  const spaeter=()=>{const warten=dauer>8&&einlesen()?Math.min(1000,zuletzt+dauer*12-performance.now()):0;
+    if(warten>0)setTimeout(enhance,warten);
+    else if((document.readyState!=='complete'||einlesen())&&!document.hidden)requestAnimationFrame(enhance);   // Start, Einlesen: einmal je Bild
+    else queueMicrotask(enhance);};
+  function enhance(){const an=performance.now();try{durchgang();}finally{queued=false;observer?.takeRecords();zuletzt=performance.now();dauer=zuletzt-an;}}   // die eigenen Symbole lösen keinen zweiten Durchgang aus
+  function durchgang(){
     if(viewsTitle.textContent!==text(0))viewsTitle.textContent=text(0);
     setControlText(optionsTitle,text(1));
     // Avoid rewriting the label/SVG when no translation has changed.
@@ -364,7 +373,8 @@
       if(actions&&back&&reader.querySelector('.mail-original')){actions.prepend(back);reader.prepend(actions);}
     }
   }
-  const observer=new MutationObserver(()=>{if(!queued){queued=true;queueMicrotask(enhance);}});
+  let observer=null;
+  observer=new MutationObserver(()=>{if(!queued){queued=true;spaeter();}});
   observer.observe(document.body,{subtree:true,childList:true,characterData:true});
   new MutationObserver(()=>{optionsTitle.replaceChildren(document.createTextNode(text(1)));enhance();}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   enhance();

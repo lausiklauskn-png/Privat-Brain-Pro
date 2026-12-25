@@ -114,6 +114,7 @@ header .tools{max-width:100%;min-width:0}
 #pro-verbund .pv-mehr[open]>.btnrow{position:absolute;z-index:20;top:calc(100% + 4px);right:0;display:flex;flex-direction:column;align-items:stretch;gap:4px;margin:0;padding:6px;white-space:nowrap;background:var(--card,#fff);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgb(0 0 0 / .14)}
 #pro-verbund .pv-meldung{margin:6px 0 0;font-size:.85rem;opacity:.8}
 #pro-verbund .pv-meldung:empty{display:none}
+#pro-verbund .pv-einmal{margin:10px 0 0}#pro-verbund .pv-einmal p{margin:4px 0 0}
 #pro-verbund h5{margin:10px 0 4px}
 /* Tresor-Hilfe (Klaus 15.11.2026) */
 .pb-tresor-band{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:8px 0;padding:10px 12px;border-radius:10px;border-left:4px solid #c62828;background:color-mix(in srgb,#c62828 10%,var(--card,#fff))}
@@ -148,3 +149,5 @@ html .pb-tresor-blase button{justify-self:start;background:#fff!important;color:
 #panel-settings.on.pb-themen-an{display:flex;flex-direction:column}
 #panel-settings.on.pb-themen-an>*{flex-shrink:0}
 #panel-settings.pb-themen-an>#pbThemen,#panel-settings.pb-themen-an>#pbThemaKopf{order:-1}
+/* Lange Listen in Teilen (1.0.80) */
+.explorer-mehr,.liste-mehr{list-style:none;display:flex;justify-content:center;padding:8px 0}

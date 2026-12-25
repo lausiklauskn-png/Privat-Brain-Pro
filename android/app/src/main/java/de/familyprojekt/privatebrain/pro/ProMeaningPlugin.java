@@ -102,10 +102,12 @@ public class ProMeaningPlugin extends Plugin {
         SharedPreferences p = prefs(getContext(), stage);
         String ab = inAblage(getContext(), stage);
         boolean app = m.installed(), ablage = "ja".equals(ab) && lib(getContext()).installed();
+        String fern = app || !"nein".equals(ab) ? "" : ModellAblageZugang.fehltGerade(getContext(), GeteilteStufe.pfad(id(stage), "model/onnx/model_quantized.onnx"));
         return new JSObject()
             .put("installed", app || ablage)
             .put("ort", app ? "app" : ablage ? "ablage" : "")
             .put("ablage", ab)
+            .put("fern", fern)
             .put("running", stage.equals(running.get()))
             .put("present", m.present())
             .put("total", m.total())

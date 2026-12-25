@@ -54,8 +54,9 @@ try{
   const dlg=page.locator('dialog.pb-check-report');
   ok('"Funde ansehen" opens the report with finding and what to do',await dlg.isVisible()&&(await dlg.textContent()).includes('⚠ Gefunden')&&(await dlg.textContent()).includes('beim Absender nachfragen')&&(await dlg.textContent()).includes('keine Virenprüfung'));
   await dlg.locator('button',{hasText:'Schließen'}).click();
-  await navigateTo(page,'order');
-  await page.waitForFunction(()=>document.querySelectorAll('.pb-check-badge').length>=3);
+  // Die Marken stehen in der Dateiliste; sie entsteht seit 1.0.80 erst, wenn man sie öffnet (vorher zählte die Probe unsichtbare Zeilen).
+  await page.locator('[data-tab="explorer"]').click();
+  await page.waitForFunction(()=>document.querySelectorAll('#explorerFiles .pb-check-badge').length>=3);
   const badges=await page.locator('.pb-check-badge').evaluateAll(bs=>bs.map(b=>({c:b.dataset.check,t:b.textContent,h:b.dataset.hash})));
   const byName=async n=>{const h=await page.evaluate(n=>CATALOG.find(r=>r.name===n).hash,n);return badges.find(b=>b.h===h);};
   ok('Catalog: 0D carries "⚠ Fund: Anweisung an eine KI im Text"',(await byName('Vorlage-0D-PDF-versteckter-Text.pdf'))?.t==='⚠ Fund: Anweisung an eine KI im Text');

@@ -57,7 +57,7 @@ final class DesktopProTresor {
         if(!p.contains("baum"))return z;
         try {
             DateiAblage storage=storage();boolean exists=TresorOrdner.vorhanden(storage);
-            z.put("erreichbar",true).put("vorhanden",exists);
+            z.put("erreichbar",true).put("vorhanden",exists).put("ort",p.getString("baum","")).put("fachDa",exists&&storage.gibtEs(AndererTresor.FACH));
             if(own.configured())z.put("pruefung",TresorEinzug.pruefen(storage,own.tresorId()));
             if(exists){z.put("kennung",TresorOrdner.kennung(storage));if(open!=null)checked();else remembered();}else close();
             z.put("offen",open!=null);
@@ -93,6 +93,23 @@ final class DesktopProTresor {
         }
         if(!only)joinOwn();return status().put("eingezogenJetzt",!only);
     }
+    /** „Briefe aus der Familienakte holen“ (1.0.80): einmal aus einem anderen Tresor, wie auf Android. Nichts wird gemerkt. */
+    private TresorOrdner einmal;
+    private JSONObject once(JSONObject args)throws Exception {
+        if("schliessen".equals(args.optString("aktion"))){if(einmal!=null)einmal.close();einmal=null;return new JSONObject().put("geschlossen",true);}
+        JSONObject chosen=host.call("folder",new JSONObject());if(chosen.optBoolean("cancelled"))return new JSONObject().put("abgebrochen",true);
+        Path folder=Path.of(chosen.getString("path")).toAbsolutePath().normalize();DesktopFiles.noLinks(folder);
+        if(!Files.isDirectory(folder))throw new IOException("TRESOR_ORDNER_NICHT_ERREICHBAR");
+        String name=folder.getFileName()==null?folder.toString():folder.getFileName().toString(),connected="";
+        try{if(prefs().contains("baum")&&TresorOrdner.vorhanden(storage()))connected=TresorOrdner.kennung(storage());}catch(IOException away){/* der eigene fehlt gerade: zählt nicht */}
+        AndererTresor f=AndererTresor.finden(new DateiAblage(folder.toFile()),name,connected);
+        if(!f.grund.isEmpty())return new JSONObject().put("grund",f.grund).put("ordner",name).put("namen",new JSONArray(f.namen));
+        String ort=f.pfad.isEmpty()?folder.toString():folder.resolve(f.pfad).toString();
+        JSONObject answer=host.call("password",new JSONObject().put("mode","open").put("context","anderer-tresor"));
+        if(answer.optBoolean("cancelled"))return new JSONObject().put("abgebrochen",true);
+        TresorOrdner t=TresorOrdner.oeffnen(f.ablage,TresorEinzug.APP,answer.getString("password"));
+        if(einmal!=null)einmal.close();einmal=t;return ProVerbund.einmalLage(t,ort);
+    }
     /** Mail-Aufbewahrung: Kopie einer Mail ins eigene Fach (gemeinsames Format). */
     JSONObject kopieAblegen(byte[] eml,String name,long datum,String auszug)throws Exception {
         TresorOrdner t=checked();if(!TresorEinzug.eingezogen(t))throw new IOException("TRESOR_FACH_FEHLT");
@@ -103,8 +120,9 @@ final class DesktopProTresor {
         return switch(method){
             case "tresorZustand" -> status();
             case "tresorEinziehen" -> connect(args);
-            case "tresorSperren" -> {close();manuallyLocked=true;if(args.optBoolean("vergessen")&&!prefs().edit().remove("merken").remove("kennung").commit())throw new IOException("TRESOR_NICHT_VERFUEGBAR");yield status();}
-            case "tresorUebergabe" -> ProVerbund.call(checked(),originals,args);
+            case "tresorSperren" -> {close();if(einmal!=null)einmal.close();einmal=null;manuallyLocked=true;if(args.optBoolean("vergessen")&&!prefs().edit().remove("merken").remove("kennung").commit())throw new IOException("TRESOR_NICHT_VERFUEGBAR");yield status();}
+            case "tresorEinmal" -> once(args);
+            case "tresorUebergabe" -> einmal!=null&&einmal.id().equals(args.optString("vaultId"))?ProVerbund.einmal(einmal,originals,args):ProVerbund.call(checked(),originals,args);
             case "tresorFach" -> {String slug=args.getString("fach");Fach.nachSlug(slug);JSONArray items=new JSONArray();for(Eintrag entry:checked().verzeichnis(slug))items.put(new JSONObject(entry.alsMap()));yield new JSONObject().put("fach",slug).put("eintraege",items);}
             case "tresorVerzeichnis" -> {
                 if(!TresorEinzug.eingezogen(checked()))throw new IOException("TRESOR_FACH_FEHLT");

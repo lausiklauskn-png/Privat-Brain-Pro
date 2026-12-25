@@ -37,7 +37,7 @@
   /** Hört „Android“ (ohne Fenster)? Im Browser und unter Windows nie. */
   const android = () => E.weg === 'android' && androidDa();
   const sichern = () => { try { localStorage.setItem(MERK, JSON.stringify(E)); } catch { /* nur Komfort */ } };
-  const da = { klein: false, mittel: false, gross: false }, platz = {}, ab = { gewaehlt: false, ort: '', von: {}, bedeutung: '' };
+  const da = { klein: false, mittel: false, gross: false }, platz = {}, ab = { gewaehlt: false, ort: '', fern: '', von: {}, bedeutung: '' };
   let nativ = null, laedt = null, bereitGeprueft = false;
   const T = { sprache: '', nr: 0, eigen: null, laeuft: '', zeilen: [] };
   const irgendeine = () => FOLGE.some((x) => da[x]);
@@ -47,14 +47,16 @@
   async function stand() {
     K = await laden(); const { SE, MA } = K;
     nativ = nativ || MA.nativAndroid();
-    if (nativ) { try { const s = await nativ.stand(); ab.gewaehlt = !!s.gewaehlt; ab.ort = s.ort || ''; } catch { ab.gewaehlt = false; } }
+    if (nativ) { try { const s = await nativ.stand(); ab.gewaehlt = !!s.gewaehlt; ab.ort = s.ort || ''; ab.fern = s.lage === 'fern' || s.lage === 'erlaubnis' ? s.lage : ''; } catch { ab.gewaehlt = false; } }
     SE.ABLAGE.basis = ab.gewaehlt ? nativ.url(MA.WHISPER_ORDNER) + '/' : ''; SE.ABLAGE.unter = {}; SE.ABLAGE.groesse = {};
     if (ab.gewaehlt) for (const x of FOLGE) { const p = MA.paket(x);
       try { if ((await MA.vorhanden(nativ, p)) === 'ja') { SE.ABLAGE.unter[x] = p.unter; SE.ABLAGE.groesse[x] = MA.paketGroesse(p); ab.von[x] = await MA.geladenVon(nativ, p); } } catch { /* Ordner nicht lesbar */ } }
     for (const x of FOLGE) { da[x] = await SE.stufeDa(x); platz[x] = da[x] ? await SE.belegt(x) : 0; }
     ab.bedeutung = '';
     try { const s = await window.Capacitor?.Plugins?.ProSemantic?.getState?.(); if (s) ab.bedeutung = s.ablage ? 'ablage' : s.installed ? 'app' : 'nein'; } catch { /* ohne Schalter */ }
-    if (E.weg === 'geraet' && !da[E.stufe]) { const ers = FOLGE.find((x) => da[x]); if (ers) E.stufe = ers; else E.weg = 'system'; sichern(); }
+    // Fehlt die Ablage nur gerade (Karte gezogen, Erlaubnis weg), bleibt die gemerkte Wahl stehen; bis dahin hört das System (bereit()).
+    // Vorher sprang die Stufe dann dauerhaft zurück und sah nie geladen aus (Klaus 24.12.2026).
+    if (E.weg === 'geraet' && !da[E.stufe] && !ab.fern) { const ers = FOLGE.find((x) => da[x]); if (ers) E.stufe = ers; else E.weg = 'system'; sichern(); }
     bereitGeprueft = true;
   }
   const bereit = () => E.weg === 'geraet' && da[E.stufe];
@@ -136,11 +138,12 @@
       ? ` <em class="pb-sr-marke warn">· ${u === 'knapp' ? L('knapp', 'tight') : L('zu wenig Speicher', 'too little memory')}</em>` : '';
     const unter = laedt && laedt.stufe === x ? F(L('wird geladen: {0} %', 'loading: {0} %'), Math.round(laedt.anteil * 100))
       : da[x] && SE.ABLAGE.unter[x] ? F(L('im Ordner · {0} MB', 'in the folder · {0} MB'), SE.mb(platz[x])) + (ab.von[x] ? ' · ' + F(L('geladen von {0}', 'loaded by {0}'), ab.von[x]) : '')
+      : !da[x] && ab.fern ? L('Ablage gerade nicht erreichbar', 'Folder cannot be reached right now')
       : da[x] ? F(L('geladen · belegt {0} MB', 'loaded · uses {0} MB'), SE.mb(platz[x])) : F(L('{0} · Download {1} MB', '{0} · download {1} MB'), MODELL[x], SE.mb(SE.ladeGroesse(x)));
     const knoepfe = laedt && laedt.stufe === x ? '' : da[x]
       ? (jetzt ? `<span>${L('in Gebrauch', 'in use')}</span>` : `<button type="button" class="pro-knopf" data-sr="nehmen" data-st="${x}">${L('Nehmen', 'Use')}</button>`)
         + `<button type="button" class="pro-knopf pb-sr-weg" data-sr="loeschen" data-st="${x}" title="${esc(L('Löschen', 'Delete'))}" aria-label="${esc(F(L('{0} löschen', 'Delete {0}'), SE.stufenName(x, spr())))}">${muell}</button>`
-      : `<button type="button" class="pro-knopf" data-sr="laden" data-st="${x}" ${laedt ? 'disabled' : ''}>${L('Herunterladen', 'Download')}</button>`;
+      : ab.fern ? '' : `<button type="button" class="pro-knopf" data-sr="laden" data-st="${x}" ${laedt ? 'disabled' : ''}>${L('Herunterladen', 'Download')}</button>`;
     return `<div class="pb-sr-zeile" data-sr-stufe="${x}"><span>${esc(SE.stufenName(x, spr()))}${marke}<small>${esc(unter)}</small></span>${knoepfe}</div>`;
   }
   function ablageTeil() {
@@ -149,7 +152,9 @@
     const bed = ab.bedeutung === 'ablage' ? L('Bedeutungsmodell: im Ordner', 'Meaning model: in the folder') : ab.bedeutung === 'app' ? L('Bedeutungsmodell: im Speicher dieser App', 'Meaning model: in this app’s storage') : '';
     return `<div class="pb-sr-zeile" data-sr-ablage><span>${L('Ablage', 'Storage place')}<small>${ab.gewaehlt ? esc(F(L('„{0}“ in „{1}“', '“{0}” in “{1}”'), MA.WHISPER_ORDNER, ab.ort || '?')) : L('Speicher dieser App', 'This app’s storage')}${bed ? ' · ' + esc(bed) : ''}</small></span>`
       + `<button type="button" class="pro-knopf" data-sr="ablage" ${laedt ? 'disabled' : ''}>${L('Ablage wählen', 'Choose place')}</button></div>`
-      + (ab.gewaehlt ? `<p class="pb-sr-hin">${esc(F(L('Das Modell liegt in „{0}“ und bleibt beim Deinstallieren erhalten. Löschen über den Mülleimer oder die Datei-App.', 'The model is in “{0}” and stays when the app is uninstalled. Delete with the bin or the Files app.'), ab.ort || MA.WHISPER_ORDNER))}</p>`
+      + (ab.fern ? `<p class="pb-sr-hin" data-sr-fern>${ab.fern === 'fern' ? L('Der Ordner ist gerade nicht erreichbar, zum Beispiel weil die Karte nicht steckt. Ist er wieder da, sind die Modelle ohne neues Laden da. Deine Wahl bleibt gemerkt, bis dahin hört das System.', 'The folder cannot be reached right now, for example because the card is not inserted. Once it is back, the models are there without loading again. Your choice is remembered; until then the system listens.')
+          : L('Android hat die Erlaubnis für den Ordner zurückgenommen. Wähle ihn noch einmal, dann sind die Modelle ohne neues Laden da.', 'Android has withdrawn the permission for the folder. Choose it once more, then the models are there without loading again.')} <button type="button" class="pro-knopf" data-sr="nachsehen">${L('Noch einmal nachsehen', 'Check again')}</button></p>`
+        : ab.gewaehlt ? `<p class="pb-sr-hin">${esc(F(L('Das Modell liegt in „{0}“ und bleibt beim Deinstallieren erhalten. Löschen über den Mülleimer oder die Datei-App.', 'The model is in “{0}” and stays when the app is uninstalled. Delete with the bin or the Files app.'), ab.ort || MA.WHISPER_ORDNER))}</p>`
         : `<p class="pb-sr-hin">${L('Lege einen Ordner „KI-Modelle“ an und wähle ihn. Alle Apps wählen denselben.', 'Create a folder “KI-Modelle” and choose it. All apps choose the same one.')}</p>`);
   }
   function testfeld() {
@@ -250,7 +255,7 @@
   async function ablageWaehlen() {
     const { SE, MA } = K;
     let r; try { r = await nativ.wahl(); } catch (f) { const m = String(f?.message || f); if (!/abgebrochen|cancel/i.test(m)) note(m); return; }
-    ab.gewaehlt = true; ab.ort = r.ort || '';
+    ab.gewaehlt = true; ab.ort = r.ort || ''; ab.fern = '';
     try { await MA.eintragen(nativ, MA.WHISPER_ORDNER, APP); await MA.eintragen(nativ, MA.BEDEUTUNG_ORDNER, APP); } catch { note(L('In den Ordner lässt sich nicht schreiben.', 'Cannot write to the folder.')); return; }
     const c = await cache(); let um = 0;
     for (const x of FOLGE) {
@@ -310,6 +315,7 @@
     const w = b.dataset.sr, x = b.dataset.st;
     if (w === 'weg') wegSetzen(b.dataset.weg);
     else if (w === 'test-nehmen' && x === 'android') { wegSetzen('android'); note(L('Spracherkennung: Android', 'Speech recognition: Android')); }
+    else if (w === 'nachsehen') void stand().then(zeichne);
     else if (w === 'nehmen' || w === 'test-nehmen') { wegSetzen('geraet', x); note(F(L('Spracherkennung: {0} auf dem Gerät', 'Speech recognition: {0} on the device'), K.SE.stufenName(x, spr()))); }
     else if (w === 'laden') void stufeLaden(x);
     else if (w === 'loeschen') void stufeLoeschen(x);
@@ -347,6 +353,7 @@
     K = k; await stand().catch(() => {});
     K.SE.freigebenImHintergrund(document);
     if (E.weg === 'geraet') isolation(true);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ab.fern) void stand().then(zeichne); });
     const w = K.MA.weiterNachStart({ schluessel: WEITER });
     if (!mount()) { const settings = document.getElementById('panel-settings') || document.body;
       const wait = new MutationObserver(() => { if (mount()) wait.disconnect(); }); wait.observe(settings, { childList: true, subtree: true }); }

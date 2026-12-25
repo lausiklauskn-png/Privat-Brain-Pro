@@ -135,7 +135,7 @@ try{
   ok('Endgültig gelöscht bleibt gelöscht, auch wenn das Einordnen im Hintergrund den Eintrag noch in der Hand hat',nachlauf.sofort&&nachlauf.danach&&nachlauf.auchNicht&&nachlauf.andere&&nachlauf.geordnet===nachlauf.anzahl+3,nachlauf);
   ok('Dieselbe Datei neu aufgenommen wird wieder gespeichert',nachlauf.wieder,nachlauf);
   const huelle=await readFile(resolve(root,'index.html'),'utf8');
-  ok('Bedeutung, Bildbeschreibung und Vorschaubild speichern im Hintergrund über dieselbe Sperre',['await idbPutDa(batch[k])','r.needsCap = false; await idbPutDa(r)','if(r.thumb){ await idbPutDa(r)'].every(x=>huelle.includes(x)));
+  ok('Bedeutung, Bildbeschreibung und Vorschaubild speichern im Hintergrund über dieselbe Sperre',['await idbFelder(batch[k].hash,{evec:batch[k].evec})','r.needsCap = false; await idbPutDa(r)','if(r.thumb){ await idbPutDa(r)'].every(x=>huelle.includes(x)));
   // Die Mail 101 liegt beim Anbieter noch im Papierkorb: der nächste Abruf legt sie nicht wieder an.
   await page.evaluate(()=>{const s=window.server['11111111-1111-4111-8111-111111111111'];s.Papierkorb.push(window.m(101,'Kollegin <kollegin@example.invalid>','Unterlagen',4));});
   await sync();
@@ -356,7 +356,8 @@ try{
   // Im Postfach gelöscht: die Datei wandert in den Unterordner Papierkorb/.
   await page.evaluate(()=>{const s=window.server['11111111-1111-4111-8111-111111111111'];s.INBOX=s.INBOX.filter(x=>x.uid!==401);});
   await page.evaluate(A=>PBMailIndex.forget([{account:A,folder:'INBOX',uid:401}],true),A1);
-  await page.waitForFunction(()=>CATALOG.find(x=>x.mailMessageId==='<m401@example.invalid>')?.tresorKopie?.verweis.startsWith('Papierkorb/'),null,{timeout:8000}).catch(()=>{});
+  // Erst wandert die Datei, dann schreibt die App das Inhaltsverzeichnis: auf beides warten, sonst las die Probe manchmal dazwischen.
+  await page.waitForFunction(()=>{const k=CATALOG.find(x=>x.mailMessageId==='<m401@example.invalid>')?.tresorKopie;return k?.verweis.startsWith('Papierkorb/')&&window.verzeichnisse.at(-1)?.find(x=>x.id===k.id)?.verweis===k.verweis;},null,{timeout:8000}).catch(()=>{});
   const imKorb=await page.evaluate(()=>{const r=CATALOG.find(x=>x.mailMessageId==='<m401@example.invalid>');return{v:r.tresorKopie.verweis,z:window.verzeichnisse.at(-1)?.find(x=>x.id===r.tresorKopie.id)?.verweis};});
   ok('Im Postfach gelöscht: die Kopie liegt jetzt unter Papierkorb/<id>.fpt, die Zeile zeigt das an',imKorb.v.startsWith('Papierkorb/')&&imKorb.z===imKorb.v,imKorb);
   erg=await page.evaluate(id=>PBMailAufbewahrung.mailOeffnen({art:'mail',datei:'',messageId:'',id}),zeile.k.id);

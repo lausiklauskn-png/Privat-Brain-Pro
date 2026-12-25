@@ -232,10 +232,16 @@
 
   // ---------- catalog backup (debounced, encrypted by Android) ----------
   async function snapshot() {
-    const catalog = CATALOG.map(record => { const { evec, ...rest } = record; return rest; });
+    // In Teilen, dazwischen kommt die Bedienung dran: 600 Unterlagen am Stück hielten die App spürbar an (1.0.80).
+    const teile = [], liste = [...CATALOG];
+    for (let i = 0; i < liste.length; i += 20) {
+      teile.push(liste.slice(i, i + 20).map(record => { const { evec, ...rest } = record; return JSON.stringify(rest); }).join(','));
+      if (!document.hidden) await new Promise(weiter => setTimeout(weiter));   // beim Schließen ohne Pausen
+    }
     let saved = null; try { saved = localStorage.getItem('cb_saved'); } catch { /* optional */ }
     const proUebergaben = typeof db !== 'undefined' && db?.objectStoreNames.contains('proUebergaben') ? await idbGetAll('proUebergaben') : [];
-    return JSON.stringify({ app: 'private-brain-pro', v: 1, created: Date.now(), catalog, saved, proUebergaben });
+    const huelle = JSON.stringify({ app: 'private-brain-pro', v: 1, created: Date.now(), saved, proUebergaben });
+    return huelle.slice(0, -1) + ',"catalog":[' + teile.join(',') + ']}';
   }
   async function backup(now = false) {
     if (!state.configured || !state.unlocked || typeof CATALOG === 'undefined') return;

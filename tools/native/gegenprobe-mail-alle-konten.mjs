@@ -19,7 +19,7 @@ const faelle = [
   ['Sammelaktion nicht je Konto getrennt', L, 'const k = item.account + "\\n" + item.folder + "\\n" + item.validity;', 'const k = "eins";'],
   ['Ziel nach dem ersten Konto statt je Konto', L, '      const dest = type === "move" ? resolveTarget(acc, target) : null;', '      const dest = type === "move" ? resolveTarget(items.find((x) => selected.has(keyOf(x))).account, target) : null;'],
   ['Liste zeigt alles auf einmal', L, '  const PAGE_SHOW = 15;', '  const PAGE_SHOW = 1000;'],
-  ['Ordnerzahlen nur vom ersten Konto', L, 'for (const a of known) for (const f of allFolders[a.id].list) if (f.role === role', 'for (const a of known.slice(0, 1)) for (const f of allFolders[a.id].list) if (f.role === role'],
+  ['Ordnerzahlen nur vom ersten Konto', L, 'for (const id of new Set([...Object.keys(allFolders), ...seen.keys()]))', 'for (const id of Object.keys(allFolders).slice(0, 1))'],
   ['Mail öffnet im falschen Konto', L, '    if (allMode) useItemAccount(item);\n', ''],
   ['Wahl „Alle Konten“ wird nicht gemerkt', L, '    allMode = true; choice(ALL);', '    allMode = true;'],
   ['Kein Vorausladen', L, '    const page = items.filter((i) => !i.local).slice(0, shownCount);', '    const page = [];'],

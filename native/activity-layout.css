@@ -1,5 +1,6 @@
 /* All movement is compositor-friendly transform/opacity; no JS animation loop. */
 .pb-activity { display:flex; align-items:center; gap:8px; flex:none; padding:7px 10px; margin:0 0 5px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--ink); font-size:.82rem; min-width:0; }
+:root.pb-arbeitet,:root.pb-arbeitet :is(body,button,a,summary,label,[role=button],.wrap) { cursor:progress!important; }
 .pb-activity[hidden],.pb-progress-busy[hidden] { display:none!important; }
 .pb-activity-text { overflow-wrap:anywhere; min-width:0; }
 .pb-activity-pct { font-variant-numeric:tabular-nums; font-weight:600; flex:none; }

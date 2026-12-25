@@ -140,7 +140,7 @@ function briefVorschlag(text, name) {
   const betreff = (text.match(/^\s*(?:betreff|betr\.?)\s*[:\-]?\s*(.{4,80})$/im) || [])[1];
   const titel = (betreff || f.art || 'Brief').replace(/\s+/g, ' ').trim().slice(0, 80);
   const heute = new Date().toISOString().slice(0, 10);
-  return { ort: f.bereich || 'Sonstiges', titel, datum: iso(f.datum) || (datumeImText(text.slice(0, 1500))[0] || {}).iso || null, absender: String(f.absender || '').slice(0, 60), termine: terminVorschlaege(text, heute), stimmt: false };
+  return { ort: f.bereich || 'Sonstiges', titel, datum: iso(f.datum) || (datumeImText(text.slice(0, 1500))[0] || {}).iso || null, absender: String(f.absender || '').slice(0, 60), termine: window.PBSortierkern?.ohneFrist?.(f.art) ? [] : terminVorschlaege(text, heute), stimmt: false };
 }
 
 /* ---------- Hintergrund: Warteschlange, Seite für Seite, Fortschritt, Abbrechen, Fortsetzen ---------- */
@@ -486,7 +486,7 @@ function anschliessen() {
   };
   neu.__stapel = true; window.signBatch = neu;
 }
-window.PBStapel = Object.freeze({ hinzufuegen, laufen, abbrechen, pruefen, bereiteBriefe, trennblatt, stand: () => ({ ...zustand, abbruch: undefined }), _alle: alleStapel });
+window.PBStapel = Object.freeze({ hinzufuegen, laufen, abbrechen, pruefen, bereiteBriefe, trennblatt, stand: () => ({ ...zustand, abbruch: undefined }), _alle: alleStapel, _vorschlag: briefVorschlag });
 const start = async () => {
   karte(); anschliessen(); new MutationObserver(karte).observe(document.body, { childList: true, subtree: false });
   const a = await alleStapel().catch(() => []);

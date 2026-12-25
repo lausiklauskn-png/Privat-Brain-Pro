@@ -32,6 +32,12 @@ final class ModellAblageZugang {
     }
     static boolean isolation(Context c) { return Boolean.TRUE.equals(rufe("isolation", new Class<?>[] { Context.class }, c)); }
     static boolean bedeutungDa(Context c) { return Boolean.TRUE.equals(rufe("bedeutungDa", new Class<?>[] { Context.class }, c)); }
+    /** "fern" oder "erlaubnis", wenn diese Datei schon geprüft in der Ablage lag und die gerade nicht zu lesen ist; sonst "". */
+    static String fehltGerade(Context c, String pfad) {
+        if (!Boolean.TRUE.equals(rufe("kannte", new Class<?>[] { Context.class, String.class }, c, pfad))) return "";
+        Object l = rufe("lage", new Class<?>[] { Context.class }, c);
+        return "fern".equals(l) || "erlaubnis".equals(l) ? (String) l : "";
+    }
     /** Lesezugang für Mittel/Groß der Bedeutungssuche (GeteilteStufe, Brief 02.12.2026); null ohne Plugin. */
     static GeteilteStufe.Quelle quelle(Context c) {
         if (K == null) return null;

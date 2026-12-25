@@ -254,6 +254,6 @@
   }
 
   /** Öffnet den Stift einer Zeile (auch für Proben: was unter dem Stift steht, ist erst dann zu sehen). */
-  function oeffnen(hash) { const row = document.querySelector('#explorerFiles .at-row[data-hash="' + hash + '"]'); if (!row || row.classList.contains('at-offen')) return !!row; row.querySelector('[data-at="stift"]')?.click(); return true; }
-  window.PBArbeitstisch = { oeffnen, zeile, passt, kopf, ansicht: () => ansicht, ansichtWaehlen, bereichVon, titelVon, art };
+  function oeffnen(hash) { window.PBWorkspace?.zeigeZeile?.(hash); const row = document.querySelector('#explorerFiles .at-row[data-hash="' + hash + '"]'); if (!row || row.classList.contains('at-offen')) return !!row; row.querySelector('[data-at="stift"]')?.click(); return true; }
+  window.PBArbeitstisch = { oeffnen, offen: () => offen, zeile, passt, kopf, ansicht: () => ansicht, ansichtWaehlen, bereichVon, titelVon, art };
 })();

@@ -14,6 +14,14 @@ import org.json.JSONObject;
 /** Same bounded transfer operations on Android and Windows. Uses the canonical FPT1 format and existing originals. */
 final class ProVerbund {
     private ProVerbund() { }
+    /** Der andere Tresor, nur für dieses eine Holen offen: nachsehen, lesen, abhaken – nie etwas hineinlegen. */
+    static JSONObject einmal(TresorOrdner vault,OriginalFileStore originals,JSONObject args)throws Exception {
+        if(!Arrays.asList("eingang","lesen","quittieren").contains(args.optString("aktion")))throw new IOException("TRESOR_UEBERGABE_VERTRAG");
+        return call(vault,originals,args);
+    }
+    static JSONObject einmalLage(TresorOrdner vault,String ort)throws Exception {
+        return new JSONObject().put("ort",ort).put("kennung",vault.id()).put("anzahl",new Uebergaben(vault).offen().size());
+    }
     static JSONObject call(TresorOrdner vault,OriginalFileStore originals,JSONObject args)throws Exception {
         if(vault==null)throw new IOException("TRESOR_GESPERRT");
         if(!vault.id().equals(args.optString("vaultId")))throw new IOException("TRESOR_UEBERGABE_FREMD");

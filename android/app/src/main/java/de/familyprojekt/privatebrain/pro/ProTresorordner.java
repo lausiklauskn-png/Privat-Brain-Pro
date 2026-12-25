@@ -164,7 +164,7 @@ final class ProTresorordner {
         try {
             SafAblage a = ablage();
             boolean da = TresorOrdner.vorhanden(a);
-            z.put("erreichbar", true).put("vorhanden", da);
+            z.put("erreichbar", true).put("vorhanden", da).put("fachDa", da && a.gibtEs(AndererTresor.FACH));
             if (vault != null && vault.configured()) z.put("pruefung", TresorEinzug.pruefen(a, vault.tresorId()));
             if (da) {
                 String id = TresorOrdner.kennung(a);
@@ -246,7 +246,23 @@ final class ProTresorordner {
         return new JSONObject(e.alsMap());
     }
 
+    // ---------- „Briefe aus der Familienakte holen“ (1.0.80): einmal aus einem anderen Tresor. Ort, Passwort und Freigabe werden nie gemerkt;
+    // die feste Verbindung bleibt, wie sie ist. Abgehakt wird dort. Geschlossen, sobald die Seite fertig ist oder die App endet. ----------
+    private TresorOrdner einmal;
+    synchronized AndererTresor einmalFinden(Uri baum, String name) throws IOException {
+        String verbunden = "";
+        try { if (gewaehlt() && TresorOrdner.vorhanden(ablage())) verbunden = TresorOrdner.kennung(ablage()); } catch (IOException fern) { /* der eigene fehlt gerade: zählt nicht */ }
+        return AndererTresor.finden(new SafAblage(context.getContentResolver(), baum), name, verbunden);
+    }
+    synchronized JSONObject einmalOeffnen(AndererTresor f, String ort, CharSequence passwort) throws Exception {
+        TresorOrdner t = TresorOrdner.oeffnen(f.ablage, TresorEinzug.APP, passwort);
+        einmalSchliessen(); einmal = t;
+        return ProVerbund.einmalLage(t, ort);
+    }
+    synchronized JSONObject einmalSchliessen() throws Exception { if (einmal != null) einmal.close(); einmal = null; return new JSONObject().put("geschlossen", true); }
+
     synchronized JSONObject uebergabe(JSONObject args) throws Exception {
+        if (einmal != null && einmal.id().equals(args.optString("vaultId"))) return ProVerbund.einmal(einmal, new OriginalFileStore(context), args);
         if (offen == null && (vonHandGesperrt || !gemerktEntsperren())) throw new IOException("TRESOR_GESPERRT");
         if (!offen.id().equals(TresorOrdner.kennung(ablage()))) throw new IOException("TRESOR_UEBERGABE_FREMD");
         return ProVerbund.call(offen, new OriginalFileStore(context), args);
@@ -265,6 +281,7 @@ final class ProTresorordner {
     synchronized void sperren(boolean vergessen) {
         schliessen();
         vonHandGesperrt = true;
+        if (einmal != null) einmal.close(); einmal = null;
         if (vergessen) prefs().edit().remove("merken").remove("kennung").commit();
     }
 

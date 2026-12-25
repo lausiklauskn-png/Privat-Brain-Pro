@@ -13,7 +13,7 @@ const FAELLE = [
   { name: 'Absender nicht abgeglichen', datei: 'native-pro-verbund.js', alt: 'if(K)absender=K.absenderAbgleichen(', neu: 'if(false)absender=K.absenderAbgleichen(', zeile: 'B: Absender gegen den schon bekannten' },
   { name: 'Datei-Organizer als Absender nicht erlaubt (alter Stand)', datei: 'native-pro-verbund.js', alt: ",'datei-organizer','private-akte'],MAX", neu: '],MAX', zeile: 'B: beide Dateien übernommen' },
   { name: 'Bereich wird nicht zur Kategorie', datei: 'assets/organizer-eingang.js', alt: 'if (rec.category !== v.bereich) { rec.category = v.bereich; neu = true; }', neu: '', zeile: 'B: Bereich des Organizers = Kategorie' },
-  { name: 'Abholen nicht gegen Gleichlauf gesperrt', datei: 'native-pro-verbund.js', alt: 'function receive(){return abholung||(abholung=receiveEinmal().finally(()=>{abholung=null;}));}', neu: 'function receive(){return receiveEinmal();}', zeile: 'B: zweimal gleichzeitig abholen' },
+  { name: 'Abholen nicht gegen Gleichlauf gesperrt', datei: 'native-pro-verbund.js', alt: 'function receive(vaultId){return abholung||(abholung=receiveEinmal(vaultId).finally(()=>{abholung=null;}));}', neu: 'function receive(vaultId){return receiveEinmal(vaultId);}', zeile: 'B: zweimal gleichzeitig abholen' },
   { name: 'Kein automatisches Abholen', datei: 'native-pro-verbund.js', alt: "if(!items.length)return null;\n  busy=true;", neu: "return null;\n  busy=true;", zeile: 'B: automatisch abgeholt' },
   // 1.0.79: Empfang vieler Dateien
   { name: 'Gleicher Name bekommt fremden Steckbrief (alter Stand)', datei: 'assets/organizer-eingang.js', alt: 'bySha.set(s.sha256, s); continue; }', neu: 'bySha.set(s.sha256, s); }', zeile: 'A: gleicher Name, aber andere Prüfsumme' },
@@ -34,7 +34,7 @@ const FAELLE = [
   // viele Dateien auf einmal (kleine Menge genügt)
   ...[
     { name: 'Menge: Abbrechen hält die Abholung nicht an', datei: 'native-pro-verbund.js', alt: 'if(sammlung.abbruch){e.rest=', neu: 'if(false){e.rest=', zeile: 'Abbrechen hält' },
-    { name: 'Menge: kein Fortschritt', datei: 'native-pro-verbund.js', alt: 'sammlung.nr=n;lauf?.update({});', neu: 'sammlung.nr=0;', zeile: 'Fortschritt' },
+    { name: 'Menge: kein Fortschritt', datei: 'native-pro-verbund.js', alt: 'sammlung.nr=n;if(performance.now()-gezeigt>300)', neu: 'sammlung.nr=0;if(performance.now()-gezeigt>300)', zeile: 'Fortschritt' },
     { name: 'Menge: Dateien werden festgehalten', datei: 'index.html', alt: 'if(sammlung) for(const hash of hashes) SESSION_FILES.delete(hash);', neu: '', zeile: 'Keine übernommene Datei' },
     { name: 'Menge: Stapel prüfen läuft trotzdem', datei: 'native-stapel.js', alt: ' && !options?.sammlung?.fertigSortiert', neu: '', zeile: 'Fertig sortierte PDFs' },
     { name: 'Menge: nicht quittiert', datei: 'native-pro-verbund.js', alt: 'await quittieren(z,item,m);e.imported++;', neu: 'e.imported++;', zeile: 'Abbrechen hält' },

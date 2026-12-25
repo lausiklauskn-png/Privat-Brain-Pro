@@ -207,6 +207,54 @@ public final class EngineTests {
         String ohneMeaning="";try{ohne.call("ProMeaning","install",new JSONObject().put("stage","mittel"));}catch(Exception error){ohneMeaning=String.valueOf(error.getMessage());}
         ok(ohneMeaning.contains("NO_PINS"),"without meaning-models.json the second meaning model is simply not installable (NO_PINS)");
     }
+    /** „Briefe aus der Familienakte holen“ (1.0.80): der andere Tresor ist nur einmal offen, die feste Verbindung bleibt Byte für Byte. */
+    static void einmalAnderer(Path root,Path resources)throws Exception {
+        String fremdPasswort="Erfundenes anderes Passwort 7";
+        Path karte=Files.createDirectory(root.resolve("karte")),eigen=Files.createDirectory(karte.resolve("Family_Projekt_de")),anderer=Files.createDirectory(karte.resolve("Meine Familienakte")),leer=Files.createDirectory(root.resolve("Urlaub"));
+        DesktopState state=new DesktopState(root.resolve("einmal-device"),new TestProtection());
+        Path[] wahl={eigen};String[] passwort={PASSWORD};
+        DesktopService app=new DesktopService(state,resources,(m,o)->switch(m){
+            case "folder" -> wahl[0]==null?new JSONObject().put("cancelled",true):new JSONObject().put("path",wahl[0].toString());
+            case "password" -> new JSONObject().put("password",passwort[0]).put("remember",true);
+            default -> throw new IOException("unexpected dialog");});
+        try(var a=de.familyprojekt.tresor.TresorOrdner.anlegen(new de.familyprojekt.tresor.DateiAblage(eigen.toFile()),"familienakte",PASSWORD);
+            var b=de.familyprojekt.tresor.TresorOrdner.anlegen(new de.familyprojekt.tresor.DateiAblage(anderer.toFile()),"familienakte",fremdPasswort)){
+            var post=new de.familyprojekt.tresor.Uebergaben(b);byte[] brief="Erfundener Brief".getBytes(StandardCharsets.UTF_8);
+            app.call("ProVault","tresorEinziehen",new JSONObject().put("nurVerbinden",true));
+            JSONObject vorher=app.call("ProVault","tresorZustand",new JSONObject());
+            ok(!vorher.getBoolean("fachDa")&&vorher.getString("ort").equals(eigen.toString()),"The connected vault names its place and says that nobody has put anything in for Private Brain yet");
+            JSONObject o=new JSONObject();
+            wahl[0]=leer;JSONObject keiner=app.call("ProVault","tresorEinmal",o);
+            wahl[0]=eigen;JSONObject derselbe=app.call("ProVault","tresorEinmal",o);
+            wahl[0]=anderer.resolve("Tresorordner");JSONObject darin=app.call("ProVault","tresorEinmal",o);
+            ok(keiner.getString("grund").equals("KEINER")&&keiner.getString("ordner").equals("Urlaub")&&derselbe.getString("grund").equals("DERSELBE")&&darin.getString("grund").equals("DARIN"),"A wrong folder is explained by its reason, no vault is opened");
+            var sent=post.senden("private-brain","familie-80","akte-80","","Brief.txt","text/plain",new ByteArrayInputStream(brief));
+            wahl[0]=anderer;passwort[0]=PASSWORD;fails("TRESOR_PASSWORT_FALSCH",()->app.call("ProVault","tresorEinmal",o));
+            passwort[0]=fremdPasswort;wahl[0]=karte;JSONObject offen=app.call("ProVault","tresorEinmal",o); // die Karte darüber: der verbundene zählt nicht
+            ok(offen.getString("kennung").equals(b.id())&&offen.getInt("anzahl")==1&&offen.getString("ort").equals(anderer.toString()),"The folder above finds the other vault and counts its letters before anything is fetched");
+            JSONObject in=new JSONObject().put("vaultId",b.id()).put("entryId",sent.id);
+            ok(app.call("ProVault","tresorUebergabe",new JSONObject().put("aktion","eingang").put("vaultId",b.id())).getJSONArray("items").length()==1&&app.call("ProVault","tresorUebergabe",new JSONObject(in.toString()).put("aktion","lesen")).getString("originalHash").equals(sent.sha256),"Its letters are read through the same checked way");
+            app.call("ProVault","tresorUebergabe",new JSONObject(in.toString()).put("aktion","quittieren").put("sha256",sent.sha256));
+            ok(post.bestaetigt("private-brain",sent.id)&&new de.familyprojekt.tresor.Uebergaben(b).offen().stream().noneMatch(m->"eingang-private-brain".equals(m.get("ziel"))),"Fetched letters are ticked off in the other vault");
+            fails("TRESOR_UEBERGABE_VERTRAG",()->app.call("ProVault","tresorUebergabe",new JSONObject().put("aktion","senden").put("vaultId",b.id()).put("vertrag",new JSONObject())));
+            JSONObject nachher=app.call("ProVault","tresorZustand",new JSONObject());
+            ok(nachher.toString().equals(vorher.toString())&&nachher.getBoolean("offen"),"The fixed connection is exactly as before");
+            app.call("ProVault","tresorEinmal",new JSONObject().put("aktion","schliessen"));
+            fails("TRESOR_UEBERGABE_FREMD",()->app.call("ProVault","tresorUebergabe",new JSONObject().put("aktion","eingang").put("vaultId",b.id())));
+            // „Sperren“ von Hand: der gemerkte Schlüssel des eigenen Tresors bleibt zu, auch über den Weg zum anderen, und der andere geht mit zu.
+            app.call("ProVault","tresorEinmal",o);app.call("ProVault","tresorSperren",new JSONObject());
+            JSONObject beimAnderen=new JSONObject().put("aktion","eingang").put("vaultId",b.id()),beimEigenen=new JSONObject().put("aktion","eingang").put("vaultId",a.id());
+            fails("TRESOR_GESPERRT",()->app.call("ProVault","tresorUebergabe",beimAnderen));
+            app.call("ProVault","tresorEinmal",o);
+            ok(app.call("ProVault","tresorUebergabe",beimAnderen).has("items")&&!app.call("ProVault","tresorZustand",new JSONObject()).getBoolean("offen"),"Opening another vault by its password leaves the locked own vault locked");
+            fails("TRESOR_GESPERRT",()->app.call("ProVault","tresorUebergabe",beimEigenen));
+            app.call("ProVault","tresorEinmal",new JSONObject().put("aktion","schliessen"));
+            wahl[0]=null;ok(app.call("ProVault","tresorEinmal",o).getBoolean("abgebrochen"),"Cancelling the folder choice changes nothing");
+            boolean gemerkt;try(var files=Files.walk(root.resolve("einmal-device"))){gemerkt=files.filter(Files::isRegularFile).anyMatch(f->{try{return new String(Files.readAllBytes(f),StandardCharsets.ISO_8859_1).contains("Meine Familienakte");}catch(IOException e){return true;}});}
+            ok(!gemerkt&&app.call("ProVault","tresorEinmal",o).getBoolean("abgebrochen"),"Neither place nor password of the other vault is remembered");
+        }
+    }
+
     static void proVerbund(Path root,Path repository)throws Exception {
         Path resources=Files.createDirectory(root.resolve("pro-resources")),common=Files.createDirectory(root.resolve("pro-common"));
         for(String name:new String[]{"semantic-model.json","caption-model.json","meaning-models.json"})Files.copy(repository.resolve("tools/native/"+name),resources.resolve(name));
@@ -218,6 +266,7 @@ public final class EngineTests {
             case "password" -> new JSONObject().put("password",PASSWORD).put("repeat",PASSWORD).put("notice",true).put("remember",true);
             default -> throw new IOException("unexpected dialog");
         };
+        einmalAnderer(root,resources);
         try(var family=de.familyprojekt.tresor.TresorOrdner.anlegen(new de.familyprojekt.tresor.DateiAblage(common.toFile()),"familienakte",PASSWORD)){
             var sender=new de.familyprojekt.tresor.Uebergaben(family);
             byte[] original="Erfundener Pro-Brief für Private Brain".getBytes(StandardCharsets.UTF_8);

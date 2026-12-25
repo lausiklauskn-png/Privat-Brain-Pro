@@ -959,21 +959,26 @@ function f32(r){ const c=_f32.get(r); if(c && c.src===r.evec) return c.v; const 
 window.__CB_getCorpus = ()=> CATALOG.filter(r=>!r.origin && Array.isArray(r.evec) && r.evec.length===384).map(r=>{ const e=recEnde(r);
   return {label:r.name, text: e ? passageText(r)+" … "+e : passageText(r), anchorId:r.hash, passageVec:f32(r)}; });
 async function embedBackfill(){
-  const emb = embedder(); if(!emb || EMBED.backfilling) return;
+  const emb = embedder(); if(!emb) return;
+  // Läuft schon ein Durchgang, danach noch einmal nachsehen: sonst blieb neu Hinzugekommenes ohne Bedeutung (Fund 1.0.80).
+  if(EMBED.backfilling){ EMBED.nochmal=true; return; }
   const todo = CATALOG.filter(r=>!r.evec && (r.snippet||r.name));
   if(!todo.length) return;
-  EMBED.backfilling=true; renderEmbFlag();
+  EMBED.backfilling=true; EMBED.nochmal=false; renderEmbFlag();
+  // Treffer nur neu zeichnen, wo jemand gerade nach Bedeutung sucht (vorher je 16 Einträge die ganze Liste, auch unsichtbar).
+  const treffer=()=>{ if($("#q").value.trim() && MODE==="mean" && $("#panel-search").classList.contains("on")) renderResults($("#q").value); };
   try{
     for(let i=0;i<todo.length;i+=16){
       const batch = todo.slice(i,i+16);
       let vecs;
       try{ vecs = await emb.embedPassageBatch(batch.map(passageText)); }
       catch{ vecs = []; for(const r of batch){ try{ vecs.push(await emb.embedPassage(passageText(r))); }catch{ vecs.push(null); } } }
-      for(let k=0;k<batch.length;k++){ const v=vecs[k]; if(v){ batch[k].evec = Array.from(v); try{ await idbPutDa(batch[k]); }catch{} } }
-      renderResults($("#q").value);
+      for(let k=0;k<batch.length;k++){ const v=vecs[k]; if(v){ batch[k].evec = Array.from(v); try{ await idbFelder(batch[k].hash,{evec:batch[k].evec}); }catch{} } }
+      treffer();
     }
   }catch{}
   EMBED.backfilling=false; renderEmbFlag();
+  if(EMBED.nochmal){ EMBED.nochmal=false; embedBackfill(); }
 }
 const _qeCache = new Map();
 async function embedQueryCached(q){
@@ -1643,18 +1648,19 @@ async function signBatchRun(items, options, rows){
   const STEP={de:["Kopie wird abgelegt","Text wird gelesen","wird signiert"],en:["Saving copy","Reading text","Signing"],
     ru:["Сохраняю копию","Читаю текст","Подписываю"],pl:["Zapisywanie kopii","Czytanie tekstu","Podpisywanie"]};
   let stepName="", teil=0;
+  const zeigen=f=>{ if(sammlung){ if(performance.now()-(sammlung.gezeigt||0)<300) return; sammlung.gezeigt=performance.now(); } f(); };   // wie renderRecent
   const GELESEN={de:"{d} von {n} Dateien gelesen",en:"{d} of {n} files read",ru:"Прочитано файлов: {d} из {n}",pl:"Przeczytano plików: {d} z {n}"};
   if(!sammlung) lauf=window.PBActivity?.start({label:()=>(GELESEN[(document.documentElement.lang||"de").slice(0,2)]||GELESEN.de).replace("{d}",done).replace("{n}",total)+(stepName?" · "+String(stepName).split("/").pop().slice(0,40):""),percent:()=>total?(done+teil)/total*100:null})||null;
   window.PBImportStep=(fraction, phase)=>{
     const x=Math.max(0,Math.min(1,Number(fraction)||0)); teil=x; lauf?.update({});
     fill.style.width=((done+x)/total*100).toFixed(1)+"%";
-    if(phase!==undefined){ const w=(STEP[document.documentElement.lang]||STEP.de)[phase]; if(w){ cur.textContent=stepName+" · "+w+" …"; recentStep(recent, w); } }
+    if(phase!==undefined){ const w=(STEP[document.documentElement.lang]||STEP.de)[phase]; if(w){ if(!sammlung) cur.textContent=stepName+" · "+w+" …"; recentStep(recent, w); } }
   };
   let recent=null, nr=-1;
   for(const it of items){
     nr++;
     if(cancelReq) break;
-    cur.textContent = stepName = it.path||it.file.name;
+    stepName = it.path||it.file.name; zeigen(()=>{ cur.textContent = stepName; });
     if(rows && rows[nr]){ recent=rows[nr]; recent.state="reading"; renderRecent(); } else recent = recentStart(it);
     diag("Import: "+(it.path||it.file.name)+" ("+((it.file.size||0)/1048576).toFixed(2)+" MB)");
     try{
@@ -1688,7 +1694,7 @@ async function signBatchRun(items, options, rows){
       recentEnd(recent, "fail", {reason:String(e&&e.message||e||"").slice(0,160), hash:null}); }
     done++;
     fill.style.width = (done/total*100).toFixed(1)+"%";
-    cnt.textContent = `${done} / ${total}`; teil=0; lauf?.update({});
+    zeigen(()=>{ cnt.textContent = `${done} / ${total}`; }); teil=0; lauf?.update({});
     if(done%5===0) await new Promise(r=>setTimeout(r)); // UI atmen lassen
   }
   delete window.PBImportStep;
@@ -1935,7 +1941,7 @@ const SEARCH_PRO=false;   // der Pro-Bau setzt true (tools/native/adapt-search.m
 const SEARCH_T={
   de:{hits:["{n} Treffer","{n} Treffer"],files:["{n} Datei","{n} Dateien"],catalog:["Katalog: {n} Datei","Katalog: {n} Dateien"],
     byMeaning:"Bedeutungssuche",modeWord:"Wortsuche",modeName:"Namenssuche",modeNamePro:"Suche",browse:"Stöbern (Filter)",filterOn:"Filter aktiv",
-    also:"auch gesucht als „{x}“",none:"Kein Treffer.",hint:" Probier den Umschalter auf <b>Bedeutungssuche</b> — dieselbe Frage, mehr Sinn.",
+    also:"auch gesucht als „{x}“",moreHits:"Weitere anzeigen ({n})",none:"Kein Treffer.",hint:" Probier den Umschalter auf <b>Bedeutungssuche</b> — dieselbe Frage, mehr Sinn.",
     hintPro:" Aktiviere <b>Bedeutung</b>, um auch nach Inhalt und Sinn zu suchen.",
     open:"Öffnen",openThere:"dort öffnen",liesOn:"liegt auf {x}",ki:"KI",summary:"Kurzfassung",vaultTitle:"In den verschlüsselten Tresor legen",
     delTitle:"Diese Datei an ihrem Ort löschen (Müll)",thumbTitle:"Antippen für Vollbild",
@@ -1950,7 +1956,7 @@ const SEARCH_T={
     queued:["{n} Datei wartet – sie wird nach dem laufenden Einlesen gelesen.","{n} Dateien warten – sie werden nach dem laufenden Einlesen gelesen."],cancelled:"abgebrochen"},
   en:{hits:["{n} result","{n} results"],files:["{n} file","{n} files"],catalog:["Catalog: {n} file","Catalog: {n} files"],
     byMeaning:"Meaning search",modeWord:"Keyword search",modeName:"Name search",modeNamePro:"Search",browse:"Browsing (filters)",filterOn:"filter active",
-    also:"also searched as “{x}”",none:"No results.",hint:" Try the switch to <b>Meaning search</b> — same question, more sense.",
+    also:"also searched as “{x}”",moreHits:"Show more ({n})",none:"No results.",hint:" Try the switch to <b>Meaning search</b> — same question, more sense.",
     hintPro:" Switch on <b>Meaning</b> to also search by content and sense.",
     open:"Open",openThere:"open there",liesOn:"is on {x}",ki:"AI",summary:"Summary",vaultTitle:"Put into the encrypted vault",
     delTitle:"Delete this file where it is (trash)",thumbTitle:"Tap for full screen",
@@ -1965,7 +1971,7 @@ const SEARCH_T={
     queued:["{n} file is waiting – it will be read after the current run.","{n} files are waiting – they will be read after the current run."],cancelled:"cancelled"},
   ru:{hits:["{n} результат","{n} результата","{n} результатов"],files:["{n} файл","{n} файла","{n} файлов"],catalog:["Каталог: {n} файл","Каталог: {n} файла","Каталог: {n} файлов"],
     byMeaning:"Поиск по смыслу",modeWord:"Поиск по словам",modeName:"Поиск по имени",modeNamePro:"Поиск",browse:"Просмотр (фильтры)",filterOn:"фильтр включён",
-    also:"также искали как «{x}»",none:"Ничего не найдено.",hint:" Переключите на <b>поиск по смыслу</b> — тот же вопрос, больше смысла.",
+    also:"также искали как «{x}»",moreHits:"Показать ещё ({n})",none:"Ничего не найдено.",hint:" Переключите на <b>поиск по смыслу</b> — тот же вопрос, больше смысла.",
     hintPro:" Включите <b>Смысл</b>, чтобы искать и по содержанию.",
     open:"Открыть",openThere:"открыть там",liesOn:"находится на {x}",ki:"ИИ",summary:"Кратко",vaultTitle:"Положить в зашифрованный сейф",
     delTitle:"Удалить этот файл на его месте (в корзину)",thumbTitle:"Нажмите для полного экрана",
@@ -1980,7 +1986,7 @@ const SEARCH_T={
     queued:["{n} файл ждёт – он будет прочитан после текущего чтения.","{n} файла ждут – они будут прочитаны после текущего чтения.","{n} файлов ждут – они будут прочитаны после текущего чтения."],cancelled:"отменено"},
   pl:{hits:["{n} wynik","{n} wyniki","{n} wyników"],files:["{n} plik","{n} pliki","{n} plików"],catalog:["Katalog: {n} plik","Katalog: {n} pliki","Katalog: {n} plików"],
     byMeaning:"Szukanie po znaczeniu",modeWord:"Szukanie po słowach",modeName:"Szukanie po nazwie",modeNamePro:"Szukanie",browse:"Przeglądanie (filtry)",filterOn:"filtr aktywny",
-    also:"szukano też jako „{x}”",none:"Brak wyników.",hint:" Przełącz na <b>szukanie po znaczeniu</b> — to samo pytanie, więcej sensu.",
+    also:"szukano też jako „{x}”",moreHits:"Pokaż więcej ({n})",none:"Brak wyników.",hint:" Przełącz na <b>szukanie po znaczeniu</b> — to samo pytanie, więcej sensu.",
     hintPro:" Włącz <b>Znaczenie</b>, aby szukać także według treści.",
     open:"Otwórz",openThere:"otwórz tam",liesOn:"znajduje się na {x}",ki:"AI",summary:"Streszczenie",vaultTitle:"Włóż do zaszyfrowanego sejfu",
     delTitle:"Usuń ten plik w jego miejscu (do kosza)",thumbTitle:"Stuknij, aby zobaczyć na pełnym ekranie",
@@ -2016,6 +2022,24 @@ function searchWords(){
 window.addEventListener("pblang", ()=>{ try{ searchWords(); renderEmbFlag(); if($("#searchInfo") && $("#searchInfo").dataset.pbMode) renderResults($("#q").value); }catch{} });
 
 let SEARCH_SEQ=0;   // Laufnummer: jede Zeichnung der Trefferliste zählt hoch, eine ältere Antwort zeichnet nie über eine neuere
+// Lange Listen in Teilen (1.0.80, Messung mit 600 Unterlagen): zuerst LISTE_TEIL Einträge, die nächsten beim Blättern von selbst oder
+// über den Knopf. key: dieselbe Ansicht behält beim Neuzeichnen, wie weit geblättert war.
+const LISTE_TEIL=8;
+const listeInTeilen=(()=>{
+  let waechter=null, alt={key:null,n:0};
+  return (ul, items, html, key)=>{
+    waechter?.disconnect(); waechter=null;
+    let i=Math.min(items.length, Math.max(LISTE_TEIL, alt.key===key?alt.n:0)); alt={key,n:i};
+    ul.innerHTML=items.slice(0,i).map(html).join("");
+    if(i>=items.length) return;
+    const marke=document.createElement("li"), knopf=document.createElement("button"); marke.className="liste-mehr"; knopf.type="button"; knopf.className="ghost"; marke.append(knopf); ul.append(marke);
+    const sagen=()=>{ knopf.textContent=sw("moreHits",{n:items.length-i}); };
+    const weiter=()=>{ if(!marke.isConnected) return; const t=document.createElement("template"); t.innerHTML=items.slice(i,i+LISTE_TEIL).map(html).join(""); i=Math.min(items.length,i+LISTE_TEIL); alt={key,n:i}; marke.before(t.content);
+      if(i>=items.length){ marke.remove(); waechter?.disconnect(); return; } sagen(); waechter?.unobserve(marke); waechter?.observe(marke); };
+    knopf.addEventListener("click",weiter); sagen();
+    if(typeof IntersectionObserver==="function"){ waechter=new IntersectionObserver(l=>{ if(l.some(x=>x.isIntersecting)) weiter(); },{rootMargin:"600px"}); waechter.observe(marke); }
+  };
+})();
 async function renderResults(query){
   query=String(query==null?"":query);
   const ul=$("#results"), empty=$("#searchEmpty"), info=$("#searchInfo");
@@ -2040,9 +2064,9 @@ async function renderResults(query){
     // Rechnet das Modell, kommen seine Treffer danach dazu; hängt oder scheitert es, bleibt die Wortsuche stehen.
     // embedQueryCached kennt den eigenen Vorrat (und in der App zuerst das zweite Modell); ein Vorrat-Treffer kommt sofort.
     {
-      // Antwortet das Modell schnell (unter 0,4 s), gilt seine Reihenfolge gleich; sonst erst die Wortsuche, dann nachreichen.
+      // Antwortet das Modell schnell (unter 0,25 s), gilt seine Reihenfolge gleich; sonst erst die Wortsuche, dann nachreichen.
       const pending=embedQueryCached(query);
-      qe=await Promise.race([pending,new Promise(r=>setTimeout(()=>r(undefined),400))]);
+      qe=await Promise.race([pending,new Promise(r=>setTimeout(()=>r(undefined),250))]);
       if(myseq !== SEARCH_SEQ) return; // eine neuere Eingabe hat übernommen
       if(qe===undefined){
         qe=null;
@@ -2117,7 +2141,7 @@ async function renderResults(query){
       </div>
     </li>`;
   };
-  let html = results.map(cardHtml).join("");
+  let html = "";
   // Stufe 4: kombinierende Mehrschritt-Suche (optional, nur Bedeutungssuche mit Frage)
   if(hasQ && MODE==="mean" && $("#combine") && $("#combine").checked){
     const shown = new Set(results.map(h=>h.r.hash));
@@ -2132,7 +2156,8 @@ async function renderResults(query){
       }).join("");
     }
   }
-  ul.innerHTML = html;
+  listeInTeilen(ul, results, cardHtml, JSON.stringify([query,MODE,FILTER]));
+  if(html) ul.insertAdjacentHTML("beforeend", html);
 }
 function renderWhy(hit){
   if(hit.kind==="name") return `<div class="why">${sw("whyName")}</div>`;
@@ -2307,14 +2332,14 @@ function showGroup(cat){
   delete $("#searchInfo").dataset.pbMode;
   const items = CATALOG.filter(r=>r.category===cat).sort((a,b)=>b.date-a.date);
   $("#searchInfo").innerHTML = `${sw("group")} <b>${catIcon(cat)} ${escapeHtml(cat)}</b> · ${sw("files",{n:items.length})} · <span style="color:var(--mut2)">${sw("onlyView")}</span>`;
-  ul.innerHTML = items.map(r=>{
+  listeInTeilen(ul, items, r=>{
     const thumb = r.thumb ? `<img class="thumbimg" src="${r.thumb}" alt="" data-hash="${r.hash}" title="${sw("thumbTitle")}">` : "";
     return `<li class="card" data-hash="${r.hash}">
       <div class="h">${thumb}<div><div class="fname">${catIcon(r.category)} ${escapeHtml(r.name)}</div>
       <div class="path">${escapeHtml(r.path)}</div></div></div>
       ${r.summary?`<div class="why">${escapeHtml(r.summary)}</div>`:""}
       <div class="cardbtns"><button class="openBtn" data-hash="${r.hash}">↗ ${sw("open")}</button>${r.origin?"":`<button class="delBtn" data-hash="${r.hash}" title="Wegwerfen" style="border-color:#5b2731;color:var(--bad)">🗑</button>`}</div></li>`;
-  }).join("");
+  }, "gruppe:"+cat);
   $("#q").value="";
 }
 
@@ -3161,6 +3186,12 @@ async function boot(){
     diag("⚠️ Letzter Modell-Start wurde NICHT abgeschlossen (Tab-Absturz?) — Auto-Start pausiert");
   }
   diag("App-Start");
+  // Dauert das Laden länger als 0,3 s, zeigt die gemeinsame Ladezeile es an (Klaus 24.12.2026); sie steht erst, wenn die Hülle da ist.
+  let zeichen=null; const seit=performance.now(), startTakt=setInterval(()=>{ if(!zeichen && window.PBActivity && performance.now()-seit>300)
+    zeichen=window.PBActivity.start({label:()=>({de:"Unterlagen werden geladen …",en:"Loading your documents …",ru:"Загрузка документов …",pl:"Wczytywanie dokumentów …"})[(document.documentElement.lang||"de").slice(0,2)]||"Unterlagen werden geladen …"}); },50);
+  try{ await bootLaden(); } finally { clearInterval(startTakt); zeichen?.finish(); }
+}
+async function bootLaden(){
   db = await openDB();
   CATALOG = await idbGetAll("catalog");
   for(const r of CATALOG){ HASHSET.add(r.hash); r.dupes=r.dupes||[]; r.tags=r.tags||[]; if(!r.tf) r.tf=termFreq(tokens(r.name+" "+(r.snippet||""))); }

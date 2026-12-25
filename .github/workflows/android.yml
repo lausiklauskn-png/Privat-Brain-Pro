@@ -73,6 +73,29 @@ jobs:
           node tools/native/gegenprobe-richter-sperre.mjs
           node tools/native/gegenprobe-organizer-eingang.mjs
           node tools/gegenprobe-maske-sicher.mjs
+  tempo:
+    # Viele Unterlagen (1.0.80): 600 erfundene, 557 davon über den gestellten Pro-Tresor, gedrosselte Rechenleistung. Der Rechner der CI
+    # schwankt, darum hier eine weite Grenze für einzelne Blöcke; die Ursachen zählt die Probe unabhängig vom Rechner.
+    name: Tempo mit vielen Unterlagen
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx playwright-core install --with-deps chromium
+      - run: npm run build:web
+      - name: Probe und Gegenprobe
+        run: |
+          set -euo pipefail
+          export CB_CHROMIUM="$(node --input-type=module -e 'import {chromium} from "playwright-core"; process.stdout.write(chromium.executablePath())')"
+          DROSSEL=4 BLOCK_MS=1000 node tools/native/test-tempo.mjs
+          node tools/native/gegenprobe-tempo.mjs
+          node tools/native/test-einmal-modell.mjs
+          node tools/native/gegenprobe-einmal-modell.mjs
   validate:
     runs-on: ubuntu-24.04
     steps:

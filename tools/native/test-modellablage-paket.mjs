@@ -24,4 +24,6 @@ const mean = lies('android/app/src/main/java/de/familyprojekt/privatebrain/pro/P
 ok('Mittel/Groß: erst in der Ablage nachsehen (nur die Bibliothek laden), Seite liest die Stufe aus der Ablage', /"ja"\.equals\(inAblage\(getContext\(\), stage\)\) \? lib\(getContext\(\)\) : m/.test(mean) && /ProMeaningPlugin\.ueberAblage\(this, meaning\)/.test(main));
 ok('Prüfsumme des Bedeutungsmodells wie BEDEUTUNG in modellablage.mjs', plugin.includes(/f80102d3f2a1229f387d3c81909990d8945513e347b0eab049f7de3c6f98c193/.exec(lies('vendor/sprachkern/modellablage.mjs'))[0]));
 ok('CSP erlaubt transformers.js 4.3.2 und onnxruntime-web', /@huggingface\/transformers@4\.3\.2\//.test(prep) && /onnxruntime-web@/.test(prep));
+// 1.0.80 (Klaus 24.12.2026): fehlt die Ablage nur gerade, sagt der Stand es – die Seite bietet dann nichts zum Laden an.
+ok('Ablage gerade nicht da: Plugin nennt die Lage, kennt frühere geprüfte Dateien, beide Schalter melden es', /public static String lage\(Context c\)/.test(plugin) && /public static boolean kannte\(Context c, String pfad\)/.test(plugin) && /put\("lage", lage\(getContext\(\)\)\)/.test(plugin) && /fehltGerade/.test(zugang) && /put\("fern", app \|\| ablage/.test(sem) && /put\("fern", fern\)/.test(mean));
 console.log(`${n} grün · ${rot} ROT`); process.exitCode = rot ? 1 : 0;

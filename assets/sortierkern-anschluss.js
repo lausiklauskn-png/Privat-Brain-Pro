@@ -18,6 +18,9 @@ export function textVon(r) {
     .filter(Boolean).join("\n").slice(0, 24000);
 }
 
+/** Ein Kontoauszug hat nie eine Frist: die Daten darin sind Buchungen (Klaus 24.12.2026 über HS-WPP). */
+export const ohneFrist = (art) => /kontoauszug/i.test(String(art || ""));
+
 /** Einordnung eines Eintrags. mutter = Mail, aus der ein Anhang stammt (für den Absender, wenn der Anhang keinen sicheren hat). */
 export function felder(r, mutter) {
   const text = textVon(r), name = String(r.name || "datei");
@@ -31,9 +34,10 @@ export function felder(r, mutter) {
   const f = d.felder;
   let absender = wert(f.absender), absenderSicher = !!f.absender?.sicher;
   if ((!absender || !absenderSicher) && mutter?.mail?.from) { absender = absenderName(String(mutter.mail.from)); absenderSicher = true; }
+  const art = wert(f.schriftstueck);
   return {
-    v: fassung, art: wert(f.schriftstueck), artSicher: !!f.schriftstueck?.sicher, bereich: wert(f.kategorie), bereichSicher: !!f.kategorie?.sicher,
-    absender, absenderSicher, frist: wert(f.frist), person: wert(f.betrifft), betrag: wert(f.betrag), datum: wert(f.datum),
+    v: fassung, art, artSicher: !!f.schriftstueck?.sicher, bereich: wert(f.kategorie), bereichSicher: !!f.kategorie?.sicher,
+    absender, absenderSicher, frist: ohneFrist(art) ? "" : wert(f.frist), person: wert(f.betrifft), betrag: wert(f.betrag), datum: wert(f.datum),
   };
 }
 
@@ -45,6 +49,8 @@ async function durchgang({ alle = false } = {}) {
   laeuft = true; let n = 0;
   try {
     const nachHash = new Map(CATALOG.map((r) => [r.hash, r]));
+    // Schon eingeordnete Kontoauszüge: eine früher gemerkte Frist wieder herausnehmen.
+    for (const r of CATALOG) if (r.kern?.frist && ohneFrist(r.kern.art)) { r.kern.frist = ""; n++; try { await idbFelder(r.hash, { kern: r.kern }); } catch { /* gilt bis zum Schließen */ } }
     const offen = CATALOG.filter((r) => alle || !r.kern || r.kern.v !== fassung);
     for (let i = 0; i < offen.length; i += PORTION) {
       for (const r of offen.slice(i, i + PORTION)) {
@@ -57,7 +63,7 @@ async function durchgang({ alle = false } = {}) {
   return n;
 }
 
-window.PBSortierkern = { felder, nachordnen, textVon, get fassung() { return fassung; } };
+window.PBSortierkern = { felder, ohneFrist, nachordnen, textVon, get fassung() { return fassung; } };
 // Neu Eingelesenes wird beim nächsten Durchgang mitgeordnet; ohne neue Einträge kostet der Durchgang nur einen Blick in den Katalog.
 let bekannt = -1;
 setInterval(() => { if (typeof CATALOG !== "undefined" && CATALOG.length !== bekannt && !laeuft) { bekannt = CATALOG.length; nachordnen(); } }, 3000);

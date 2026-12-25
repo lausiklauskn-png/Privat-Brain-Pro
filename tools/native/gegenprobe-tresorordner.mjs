@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const J = 'android/app/src/main/java/de/familyprojekt/';
 const E = J + 'privatebrain/pro/TresorEinzug.java';
+const P = J + 'privatebrain/pro/ProTresorordner.java';
 const faelle = [
   // Kontrollen ohne Fehler: müssen GRÜN bleiben, sonst wäre jeder Fall aus dem falschen Grund rot.
   ['jvm', 'Kontrolle JVM (ohne Fehler)', E, 'final class TresorEinzug {', 'final class TresorEinzug {'],
@@ -22,17 +23,22 @@ const faelle = [
   ['jvm', 'Verzeichnis wird jedes Mal neu geschrieben', E, '        if (gleich) return false;\n', ''],
   ['jvm', 'Schreiber/Format kommen von außen', E, 'm.put("schreiber", APP); m.put("verschluesselung", "app");', 'm.put("schreiber", z.getOrDefault("schreiber", APP)); m.put("verschluesselung", z.getOrDefault("verschluesselung", "app"));'],
   ['web', 'Abschnitt nicht im Kasten Speicherort', 'www/native-tresorordner.js', "    if (!card || section.isConnected) return Boolean(card);", "    return false;"],
-  ['web', 'Mail-Zeile trägt den ganzen Mailtext', 'www/native-tresorordner.js', "auszug: kurz(r.snippet || r.summary || ''),", "auszug: String(r.mailBody || r.snippet || ''),"],
-  ['web', 'Teilen fragt nicht, legt still ab', 'www/native-tresorordner.js', '    const wahl = await frage();', "    const wahl = 'tresor';"],
-  ['web', 'Ohne offenen Ordner wird trotzdem gefragt', 'www/native-tresorordner.js', "    if (!(z?.offen && z.eingezogen && z.pruefung === 'PASST')) return device.openOriginal(args);", ''],
+  ['web', 'Mail-Zeile trägt den ganzen Mailtext', 'www/native-tresorordner.js', "Number(r.size) || 0)), auszug: kurz(r.snippet || r.summary || ''),", "Number(r.size) || 0)), auszug: String(r.mailBody || r.snippet || ''),"],
+  ['web', 'Teilen fragt nicht, legt still ab', 'www/native-tresorordner.js', '    const wahl = await frage(gesperrt, Number(merkLesen()[key]) || 0);', "    const wahl = gesperrt ? 'entsperren' : 'tresor';"],
+  ['web', 'Ohne offenen Ordner wird trotzdem gefragt', 'www/native-tresorordner.js', "    if (!verbunden && !gesperrt) return device.openOriginal({ ...args, name: String(meta.name || '') });", ''],
   ['web', 'Mailinhalt geht durch die Seite', 'www/native-tresorordner.js', "auszug: kurz(meta.auszug) });", "auszug: kurz(meta.auszug), raw: 'From: x' });"],
   ['web', 'Hintergrund schreibt in fremden Ordner', 'www/native-tresorordner.js', "      if (!(z.offen && z.eingezogen && z.pruefung === 'PASST')) return null;", "      if (!(z.offen && z.eingezogen)) return null;"],
+  // 1.0.80: der Weg zum anderen Tresor darf einen gesperrten nie mit dem gemerkten Schlüssel öffnen
+  ['web', 'Java: Übergaben öffnen den von Hand gesperrten Tresor', P, 'OriginalFileStore(context), args);\n        if (offen == null && (vonHandGesperrt || !gemerktEntsperren()))', 'OriginalFileStore(context), args);\n        if (offen == null && !gemerktEntsperren())'],
+  ['web', 'Java: der andere Tresor geht mit gemerktem Schlüssel auf', P, 'TresorOrdner t = TresorOrdner.oeffnen(f.ablage, TresorEinzug.APP, passwort);', 'gemerktEntsperren(); TresorOrdner t = offen;'],
+  ['web', 'Java: „Sperren“ lässt den anderen Tresor offen', P, '        if (einmal != null) einmal.close(); einmal = null;\n', ''],
 ];
 
 const nur = process.env.NUR_FALL;
 let gefangen = 0, durch = 0;
 for (const [art, titel, datei, alt, neu] of faelle) {
   if (nur && !titel.includes(nur)) continue;
+  if (art === 'jvm' && process.env.NUR_WEB) continue;
   const tmp = mkdtempSync(join(tmpdir(), 'tresor-d2-gp-'));
   try {
     if (art === 'jvm') cpSync(join(repo, 'android/app/src'), join(tmp, 'android/app/src'), { recursive: true });
@@ -40,6 +46,7 @@ for (const [art, titel, datei, alt, neu] of faelle) {
       cpSync(join(repo, 'www'), join(tmp, 'www'), { recursive: true });
       mkdirSync(join(tmp, 'tools/native'), { recursive: true });
       for (const n of ['test-tresorordner.mjs', 'test-navigation-helper.mjs']) cpSync(join(repo, 'tools/native', n), join(tmp, 'tools/native', n));
+      cpSync(join(repo, J, 'privatebrain/pro'), join(tmp, J, 'privatebrain/pro'), { recursive: true }); // die Probe liest auch die Java-Regeln (bis 1.0.79 fehlten sie hier: jeder Fall war dann aus dem falschen Grund rot)
       symlinkSync(join(repo, 'node_modules'), join(tmp, 'node_modules'));
     }
     const text = readFileSync(join(tmp, datei), 'utf8');

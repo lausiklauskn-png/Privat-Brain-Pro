@@ -14,7 +14,7 @@
   // asynchronous app-asset responder cannot replace it with index.html.
   window.SBKIM_MODEL_ROOT = window.Capacitor?.getPlatform?.()==='windows'?'https://pbmodel.localhost/models/':location.origin + '/models/';
   const W = {
-    de: { title: 'Modell für die Bedeutungssuche', load: 'Modell laden', cancel: 'Abbrechen', remove: 'Modell entfernen', retry: 'Erneut starten',
+    de: { title: 'Modell für die Bedeutungssuche', fern: 'Das Modell liegt in der gemeinsamen Ablage. Sie ist gerade nicht erreichbar, zum Beispiel weil die Karte nicht steckt. Ist sie wieder da, geht es ohne neues Laden weiter. Kommt sie nicht wieder, unter „Spracherkennung“ einen anderen Ordner wählen.', erlaubnis: 'Das Modell liegt in der gemeinsamen Ablage. Android hat die Erlaubnis für den Ordner zurückgenommen. Unter „Spracherkennung“ den Ordner noch einmal wählen, dann geht es ohne neues Laden weiter.', nachsehen: 'Noch einmal nachsehen', load: 'Modell laden', cancel: 'Abbrechen', remove: 'Modell entfernen', retry: 'Erneut starten',
       none: 'Noch nicht geladen. Einmal etwa {mb} MB, am besten im WLAN. Danach ohne Internet.',
       partial: 'Teilweise geladen ({done} von {mb} MB). „Modell laden“ macht dort weiter.',
       loading: 'Wird geladen: {done} von {mb} MB · {source}', checking: 'Wird geprüft …',
@@ -30,7 +30,7 @@
       bgText: 'Bedeutung wird berechnet – du kannst weiterarbeiten',
       need: 'Für diesen Schritt (SBKIM, Siegel-Identität oder Bedeutungssuche) braucht die App einmal das Modell für die Bedeutungssuche, etwa {mb} MB. Jetzt laden?',
       missing: 'Das Modell für SBKIM, Siegel und Bedeutungssuche ist auf diesem Gerät noch nicht geladen. In den Einstellungen unter „Modell für die Bedeutungssuche“ laden.' },
-    en: { title: 'Model for meaning search', load: 'Load model', cancel: 'Cancel', remove: 'Remove model', retry: 'Start again',
+    en: { title: 'Model for meaning search', fern: 'The model is in the shared folder. It cannot be reached right now, for example because the card is not inserted. Once it is back, everything continues without loading again. If it is gone for good, choose another folder under “Speech recognition”.', erlaubnis: 'The model is in the shared folder. Android has withdrawn the permission for the folder. Choose the folder once more under “Speech recognition”, then everything continues without loading again.', nachsehen: 'Check again', load: 'Load model', cancel: 'Cancel', remove: 'Remove model', retry: 'Start again',
       none: 'Not loaded yet. About {mb} MB once, ideally on Wi-Fi. Works without internet afterwards.',
       partial: 'Partly loaded ({done} of {mb} MB). “Load model” continues there.',
       loading: 'Loading: {done} of {mb} MB · {source}', checking: 'Checking …',
@@ -46,7 +46,7 @@
       bgText: 'Computing meaning – you can keep working',
       need: 'This step (SBKIM, seal identity or meaning search) needs the meaning-search model once, about {mb} MB. Load it now?',
       missing: 'The model for SBKIM, seal and meaning search is not loaded on this device yet. Load it in Settings under “Model for meaning search”.' },
-    ru: { title: 'Модель для поиска по смыслу', load: 'Загрузить модель', cancel: 'Отмена', remove: 'Удалить модель', retry: 'Запустить снова',
+    ru: { title: 'Модель для поиска по смыслу', fern: 'Модель лежит в общей папке. Сейчас она недоступна, например карта не вставлена. Когда папка вернётся, загружать заново не нужно. Если она больше не вернётся, выберите другую папку в разделе распознавания речи.', erlaubnis: 'Модель лежит в общей папке. Android отозвал разрешение на папку. Выберите её ещё раз в разделе распознавания речи, загружать заново не нужно.', nachsehen: 'Проверить снова', load: 'Загрузить модель', cancel: 'Отмена', remove: 'Удалить модель', retry: 'Запустить снова',
       none: 'Ещё не загружена. Один раз около {mb} МБ, лучше по Wi-Fi. Потом работает без интернета.',
       partial: 'Загружено частично ({done} из {mb} МБ). «Загрузить модель» продолжит.',
       loading: 'Загрузка: {done} из {mb} МБ · {source}', checking: 'Проверка …',
@@ -62,7 +62,7 @@
       bgText: 'Вычисление смысла – можно продолжать работу',
       need: 'Для этого шага (SBKIM, личность печати или поиск по смыслу) приложению один раз нужна модель поиска по смыслу, около {mb} МБ. Загрузить сейчас?',
       missing: 'Модель для SBKIM, печати и поиска по смыслу на этом устройстве ещё не загружена. Загрузите её в настройках: «Модель для поиска по смыслу».' },
-    pl: { title: 'Model do wyszukiwania znaczeniowego', load: 'Pobierz model', cancel: 'Anuluj', remove: 'Usuń model', retry: 'Uruchom ponownie',
+    pl: { title: 'Model do wyszukiwania znaczeniowego', fern: 'Model jest we wspólnym folderze. Teraz jest on niedostępny, na przykład karta nie jest włożona. Gdy wróci, nie trzeba pobierać ponownie. Jeśli już nie wróci, wybierz inny folder w sekcji rozpoznawania mowy.', erlaubnis: 'Model jest we wspólnym folderze. Android cofnął uprawnienie do folderu. Wybierz go ponownie w sekcji rozpoznawania mowy, nie trzeba pobierać ponownie.', nachsehen: 'Sprawdź ponownie', load: 'Pobierz model', cancel: 'Anuluj', remove: 'Usuń model', retry: 'Uruchom ponownie',
       none: 'Jeszcze nie pobrany. Jednorazowo około {mb} MB, najlepiej przez Wi-Fi. Potem działa bez internetu.',
       partial: 'Pobrano częściowo ({done} z {mb} MB). „Pobierz model” kontynuuje.',
       loading: 'Pobieranie: {done} z {mb} MB · {source}', checking: 'Sprawdzanie …',
@@ -92,12 +92,13 @@
     box = document.createElement('div');
     box.id = 'pb-semantic'; box.className = 'pb-semantic';
     box.innerHTML = '<b data-s="title"></b><div class="pb-semantic-bar" hidden><span></span></div><p data-s="text" role="status"></p>'
-      + '<p data-s="geraet" class="pb-semantic-geraet" hidden></p><div class="pb-semantic-actions"><button type="button" data-semantic="load"></button><button type="button" data-semantic="cancel" hidden></button>'
+      + '<p data-s="geraet" class="pb-semantic-geraet" hidden></p><div class="pb-semantic-actions"><button type="button" data-semantic="load"></button><button type="button" data-semantic="check" hidden></button><button type="button" data-semantic="cancel" hidden></button>'
       + '<button type="button" data-semantic="retry" hidden></button><button type="button" data-semantic="remove" hidden></button></div>';
     anchor.after(box);
     box.addEventListener('click', event => {
       const action = event.target.closest('[data-semantic]')?.dataset.semantic;
       if (action === 'load') load();
+      else if (action === 'check') { message = ''; void refresh(); }
       else if (action === 'cancel') plugin.cancel().catch(() => {});
       else if (action === 'retry') retry();
       else if (action === 'remove') remove();
@@ -109,7 +110,7 @@
     const box = panel(); if (!box) return;
     const q = s => box.querySelector(s), btn = n => q(`[data-semantic="${n}"]`);
     q('[data-s="title"]').textContent = t('title');
-    btn('load').textContent = t('load'); btn('cancel').textContent = t('cancel');
+    btn('load').textContent = t('load'); btn('check').textContent = t('nachsehen'); btn('cancel').textContent = t('cancel');
     btn('retry').textContent = t('retry'); btn('remove').textContent = t('remove');
     const total = state.total || 0, running = state.running || !!live;
     let text;
@@ -118,6 +119,7 @@
     else if (state.installed && state.crashes > 0) text = t('crashed');
     else if (state.installed && phase) text = t(phase);
     else if (state.installed) text = t('ready', { mb: mb(total) });
+    else if (state.fern && !running) text = t(state.fern);   // liegt geprüft in der Ablage, die gerade fehlt: nichts neu laden (24.12.2026)
     else if (state.present > 0) text = t('partial', { done: mb(state.present), mb: mb(total) });
     else text = t('none', { mb: mb(total) });
     q('[data-s="text"]').textContent = text;
@@ -125,13 +127,14 @@
     const bar = q('.pb-semantic-bar'), done = running && live ? live.done : state.present;
     bar.hidden = state.installed || !(running || state.present > 0);
     bar.firstElementChild.style.width = total ? `${Math.min(100, done / total * 100).toFixed(1)}%` : '0';
-    btn('load').hidden = state.installed || running;
+    const fern = !!state.fern && !state.installed && !running;
+    btn('load').hidden = state.installed || running || fern; btn('check').hidden = !fern;
     btn('cancel').hidden = !running;
     btn('retry').hidden = !(state.installed && (state.crashes > 0 || phase === 'startFailed'));
     btn('remove').hidden = running || !(state.installed || state.present > 0);
     const meaning = document.querySelector('#mode [data-m="mean"]');
-    if (meaning) { if (state.installed) { meaning.removeAttribute('data-semantic-missing'); meaning.title = meaning.getAttribute('aria-label') || meaning.textContent.trim(); } else { meaning.dataset.semanticMissing = '1'; meaning.title = t('goLoad'); } }
-    box.dataset.state = running ? 'loading' : state.installed ? (state.crashes > 0 ? 'crashed' : phase || 'ready') : state.present > 0 ? 'partial' : 'none';
+    if (meaning) { if (state.installed) { meaning.removeAttribute('data-semantic-missing'); meaning.title = meaning.getAttribute('aria-label') || meaning.textContent.trim(); } else { meaning.dataset.semanticMissing = '1'; meaning.title = t(state.fern || 'goLoad'); } }
+    box.dataset.state = running ? 'loading' : state.installed ? (state.crashes > 0 ? 'crashed' : phase || 'ready') : fern ? 'fern' : state.present > 0 ? 'partial' : 'none';
     flag();
   }
   // Das Schild über dem Kasten (index.html renderEmbFlag) nennt denselben Zustand wie der Kasten: nicht geladen · bereit ·
@@ -208,6 +211,7 @@
     // Not on the device yet: only a tap on „Bedeutung“ offers the download, once per app run, with the size in the question.
     if (!tapped || askedOnce || state.running || live) return false;
     askedOnce = true;
+    if (state.fern) { alert(t(state.fern)); return false; }
     if (!confirm(t('need', { mb: mb(state.total) }))) return false;
     wantedOnce = true; void load(); return true;
   }
@@ -232,12 +236,13 @@
     const progress = p?.total ? Math.min(100, p.done / p.total * 100) : 0;
     try { window.dispatchEvent(new CustomEvent('sbkim:embedding-progress', { detail: { status: 'progress', progress } })); } catch {}
   }
-  const missingError = () => Object.assign(new Error(t('missing')), { name: 'ModelLoadError', code: 'MODEL_NOT_LOADED' });
+  const missingError = () => Object.assign(new Error(t(state.fern || 'missing')), { name: 'ModelLoadError', code: 'MODEL_NOT_LOADED' });
   async function ensureModel() {
     if (state.installed) return;
     try { state = await plugin.getState(); } catch {}
     if (state.installed) return;
     if (asking) return asking;
+    if (state.fern) { render(); throw missingError(); }
     const userStarted = !!navigator.userActivation?.isActive;
     if (!userStarted || !confirm(t('need', { mb: mb(state.total) }))) { render(); throw missingError(); }
     asking = (async () => {
@@ -300,6 +305,8 @@
     wanted, refresh, showSwitch, ensureModel, get state() { return state; }
   };
   const boot = () => refresh();
+  // Karte wieder da, während die App im Hintergrund war: gleich nachsehen.
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && state.fern) void refresh(); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true }); else boot();
   new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 })();
