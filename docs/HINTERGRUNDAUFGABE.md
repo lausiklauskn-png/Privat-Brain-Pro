@@ -27,6 +27,16 @@ Klaus: Holen und Sichern sollen weiterlaufen, wenn der Bildschirm dunkel ist ode
 - `beginnen` meldet dem Java-Teil zusätzlich `wach`. Die JS-Schnittstelle ist unverändert.
 - Gemessen im Emulator: `tools/native/run-hintergrund.sh` (`NativeHintergrundTest`): sichtbar, andere App vorn, Bildschirm aus mit
   erzwungenem Schlafmodus, je 400 s, mit echten Texterkennungen; daneben die Uhren des Browsers ohne Hilfe.
+
+  | Lage | Dauer | gelesene Briefe | Bilder der Aufgabe | Bilder des Browsers |
+  |---|---|---|---|---|
+  | vorher (nur Dienst, Wake Lock und Uhren): andere App vorn | 400 s | 85, nach 300 s Stillstand | 17547 | 0 |
+  | vorher: Bildschirm aus | 400 s | **0** | 0 | 0 |
+  | Fassung 9: sichtbar | 30 s | 44 | 1518 | 1518 |
+  | Fassung 9: andere App vorn | 400 s | 391 | 21033 | 456 |
+  | Fassung 9: Bildschirm aus, Schlafmodus „IDLE“ | 400 s | 196 | 22971 | 208 |
+
+  Bei dunklem Bildschirm geht es also weiter, aber langsamer.
   Ein Emulator schläft nicht wie ein Gerät; Energiesparen des Herstellers (Samsung „App schlafen legen“) bleibt ungeprüft.
 
 ## Gemeinsame Dateien (Quelle: Private Brain Pro, byte-gleich kopiert)
