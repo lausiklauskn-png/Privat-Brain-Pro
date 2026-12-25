@@ -117,7 +117,7 @@
   function reconnect(r,error=false){
     const dialog=make('dialog');dialog.className='live-dialog native-original-reconnect';
     const path=String(r.path||r.name||'');
-    const title=make('h2',t(0)),help=make('p',m(0,{name:r.name||path})),from=make('p',m(1,{path})),status=make('p',error?t(5):'');status.setAttribute('role','status');from.className='hint';
+    const title=make('h2',t(0)),help=make('p',m(0,{name:window.anzeigeName?.(r)||path})),from=make('p',m(1,{path})),status=make('p',error?t(5):'');status.setAttribute('role','status');from.className='hint';
     const mailHint=path.split('/').includes('Mail-Anhang')?make('p',m(6)):null;
     const search=make('button',m(2)),searchHelp=make('p',m(3));search.type='button';searchHelp.className='hint';
     search.onclick=async()=>{search.disabled=true;status.textContent='';

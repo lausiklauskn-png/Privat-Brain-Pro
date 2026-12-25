@@ -68,7 +68,7 @@
     // Wortschatz der Sammlung (Namen, Betreffs, Absender, Wörter des Inhalts) – erst gebaut, wenn das Zusammenziehen ihn braucht.
     let schatz = null;
     const vokabel = () => { if (schatz) return schatz; schatz = new Set(absender.keys());
-      for (const r of eintraege) { for (const w of worte([r.name, r.mail?.subject].filter(Boolean).join(' '))) if (w.length >= 4) schatz.add(w); for (const w in (r.tf || {})) if (w.length >= 4) schatz.add(w); }
+      for (const r of eintraege) { for (const w of worte([r.titel, r.name, r.mail?.subject].filter(Boolean).join(' '))) if (w.length >= 4) schatz.add(w); for (const w in (r.tf || {})) if (w.length >= 4) schatz.add(w); }
       return schatz; };
     return { absender: label, bereiche: [...bereiche], eigene: [...eigene], kategorien: [...kategorien], eltern: eltern || (() => null), vokabel };
   }
@@ -163,7 +163,7 @@
   /** Name, Pfad und Felder als Suchtext (Punkt 2: Art, Absender, Bereich und Kategorie zählen mit). */
   function feldText(r, ctx) {
     const k = r.kern || {};
-    return fold([r.name, r.path, r.category, r.eigeneKategorie, artVon(r), k.absender, k.bereich, k.person, r.mail?.from, r.mail?.subject, absenderText(r, ctx), ...(r.tags || [])].filter(Boolean).join(' '));
+    return fold([r.titel, r.name, r.path, r.category, r.eigeneKategorie, artVon(r), k.absender, k.bereich, k.person, r.mail?.from, r.mail?.subject, absenderText(r, ctx), ...(r.tags || [])].filter(Boolean).join(' '));
   }
   function inhaltText(r) { return fold([r.snippet, r.summary, r.mailBody, r.ende, r.ocrText, r.caption].filter(Boolean).join(' ')); }
   const GLEICHE = {}; for (const [w, [a]] of Object.entries(ARTEN)) (GLEICHE[a] = GLEICHE[a] || []).push(w);
@@ -174,7 +174,7 @@
   function passt(r, frage, kaestchen, ctx, { teilweise = false } = {}) {
     for (const k of kaestchen) if (!kastchenPasst(r, k, ctx)) return null;
     const f = feldText(r, ctx), t = f + ' ' + inhaltText(r), tf = r.tf || {};
-    const extra = (frage.bonus || []).filter((w) => w.length >= 4 && t.includes(w)).length + frage.rest.filter((w) => fold(r.name).includes(w)).length
+    const extra = (frage.bonus || []).filter((w) => w.length >= 4 && t.includes(w)).length + frage.rest.filter((w) => fold([r.titel, r.name].filter(Boolean).join(' ')).includes(w)).length
       + 3 * kaestchen.filter((k) => k.feld === 'absender' && k.weich && istAbsender(r, k, ctx)).length;
     if (!frage.rest.length) return { punkte: 1 + extra, wo: 'feld' };
     if (frage.rest.every((w) => trifft(f, w))) return { punkte: 10 + extra, wo: 'feld' };
@@ -183,6 +183,42 @@
     if (!teilweise) return null;
     const n = frage.rest.filter(imText).length;
     return n * 2 >= frage.rest.length && n ? { punkte: n + extra, wo: 'teilweise' } : null;
+  }
+
+  /* Alltagswörter (Familienakte lib/alltagswoerter.ts, assets/alltag/): „Krankschreibung“ meint die Arbeitsunfähigkeitsbescheinigung.
+     Stufe 3: der Eintrag IST dieses Papier (Titel oder Name sagt es, sonst das erste Papier, das im Kopf des Textes genannt ist),
+     2: er nennt es nur (Gehaltsabrechnung mit „Krankschreibung 5 Tage“), 1: er umschreibt es („arbeitsunfähig“), 0: nichts. */
+  const KOPF = 600;
+  const alltagName = (r) => fold([r.titel, r.name, r.mail?.subject].filter(Boolean).join(' ')).replace(/_/g, ' ');
+  function ersteArten(text) {
+    const A = wurzel.PBAlltag, kopf = text.slice(0, KOPF); if (!A.papierArten(kopf).length) return [];
+    let bis = 0; for (const w of kopf.matchAll(/[^\s.\-]+/g)) { bis = w.index + w[0].length; const da = A.papierArten(kopf.slice(0, bis)); if (da.length) return A.papierArten(kopf.slice(0, bis + 20)).filter((id) => da.includes(id)); }
+    return [];
+  }
+  function alltagLesen(text) { const A = wurzel.PBAlltag; if (!A) return null; const f = A.alltagsFrage(fold(text).replace(/[^\p{L}\p{N}.]+/gu, ' ').trim()); return f.gruppen.length ? f : null; }
+  // Je Eintrag gemerkt, solange sein Text derselbe ist: beim Tippen wird nicht jedes Mal der ganze Bestand neu gelesen.
+  const gemerkt = new WeakMap();
+  function alltagStufe(r, gruppen, nurName) {
+    const felder = [r.titel, r.name, r.mail?.subject, r.snippet, r.summary, r.mailBody, r.ende, r.ocrText, r.caption], wie = (nurName ? 'n:' : '') + gruppen.map((g) => g.id).join();
+    let m = gemerkt.get(r); if (!m || m.felder.some((x, i) => x !== felder[i])) gemerkt.set(r, m = { felder, je: new Map() });
+    if (!m.je.has(wie)) m.je.set(wie, alltagRechnen(r, gruppen, nurName)); return m.je.get(wie);
+  }
+  function alltagRechnen(r, gruppen, nurName) {
+    const A = wurzel.PBAlltag, name = alltagName(r), imNamen = A.papierArten(name); let stufe = 3, text = null, erste = null;
+    for (const g of gruppen) {
+      if (imNamen.includes(g.id)) continue; if (nurName) return 0;
+      if (text === null) text = inhaltText(r);
+      const da = A.alltagsImText(name + ' \n ' + text, g.id); if (!da) return 0;
+      if (da === 'art' && !imNamen.length && (erste || (erste = ersteArten(text))).includes(g.id)) continue;
+      stufe = Math.min(stufe, da === 'art' ? 2 : 1);
+    }
+    return stufe;
+  }
+  /** Für die Startseite: Treffer der Alltagswörter; was sonst noch in der Frage steht, muss der Eintrag auch erfüllen. */
+  function alltag(eintraege, text, ctx, nurName) {
+    const f = alltagLesen(text); if (!f) return null;
+    const frage = lesen(f.rest, ctx, null, {});
+    return { wort: f.gruppen.map((g) => g.art[0][0].toUpperCase() + g.art[0].slice(1)).join(' · '), treffer: eintraege.map((r) => ({ r, stufe: alltagStufe(r, f.gruppen, nurName) })).filter((x) => x.stufe && passt(x.r, frage, frage.kaestchen, ctx)) };
   }
 
   /** Ganze Suche über eine Liste. Findet sie nichts, kommen Einträge, die mindestens die Hälfte der Wörter enthalten. */
@@ -197,6 +233,13 @@
     const frage = lesen(text, ctx, ignorieren, wahl || {}), alle = [...(fest || []), ...frage.kaestchen];
     const lauf = (teilweise, ks) => eintraege.map((r) => ({ r, p: passt(r, frage, ks, ctx, { teilweise }) })).filter((x) => x.p);
     let treffer = lauf(false, alle), teil = false;
+    const al = alltagLesen(text);
+    if (al) {
+      const f = lesen(al.rest, ctx, ignorieren, wahl || {}), ks = [...(fest || []), ...f.kaestchen], je = new Map(treffer.map((x) => [x.r, x]));
+      for (const r of eintraege) { const p = passt(r, f, ks, ctx), stufe = p && alltagStufe(r, al.gruppen); if (!stufe) continue;
+        const punkte = p.punkte + (stufe === 3 ? 30 : stufe === 2 ? 2 : 0), da = je.get(r);
+        if (!da) treffer.push({ r, p: { punkte, wo: stufe === 3 ? p.wo : 'inhalt' } }); else if (punkte > da.p.punkte) da.p.punkte = punkte; }
+    }
     if (!treffer.length && frage.rest.length > 1) { treffer = lauf(true, alle); teil = treffer.length > 0; }
     let ohne = [];
     if (!treffer.length && alle.length) ohne = alle.map((k) => ({ k, n: lauf(false, alle.filter((x) => x !== k)).length })).filter((x) => x.n);
@@ -204,5 +247,5 @@
     return { frage, kaestchen: alle, treffer, teilweise: teil, imInhalt: treffer.some((x) => x.p.wo !== 'feld'), ohne };
   }
 
-  wurzel.PBSuchFrage = { fold, stem, lesen, kontext, passt, suchen, zusammen, artVon, datumVon, mailName, feldText };
+  wurzel.PBSuchFrage = { fold, stem, lesen, kontext, passt, suchen, zusammen, artVon, datumVon, mailName, feldText, alltag };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -169,7 +169,9 @@ try {
   ok('B: kommt nichts mehr nach, wird nach der Ruhezeit ohne Index übernommen (dann selbst gelesen)', r.imported === 3 && r.waiting === 0 && (await page.evaluate(() => window.gelesen.includes('Notiz.txt'))), r);
   const hinweis = () => page.locator('#pro-verbund').textContent();
   await page.evaluate(() => PBProVerbund.render());
-  ok('B: Datei ohne lesbaren Text wird aufgenommen und genannt („1 Datei ohne lesbaren Text“)', r.ohneText === 1 && (await katalog('Gesperrt.pdf')).length === 1 && /1 Datei ohne lesbaren Text\./.test(await hinweis()), { r, h: await hinweis() });
+  // 1.0.81: gelesen wird erst nach dem Ablegen (native-nachlesen.js); genannt wird es, sobald es feststeht
+  const nach = await page.evaluate(async () => { const e = await PBNachlesen.lesen(); await new Promise((x) => setTimeout(x, 100)); return { e, offen: PBNachlesen.offen(), h: document.querySelector('#toast')?.textContent || '' }; });
+  ok('B: Datei ohne lesbaren Text wird aufgenommen und genannt („1 Datei ohne lesbaren Text“)', (await katalog('Gesperrt.pdf')).length === 1 && nach.offen === 0 && /1 Datei ohne lesbaren Text\./.test(nach.h), { r, nach });
   // Index kommt später: Angaben nachtragen, eigene Wahl bleibt
   await page.evaluate(async () => { const x = CATALOG.find((r) => r.name === 'Wahl.txt'); x.titel = 'Mein Name'; x.bereich = 'Mein Bereich'; await idbPut('catalog', x); });
   addIndex('i5', B5, [steck('Notiz.txt', ALLEIN, { schriftstueck: 'Notiz', absender: 'Beispielkasse', kategorie: 'Gesundheit', text: 'Anderer Text' }), steck('Gesperrt.pdf', LEER, { schriftstueck: 'Vertrag', kategorie: 'Wohnen', text: 'Erfundener Mietvertrag Zeichenfolge Wellensittich.' }), steck('Wahl.txt', WAHL, { kategorie: 'Haushalt', text: 'x' })]);

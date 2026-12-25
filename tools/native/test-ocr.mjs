@@ -230,7 +230,8 @@ try{
   ok('MIME attachment inspection leaves its original raster bytes intact',localMail.sourceHash===hash(injection.bytes));
   // Simulate a renderer/process interruption between launches, not an engine
   // response. An interrupted new attempt must never erase an existing finding.
-  await page.evaluate(()=>localStorage.setItem('pb_ocr_in_progress_v1','synthetic-interrupted-run'));
+  // 1.0.81: gesperrt ist nur die Datei, bei der es geschah, nicht jede weitere.
+  await page.evaluate(sha=>localStorage.setItem('pb_ocr_in_progress_v1','ocr-1-1|'+sha),hash(injection.bytes));
   await page.reload();
   await page.waitForFunction(()=>window.PBOCR&&window.PBCheck&&typeof db!=='undefined'&&db&&CATALOG.some(r=>r.name==='raster-instruction.png'));
   const interrupted=await page.evaluate(async bytes=>{
@@ -240,6 +241,8 @@ try{
     return {guarded:PBOCR.getState().interrupted,preserved:before===JSON.stringify(stored.pruefung),textPreserved:snippet===stored.snippet};
   },Array.from(injection.bytes));
   ok('Crash safeguard blocks auto-restart and preserves an earlier confirmed finding',interrupted.guarded&&interrupted.preserved&&interrupted.textPreserved,interrupted);
+  const andere=await page.evaluate(async bytes=>{const a=new Uint8Array([...bytes,0]);const r=await PBOCR.analyze('raster-instruction.png',a);return {passes:r.ocr.passes,gesperrt:PBOCR.getState().interrupted};},Array.from(injection.bytes));
+  ok('Only the interrupted file is held back; every other file is still read',andere.passes>0&&andere.gesperrt,andere);
   const resumed=await page.evaluate(async bytes=>{
     const enabled=PBOCR.resume(),file=new File([new Uint8Array(bytes)],'raster-instruction.png',{type:'image/png'}),rec=CATALOG.find(r=>r.name===file.name);
     await PBCheck.checkFile(file,rec,{force:true});

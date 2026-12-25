@@ -506,7 +506,10 @@
     kopf.append(zurueck, titel, knoepfe);
     host.prepend(kopf); // vor allem anderen: der Zurück-Pfeil steht immer an derselben Stelle
     app.append(fab, decke);
+    // Dasselbe Symbol bleibt stehen: ausgetauscht zwischen Drücken und Loslassen (Auffrischen im Hintergrund), ging der Klick verloren.
     const symbol = (node, key, label) => {
+      if (node.dataset.symbol === key && node.title === label) return node;
+      node.dataset.symbol = key;
       const s = window.PBIcons?.create?.(key);
       node.replaceChildren(s || document.createTextNode(label));
       node.setAttribute("aria-label", label); node.title = label;
@@ -695,12 +698,12 @@
     openTicket++;
     delete reader.dataset.mailChecking;
   }
-  async function run(fn) {
+  async function run(fn, still = false) {   // still: Auffrischen im Hintergrund, ein Ergebnis in der Hinweiszeile bleibt stehen
     if (busy) return false;
     busy = true;
     let ok = false;
     if (nativeNotice) nativeNotice.textContent = "";
-    delete notice.dataset.mailResult;
+    if (!still) delete notice.dataset.mailResult;
     app.inert = true;
     if (native) accountTools.inert = true;
     app.setAttribute("aria-busy", "true");
@@ -1105,7 +1108,9 @@
     else if (viewKey === "outbox" || !entry) items = [];
     else items = PBMailIndex.places(entry.account ? { account: entry.account, path: entry.real } : { role: entry.id }).map(placeItem);
     validity = ""; next = null;
-    notice.textContent = T("allAccounts") + " · " + (entry?.name || "") + (PBMailIndex.synced() ? "" : " · " + T("allNotYet"));
+    // Ein Ergebnis („An die Familienakte übergeben: 2 von 2“) bleibt stehen, wenn die Liste nur im Hintergrund aufgefrischt wird (1.0.81);
+    // jede eigene Handlung räumt es vorher weg.
+    if (!notice.dataset.mailResult) notice.textContent = T("allAccounts") + " · " + (entry?.name || "") + (PBMailIndex.synced() ? "" : " · " + T("allNotYet"));
     drawFolders(); drawList();
     list.scrollTop = 0; listPlace = 0;
     prefetch();
@@ -1298,7 +1303,7 @@
     validity=page.validity;items=more?[...items,...page.items]:page.items;next=page.next;current=null;mail=null;
     selected.clear();filterText='';app.dataset.view='list';
     reader.replaceChildren(...(native?[el('p','mail-muted',S('choose'))]:[]));
-    notice.textContent=accounts.find(a=>a.id===account)?.email+' · '+(native?folderTitle(folder):folder);
+    if(!notice.dataset.mailResult)notice.textContent=accounts.find(a=>a.id===account)?.email+' · '+(native?folderTitle(folder):folder);
     if(native) {
       if(Number.isSafeInteger(page.total)&&page.total>=0)totals.set(viewKey,page.total);
       if(!entries.find(entry=>entry.id===viewKey)?.remote&&!['outbox','draft','sent','exported'].includes(viewKey))notice.textContent+=' · '+T('folderUnavailable');
@@ -2201,13 +2206,13 @@
       (account || allMode) &&
       !(allMode && String(viewKey).startsWith("tool:"))
     )
-      return run(() => loadList());
+      return run(() => loadList(), true);
     return Promise.resolve(false);
   }
   // A finished fetch of the index refreshes "Alle Konten" – folder numbers and list – when nothing is open or ticked.
   window.addEventListener("pb:mail-index", () => {
     if (!allMode || busy || app.hidden || draft || current || selected.size || String(viewKey).startsWith("tool:")) return;
-    void run(() => loadAllFolders());
+    void run(() => loadAllFolders(), true);
   });
   // While the index is still fetching, the numbers next to the folders grow with it; the list itself stays where it is.
   let progressDrawn = 0;

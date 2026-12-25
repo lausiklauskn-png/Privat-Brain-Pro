@@ -1,0 +1,1052 @@
+{
+ "index.html": [
+  {
+   "grund": "Die gemeinsame Namensfunktion selbst oder ihr Ersatz, wenn es keinen Titel gibt",
+   "stellen": [
+    ", wenn er anders heißt. r.name ist der Dateiname",
+    "eine KI geht weiter nur r.name (der Titel kann e",
+    "tring((r && (r.titel || r.name || String(r.path|",
+    "return r && r.titel && r.name && r.titel!==r.na",
+    "&& r.name && r.titel!==r.name ? String(r.name)",
+    "titel!==r.name ? String(r.name) : \"\"; } function",
+    "const name=String((r && r.name) || \"\"); if(!date"
+   ]
+  },
+  {
+   "grund": "Suche, Einordnung oder Vergleich, wird nicht angezeigt",
+   "stellen": [
+    "assageText(r){ return ((r.name||\"\")+\". \"+(r.snip",
+    ">!r.evec && (r.snippet||r.name) && !(r.nachlesen",
+    "const toks = tokens((rec.name+\" \").repeat(2)+\"",
+    "){ const hay=fold(r.name+\" \"+(r.titel||\"\")",
+    "const namen = fold(r.name+\" \"+(r.titel||\"\")",
+    "const toks = tokens((r.name+\" \").repeat(2)+\"",
+    "const toks = tokens((r.name+\" \").repeat(2)+\"",
+    "f) r.tf=termFreq(tokens(r.name+\" \"+(r.snippet||\""
+   ]
+  },
+  {
+   "grund": "Beschriftung für das eigene Netz (Mycel): bleibt der Dateiname, der Titel kann Absender nennen",
+   "stellen": [
+    "nde(r); return {label:r.name, text: e ? passag"
+   ]
+  },
+  {
+   "grund": "Mail: der Name ist hier immer der Betreff, Mails bekommen keinen Titel vom Absender",
+   "stellen": [
+    "const txt=\"Betreff: \"+(r.name||\"\")+\"\\nVon: \"+((",
+    "owBlob(new File([txt], (r.name||\"mail\")+\".txt\",",
+    "var txt=\"Betreff: \"+(r.name||\"\")+\"\\nVon: \"+((",
+    "({ kind:\"pb-mail\", name:r.name, mail:r.mail||{},"
+   ]
+  },
+  {
+   "grund": "Protokoll (Diagnose): nennt bewusst die Datei",
+   "stellen": [
+    "tral EU\":\"lokal\")+\"): \"+r.name); } else",
+    "Beschreibung erkannt: \"+r.name); } }catch(",
+    "ibung fehlgeschlagen: \"+r.name+\" — \"+(e&&e.messa",
+    "(\"🔁 Neu beschreiben: \"+r.name); try{ cons",
+    "g(\"✓ neu beschrieben: \"+r.name+\" (\"+d.via+\")\");"
+   ]
+  },
+  {
+   "grund": "Kopie in einen Ordner und Rohdaten: die Datei behält ihren Namen",
+   "stellen": [
+    "p(r=>({hash:r.hash,name:r.name,path:r.path,type:",
+    "e}); } let name=r.name, tries=0;",
+    "Handle(name); const dot=r.name.lastIndexOf(\".\");",
+    "(\".\"); const base=dot>0?r.name.slice(0,dot):r.na",
+    "t>0?r.name.slice(0,dot):r.name, ext=dot>0?r.name",
+    ",dot):r.name, ext=dot>0?r.name.slice(dot):\"\"; na"
+   ]
+  },
+  {
+   "grund": "Eigene Tresor-Kopie der Datei: behält den Dateinamen",
+   "stellen": [
+    "({ kind:\"pb-file\", name:r.name, path:r.path, typ",
+    "b.genId():\"v-\"+size+\"-\"+r.name), hash:hash, name",
+    ".name), hash:hash, name:r.name, size:size, type:"
+   ]
+  },
+  {
+   "grund": "Kein Katalogeintrag: gewählte oder gelesene Datei, Ordner oder Laufwerk",
+   "stellen": [
+    "|footer\\d*)\\.xml$/.test(f.name)); else if(ext=",
+    "\\/sheet\\d+\\.xml)$/.test(f.name)); else if(ext=",
+    "esSlide\\d+)\\.xml$/.test(f.name)); else picks =",
+    "filter(f=>/\\.xml$/.test(f.name)).slice(0,20);",
+    "diag(\"Bild verstehen: \"+file.name+\" — EXIF lesen …\"",
+    "diag(\"Bild verstehen: \"+file.name+\" — Text im Bild",
+    "iag(\"Bild verstanden: \"+file.name+\" (\"+(via.join(\"",
+    "n.js) const e = extOf(file.name); const u8 = ne",
+    "await mistralOcrPdf(u8, file.name, ki || KI_LAUF ||",
+    "\"✗ Mistral OCR (PDF): \"+file.name+\" — \"+(err&&err.m",
+    "; const p = path||file.name; if(p!==ex.",
+    ".PBNachlesen) && (extOf(file.name)===\"pdf\" || file.",
+    "f\" || IMG_EXT.has(extOf(file.name)) || (file.type||",
+    "e/\")||IMG_EXT.has(extOf(file.name))) && (localStora",
+    "const toks = tokens((file.name+\" \").repeat(2) +",
+    "rec = { hash, name:file.name, path: path||file",
+    ":file.name, path: path||file.name, type:(file.type|",
+    "type:(file.type||extOf(file.name)), ext: extOf",
+    ".name)), ext: extOf(file.name), date: file.last",
+    "tegory: suggestCategory(file.name, text), dirId",
+    "nameTokens: tokens(file.name), dupes: [],",
+    "gniert + gespeichert: \"+file.name); return {skipp",
+    "=String(item.path||item.file.name); const e={name",
+    "); const e={name:item.file.name||path.split(\"/\").",
+    "stepName = it.path||it.file.name; zeigen(()=>{ cur",
+    "\"Import: \"+(it.path||it.file.name)+\" (\"+((it.file.s",
+    "&& PBMail.isMail(local.file.name)){ const",
+    "OriginalHash,name:local.file.name} : null;",
+    "chlagen: \"+(it.path||it.file.name)+\" — \"+(e&&e.mess",
+    "\"dirs\", {id:dirId, name:handle.name, handle, added:Da",
+    "await walkDir(handle, handle.name, items); toast(",
+    "h} Dateien im Ordner „${handle.name}“ — Signieren sta",
+    "h:f.webkitRelativePath||f.name, dirId:null})));",
+    "s.map(f=>({file:f, path:f.name, dirId:null})));",
+    "out.push({file:f, path:f.name}); } return out",
+    ":(prefix?prefix+\"/\":\"\")+f.name}); res(); }, ()=>",
+    "(prefix?prefix+\"/\":\"\")+entry.name, out); res(); }",
+    "olean); if(parts[0]===root.name) parts.shift();",
+    "x:1\">📁 <b>${escapeHtml(h.name||id)}</b> <span s",
+    "uffer(); if(extOf(f.name)===\"pdf\"){",
+    "te:[], versteckt: extOf(f.name)===\"pdf\" ? null :",
+    "ean); if(parts[0]===root.name) parts.shift();",
+    "|| (/\\.mbox$/i.test(da.localSource?.name||\"\")?\"\":da.localS",
+    "ions={}){ var name=(file.name||\"\").toLowerCase(",
+    "file=new File([file],source.name||file.name,{type:",
+    "ile([file],source.name||file.name,{type:file.type})",
+    "t(); const messages=file.name.toLowerCase().end"
+   ]
+  },
+  {
+   "grund": "Eintrag eines anderen Rechners oder Rohdaten beim Einlesen, bekommt hier keinen Titel",
+   "stellen": [
+    "rgänzt (Wiedersehen): \"+ex.name); } }catc",
+    "l; const ext=(extOf(e.name)||\"\").slice(0,5);",
+    ") e.tf=termFreq(tokens((e.name||\"\")+\" \"+(e.snipp",
+    "tor=buildVector(tokens((e.name||\"\")+\" \"+(e.snipp",
+    "node, nameTokens:tokens(e.name||\"\")}; awai",
+    ",{type:\"text/plain\"}), (plain.name||it.name||\"mail\")",
+    "/plain\"}), (plain.name||it.name||\"mail\")+\".txt\");",
+    "n.dataB64, plain.type), plain.name||it.name||\"datei\"",
+    "lain.type), plain.name||it.name||\"datei\"); }",
+    ":\"application/json\"}), (it.name||\"datei\")+\".pbvau",
+    "class=\"fname\">🔒 '+esc(it.name)+'</div><span cla"
+   ]
+  },
+  {
+   "grund": "Rückfall hinter dem Titel oder klein darunter",
+   "stellen": [
+    "name\",anzeigeName(rec)||e.name); name.type=\"butt",
+    "\": \"+(anzeigeName(rec)||e.name)); } else nam",
+    "ame=el(\"span\",\"ra-name\",e.name); name.title="
+   ]
+  }
+ ],
+ "native/native-categories.js": [
+  {
+   "grund": "Suche, Einordnung oder Vergleich, wird nicht angezeigt",
+   "stellen": [
+    "st id = r.hash + '|' + (r.name || '').length + '",
+    "t name = fold([r.titel, r.name].filter(Boolean)."
+   ]
+  },
+  {
+   "grund": "Kein Katalogeintrag: Fehlerart, Gerät, Werkzeug, Sprache, App oder Formularfeld",
+   "stellen": [
+    "f = d => d.icon + ' ' + d.name[lang()]; functi",
+    "ked && !d.strong.concat(d.name.map(fold)).some(w",
+    "('looks') + ' ' + quote(d.name[lang()]) + '. ' +"
+   ]
+  }
+ ],
+ "native/native-check.js": [
+  {
+   "grund": "Dateiweg, Endung, Typ oder Schlüssel, wird nicht angezeigt",
+   "stellen": [
+    "lt = await analyzeBytes(rec.name || file.name, byt"
+   ]
+  },
+  {
+   "grund": "Mail: der Name ist hier immer der Betreff, Mails bekommen keinen Titel vom Absender",
+   "stellen": [
+    "ject: ' + (m.subject || rec.name || '') + '\\n\\n' +"
+   ]
+  },
+  {
+   "grund": "Kein Katalogeintrag: Mail-Anhang, Mail-Ordner oder Mail-Absender",
+   "stellen": [
+    "nalyzeBytes(rec.name || file.name, bytes, options);",
+    "sult = await checkBytes(entry.name, await window.PBV",
+    "heck = stateOf(r); show(entry.name, r, () => checkVa"
+   ]
+  }
+ ],
+ "native/native-mail-aufbewahrung.js": [
+  {
+   "grund": "Mail: der Name ist hier immer der Betreff, Mails bekommen keinen Titel vom Absender",
+   "stellen": [
+    "ry ? PBMailExpiry.find((r.name || '') + '\\n' + (",
+    "{ let name = String(r.name || '').trim() ||",
+    "ssageId || '', subject: r.name, from: r.mail?.fr"
+   ]
+  }
+ ],
+ "native/native-mail-index.js": [
+  {
+   "grund": "Mail: der Name ist hier immer der Betreff, Mails bekommen keinen Titel vom Absender",
+   "stellen": [
+    ", '); const text = [rec.name, 'Von: ' + (rec.m",
+    "const toks = tokens((rec.name + ' ').repeat(2)",
+    "rec.nameTokens = tokens(rec.name); delete rec.evec",
+    "', rec.mail?.subject || rec.name || '', rec.mailBo",
+    "efore = JSON.stringify([rec.name, rec.mail?.from,",
+    "name = (item.subject || rec.name || t('noSubject')",
+    "ore !== JSON.stringify([rec.name, rec.mail?.from,",
+    "', rec.mail?.subject || rec.name || '', rec.mailBo",
+    "om, rec.mail.subject || rec.name), list = map.get(",
+    "+ '|' + r.date + '|' + r.name; const hit =",
+    "iry ? PBMailExpiry.find(r.name + '\\n' + (r.mailB",
+    "l?.from || '', subject: r.name || '', text: r.ma",
+    "e; const hay = fold(r.name + ' ' + (r.mail.f",
+    "Flagged ? '★ ' : '') + (r.name || t('noSubject')",
+    "il-back'), el('h3', '', r.name || t('noSubject')",
+    "urce:async()=>({subject:r.name,from:r.mail.from,",
+    "ssageId || '', subject: r.name, from: r.mail.fro"
+   ]
+  },
+  {
+   "grund": "Kein Katalogeintrag: Mail-Anhang, Mail-Ordner oder Mail-Absender",
+   "stellen": [
+    "ilFiles || []).map(f => f.name).filter(Boolean).",
+    "ap(f => ({ name: String(f?.name || '').slice(0, 2",
+    "({ path: f.path, name: f.name || f.path, specia",
+    "(window.PBMailFolders ? folder.name : folder.path) +",
+    "il-back'), el('h3', '', g.name), el('p', 'mail-m",
+    "(x.list ? '📰 ' : '') + x.name);if(x.list)subjec",
+    "('span', 'mail-avatar', x.name.slice(0, 1).toUpp",
+    "append(el('strong', '', keep.name), el('p', 'mail-m",
+    "append(el('strong', '', keep.name), el('p', 'mail-m"
+   ]
+  }
+ ],
+ "native/native-meaning.js": [
+  {
+   "grund": "Suche, Einordnung oder Vergleich, wird nicht angezeigt",
+   "stellen": [
+    "ndow.passageText(r) : ((r.name || '') + '. ' + (",
+    "> !!(r && (r.snippet || r.name)); // The key o"
+   ]
+  }
+ ],
+ "native/native-nachlesen.js": [
+  {
+   "grund": "Suche, Einordnung oder Vergleich, wird nicht angezeigt",
+   "stellen": [
+    "t war = suggestCategory(rec.name, ''), gelesen = a",
+    "egory = suggestCategory(rec.name, gelesen.text);"
+   ]
+  },
+  {
+   "grund": "Protokoll (Diagnose): nennt bewusst die Datei",
+   "stellen": [
+    "diag('✗ Nachlesen: ' + rec.name + ' — ' + (fehler"
+   ]
+  }
+ ],
+ "native/native-navigation.js": [
+  {
+   "grund": "Dateiname für Typ und klein unter dem Titel",
+   "stellen": [
+    "iles.set(key,{file,name:r.name||file.name||'file"
+   ]
+  },
+  {
+   "grund": "Rückfall hinter dem Titel oder klein darunter",
+   "stellen": [
+    "tContent=active?.titel||active?.name||'';if(active?.ti",
+    "?.titel&&active.titel!==active.name)title.append(make",
+    "ake('small','dateiname',active.name));external.hidden",
+    "st file=active.file,ext=active.name.split('.').pop().",
+    ");img.alt=active.titel||active.name;objectURL=URL.cre",
+    "(key,{file,name:r.name||file.name||'file',titel:r.t"
+   ]
+  }
+ ],
+ "native/native-ocr.js": [
+  {
+   "grund": "Suche, Einordnung oder Vergleich, wird nicht angezeigt",
+   "stellen": [
+    "tokens = window.tokens((record.name + ' ').repeat(2)"
+   ]
+  },
+  {
+   "grund": "Kein Katalogeintrag: gewählte oder gelesene Datei, Ordner oder Laufwerk",
+   "stellen": [
+    "\\.(?:bmp|tiff?)$/i.test(job.name); result.ocr",
+    "result = await A.pruefe(job.name, job.bytes);",
+    "es.get(blob) || analyze(blob.name || 'Bild.' + exte",
+    "const ext = String(file.name || '').split('.')",
+    "const promise = analyze(file.name, new Uint8Array(b"
+   ]
+  },
+  {
+   "grund": "Kein Katalogeintrag: Fehlerart, Gerät, Werkzeug, Sprache, App oder Formularfeld",
+   "stellen": [
+    "tch (error) { if (error?.name === 'AbortError')",
+    "tch (error) { if (error?.name === 'AbortError')"
+   ]
+  }
+ ],
+ "native/native-originals.js": [
+  {
+   "grund": "Dateiweg, Endung, Typ oder Schlüssel, wird nicht angezeigt",
+   "stellen": [
+    "ile=mark(new File(parts,r.name||info.name,{type:",
+    "e=mark(new File([bytes],r.name||entry.name,{type",
+    "nst path=String(r.path||r.name||''); const t",
+    "cuments. const name=r.name||r.path?.split('/"
+   ]
+  },
+  {
+   "grund": "Kein Katalogeintrag: gewählte oder gelesene Datei, Ordner oder Laufwerk",
+   "stellen": [
+    "ash,size:file.size,name:file.name,type:file.type});",
+    "(new File(parts,r.name||info.name,{type:info.type})",
+    "ew File([bytes],r.name||entry.name,{type:entry.type|",
+    "nst file=new File(parts,item.name,{type:item.type})",
+    "BFolders.copy(hash,item.file.name);return item;}};"
+   ]
+  }
+ ],
+ "native/native-pro-verbund.js": [
+  {
+   "grund": "Mail: der Name ist hier immer der Betreff, Mails bekommen keinen Titel vom Absender",
+   "stellen": [
+    "l; const name=emlDatei(r.name),ref=r.mailRemote"
+   ]
+  },
+  {
+   "grund": "Übergabe zwischen Apps: Name der übergebenen Datei",
+   "stellen": [
+    "kumentId||'')|| typeof value.name!=='string'||!valu",
+    "value.name!=='string'||!value.name.length||value.nam",
+    "g'||!value.name.length||value.name.length>255||typeo",
+    "d:value.dokumentId,name:value.name,mime:value.mime,g",
+    "eturn new File([stored],m.name,{type:m.mime}); }",
+    "men.add(nameKey(m.bezug,m.name));}; if(items.le",
+    "t signBatch([{file,path:m.name,dirId:null,...(vo",
+    "on/pdf'||/\\.pdf$/i.test(file.name),image=/^image\\//",
+    "!image&&!/\\.eml$/i.test(file.name))throw Error(t(21",
+    "nnung,dokumentId,target,file.name,file.type,sha,bez",
+    ":target,dokumentId,name:file.name,mime:file.type,gr",
+    "ls.storeItem({file,path:file.name,dirId:null});retu",
+    "lt.groesse!==m.groesse||result.name!==m.name||result.",
+    ".groesse||result.name!==m.name||result.art!==m.m",
+    "for(const r of out)if(r.vertrag.name===BNAME&&r.vertra",
+    "const li=make('li',r.vertrag.name+(dazu.length?' ('",
+    "'p',t(28)+(entry.titel||entry.name))); const label=",
+    ";file=new File([stored],file.name,{type:file.type})",
+    "teilen&&!/\\.eml$/i.test(file.name))file=new File([f",
+    "nalHash&&/\\.eml$/i.test(src.name||'')){try{const f",
+    "me:String(kopf.subject||meta.name||'mail'),ext:'eml",
+    "'; const e=B.eintrag(r,m.name,m.sha256);if(!(e.",
+    "iel==='familienakte'&&x.vertrag.name===B.NAME&&x.vertr",
+    "B.begleitdatei([{r,name:m.name,sha256:m.sha256}]",
+    "send(new File([b.text],b.name,{type:'applicatio",
+    "ailDevice,name=emlDatei(meta.name),teilen=()=>devic"
+   ]
+  }
+ ],
+ "native/native-protect.js": [
+  {
+   "grund": "Prüfliste: Abgleich über den Dateinamen, nichts wird angezeigt",
+   "stellen": [
+    "'')) files.push({ name: r.name, sha256: r.hash }"
+   ]
+  },
+  {
+   "grund": "Kein Katalogeintrag: Mail-Anhang, Mail-Ordner oder Mail-Absender",
+   "stellen": [
+    "const parts = String(a.name || '').toLowerCas",
+    ": 'attachment-danger', a.name); } retur",
+    "li = make('li', '📎 ' + f.name + ' ' + t('listed",
+    "{ f.name = attachments[i]?.name; }); render",
+    "ref||a.id}:a.data?{name:a.name,data:a.data}:{has",
+    "256) files.push({ name: e.name, sha256: e.sha256",
+    "e === 'befund' ? files[i].name : '').filter(Bool",
+    "s.files || []).map(f => f.name).join(', ') || '–"
+   ]
+  }
+ ],
+ "native/native-result-cards.js": [
+  {
+   "grund": "Dateiweg, Endung, Typ oder Schlüssel, wird nicht angezeigt",
+   "stellen": [
+    "tContent.trim()||String(rec.name||''); const b"
+   ]
+  }
+ ],
+ "native/native-result-previews.js": [
+  {
+   "grund": "Dateiweg, Endung, Typ oder Schlüssel, wird nicht angezeigt",
+   "stellen": [
+    "; const name=String(rec.name||rec.path||'');"
+   ]
+  }
+ ],
+ "native/native-stapel.js": [
+  {
+   "grund": "Dateiweg, Endung, Typ oder Schlüssel, wird nicht angezeigt",
+   "stellen": [
+    "katalog().filter((r) => r.name === it.file.name)"
+   ]
+  },
+  {
+   "grund": "Kein Katalogeintrag: Fehlerart, Gerät, Werkzeug, Sprache, App oder Formularfeld",
+   "stellen": [
+    "{ if (signal.aborted || e?.name === 'AbortError')",
+    "} catch (e) { if (e?.name === 'StapelAbgebr"
+   ]
+  },
+  {
+   "grund": "Stapel: Name der gescannten Datei, die gerade getrennt wird",
+   "stellen": [
+    "(!(f && (/\\.pdf$/i.test(f.name || '') || f.type",
+    "lSchreiben({ key, name: f.name || 'Stapel.pdf',",
+    "=> { zustand.text = `${st.name}: ${t}`; zustand.",
+    "(teilText(a.seiten, t), st.name)); st.statu",
+    "kopf(`Stapel prüfen · ${st.name}${ansicht.liste.l",
+    "ext(ansicht.seiten, t), st.name); }); st.plan",
+    "'', `Brief ${j + 1} · ${st.name} · Seite ${t[0] +",
+    "er((r) => r.name === it.file.name).sort((x, y) => (",
+    "s); rec.stapel = { aus: st.name, absender: it.x.v",
+    "it.x.v.dateiname || it.file.name; cons",
+    "a.webkitRelativePath || a.name).localeCompare(b.",
+    "b.webkitRelativePath || b.name, 'de', { numeric:",
+    "=> f && (/\\.pdf$/i.test(f.name || '') || f.type"
+   ]
+  }
+ ],
+ "native/native-tresorordner.js": [
+  {
+   "grund": "Die gemeinsame Namensfunktion selbst oder ihr Ersatz, wenn es keinen Titel gibt",
+   "stellen": [
+    "indow.teilName?.(r)) || r.name || '').trim() ||"
+   ]
+  },
+  {
+   "grund": "Kein Katalogeintrag: Mail-Anhang, Mail-Ordner oder Mail-Absender",
+   "stellen": [
+    "{ ...args, name: String(meta.name || '') }); co",
+    "{ ...args, name: String(meta.name || '') }); if",
+    "{ ...args, name: String(meta.name || 'mail.eml').sl"
+   ]
+  }
+ ],
+ "native/native-vault.js": [
+  {
+   "grund": "Mail: der Name ist hier immer der Betreff, Mails bekommen keinen Titel vom Absender",
+   "stellen": [
+    "plain(r.mail.subject || r.name) : ''; const"
+   ]
+  },
+  {
+   "grund": "Suche, Einordnung oder Vergleich, wird nicht angezeigt",
+   "stellen": [
+    "d.tf = termFreq(tokens((record.name || '') + ' ' + (r",
+    "r = buildVector(tokens((record.name || '') + ' ' + (r"
+   ]
+  },
+  {
+   "grund": "Kein Katalogeintrag: Mail-Anhang, Mail-Ordner oder Mail-Absender",
+   "stellen": [
+    "file = new File(parts, entry.name, { type: entry.ty",
+    ".showBlob(file, { name: entry.name }); } async f",
+    "make('strong', '📎 ' + entry.name), meta = make('di",
+    "= make('span', '📎 ' + a.name + ' · '); b",
+    "ength; out.push({ name: a.name, type: a.type, da"
+   ]
+  }
+ ],
+ "native/pb-arrange.js": [
+  {
+   "grund": "Die gemeinsame Namensfunktion selbst oder ihr Ersatz, wenn es keinen Titel gibt",
+   "stellen": [
+    "anzeigeName(r) : String(r.name || '')); // Tit"
+   ]
+  },
+  {
+   "grund": "Dateiweg, Endung, Typ oder Schlüssel, wird nicht angezeigt",
+   "stellen": [
+    "'mail' : /\\.pdf$/i.test(r.name || '') ? 'pdf' :",
+    "itle = String(r.path || r.name || ''); /",
+    "ath: '', filter: String(r.name || '') }); ws.nav"
+   ]
+  }
+ ],
+ "native/pb-bildbeschreibung.js": [
+  {
+   "grund": "Suche, Einordnung oder Vergleich, wird nicht angezeigt",
+   "stellen": [
+    "ndexText = r => (String(r.name || '') + ' ').rep",
+    "ow.passageText = r => ((r.name || '') + '. ' + (",
+    "find(x => isImage(x) && x.name === title) : null"
+   ]
+  }
+ ],
+ "assets/arbeitstisch.js": [
+  {
+   "grund": "Dateiweg, Endung, Typ oder Schlüssel, wird nicht angezeigt",
+   "stellen": [
+    "String(r.ext || String(r.name || '').split('.')",
+    "png|jpe?g|webp)$/i.test(r.name || '') || /^(appl",
+    "el = titel && titel !== r.name ? titel.slice(0,"
+   ]
+  },
+  {
+   "grund": "Dateiname klein unter dem Titel",
+   "stellen": [
+    "rom) : String(e.path || r.name || '').split('/')"
+   ]
+  },
+  {
+   "grund": "Mail: der Name ist hier immer der Betreff, Mails bekommen keinen Titel vom Absender",
+   "stellen": [
+    "([String(r.mailBody)], (r.name || 'mail') + '.tx"
+   ]
+  },
+  {
+   "grund": "Kein Katalogeintrag: Fehlerart, Gerät, Werkzeug, Sprache, App oder Formularfeld",
+   "stellen": [
+    "kte' ? (window.PBAkte ? PBAkte.name() : 'Familienakte",
+    ", t('inAkte', { name: r.akte.name || '' }) + (r.akt",
+    "elements].filter((i) => i.name); const start",
+    "es(felder().map((i) => [i.name, wertVon(i)])), g",
+    "Entries(neu.map((i) => [i.name, wertVon(i)])), s",
+    "nput', (ev) => { if (ev.target.name) angefasst.add(ev",
+    ".name) angefasst.add(ev.target.name); const neu = fel",
+    ".filter((i) => gewaehlt(i.name)); entwurf = { ha"
+   ]
+  },
+  {
+   "grund": "Rückfall hinter dem Titel oder klein darunter",
+   "stellen": [
+    "'at-name', titelVon(r, opt.name)); const unte"
+   ]
+  }
+ ],
+ "assets/claude-direkt.js": [
+  {
+   "grund": "Geht an die KI: nur der Dateiname, der Titel kann einen Personennamen ohne Anrede tragen, den die Maske nicht kennt",
+   "stellen": [
+    "l && r.mail.subject) || r.name || '(ohne Namen)'"
+   ]
+  },
+  {
+   "grund": "Kein Katalogeintrag: Fehlerart, Gerät, Werkzeug, Sprache, App oder Formularfeld",
+   "stellen": [
+    "UGE.filter((w) => EIGEN[w.name]).map((w) => ({ .",
+    "..w, description: EIGEN[w.name] })) }); /* --",
+    "ki ? t('kKopiertOffen')(ki.name) : t('kKopiert'))",
+    ", class: 'ghost', text: ki.name, 'data-pb-ki': ki"
+   ]
+  }
+ ],
+ "assets/live-mail.js": [
+  {
+   "grund": "Mail: der Name ist hier immer der Betreff, Mails bekommen keinen Titel vom Absender",
+   "stellen": [
+    "e || \"\", subject: rec.name || \"\", from: rec.",
+    ", local: true, subject: r.name, from: r.mail.fro",
+    "hash,local:true,subject:r.name,from:r.mail.from|"
+   ]
+  },
+  {
+   "grund": "Kein Katalogeintrag: Mail-Anhang, Mail-Ordner oder Mail-Absender",
+   "stellen": [
+    "((e) => e.id === viewKey)?.name || T(\"allAccounts",
+    "mote&&entry.path===path))?.name || path; } func",
+    "'provider:'+f.path,name:f.name,path:f.path,remot",
+    "name: a.email + \" · \" + f.name, path: \"@acc:\" +",
+    "llAccounts\") + \" · \" + (entry?.name || \"\") + (PBMailI",
+    "d.folderButton(entry.id,entry.name+(view?' · '+T('vi",
+    "; b.textContent = f.name; delete b.d",
+    "wKey).map(e=>new Option(e.name,'@acc:'+e.account",
+    "title=item.files.map(x=>x.name).filter(Boolean).",
+    "ue, lines: [el(\"p\", \"\", a.name + \" · \" + PBVault",
+    "y, lines: [PBCheck.line(a.name, checked, a)] };",
+    "? PBOCR.analyze(a.name, bytes) :",
+    ": PrueferAnhang.pruefe(a.name, bytes)); } c",
+    "p\", \"\", a.name + \" · \"",
+    "? folderTitle(f.path) : f.name, f.path)), // die",
+    "stream\" }), a.name, ),",
+    "tent = \"↓ \" + shortName(a.name); named(b",
+    "name); named(b, a.name); delete",
+    "chment-wait\", shortName(a.name) + \" · \"), state",
+    "ush({ name: file.name, type",
+    "ompose-file\", shortName(a.name)); named(ro",
+    "ame)); named(row, a.name); row.appen",
+    "s.find(e=>e.id===viewKey)?.name||\"\"); else"
+   ]
+  },
+  {
+   "grund": "Kein Katalogeintrag: Fehlerart, Gerät, Werkzeug, Sprache, App oder Formularfeld",
+   "stellen": [
+    "catch (e) { if (e?.name === \"AbortError\")",
+    "catch (e) { if (e?.name === \"AbortError\")"
+   ]
+  }
+ ],
+ "assets/mail-workspace.js": [
+  {
+   "grund": "Mail: der Name ist hier immer der Betreff, Mails bekommen keinen Titel vom Absender",
+   "stellen": [
+    "l.cc||'')+'\\nSubject: '+r.name+'\\n\\n'+r.mailBody",
+    "()).buffer); r.name=r.name.trim()||'(' + T('",
+    ").length;r.path='Mail/'+r.name;r.dirId=null;r.lo",
+    "|[];r.nameTokens=tokens(r.name); const toks=",
+    "; const toks=tokens(r.name+' '+fullText(r));",
+    "=>where(r)===folder && (r.name+' '+r.mailBody+'",
+    "tAttribute('aria-label',r.name);check.onchange=(",
+    "t',(r.mailStar?'★ ':'')+r.name);if(r.mailStar)su",
+    "l-avatar',(r.mail.from||r.name||'?').slice(0,1).",
+    "TF-8?B?'+b64Text(header(r.name))+'?=','Date: '+n",
+    "--','');const filename=(r.name||'mail').replace(",
+    "der.append(node('h3','',r.name),node('p','mail-m",
+    "hanged');return{subject:r.name,from:r.mail.from,"
+   ]
+  },
+  {
+   "grund": "Kein Katalogeintrag: Mail-Anhang, Mail-Ordner oder Mail-Absender",
+   "stellen": [
+    "th('custom_') && typeof x.name==='string'):[];}c",
+    "forward?'Fwd: ':'Re: ')+source.name:'',mailBody:body?",
+    "p(a=>new File([a.bytes],a.name,{type:a.typ||'app",
+    "ppend(folderButton(f.id,f.name,allMails().filter",
+    ";}catch{}out.push({name:ref.name,typ:ref.type,byte",
+    "dow.PBOCR?PBOCR.analyze(a.name,a.bytes):PrueferA",
+    "s):PrueferAnhang.pruefe(a.name,a.bytes)):null});",
+    "ist.append(node('li','',a.name+' · '+(!result?T(",
+    "cked){const name=header(a.name).replace(/[\"\\\\]/g",
+    "ile,path:'Mail-Anhang/'+file.name,dirId:null}):{fil",
+    "dirId:null}):{file,path:file.name,dirId:null};const",
+    "({hash:signed.hash,name:file.name,type:file.type,si",
+    "copies);field('subject',editing.name);field('body',edi",
+    "w=node('p','mail-muted',ref.name+' · '+fmtKB(ref.s",
+    "ers().map(f=>new Option(f.name,f.id)));for(const"
+   ]
+  }
+ ],
+ "assets/organizer-eingang.js": [
+  {
+   "grund": "Vergleich: ein Titel gleich dem Dateinamen wird nicht gesetzt",
+   "stellen": [
+    "der); return t && t !== rec.name ? t : ''; } /**",
+    "v.titel && v.titel !== rec.name) { if (rec.titelA"
+   ]
+  },
+  {
+   "grund": "Übergabe zwischen Apps: Name der übergebenen Datei",
+   "stellen": [
+    "ertrag) => !!vertrag && vertrag.name === INDEX_DATEI;",
+    "n = kurzName(s.pfad || s.name); if (n) byNa",
+    "dex.byName.get(kurzName(vertrag.name)) || null; } /**",
+    "'', kurzName(s.pfad || s.name))); /** Absender"
+   ]
+  }
+ ],
+ "assets/sortierkern-anschluss.js": [
+  {
+   "grund": "Suche, Einordnung oder Vergleich, wird nicht angezeigt",
+   "stellen": [
+    "xtVon(r), name = String(r.name || \"datei\"); co"
+   ]
+  }
+ ],
+ "assets/such-frage.js": [
+  {
+   "grund": "Suche, Einordnung oder Vergleich, wird nicht angezeigt",
+   "stellen": [
+    "st w of worte([r.titel, r.name, r.mail?.subject]",
+    "> /\\.pdf$/i.test(String(r.name || '')) || String",
+    "|| (!!k.weich && worte([r.name, r.mail?.subject]",
+    "return fold([r.titel, r.name, r.path, r.catego",
+    "r((w) => fold([r.titel, r.name].filter(Boolean).",
+    "= (r) => fold([r.titel, r.name, r.mail?.subject]",
+    "onst felder = [r.titel, r.name, r.mail?.subject,"
+   ]
+  }
+ ],
+ "assets/workspace.js": [
+  {
+   "grund": "Dateiweg, Endung, Typ oder Schlüssel, wird nicht angezeigt",
+   "stellen": [
+    "rce] : [{path:r.path || r.name,dirId:r.dirId},..",
+    ".push({r,path:loc.path||r.name,dirId:loc.dirId})",
+    "xt(anzeigeName(e.r)+' '+e.r.name+' '+e.path);",
+    "ch'; const n=String(r.name||''); if(/\\.(",
+    "=>/\\.pdf$/i.test(String(r.name||''))||String(r.t",
+    "r=>String(r.ext||String(r.name||'').match(/\\.([^"
+   ]
+  },
+  {
+   "grund": "Mail: der Name ist hier immer der Betreff, Mails bekommen keinen Titel vom Absender",
+   "stellen": [
+    "d(e=>(e.r.mail.subject||e.r.name)===v.subject);"
+   ]
+  },
+  {
+   "grund": "Rückfall für die Zeile, arbeitstisch.js setzt den Titel davor",
+   "stellen": [
+    "e.path.split('/').pop():e.r.name,oeffnen:()=>openE"
+   ]
+  },
+  {
+   "grund": "Kein Katalogeintrag: gewählte oder gelesene Datei, Ordner oder Laufwerk",
+   "stellen": [
+    "('dirs',{id:nextId,name:handle.name,handle,added:Date",
+    "tring(item.path || item.file.name).split('/').filte",
+    "= pieces.pop() || item.file.name; let dir = li",
+    "return {...item,path:[library.name,...pieces,target]",
+    "return {...item,path:[library.name,...pieces,target]",
+    "b(file,{...entry.r,name:file.name}); } catch (_",
+    "er(v=>!needle||foldText(v.name+' '+(v.subject||'",
+    "er(v=>!needle||foldText(v.name+' '+(v.subject||'",
+    "ary?text('active')+' „'+library.name+'“':window.showDi"
+   ]
+  },
+  {
+   "grund": "Kein Katalogeintrag: Fehlerart, Gerät, Werkzeug, Sprache, App oder Formularfeld",
+   "stellen": [
+    "; } catch (e) { if (e.name !== 'AbortError')",
+    "} catch (e) { if (e.name === 'NotFoundErro"
+   ]
+  }
+ ],
+ "native/native-activity.js": [
+  {
+   "grund": "Kein Katalogeintrag: Fehlerart, Gerät, Werkzeug, Sprache, App oder Formularfeld",
+   "stellen": [
+    "start') callStart(d.id, d.name); else callEnd(d."
+   ]
+  }
+ ],
+ "native/native-dupes.js": [
+  {
+   "grund": "Kein Katalogeintrag: gewählte oder gelesene Datei, Ordner oder Laufwerk",
+   "stellen": [
+    "opy.id;name.textContent=copy.name;path.textContent=",
+    "en.has(copy.id)||typeof copy.name!=='string'||typeo"
+   ]
+  }
+ ],
+ "native/native-folders.js": [
+  {
+   "grund": "Kein Katalogeintrag: gewählte oder gelesene Datei, Ordner oder Laufwerk",
+   "stellen": [
+    "figured===true||Boolean(state.name); function refr",
+    "'')+(state.enabled?t(6)+state.name:configured()?t(18",
+    ":configured()?t(18)+' '+state.name:t(19)); } fun",
+    "nst file=new File(parts,item.name,{type:item.type})"
+   ]
+  }
+ ],
+ "native/native-help.js": [
+  {
+   "grund": "Kein Katalogeintrag: Fehlerart, Gerät, Werkzeug, Sprache, App oder Formularfeld",
+   "stellen": [
+    "nst w = copy(), name = (entry.name || entry.heading?",
+    "ng?.textContent.trim()||entry.name; if(!summary.",
+    "tAttribute('aria-label',entry.name);entry.paint();"
+   ]
+  }
+ ],
+ "native/native-input-language.js": [
+  {
+   "grund": "Kein Katalogeintrag: Fehlerart, Gerät, Werkzeug, Sprache, App oder Formularfeld",
+   "stellen": [
+    "e; option.textContent = item.name; option.lang = it",
+    "code;button.textContent=item.name; button.add",
+    "f,label=text.label+': '+language.name; quickCapti",
+    "=> item.code === current).name); if (statu"
+   ]
+  }
+ ],
+ "native/native-license.js": [
+  {
+   "grund": "Kein Katalogeintrag: Fehlerart, Gerät, Werkzeug, Sprache, App oder Formularfeld",
+   "stellen": [
+    "onst toolName = tool => tool.name[li()] || tool.nam",
+    "l => tool.name[li()] || tool.name[0]; // -------"
+   ]
+  }
+ ],
+ "native/native-mail-ai.js": [
+  {
+   "grund": "Kein Katalogeintrag: Fehlerart, Gerät, Werkzeug, Sprache, App oder Formularfeld",
+   "stellen": [
+    "wunsch) || []).map(s => s.name))].filter(n => !t",
+    "? (ki ? t('copiedOpen')(ki.name) : t('copied')) :",
+    "make('button', 'ghost', ki.name); b.type = 'butto"
+   ]
+  }
+ ],
+ "native/native-mail-folders.js": [
+  {
+   "grund": "Kein Katalogeintrag: Mail-Anhang, Mail-Ordner oder Mail-Absender",
+   "stellen": [
+    "mes.includes(normalized(f.name || f.path)));"
+   ]
+  }
+ ],
+ "native/native-mail-translation.js": [
+  {
+   "grund": "Kein Katalogeintrag: Fehlerart, Gerät, Werkzeug, Sprache, App oder Formularfeld",
+   "stellen": [
+    "?.(body)||[]).map(item=>item.name))].filter(name=>!"
+   ]
+  }
+ ],
+ "native/native-mail-view.js": [
+  {
+   "grund": "Kein Katalogeintrag: Fehlerart, Gerät, Werkzeug, Sprache, App oder Formularfeld",
+   "stellen": [
+    "ibutes]) if (!attrs.has(attr.name)) node.removeAttr",
+    ")) node.removeAttribute(attr.name); if (href)"
+   ]
+  }
+ ],
+ "native/native-mail.js": [
+  {
+   "grund": "Kein Katalogeintrag: Mail-Anhang, Mail-Ordner oder Mail-Absender",
+   "stellen": [
+    "ginal', {...args, name: meta?.name || ''}), tres",
+    "ginal', {...args, name: meta?.name || ''}), fami"
+   ]
+  }
+ ],
+ "native/native-microphone.js": [
+  {
+   "grund": "Kein Katalogeintrag: Fehlerart, Gerät, Werkzeug, Sprache, App oder Formularfeld",
+   "stellen": [
+    ".kind === 'builtin' && !item.name ? copy().deviceMi",
+    "me ? copy().deviceMic : item.name || copy().unnamed",
+    "=== 'string' && typeof v.name === 'string' && (",
+    "== 'string' && (v.id || v.name)) return {id:v.id",
+    ".id.slice(0,1024), name:v.name.slice(0,512)}; }",
+    "= items.filter(item => chosen.name && item.name ===",
+    "(item => chosen.name && item.name === chosen.name);",
+    "n.name && item.name === chosen.name); return same",
+    "g' && item.id && typeof item?.name === 'string')",
+    "m => ({id:item.id, name:item.name, default:item.def",
+    "&& items.some(item => !item.name); state =",
+    "en = {id:found.id, name:found.name}; save(); }",
+    "sen = {id:item.id, name:item.name || display(item)}",
+    "ow = item.kind || guess(item.name); wanted.pu",
+    ".kind === 'builtin' && !item.name) ? ' · ' + text.k",
+    "wanted.push(['missing', chosen.name + ' (' + text.awa",
+    "wanted.push(['missing', chosen.name]); // Rebuild",
+    "ssing.replace('{name}', chosen.name) : chosen ?",
+    "mode].replace('{name}', chosen.name) : unnamed",
+    "ssing.replace('{name}', chosen.name)); finish('end');",
+    "d|Overconstrained/.test(error?.name || '')) note(copy",
+    "ssing.replace('{name}', chosen.name)); fi",
+    "ut:chosen.id, inputName:chosen.name} : {}, name:",
+    "} : {}, name: () => chosen?.name || '', refres"
+   ]
+  }
+ ],
+ "native/native-pdf.js": [
+  {
+   "grund": "Kein Katalogeintrag: gewählte oder gelesene Datei, Ordner oder Laufwerk",
+   "stellen": [
+    "e.pbOriginalHash}:{name:file.name,data:await new Pr"
+   ]
+  }
+ ],
+ "native/native-share.js": [
+  {
+   "grund": "Kein Katalogeintrag: gewählte oder gelesene Datei, Ordner oder Laufwerk",
+   "stellen": [
+    "return new File(parts,item.name,{type:item.mime||",
+    "ms){const row=make('li',item.name+' '),discard=make",
+    "!window.confirm(say(8,0,item.name)))return;discard.",
+    "<=FILE_LIMIT||MAIL.test(i.name)),tooBig=items.le",
+    "ait readItem(item),path:item.name,dirId:null,native"
+   ]
+  }
+ ],
+ "native/native-sicherung.js": [
+  {
+   "grund": "Sicherung: die Datei behält ihren Namen",
+   "stellen": [
+    "'original', hash, name: info.name, type: info.type",
+    "nhang', id: a.id, name: a.name, type: a.type ||",
+    "[]).map((o) => ({ name: o.name.replace(NAME, 'Fa",
+    "sha256: x.sha256, name: x.name || 'Anhang', type",
+    "ies(dateien.map((d) => [d.name, Number(d.groesse",
+    "ze: bytes.length, name: x.name || 'Datei', type:",
+    "ackupJetzt') + ' → „' + b.name + '“', 'primary',",
+    "ngerichtet: true, name: z.name, letzte: m.zweit?",
+    ": Date.now() }) : '„' + z.name + '“'); aReih"
+   ]
+  }
+ ],
+ "native/native-speech.js": [
+  {
+   "grund": "Kein Katalogeintrag: Fehlerart, Gerät, Werkzeug, Sprache, App oder Formularfeld",
+   "stellen": [
+    "&& (!wahl.inputName || m.name === wahl.inputNam",
+    "eplace('{name}', window.PBMicrophone?.name?.() || '')); void"
+   ]
+  }
+ ],
+ "native/native-spracherkennung.js": [
+  {
+   "grund": "Kein Katalogeintrag: Fehlerart, Gerät, Werkzeug, Sprache, App oder Formularfeld",
+   "stellen": [
+    "${z.weg}\"><strong>${esc(z.name)}</strong>${z.tex",
+    "catch (f) { note(f?.name === 'PinFehler' ?",
+    "} catch (f) { note(f?.name === 'PinFehler' ?"
+   ]
+  }
+ ],
+ "native/native-tools.js": [
+  {
+   "grund": "Kein Katalogeintrag: Fehlerart, Gerät, Werkzeug, Sprache, App oder Formularfeld",
+   "stellen": [
+    ".toolName(tool) + '/' + file.name, dirId: null }]);",
+    "('gotFile')), make('p', file.name + ' · ' + Math.ma",
+    "olIcon(e), make('span', e.name + (ready ? (LINKS",
+    "* 1024 * 1024 && typeof data.name === 'string' && d",
+    "ta.name === 'string' && data.name.length <= 1024) {",
+    "4) { const name = data.name.replace(/[\\/\\\\\\p{"
+   ]
+  }
+ ],
+ "native/native-ueberall.js": [
+  {
+   "grund": "Kein Katalogeintrag: Fehlerart, Gerät, Werkzeug, Sprache, App oder Formularfeld",
+   "stellen": [
+    "('span', 'pro-ue-name', z.name || '–'));"
+   ]
+  }
+ ],
+ "native/pb-zielordner.js": [
+  {
+   "grund": "Kein Katalogeintrag: gewählte oder gelesene Datei, Ordner oder Laufwerk",
+   "stellen": [
+    "=> (a.kind === b.kind ? a.name.localeCompare(b.n",
+    "? a.name.localeCompare(b.name, undefined, { num",
+    "get); node.children.set(entry.name, child); node.cou",
+    "else { node.files.push(entry.name); node.count += 1",
+    "ll(w.doneTitle, { name: state.name }))); box.a",
+    "= { kind: 'done', name: handle.name, tree, cut: budge"
+   ]
+  }
+ ],
+ "native/pro-chefcode.js": [
+  {
+   "grund": "Kein Katalogeintrag: Fehlerart, Gerät, Werkzeug, Sprache, App oder Formularfeld",
+   "stellen": [
+    "chef: !!(gespeichert && gespeichert.name === NAME), name:",
+    "), name: gespeichert && gespeichert.name || '', ...extra }",
+    "ok || !st.setting || st.setting.name !== NAME) return",
+    "'eigen') s = !z.chef && z.name ? wort('eigenAnde",
+    "ort('eigenAnders', { n: z.name }) : !z.pin ? wor"
+   ]
+  }
+ ],
+ "native/pro-geraet.js": [
+  {
+   "grund": "Kein Katalogeintrag: Fehlerart, Gerät, Werkzeug, Sprache, App oder Formularfeld",
+   "stellen": [
+    "ap(g => ({ name: String(g.name || '').slice(0, 8",
+    ": null })).filter(g => g.name); if (n.f",
+    "ush(t('grafik', { name: g.name }) + (g.vramGB ?",
+    "t(m.stufe) }), modell: mo.name, mb: mo.mb, spitz",
+    "{ art, name: MODELLE[art].name, mb: MODELLE[art]"
+   ]
+  }
+ ],
+ "native/pro-ueberall.js": [
+  {
+   "grund": "Kein Katalogeintrag: Fehlerart, Gerät, Werkzeug, Sprache, App oder Formularfeld",
+   "stellen": [
+    "rt.id(e)), name: String(art.name(e) || '').slice(0",
+    "intragText = e => [e && e.name, e && e.auszug, e",
+    "ing(e.id), name: String(e.name || e.id).slice(0,",
+    "button', 'pro-ue-name', t.name || '–') : el('spa",
+    "('span', 'pro-ue-name', t.name || '–'); if"
+   ]
+  }
+ ],
+ "assets/akte-mail.js": [
+  {
+   "grund": "Kein Katalogeintrag: Mail-Anhang, Mail-Ordner oder Mail-Absender",
+   "stellen": [
+    "> x === 'akte' ? wurzel.PBAkte.name() : String(v[x] ?",
+    "{ const e = endung(a.name), gross = Number(",
+    "itter|image0\\d\\d/i.test(a.name || ''); retur",
+    "{ art: 'anhang', name: a.name || 'anhang', an:",
+    "x.datei = new File([b], x.name, { type: a.type |",
+    "eich, titel: x.titel || x.name, datum: x.datum |",
+    "= { akte: z.akte, name: z.name, bereich: wahl[0]",
+    "ail' ? (mail.subject || x.name) : x.name, datum:",
+    "il.subject || x.name) : x.name, datum: iso(mail.",
+    "A-Za-z0-9]{1,4})$/.exec(x.name) || [, 'DATEI'])[",
+    "== 'mail' ? t('mail') : x.name), el('small', '',",
+    "') : x.art === 'mail' ? x.name : t('anhang')));",
+    "ail' ? (mail.subject || x.name) : x.name; ti.set",
+    "il.subject || x.name) : x.name; ti.setAttribute("
+   ]
+  }
+ ],
+ "assets/akte.js": [
+  {
+   "grund": "Kein Katalogeintrag: Fehlerart, Gerät, Werkzeug, Sprache, App oder Formularfeld",
+   "stellen": [
+    "on name() { return ziel().name; } function wae",
+    "eplace(/Familienakte/g, z.name); } /** Berei",
+    "st.rahmenName = typeof d.name === 'string' && d",
+    "d.name === 'string' && d.name.length < 60 ? d.n",
+    "&& d.name.length < 60 ? d.name : NAMEN[d.akte];",
+    "{ r: { name: x.titel || file.name, kern: { bereich:",
+    "type: file.type, ext: (file.name.split('.').pop()",
+    "'') }, name: file.name, sha256: r?.vertr",
+    "send(new File([b.text], b.name, { type: 'applica",
+    "= { akte: z.akte, name: z.name, bereich: x.berei"
+   ]
+  }
+ ],
+ "assets/familienakte-begleitung.js": [
+  {
+   "grund": "Übergabe zwischen Apps: Name der übergebenen Datei",
+   "stellen": [
+    "map((x) => eintrag(x.r, x.name, x.sha256, x.extr",
+    "x.extra)).filter((e) => e.name); if (!dateie"
+   ]
+  }
+ ],
+ "assets/filme.js": [
+  {
+   "grund": "Kein Katalogeintrag: Fehlerart, Gerät, Werkzeug, Sprache, App oder Formularfeld",
+   "stellen": [
+    "if (my !== ctrl || e?.name === 'AbortError')"
+   ]
+  }
+ ],
+ "assets/sbkim-andock-wizard.js": [
+  {
+   "grund": "Kein Katalogeintrag: Fehlerart, Gerät, Werkzeug, Sprache, App oder Formularfeld",
+   "stellen": [
+    "var name = (err && err.name) ? err.name : \"\";",
+    "e = (err && err.name) ? err.name : \"\"; i"
+   ]
+  }
+ ]
+}

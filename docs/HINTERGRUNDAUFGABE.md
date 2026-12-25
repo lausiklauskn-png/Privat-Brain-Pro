@@ -7,11 +7,37 @@ in der Android-App als native Hintergrundaufgabe.“ Bis hierher musste die App 
 - **Gerechnet wird weiter in der Seite** (WebView). Neu ist ein Android-**Vordergrund-Dienst** (`ProHintergrundDienst`, Art „dataSync“),
   der läuft, solange mindestens eine lange Aufgabe läuft. Er zeigt eine ruhige Mitteilung **„Läuft im Hintergrund“** bzw. den Titel der
   Aufgabe („Sicherung läuft“, „Prüfen läuft“, „Einordnen läuft“, „Bildbeschreibung läuft“) mit Stand („Dokument 3 von 40“), Balken und
-  **„Abbrechen“**. Ein Tipp auf die Mitteilung öffnet die App.
+  **„Anhalten“** (bis Fassung 8 „Abbrechen“). Ein Tipp auf die Mitteilung öffnet die App.
 - Solange etwas läuft, behält die WebView ihre Priorität (`setRendererPriorityPolicy(IMPORTANT, false)`); danach wieder wie vorher
   (Android darf sie abwerten, wenn sie nicht zu sehen ist).
 - Capacitor hält die WebView beim Wechsel in den Hintergrund nicht an (`KeepRunning` ist an, nachgelesen in `Bridge.onPause`). Was ohne
   Dienst geschah: Android konnte den App-Prozess oder den Darstellungsprozess der WebView beenden, sobald die App nicht zu sehen war.
+
+## Fassung 9 (25.12.2026): rechnet bei dunklem Bildschirm wirklich weiter
+Klaus: Holen und Sichern sollen weiterlaufen, wenn der Bildschirm dunkel ist oder eine andere App vorn ist. Der Dienst allein genügt nicht:
+- **Prozessor:** ein Vordergrund-Dienst verhindert nicht, dass das Gerät einschläft. Jetzt hält `ProHintergrundDienst` dafür einen Wake Lock,
+  solange eine Aufgabe läuft. Er wird bei jedem Stand verlängert und läuft nach 30 min ohne Stand von selbst ab.
+  **Jede App trägt dafür `android.permission.WAKE_LOCK` in ihr Manifest ein**; ohne das Recht läuft alles wie bisher.
+- **Uhren der Seite:** ist die Seite verdeckt, kommt `requestAnimationFrame` nicht mehr, `setTimeout` nur noch gebremst. pdf.js zeichnet über
+  `requestAnimationFrame`; das Lesen gescannter Seiten blieb dort stehen. Solange eine Aufgabe läuft und die Seite verdeckt ist, kommen beide
+  aus einem kleinen Arbeiter (`worker-src blob:` in der CSP nötig; fehlt es, bleibt es beim Browser).
+- **Einfrieren:** ist das Fenster fünf Minuten verdeckt, friert die WebView die Seite samt Arbeitern ein (gemessen: genau nach 300 s stand
+  alles still, trotz Dienst und Wake Lock). Solange eine Aufgabe läuft, sagt das Plugin der WebView deshalb „Fenster sichtbar“
+  (`sichtbarHalten`). **Folge:** `document.hidden` bleibt in dieser Zeit `false`; `visibilitychange` kommt erst, wenn die Aufgabe zu Ende ist.
+- `beginnen` meldet dem Java-Teil zusätzlich `wach`. Die JS-Schnittstelle ist unverändert.
+- Gemessen im Emulator: `tools/native/run-hintergrund.sh` (`NativeHintergrundTest`): sichtbar, andere App vorn, Bildschirm aus mit
+  erzwungenem Schlafmodus, je 400 s, mit echten Texterkennungen; daneben die Uhren des Browsers ohne Hilfe.
+
+  | Lage | Dauer | gelesene Briefe | Bilder der Aufgabe | Bilder des Browsers |
+  |---|---|---|---|---|
+  | vorher (nur Dienst, Wake Lock und Uhren): andere App vorn | 400 s | 85, nach 300 s Stillstand | 17547 | 0 |
+  | vorher: Bildschirm aus | 400 s | **0** | 0 | 0 |
+  | Fassung 9: sichtbar | 30 s | 44 | 1518 | 1518 |
+  | Fassung 9: andere App vorn | 400 s | 391 | 21033 | 456 |
+  | Fassung 9: Bildschirm aus, Schlafmodus „IDLE“ | 400 s | 196 | 22971 | 208 |
+
+  Bei dunklem Bildschirm geht es also weiter, aber langsamer.
+  Ein Emulator schläft nicht wie ein Gerät; Energiesparen des Herstellers (Samsung „App schlafen legen“) bleibt ungeprüft.
 
 ## Gemeinsame Dateien (Quelle: Private Brain Pro, byte-gleich kopiert)
 | Datei | Was |
@@ -42,6 +68,8 @@ foregroundServiceType="dataSync">`, die Rechte `FOREGROUND_SERVICE`, `FOREGROUND
 | App | Aufgabe | „Abbrechen“ in der Mitteilung |
 |---|---|---|
 | Private Brain Pro | „Alle prüfen“ (Dateien und Mail-Anhänge, `native-check.js`) | hält nach der laufenden Datei an |
+| Private Brain Pro | Briefe holen (`native-holen.js`) | hält nach der laufenden Datei an, der Rest bleibt im Tresor |
+| Private Brain Pro | Backup, Auto-Backup, Backup einlesen (`native-sicherung.js`) | hält nach der laufenden Datei an; ein angehaltenes Backup hat keine Kopfdatei und gilt nie als fertig |
 | Private Brain Pro | Einordnen (jede Bedeutungs-Rechnung für Dateien/Mails, nicht die Suchfrage; `native-semantic.js`), Ende 3 s nach der letzten Rechnung | nimmt nur den Schutz weg (60 s Ruhe); die Einlese-Schleifen der App lassen sich von hier nicht sicher anhalten |
 | Workflow PDF Pro | Sicherung erstellen/zurückholen (`native-sicherung.js`) | wie der Knopf „Abbrechen“ im Fenster |
 | Workflow PDF Pro | „Alle prüfen“, „N gewählte prüfen“, Einordnen, Bildbeschreibung (`native-hintergrund.js`, Blick je Sekunde auf den Kern) | Prüfen hält nach dem laufenden Dokument; Einordnen wartet wieder auf „Einordnen“; Bildbeschreibung schaltet aus (wie „Abbrechen“ des Kerns) |

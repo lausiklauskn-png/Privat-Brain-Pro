@@ -18,12 +18,12 @@
   const engineOf = languages => 'tesseract-7.0.0-lstm-' + languages.join('-') + '-native-v2';
   const LIMIT = 64 * 1048576, RAW_PIXELS = 40000000, CANVAS_PIXELS = 9000000;
   const DEADLINE = 90000, IDLE_MS = 180000, CACHE_SIZE = 4, CACHE_CHARS = 1500000;
-  const MARKER = 'pb_ocr_in_progress_v1';
+  const MARKER = 'pb_ocr_in_progress_v1', GESPERRT = 'pb_ocr_gesperrt_v1';
   const words = {
     de: {title:'Texterkennung', installed:'Integriert · lokal · Deutsch, Englisch (Russisch/Polnisch je nach Sprache)',
       help:'Text aus Bildern und Scan-PDFs wird beim Hinzufügen gelesen und für Suche und Prüfung verwendet. Unsichere Stellen bleiben als ungeprüft markiert. Höchstens 10 Scan-Seiten je PDF; große Dateien werden begrenzt. Die Originale bleiben unverändert.',
       preparing:'Texterkennung wird lokal vorbereitet …', reading:'Texterkennung · Lesedurchgang {n}', cancel:'Abbrechen',
-      interrupted:'Die letzte Texterkennung wurde unterbrochen. Starte sie bei Bedarf erneut; es läuft kein automatischer Wiederholungsversuch.',
+      interrupted:'Bei mindestens einer Datei wurde die Texterkennung unterbrochen. Sie wird übersprungen, bis du sie freigibst; alle anderen werden gelesen.',
       resume:'Texterkennung erneut freigeben', stopped:'Texterkennung abgebrochen.', partial:'Lokale Texterkennung · teilweise',
       local:'Lokale Texterkennung', failed:'Text konnte lokal nicht vollständig gelesen werden.',
       memory:'Das Bild überschreitet die Speichergrenze der lokalen Texterkennung (40 Millionen Bildpunkte / 16.000 Pixel Kante).',
@@ -32,21 +32,21 @@
     en: {title:'Text recognition', installed:'Built in · local · German, English (Russian/Polish by language setting)',
       help:'Images and scanned PDFs are read when added, for search and checks. Uncertain text stays marked as unchecked. At most 10 scanned pages per PDF; large files are limited. Originals stay unchanged.',
       preparing:'Preparing local text recognition …', reading:'Text recognition · pass {n}', cancel:'Cancel',
-      interrupted:'The last text recognition was interrupted. Enable it again when needed; it will not retry automatically.',
+      interrupted:'Text recognition was interrupted for at least one file. It is skipped until you enable it again; all others are read.',
       resume:'Enable text recognition again', stopped:'Text recognition cancelled.', partial:'Local text recognition · partial',
       local:'Local text recognition', failed:'Text could not be fully read locally.', memory:'The image exceeds the memory limit for local text recognition (40 million pixels / 16,000 pixels on one side).',
       storage:'The interrupted-OCR safeguard could not be saved.', ready:'Starts when the next image or scanned document is added.'},
     ru: {title:'Распознавание текста', installed:'Встроено · локально · немецкий, английский, русский',
       help:'Текст изображений и сканов PDF читается при добавлении для поиска и проверки. Неуверенно прочитанное остаётся непроверенным. Не более 10 страниц сканов на PDF; размер ограничен. Оригиналы не меняются.',
       preparing:'Подготовка локального распознавания …', reading:'Распознавание · проход {n}', cancel:'Отмена',
-      interrupted:'Предыдущее распознавание прервано. При необходимости разрешите повторный запуск; автоматических повторов нет.',
+      interrupted:'Распознавание хотя бы одного файла было прервано. Он пропускается, пока вы не разрешите повтор; остальные читаются.',
       resume:'Снова разрешить распознавание', stopped:'Распознавание отменено.', partial:'Локальное распознавание · частично',
       local:'Локальное распознавание', failed:'Текст локально прочитан не полностью.', memory:'Изображение превышает предел памяти для распознавания (40 миллионов пикселей / 16 000 по стороне).',
       storage:'Не удалось сохранить защиту от повторного запуска после сбоя.', ready:'Запустится при добавлении следующего изображения или скана.'},
     pl: {title:'Rozpoznawanie tekstu', installed:'Wbudowane · lokalnie · niemiecki, angielski, polski',
       help:'Tekst obrazów i skanów PDF jest odczytywany przy dodawaniu do wyszukiwania i kontroli. Niepewny tekst pozostaje niesprawdzony. Maksymalnie 10 stron skanu na PDF; duże pliki są ograniczone. Oryginały nie zmieniają się.',
       preparing:'Przygotowanie lokalnego rozpoznawania …', reading:'Rozpoznawanie · przebieg {n}', cancel:'Anuluj',
-      interrupted:'Ostatnie rozpoznawanie przerwano. W razie potrzeby włącz je ponownie; nie będzie automatycznych powtórzeń.',
+      interrupted:'Rozpoznawanie co najmniej jednego pliku zostało przerwane. Jest pomijany, dopóki go nie odblokujesz; pozostałe są czytane.',
       resume:'Ponownie włącz rozpoznawanie', stopped:'Anulowano rozpoznawanie.', partial:'Lokalne rozpoznawanie · częściowo',
       local:'Lokalne rozpoznawanie', failed:'Nie udało się odczytać całego tekstu lokalnie.', memory:'Obraz przekracza limit pamięci rozpoznawania (40 milionów pikseli / 16 000 na jednym boku).',
       storage:'Nie udało się zapisać zabezpieczenia przed ponawianiem po awarii.', ready:'Uruchomi się po dodaniu następnego obrazu lub skanu.'}
@@ -54,8 +54,17 @@
   const copy = () => words[String(document.documentElement.lang || 'de').slice(0, 2)] || words.de;
   const reason = error => String(error?.message || error || '').slice(0, 180);
   const aborted = () => new DOMException(copy().stopped, 'AbortError');
-  let interrupted = false, storageProblem = false;
-  try { interrupted = Boolean(localStorage.getItem(MARKER)); } catch { storageProblem = true; }
+  // Beendet Android die App mitten im Lesen, bleibt die Marke stehen. Gesperrt wird dann nur die Datei, bei der es geschah (bis 1.0.80 jede
+  // weitere: alle folgenden Scans kamen ohne Text an, 25.12.2026). Eine Marke im alten Format nennt keine Datei und sperrt nichts mehr.
+  // gesperrt: Prüfsumme des Bildes → Brief, zu dem es gehört (native-nachlesen.js); so bekommt ein Brief gezielt seinen zweiten Versuch.
+  let storageProblem = false, brief = ''; const gesperrt = new Map();
+  const sperrenMerken = () => localStorage.setItem(GESPERRT, JSON.stringify([...gesperrt].slice(-200).map(([sha, zu]) => (zu ? sha + '|' + zu : sha))));
+  try {
+    for (const x of JSON.parse(localStorage.getItem(GESPERRT) || '[]')) { const [sha, zu = ''] = String(x).split('|'); gesperrt.set(sha, zu); }
+    const [, datei, zu = ''] = String(localStorage.getItem(MARKER) || '').split('|');
+    if (datei) { gesperrt.set(datei, zu); sperrenMerken(); }
+    localStorage.removeItem(MARKER);
+  } catch { storageProblem = true; }
   let library = null, loading = null, worker = null, starting = null, workerEpoch = 0, idle = 0, recognitionAbort = null, workerLanguages = '';
   // Lesekern „Seiten putzen“ (Workflow PDF Pro, native/lesekern/, byte-gleich): angebunden am ECHTEN Tesseract (`actual`), nicht an der
   // eingefrorenen Fassade unten – fensterAnbinden(window) träfe die Fassade und täte still nichts. Der Prüfkern (pruefer-anhang.js, über
@@ -99,7 +108,8 @@
     const anchor = activity?.parentElement === host ? activity : host.querySelector(':scope > .native-toolbar-row') || host.querySelector(':scope > header.top');
     if (anchor) { if (anchor.nextElementSibling !== statusRow) anchor.after(statusRow); }
     else if (statusRow.parentElement !== host) host.prepend(statusRow);
-    statusRow.hidden = !active?.ocrStarted;
+    // Zählt oben schon eine feste Zeile die Briefe, steht der Lesedurchgang dort klein dabei; keine zweite Zeile, die kommt und geht.
+    statusRow.hidden = !active?.ocrStarted || Boolean(window.PBActivity?.fest?.());
     const text = label(active); if (statusText.textContent !== text) statusText.textContent = text;
     if (statusCancel.textContent !== copy().cancel) statusCancel.textContent = copy().cancel;
     statusCancel.disabled = Boolean(active?.cancelled);
@@ -112,9 +122,9 @@
   }
   function mark(job) {
     if (job.marked) return;
-    if (interrupted) throw new Error(copy().interrupted);
+    if (gesperrt.has(job.sha)) throw new Error(copy().interrupted);
     if (storageProblem) throw new Error(copy().storage);
-    job.marker = 'ocr-' + job.id + '-' + Date.now();
+    job.marker = 'ocr-' + job.id + '-' + Date.now() + '|' + job.sha + (brief ? '|' + brief : '');
     try {
       localStorage.setItem(MARKER, job.marker);
       if (localStorage.getItem(MARKER) !== job.marker) throw new Error('not saved');
@@ -315,12 +325,12 @@
     const epoch = cancelEpoch;
     const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
     const languages = currentLanguages(), engine = engineOf(languages);
-    const key = engine + '|' + String(name) + '|' + await digest(bytes);
+    const sha = await digest(bytes), key = engine + '|' + String(name) + '|' + sha;
     if (options.signal?.aborted || epoch !== cancelEpoch) throw aborted();
     if (!options.force && cache.has(key)) { const hit = cache.get(key); cache.delete(key); cache.set(key, hit); return clone(hit.result); }
     return new Promise((resolve, reject) => {
       let stop;
-      const job = {id:++nextId, key, languages, engine, name:String(name || ''), bytes, resolve, reject, signal:options.signal,
+      const job = {id:++nextId, key, sha, languages, engine, name:String(name || ''), bytes, resolve, reject, signal:options.signal,
         cancelled:false, ocrStarted:false, passes:0, completedPasses:0, lines:0, uncertainLines:0, errors:[],
         stopPromise:new Promise((_, no) => { stop = no; })};
       // A pending cancellation promise must not create an unhandled rejection
@@ -342,7 +352,7 @@
     return new Promise((resolve, reject) => {
       let stop;
       const languages = currentLanguages();
-      const job = {id:++nextId, key:'', mode:'lesen', canvas, languages, engine:engineOf(languages) + '-lesekern', name:'Seite', bytes:null, resolve, reject, signal:options.signal,
+      const job = {id:++nextId, key:'', sha:'stapel', mode:'lesen', canvas, languages, engine:engineOf(languages) + '-lesekern', name:'Seite', bytes:null, resolve, reject, signal:options.signal,
         cancelled:false, ocrStarted:false, passes:0, completedPasses:0, lines:0, uncertainLines:0, errors:[], stopPromise:new Promise((_, no) => { stop = no; })};
       job.stopPromise.catch(() => {});
       job.onAbort = () => {
@@ -360,9 +370,17 @@
     active?.onAbort();
   }
   function resume() {
-    try { localStorage.removeItem(MARKER); interrupted = false; storageProblem = false; cache.clear(); }
+    try { localStorage.removeItem(MARKER); localStorage.removeItem(GESPERRT); gesperrt.clear(); storageProblem = false; cache.clear(); }
     catch { storageProblem = true; }
-    mountSettings(); return !interrupted && !storageProblem;
+    if (!storageProblem) window.dispatchEvent(new Event('pb-ocr-freigegeben'));   // native-nachlesen.js holt nach, was deshalb ohne Text blieb
+    mountSettings(); return !gesperrt.size && !storageProblem;
+  }
+  /** Welcher Brief gerade gelesen wird ('' = keiner); steht in der Marke, falls Android die App dabei beendet. */
+  function fuerBrief(hash = '') { brief = String(hash); }
+  /** Die Sperre eines Briefs für einen zweiten Versuch aufheben; stirbt die App noch einmal daran, steht sie wieder. */
+  function nochmal(hash) {
+    for (const [sha, zu] of [...gesperrt]) if (sha === hash || zu === hash) gesperrt.delete(sha);
+    try { sperrenMerken(); } catch { storageProblem = true; } mountSettings();
   }
   function reindex(record, result, bytes) {
     // Called only by an explicit re-check. A failed/blank OCR must preserve the
@@ -463,9 +481,10 @@
     }
     const w = copy();
     for (const key of ['title','installed','help','resume']) { const element = card.querySelector('[data-ocr="' + key + '"]'); if (element.textContent !== w[key]) element.textContent = w[key]; }
-    const state = interrupted ? w.interrupted : storageProblem ? w.storage : w.ready;
+    const steht = gesperrt.size > 0 || !!window.PBNachlesen?.gestoppt?.();
+    const state = steht ? w.interrupted : storageProblem ? w.storage : w.ready;
     const info = card.querySelector('[data-ocr="state"]'); if (info.textContent !== state) info.textContent = state;
-    card.querySelector('[data-ocr="resume"]').hidden = !interrupted && !storageProblem;
+    card.querySelector('[data-ocr="resume"]').hidden = !steht && !storageProblem;
     const flag = document.getElementById('ocrFlag');
     if (flag) {
       if (flag.textContent !== w.installed) flag.textContent = w.installed;
@@ -474,9 +493,9 @@
     }
   }
   window.renderOcrFlag = mountSettings;
-  window.PBOCR = Object.freeze({analyze, lesen, cancel, resume, reindex, get engine() { return engineOf(currentLanguages()); },
+  window.PBOCR = Object.freeze({analyze, lesen, cancel, resume, nochmal, fuerBrief, reindex, get engine() { return engineOf(currentLanguages()); },
     get languages() { return currentLanguages(); }, bundledLanguages:ALL_LANGUAGES,
-    getState:() => ({active:Boolean(active), queued:queue.length, interrupted, storageProblem, workerReady:Boolean(worker), workerMode, cached:cache.size}),
+    getState:() => ({active:Boolean(active), queued:queue.length, interrupted:gesperrt.size > 0, storageProblem, workerReady:Boolean(worker), workerMode, cached:cache.size}),
     clearCache:() => cache.clear()});
   new MutationObserver(() => { updateStatus(); mountSettings(); }).observe(document.documentElement,
     {attributes:true, attributeFilter:['lang']});

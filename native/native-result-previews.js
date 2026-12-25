@@ -58,7 +58,7 @@
   const availability=rec=>originalState(rec).key;
   function stateLabel(state,status,original=originalState(state.record)){
     const prefix=status==='ready'?t(0)+' · '+t(state.source?5:6)+' · '+original.label:status==='loading'?t(1):status==='missing'?t(3):status==='unavailable'?t(4):t(2);
-    return prefix+': '+String(state.record.name||state.record.path||'');
+    return prefix+': '+(window.anzeigeName?.(state.record)||String(state.record.path||''));
   }
   function describe(state,status){
     const original=originalState(state.record),label=stateLabel(state,status,original);

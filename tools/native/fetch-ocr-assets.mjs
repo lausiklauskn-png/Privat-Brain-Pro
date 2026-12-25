@@ -136,7 +136,7 @@ async function cached(pin) {
     http.setGlobalProxyFromEnv();
   }
   let last;
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < 5; attempt++) {
     const partial = `${target}.${process.pid}.${attempt}.partial`;
     try {
       await rm(partial, {force:true});
@@ -167,7 +167,7 @@ async function cached(pin) {
       return target;
     } catch (error) {
       last = error; await rm(partial, {force:true});
-      if (attempt < 2) await new Promise(done => setTimeout(done, 500 * (attempt + 1)));
+      if (attempt < 4) await new Promise(done => setTimeout(done, [500, 3000, 10000, 25000][attempt]));   // HTTP 503 des Anbieters hielt über 1,5 s an (CI, 25.12.2026)
     }
   }
   throw new Error(`Required offline OCR asset unavailable (${pin.path || pin.id}): ${last?.message}`);

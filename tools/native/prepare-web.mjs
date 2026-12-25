@@ -78,7 +78,9 @@ html = html.replace('<script src="native-originals.js"></script>', '<script src=
 html = html.replace('</body>', '<script src="native-help.js"></script>\n<script src="native-panes.js"></script>\n</body>');
 html = html.replace('</body>', '<script src="native-overview.js"></script>\n</body>');
 html = html.replace('</body>', '<script src="native-state.js"></script>\n</body>');
-html = html.replace('</body>', '<script src="native-pro-verbund.js"></script>\n</body>');
+html = html.replace('</body>', '<script src="native-holen.js"></script>\n<script src="native-nachlesen.js"></script>\n<script src="native-pro-verbund.js"></script>\n</body>');
+await cp(join(root, 'native/native-holen.js'), join(out, 'native-holen.js'));
+await cp(join(root, 'native/native-nachlesen.js'), join(out, 'native-nachlesen.js'));
 await cp(join(root, 'native/native-pro-verbund.js'), join(out, 'native-pro-verbund.js'));
 // Klaus 15.11.2026: Tresor-Hilfe (Gegenprobe des Ordnerbaums, „Beheben ›“, geführte Schritte, Knopf „Tresor-Hilfe“).
 html = html.replace('</body>', '<script src="native-tresor-hilfe.js"></script>\n</body>');

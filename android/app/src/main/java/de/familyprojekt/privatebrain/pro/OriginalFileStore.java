@@ -17,6 +17,13 @@ final class OriginalFileStore {
     private static final class Pending {
         File directory; String hash; long size, written; JSONObject metadata;
     }
+    /** Lesbarer Name beim Teilen und Öffnen („Rechnung - Stadtwerke - 03.11.2026.pdf“); nur mit derselben Endung wie das Original. */
+    static String vorschlag(String original, String wunsch) throws Exception {
+        if (wunsch == null || wunsch.trim().isEmpty() || wunsch.length() > 255) return original;
+        String name = MailMime.filename(wunsch);
+        return endung(name).equals(endung(original)) ? name : original;
+    }
+    private static String endung(String name) { int p = name.lastIndexOf('.'); return p < 0 ? "" : name.substring(p + 1).toLowerCase(Locale.ROOT); }
     OriginalFileStore(Context context) { root = new File(context.getFilesDir(), "originals-v1"); }
     static void hash(String value) throws IOException {
         if (value == null || !value.matches("[a-f0-9]{64}")) throw new IOException("INVALID_HASH");

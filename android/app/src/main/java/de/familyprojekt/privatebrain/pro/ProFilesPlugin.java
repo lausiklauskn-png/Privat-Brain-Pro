@@ -168,7 +168,7 @@ public class ProFilesPlugin extends Plugin {
         if(hash!=null){
             org.json.JSONObject metadata=originals.info(hash);if(metadata==null)throw new IllegalStateException();
             File file=originals.file(hash);if(!hash.equals(OriginalFileStore.digest(file)))throw new IllegalStateException();
-            return new Selected(file,MailMime.filename(metadata.getString("name")));
+            return new Selected(file,OriginalFileStore.vorschlag(MailMime.filename(metadata.getString("name")),call.getString("als","")));
         }
         synchronized(exportLock){return exported(call);}
     }

@@ -118,6 +118,8 @@ public class ProSicherungPlugin extends Plugin {
             String name = DocumentsContract.getTreeDocumentId(baum);
             int doppel = name.indexOf(':'); String kurz = doppel >= 0 ? name.substring(doppel + 1) : name;
             if (kurz.isEmpty()) kurz = name;
+            String traeger = Datentraeger.name(getContext(), baum); // „Extreme SSD/Sicherungen“ statt nur „Sicherungen“
+            if (!traeger.isEmpty()) kurz = kurz.equals(name) ? traeger : traeger + "/" + kurz;
             if (!schreiben) { einlesen = baum; return new JSONObject().put("name", kurz); }
             getContext().getContentResolver().takePersistableUriPermission(baum, noetig);
             SafAblage gewaehlt = new SafAblage(getContext().getContentResolver(), baum);

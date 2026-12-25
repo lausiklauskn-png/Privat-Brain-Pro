@@ -245,6 +245,12 @@ try{
     ok('In a file frame: back on the folder level sends exactly {typ:"akte-zurueck"} to the frame and stays in the mailbox',an.length===1&&JSON.stringify(an[0])==='{"typ":"akte-zurueck"}'&&seite==='panel-mail',{an,seite});
     await r.f.evaluate(()=>window.PBNavigation.back());await angekommen(2);await r.p.waitForTimeout(150);
     ok('In a file frame: Android back on the folder level does the same',(await r.zurueckAn()).length===2&&await r.f.evaluate(()=>document.querySelector('.panel.on')?.id)==='panel-mail');
+    // Frischt sich das Postfach zwischen Drücken und Loslassen auf, geht der Klick auf Zurück nicht verloren (rot in der CI, 25.12.2026).
+    const kasten=await r.f.locator('[data-mail-zurueck]').boundingBox();
+    await r.p.mouse.move(kasten.x+kasten.width/2,kasten.y+kasten.height/2);await r.p.mouse.down();
+    await r.f.evaluate(async()=>{window.PBMailEbenen.ordner();await new Promise(x=>requestAnimationFrame(()=>requestAnimationFrame(x)));});
+    await r.p.mouse.up();await angekommen(3);
+    ok('In a file frame: a redraw between press and release does not swallow the tap on back',(await r.zurueckAn()).length===3,await r.zurueckAn());
     ok('In a file frame: no runtime errors',r.fehler.length===0,r.fehler);
     await r.p.close();
   }

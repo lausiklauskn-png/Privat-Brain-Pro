@@ -114,6 +114,8 @@ public final class EngineTests {
         fails("INVALID_INPUT",()->folders.read(item.getString("id"),0));
         Path library=Files.createDirectory(root.resolve("library"));folders.library(library.toString());
         byte[] data="verified library copy".getBytes(StandardCharsets.UTF_8);String hash=VaultCrypto.hex(MessageDigest.getInstance("SHA-256").digest(data));
+        // Lesbarer Name beim Teilen (1.0.81): nur mit derselben Endung wie das Original
+        ok("Rechnung - Stadtwerke.pdf".equals(OriginalFileStore.vorschlag("Brief 3.pdf","Rechnung - Stadtwerke.pdf"))&&"Brief 3.pdf".equals(OriginalFileStore.vorschlag("Brief 3.pdf","Rechnung.exe"))&&"Brief 3.pdf".equals(OriginalFileStore.vorschlag("Brief 3.pdf","")),"readable share name keeps the extension");
         OriginalFileStore originals=new OriginalFileStore(state);JSONObject started=originals.begin(hash,data.length,"source.txt","text/plain");
         originals.append(started.getString("ticket"),0,data);originals.finish(started.getString("ticket"));
         for(String name:new String[]{"CON.pdf","😀".repeat(150)+".PDF","Ж".repeat(220)+".txt","e\u0301".repeat(250)+".pdf"}){
@@ -231,7 +233,7 @@ public final class EngineTests {
             var sent=post.senden("private-brain","familie-80","akte-80","","Brief.txt","text/plain",new ByteArrayInputStream(brief));
             wahl[0]=anderer;passwort[0]=PASSWORD;fails("TRESOR_PASSWORT_FALSCH",()->app.call("ProVault","tresorEinmal",o));
             passwort[0]=fremdPasswort;wahl[0]=karte;JSONObject offen=app.call("ProVault","tresorEinmal",o); // die Karte darüber: der verbundene zählt nicht
-            ok(offen.getString("kennung").equals(b.id())&&offen.getInt("anzahl")==1&&offen.getString("ort").equals(anderer.toString()),"The folder above finds the other vault and counts its letters before anything is fetched");
+            ok(offen.getString("kennung").equals(b.id())&&offen.getInt("anzahl")==1&&offen.getInt("briefe")==1&&offen.getString("ort").equals(anderer.toString()),"The folder above finds the other vault and counts its letters before anything is fetched");
             JSONObject in=new JSONObject().put("vaultId",b.id()).put("entryId",sent.id);
             ok(app.call("ProVault","tresorUebergabe",new JSONObject().put("aktion","eingang").put("vaultId",b.id())).getJSONArray("items").length()==1&&app.call("ProVault","tresorUebergabe",new JSONObject(in.toString()).put("aktion","lesen")).getString("originalHash").equals(sent.sha256),"Its letters are read through the same checked way");
             app.call("ProVault","tresorUebergabe",new JSONObject(in.toString()).put("aktion","quittieren").put("sha256",sent.sha256));

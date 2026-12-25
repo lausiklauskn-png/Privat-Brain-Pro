@@ -10,7 +10,7 @@ const FAELLE = [
   { name: 'Knopf nur hinter „Mehr“', datei: V, alt: 'einmalOben=einmalDa&&(', neu: 'einmalOben=false&&(', zeile: 'A: hat noch niemand' },
   { name: '„Nichts da“ ohne Ort', datei: V, alt: "+' '+einmalWort('ort',{o:ort});", neu: ';', zeile: 'A: „nichts da“' },
   { name: 'Falscher Ordner ohne neue Wahl', datei: V, alt: "einmalWort('nochmal')))continue;return;}", neu: "einmalWort('nochmal')))return;return;}", zeile: 'A: „3 Briefe gefunden“' },
-  { name: 'Holt ohne Rückfrage', datei: V, alt: 'if(await einmalFenster(x.anzahl===1', neu: 'await receive(x.kennung);if(await einmalFenster(x.anzahl===1', zeile: 'A: „3 Briefe gefunden“' },
+  { name: 'Holt ohne Rückfrage', datei: V, alt: 'if(await einmalFenster(briefe===0', neu: 'await receive(x.kennung);if(await einmalFenster(briefe===0', zeile: 'A: „3 Briefe gefunden“' },
   { name: 'Anderer Tresor bleibt offen', datei: V, alt: "await api.tresorEinmal({aktion:'schliessen'}).catch(()=>{});", neu: '', zeile: 'A: Abbrechen liest nichts' },
   { name: 'Im anderen Tresor nicht abgehakt', datei: V, alt: 'await quittieren(z,item,m);e.imported++;', neu: 'e.imported++;', zeile: 'A: alle Briefe sind da' },
   { name: 'Meldung ohne den anderen Ort', datei: V, alt: "(anderer?einmalWort('fertig',{o:ort})+' ':'')", neu: "''", zeile: 'A: die Meldung nennt' },

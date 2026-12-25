@@ -27,6 +27,7 @@ const faelle = [
   ['Senden oben fehlt', L, 'if (s === "schreiben" && im("send")) {', 'if (false) {'],
   ['Im Rahmen der Akte führt Zurück nicht zur Akte', L, 'else return akteZurueck();', 'else return false;'],
   ['Zurück meldet sich auch ohne Akte beim Rahmen', L, 'if (window.parent === window || !window.PBAkte?.imRahmen?.()) return false;', 'if (window.parent === window) return false;'],
+  ['Neuzeichnen verschluckt den Klick auf Zurück (alter Stand)', L, 'if (node.dataset.symbol === key && node.title === label) return node;', ''],
   ['Nachricht an die Akte im falschen Format', L, 'postMessage({ typ: "akte-zurueck" }, location.origin)', 'postMessage({ typ: "akte-zurueck", app: "private-brain" }, location.origin)'],
 ];
 

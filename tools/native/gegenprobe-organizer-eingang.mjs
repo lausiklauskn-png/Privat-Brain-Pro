@@ -23,7 +23,7 @@ const FAELLE = [
   { name: 'Neue Dateien verlängern das Warten nicht', datei: 'assets/organizer-eingang.js', alt: 'gueltig && ids.every((i) => bekannt.has(i)) ? seit : jetzt', neu: 'gueltig ? seit : jetzt', zeile: 'A: gewartet wird' },
   { name: 'Ohne Index wird nie übernommen', datei: 'assets/organizer-eingang.js', alt: 'jetzt - neu[bezug].neu >= WARTEN_RUHE_MS', neu: 'false', zeile: 'B: kommt nichts mehr nach' },
   { name: 'Wartezeit wird nicht gemerkt', datei: 'native-pro-verbund.js', alt: 'wartenMerken(W.stand);', neu: '', zeile: 'B: kommt nichts mehr nach' },
-  { name: 'Datei ohne Text wird nicht genannt', datei: 'native-pro-verbund.js', alt: 'e.ohneText++;', neu: ';', zeile: 'B: Datei ohne lesbaren Text wird aufgenommen' },
+  { name: 'Datei ohne Text wird nicht genannt', datei: 'native-nachlesen.js', alt: '? 1 : 0) - stand;', neu: '? 0 : 0) - stand;', zeile: 'B: Datei ohne lesbaren Text wird aufgenommen' },
   { name: 'Später Index trägt nichts nach', datei: 'native-pro-verbund.js', alt: 'filter(({r})=>r&&!r.mail&&!r.organizer)', neu: 'filter(()=>false)', zeile: 'B: Index kommt später' },
   { name: 'Nachtrag überschreibt eigene Wahl', datei: 'native-pro-verbund.js', alt: 'if(K.anwenden(r,v,true)||text)', neu: 'if(K.anwenden(r,v,false)||text)', zeile: 'B: Nachtrag überschreibt nichts' },
   { name: 'Nachtrag ändert Kategorie trotz eigenem Bereich', datei: 'assets/organizer-eingang.js', alt: 'v.bereich && !vonHand && (', neu: 'v.bereich && (', zeile: 'A: Nachtrag' },
@@ -34,7 +34,7 @@ const FAELLE = [
   // viele Dateien auf einmal (kleine Menge genügt)
   ...[
     { name: 'Menge: Abbrechen hält die Abholung nicht an', datei: 'native-pro-verbund.js', alt: 'if(sammlung.abbruch){e.rest=', neu: 'if(false){e.rest=', zeile: 'Abbrechen hält' },
-    { name: 'Menge: kein Fortschritt', datei: 'native-pro-verbund.js', alt: 'sammlung.nr=n;if(performance.now()-gezeigt>300)', neu: 'sammlung.nr=0;if(performance.now()-gezeigt>300)', zeile: 'Fortschritt' },
+    { name: 'Menge: kein Fortschritt', datei: 'native-pro-verbund.js', alt: 'hole?.fertig(n+1);', neu: '', zeile: 'Fortschritt' },
     { name: 'Menge: Dateien werden festgehalten', datei: 'index.html', alt: 'if(sammlung) for(const hash of hashes) SESSION_FILES.delete(hash);', neu: '', zeile: 'Keine übernommene Datei' },
     { name: 'Menge: Stapel prüfen läuft trotzdem', datei: 'native-stapel.js', alt: ' && !options?.sammlung?.fertigSortiert', neu: '', zeile: 'Fertig sortierte PDFs' },
     { name: 'Menge: nicht quittiert', datei: 'native-pro-verbund.js', alt: 'await quittieren(z,item,m);e.imported++;', neu: 'e.imported++;', zeile: 'Abbrechen hält' },

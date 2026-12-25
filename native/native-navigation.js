@@ -55,11 +55,11 @@
     window.PBProVerbund?.viewer(head,active);
     document.querySelector('.wrap').inert=Boolean(route.viewer);
     if(!route.viewer){focusBefore?.focus?.({preventScroll:true});buttons();return;}
-    title.textContent=active?.name||'';external.hidden=share.hidden=!active;handoffControls();close.focus({preventScroll:true});
+    title.textContent=active?.titel||active?.name||'';if(active?.titel&&active.titel!==active.name)title.append(make('small','dateiname',active.name));external.hidden=share.hidden=!active;handoffControls();close.focus({preventScroll:true});
     if(!active){body.append(make('p','',t(4)));buttons();return;}
     const file=active.file,ext=active.name.split('.').pop().toLowerCase();
     if(/^image\/(png|jpeg|gif|webp|avif|bmp)$/.test(file.type)||/^(png|jpe?g|gif|webp|avif|bmp)$/.test(ext)){
-      const img=make('img','native-file-image');img.alt=active.name;objectURL=URL.createObjectURL(file);img.src=objectURL;
+      const img=make('img','native-file-image');img.alt=active.titel||active.name;objectURL=URL.createObjectURL(file);img.src=objectURL;
       img.onerror=()=>{if(version===generation)body.replaceChildren(make('p','',t(5)));};body.append(img);
     }else if(file.type==='application/pdf'||ext==='pdf'){
       pdfCleanup=window.PBPDF.mount(file,body);
@@ -99,7 +99,7 @@
   function open(file,r={}){
     if(pending)return;
     focusBefore=document.activeElement;
-    const key=String(++sequence);files.set(key,{file,name:r.name||file.name||'file',recordHash:r.hash||null});
+    const key=String(++sequence);files.set(key,{file,name:r.name||file.name||'file',titel:r.titel?window.anzeigeName?.(r):'',teilen:r.titel?window.teilName?.(r):'',recordHash:r.hash||null});
     // Retain at least twenty recent files. Evicted entries still have a working Back button.
     while(files.size>20)files.delete(files.keys().next().value);
     commit({...route,viewer:key});
@@ -123,6 +123,7 @@
       else{
         const args=await PBPDF.arguments(entry.file);
         if(!currentEntry())return;
+        if(entry.teilen){if(args.data)args.name=entry.teilen;else args.als=entry.teilen;}   // Vorschlag „Rechnung - Stadtwerke - 03.11.2026.pdf“
         await window.Capacitor.Plugins.ProFiles[method](args);
       }
     }catch{if(active===entry&&generation===version)body.append(make('p','',t(5)));}

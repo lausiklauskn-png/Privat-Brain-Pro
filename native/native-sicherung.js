@@ -27,6 +27,8 @@
     bereit: ['✓ Alles bereit', '✓ All set'],
     langDruck: ['Lange drücken: „nicht nötig“ (grau) oder wieder rot', 'Long press: “not needed” (grey) or red again'],
     autoFehlt: ['Laufwerk nicht angeschlossen – das Auto-Backup sichert, sobald es wieder steckt.', 'Drive not connected – auto backup runs once it is plugged in again.'],
+    angehalten: ['Angehalten. Das Backup ist nicht vollständig; bitte noch einmal starten.', 'Stopped. The backup is not complete; please start it again.'],
+    angehaltenLesen: ['Angehalten. Was schon eingelesen war, ist da; noch einmal einlesen macht weiter.', 'Stopped. What was already restored is there; restore again to continue.'],
     titel: ['Backup des Tresors', 'Vault backup'],
     hilfe: ['Eine verschlüsselte Vollsicherung (Katalog, Originale, Mail-Anhänge aus dem Speicherort). Du wählst nur den Speicher, zum Beispiel die externe SSD; die App legt darin den Ordner „Private-Brain-Pro-Backup“ an. Nimm einen anderen Datenträger als den, auf dem du arbeitest – nur dann schützt das Backup vor Verlust. Öffnen lässt es sich mit deinem Passwort oder mit dem Notfallschlüssel vom Notfallblatt; „Backup einlesen“ ergänzt nur, doppelt wird nichts.',
       'An encrypted full backup (catalog, originals, mail attachments from the storage location). You only choose the storage, for example an external SSD; the app creates the folder “Private-Brain-Pro-Backup” there. Use a different drive than the one you work on – only then does the backup protect against loss. It opens with your password or with the emergency key from the emergency sheet; “Restore backup” only adds, nothing is duplicated.'],
@@ -87,7 +89,7 @@
     .then(([kr, zo, ei]) => ({ kr, zo, ei })));
   let version = '';
   const appVersion = async () => { if (!version) try { version = (await window.Capacitor.Plugins.ProDevice.getInfo()).versionName || ''; } catch { version = ''; } return version || 'unbekannt'; };
-  const fehlerText = (e) => { const c = String(e?.code || e?.message || e); return /PASSWORT_FALSCH/.test(c) ? t('falsch') : /NICHT_ERREICHBAR/.test(c) ? t('nichtErreichbar') : /KEIN_ZIEL/.test(c) ? t('keinZiel') : /IM_TRESOR/.test(c) ? t('imTresor') : c; };
+  const fehlerText = (e) => { const c = String(e?.code || e?.message || e); return /ANGEHALTEN/.test(c) ? t('angehalten') : /PASSWORT_FALSCH/.test(c) ? t('falsch') : /NICHT_ERREICHBAR/.test(c) ? t('nichtErreichbar') : /KEIN_ZIEL/.test(c) ? t('keinZiel') : /IM_TRESOR/.test(c) ? t('imTresor') : c; };
   const wann = (iso) => { const tage = Math.floor((Date.now() - Date.parse(iso)) / 864e5); return tage <= 0 ? t('heute') : tage === 1 ? t('gestern') : t('vorTagen').replace('%d', tage); };
 
   /* ---------- „seit dem Backup geändert“: jede Katalogänderung merkt die Zeit ---------- */
@@ -183,6 +185,8 @@
   const nameJetzt = (iso) => NAME + iso.replace(/[:.]/g, '-').replace(/-\d{3}Z$/, 'Z') + '_verschluesselt';
   const zurueckLesen = (rolle, pfad, size) => quelle(size, async (offset, rest) => unb64((await api.lesen({ rolle, pfad, offset, laenge: Math.max(1, Math.min(4 * 1024 * 1024 + 64, rest)) })).data));
 
+  /** Sichern und Einlesen laufen bei dunklem Bildschirm und hinter anderen Apps weiter (Mitteilung mit Stand und „Anhalten“). */
+  const imHintergrund = async (art, wort) => { try { return await window.ProHintergrund?.beginnen({ art, titel: t(wort) }) || null; } catch { return null; } };
   let laeuft = null;
   /** Ein Backup nach `rolle` ("backup" = Knopf, "zweit" = Auto-Backup). Liefert { ok, ordner, grund, nichtErreichbar }. */
   function sichern(rolle, auto = false) { if (laeuft) return laeuft; laeuft = sichernLauf(rolle, auto).finally(() => { laeuft = null; melden(); }); return laeuft; }
@@ -195,7 +199,7 @@
     if (!ziel?.gewaehlt) return { ok: false, grund: t('keinZiel') };
     if (!ziel.erreichbar) return { ok: false, grund: t('nichtErreichbar'), nichtErreichbar: true };
     const vault = window.PBVault;
-    const fortschritt = window.PBActivity?.start({ label: () => t('laeuft'), percent: 0 });
+    const fortschritt = window.PBActivity?.start({ label: () => t('laeuft'), percent: 0 }), hg = await imHintergrund('sichern', 'laeuft');
     const erstellt = new Date().toISOString();
     let ordner = nameJetzt(erstellt);
     try {
@@ -231,7 +235,8 @@
         const datei = kr.geheimerName(i + 1);
         groessen[datei] = await dateiSchreiben(rolle, ordner + '/' + datei, daten, x.q, kr);
         const { q, ...angaben } = x; inhalt.push({ datei, ...angaben });
-        fertig += x.size; fortschritt?.update({ percent: Math.round(fertig / gesamt * 100) });
+        fertig += x.size; fortschritt?.update({ percent: Math.round(fertig / gesamt * 100) }); hg?.stand(i + 1 + ' / ' + liste.length, i + 1, liste.length);
+        if (hg?.signal.aborted) throw new Error('SICHERUNG_ANGEHALTEN'); // ohne Kopfdatei gilt sie nie als fertig
       }
       const verzeichnis = JSON.stringify({ app: 'private-brain-pro', format: 'private-brain-pro-vollsicherung', v: 1, createdAt: erstellt, appVersion: await appVersion(), dateien: inhalt });
       groessen['00000.fav'] = await dateiSchreiben(rolle, ordner + '/00000.fav', daten, textQuelle(verzeichnis), kr);
@@ -253,7 +258,7 @@
       return { ok: true, ordner, entfernt, dateien: inhalt.length };
     } catch (e) {
       return { ok: false, ordner, grund: fehlerText(e), nichtErreichbar: /NICHT_ERREICHBAR/.test(String(e?.code || e?.message)) };
-    } finally { fortschritt?.finish(); }
+    } finally { fortschritt?.finish(); hg?.ende(); }
   }
   async function fingerabdruck() { const { zo } = await kern(); const m = merk(); return zo.fingerabdruck({ updatedAt: m.geaendert || '', documentCount: katalog().length }); }
   async function ergebnisMerken(rolle, r) {
@@ -313,14 +318,15 @@
     const werte = await dialog(t('oeffnenTitel'), t('oeffnenHilfe'), [pw, umschalten, nf, fehlerZeile()], [[t('abbrechen'), 'nein'], [t('weiter'), 'ok', 'primary']]);
     if (!werte) return null;
     const daten = await kr.tresorOeffnen(kopf, nf.hidden ? { passwort: werte[0] } : { notfall: werte[1] });
-    const fortschritt = window.PBActivity?.start({ label: () => t('liest'), percent: 0 });
+    const fortschritt = window.PBActivity?.start({ label: () => t('liest'), percent: 0 }), hg = await imHintergrund('einlesen', 'liest');
     try {
       const text = async (datei) => kr.textEntschluesseln(daten, zurueckLesen('einlesen', datei, groesse[datei]));
       const verzeichnis = JSON.parse(await text('00000.fav'));
       if (verzeichnis?.app !== 'private-brain-pro' || !Array.isArray(verzeichnis.dateien)) throw new Error(t('keineSicherung'));
       let eintraege = 0, originale = 0, anhaenge = 0, anhaengeZurueck = 0, kalender = 0;
       for (const [i, x] of verzeichnis.dateien.entries()) {
-        fortschritt?.update({ percent: Math.round(i / verzeichnis.dateien.length * 100) });
+        fortschritt?.update({ percent: Math.round(i / verzeichnis.dateien.length * 100) }); hg?.stand(i + 1 + ' / ' + verzeichnis.dateien.length, i, verzeichnis.dateien.length);
+        if (hg?.signal.aborted) throw new Error(t('angehaltenLesen'));
         if (!groesse[x.datei]) continue;
         if (x.art === 'kalender') { if (window.PBKalender?.mergeSnapshot) kalender += await window.PBKalender.mergeSnapshot(await text(x.datei)); }
         else if (x.art === 'katalog') { if (!window.PBVault?.mergeSnapshot) throw new Error('VAULT_DAMAGED'); eintraege += await window.PBVault.mergeSnapshot(JSON.parse(await text(x.datei))); }
@@ -340,7 +346,7 @@
       }
       return t('eingelesen') + eintraege + t('eintraege') + originale + t('originale') + (kalender ? t('kalenderZurueck').replace('%d', kalender) : '') + (anhaengeZurueck ? t('anhaengeZurueck').replace('%d', anhaengeZurueck) : '')
         + (anhaenge ? t('anhaengeNicht').replace('%d', anhaenge) : '.');
-    } finally { fortschritt?.finish(); }
+    } finally { fortschritt?.finish(); hg?.ende(); }
   }
 
   /* ---------- Einstellungen › Tresor & Ablage: Kasten „Backup des Tresors“ ---------- */
