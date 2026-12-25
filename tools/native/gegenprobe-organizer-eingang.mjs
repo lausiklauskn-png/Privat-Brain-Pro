@@ -23,7 +23,7 @@ const FAELLE = [
   { name: 'Neue Dateien verlängern das Warten nicht', datei: 'assets/organizer-eingang.js', alt: 'gueltig && ids.every((i) => bekannt.has(i)) ? seit : jetzt', neu: 'gueltig ? seit : jetzt', zeile: 'A: gewartet wird' },
   { name: 'Ohne Index wird nie übernommen', datei: 'assets/organizer-eingang.js', alt: 'jetzt - neu[bezug].neu >= WARTEN_RUHE_MS', neu: 'false', zeile: 'B: kommt nichts mehr nach' },
   { name: 'Wartezeit wird nicht gemerkt', datei: 'native-pro-verbund.js', alt: 'wartenMerken(W.stand);', neu: '', zeile: 'B: kommt nichts mehr nach' },
-  { name: 'Datei ohne Text wird nicht genannt', datei: 'native-nachlesen.js', alt: 'e.ohneText++;', neu: ';', zeile: 'B: Datei ohne lesbaren Text wird aufgenommen' },
+  { name: 'Datei ohne Text wird nicht genannt', datei: 'native-nachlesen.js', alt: '? 1 : 0) - stand;', neu: '? 0 : 0) - stand;', zeile: 'B: Datei ohne lesbaren Text wird aufgenommen' },
   { name: 'Später Index trägt nichts nach', datei: 'native-pro-verbund.js', alt: 'filter(({r})=>r&&!r.mail&&!r.organizer)', neu: 'filter(()=>false)', zeile: 'B: Index kommt später' },
   { name: 'Nachtrag überschreibt eigene Wahl', datei: 'native-pro-verbund.js', alt: 'if(K.anwenden(r,v,true)||text)', neu: 'if(K.anwenden(r,v,false)||text)', zeile: 'B: Nachtrag überschreibt nichts' },
   { name: 'Nachtrag ändert Kategorie trotz eigenem Bereich', datei: 'assets/organizer-eingang.js', alt: 'v.bereich && !vonHand && (', neu: 'v.bereich && (', zeile: 'A: Nachtrag' },
