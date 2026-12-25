@@ -25,6 +25,7 @@ const javaPlugin = readFileSync(resolve(wurzel, 'android/app/src/main/java/de/fa
 ok('Dienst: Vordergrund „dataSync“, „Anhalten“ in der Mitteilung, hält bei 6-h-Grenze und beim Wegwischen an', /FOREGROUND_SERVICE_TYPE_DATA_SYNC/.test(javaDienst) && /addAction\(0, deutsch\(\) \? "Anhalten"/.test(javaDienst) && /onTimeout\(int startId, int fgsType\)/.test(javaDienst) && /onTaskRemoved/.test(javaDienst));
 ok('Plugin ruft nie stopService (vor startForeground beendete Android die App)', !/stopService\(/.test(javaPlugin) && /setRendererPriorityPolicy\(WebView\.RENDERER_PRIORITY_IMPORTANT, !hoch\)/.test(javaPlugin));
 ok('Dienst hält den Prozessor wach, mit Ablauf, und lässt ihn beim Anhalten schlafen; das Recht steht im Manifest', /PARTIAL_WAKE_LOCK/.test(javaDienst) && /wach\.acquire\(WACH_MS\)/.test(javaDienst) && /static void anhalten\(\) \{\s*schlafenLassen\(\);/.test(javaDienst) && (javaPlugin.match(/wachHalten\(/g) || []).length === 2 && /permission\.WAKE_LOCK"/.test(readFileSync(resolve(wurzel, 'android/app/src/main/AndroidManifest.xml'), 'utf8')));
+ok('Plugin hält die WebView gegen das Einfrieren sichtbar, nur solange eine Aufgabe läuft', /if \(!AUFGABEN\.isEmpty\(\)\) w\.dispatchWindowVisibilityChanged\(VISIBLE\)/.test(javaPlugin) && /halten \? View\.VISIBLE : w\.getWindowVisibility\(\)/.test(javaPlugin));
 ok('Keine Emojis, kein Netz in der Hintergrund-Hülle', !/\p{Extended_Pictographic}/u.test(hjs + javaDienst + javaPlugin) && !/fetch\(|XMLHttpRequest|WebSocket|indexedDB|localStorage/.test(hjs));
 ok('Keine Emojis in den gemeinsamen Dateien (Strichgrafiken)', !/\p{Extended_Pictographic}/u.test(js + css));
 ok('Kein Netz, kein fremder Speicher außer dem ⓘ-Merker und der Schriftgröße', !/fetch\(|XMLHttpRequest|WebSocket|indexedDB/.test(js) && (js.match(/localStorage\./g) || []).length === 4);
@@ -162,15 +163,17 @@ try {
   // ---------- Verdeckte Seite: Bilder und Zeiten kommen aus dem Arbeiter, nur solange eine Aufgabe läuft ----------
   const zu = await browser.newPage(); await leer(zu); await zu.goto('https://pro-bedienung.test/');
   await zu.evaluate(() => { let h = false; Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); window.__verdecken = (x) => { h = x; document.dispatchEvent(new Event('visibilitychange')); };
-    const r = window.requestAnimationFrame.bind(window), z = window.setTimeout.bind(window); window.requestAnimationFrame = (fn) => r((t) => { if (!h) fn(t); }); window.setTimeout = (fn, ms, ...w) => z(fn, h ? 60000 : ms, ...w); window.__warte = (ms) => new Promise((x) => z(x, ms)); });
+    const r = window.requestAnimationFrame.bind(window), z = window.setTimeout.bind(window); window.requestAnimationFrame = (fn) => r((t) => { if (!h && !window.__ohneBilder) fn(t); }); window.setTimeout = (fn, ms, ...w) => z(fn, h ? 60000 : ms, ...w); window.__warte = (ms) => new Promise((x) => z(x, ms)); });
   await zu.addScriptTag({ content: hjs });
   const v = await zu.evaluate(async () => { const da = [];
     const vorher = requestAnimationFrame(() => da.push('nie')); __verdecken(true); setTimeout(() => da.push('nie'), 0); await __warte(150); const ohne = da.length; __verdecken(false);
     const a = await ProHintergrund.beginnen({ art: 'x' }); requestAnimationFrame(() => da.push('wartend')); const ab = requestAnimationFrame(() => da.push('ab')); cancelAnimationFrame(ab); __verdecken(true);
     requestAnimationFrame((t) => da.push(typeof t)); setTimeout((x, y) => da.push(x + y), 10, 'zeit', '!'); clearTimeout(setTimeout(() => da.push('ab'), 10)); await __warte(400);
-    const mit = [...da]; __verdecken(false); requestAnimationFrame(() => da.push('sichtbar')); await __warte(200); const danach = da.length; a.ende(); return { ohne, mit, danach, vorher }; });
+    const mit = [...da]; __verdecken(false); requestAnimationFrame(() => da.push('sichtbar')); await __warte(200); const danach = da.length;
+    window.__ohneBilder = true; const t0 = performance.now(); for (let i = 0; i < 10; i++) await new Promise((r) => requestAnimationFrame(r)); const ohneBilder = performance.now() - t0; a.ende(); return { ohne, mit, danach, vorher, ohneBilder }; });
   ok('Verdeckt und ohne Aufgabe bleibt alles beim Browser', v.ohne === 0 && v.vorher > 0);
   ok('Verdeckt mit Aufgabe: wartende und neue Bilder und Zeiten laufen weiter, Zurückgenommenes nicht', v.mit.slice().sort().join() === 'number,wartend,zeit!' && v.danach === 4, v);
+  ok('Gilt die Seite als sichtbar und es kommen trotzdem keine Bilder (WebView bei dunklem Bildschirm), geht es ohne sie weiter', v.ohneBilder < 1000, v);
 
   // ---------- Gerätecheck (pro-geraet.js): Stufe und Urteil aus gestellten Messwerten, Nachfrage bei „nicht empfohlen“ ----------
   const gjs = readFileSync(resolve(dir, 'pro-geraet.js'), 'utf8');

@@ -51,7 +51,7 @@ try{
    ProFiles:{async saveRecoveryKeys(data){window.exports.push(data);return answer();}},
    ProVault:{
     async state(){return{configured:false};},
-    async volumes(){return{items:[{id:'primary',label:'Intern',primary:true,removable:false},{id:'1A2B-3C4D',label:'SD',primary:false,removable:true}]};},
+    async volumes(){return{items:[{id:'primary',label:'Intern',primary:true,removable:false},{id:'1A2B-3C4D',label:'SD-Karte',primary:false,removable:true}]};},
     async choose(){return window.chooseError?reject(window.chooseError):{cancelled:true};},
     async attachments(){return{items:[]};},
     async tresorZustand(){return{uebergaben:true,gewaehlt:false,offen:false,erreichbar:true};},

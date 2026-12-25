@@ -19,14 +19,18 @@
   const laufend = new Map();
   let zaehler = 0, gefragt = false, hoerer = null;
 
-  /* Fassung 2 (25.12.2026): Ist die Seite verdeckt (Bildschirm aus, andere App vorn), kommt requestAnimationFrame gar nicht mehr und
-     setTimeout nur noch einmal je Sekunde, später einmal je Minute. pdf.js zeichnet aber über requestAnimationFrame: eine Aufgabe, die
-     gescannte Seiten liest, blieb dort stehen, obwohl der Dienst lief. Solange eine Aufgabe läuft und die Seite verdeckt ist, kommen beide
-     aus der Uhr eines kleinen Arbeiters (Arbeiter werden nicht gebremst). Sichtbar oder ohne Aufgabe bleibt alles beim Browser. */
+  /* Fassung 2 (25.12.2026, im Emulator gemessen): Ist die Seite verdeckt (Bildschirm aus, andere App vorn), kommt requestAnimationFrame gar
+     nicht mehr, setTimeout nur noch einmal je Sekunde, und nach fünf Minuten friert Android die Seite samt Arbeitern ganz ein. Gegen das
+     Einfrieren sagt das Plugin der WebView, sie sei noch zu sehen (document.hidden bleibt dann false); Bilder kommen trotzdem nicht
+     verlässlich. Hier das Übrige: pdf.js zeichnet über requestAnimationFrame: eine Aufgabe, die
+     gescannte Seiten liest, blieb dort stehen, obwohl der Dienst lief. Solange eine Aufgabe läuft, kommt ein Bild spätestens nach
+     BILD_MS auch ohne den Browser, und auf einer verdeckten Seite (Windows, Browser) kommen Bilder und Zeiten aus der Uhr eines kleinen
+     Arbeiters. Ohne Aufgabe bleibt alles beim Browser. */
   const echt = { bild: window.requestAnimationFrame?.bind(window), bildAb: window.cancelAnimationFrame?.bind(window), zeit: window.setTimeout.bind(window), zeitAb: window.clearTimeout.bind(window) };
   const wartet = new Map();          // eigene Kennungen sind negativ: id → {fn, bild}
-  let nr = 0, uhr = null;
-  function ablaufen(id) { const x = wartet.get(id); if (!x) return; wartet.delete(id); if (x.frame) echt.bildAb?.(x.frame); x.fn(); }
+  const BILD_MS = 120;
+  let nr = 0, uhr = null, bilderDa = true;
+  function ablaufen(id) { const x = wartet.get(id); if (!x) return; wartet.delete(id); if (x.frame) echt.bildAb?.(x.frame); if (x.spaet) echt.zeitAb(x.spaet); x.fn(); }
   function stellen() {
     if (uhr !== null) return uhr;
     try {
@@ -39,11 +43,13 @@
   if (echt.bild && typeof Worker === 'function') {
     window.requestAnimationFrame = fn => {
       if (!laufend.size) return echt.bild(fn);
-      const id = -(++nr), x = { fn: () => fn(performance.now()), bild: true, frame: 0 }; wartet.set(id, x);
-      if (document.hidden && stellen()) uhr.postMessage([id, 16]); else x.frame = echt.bild(() => { x.frame = 0; ablaufen(id); });
+      const id = -(++nr), x = { fn: () => fn(performance.now()), bild: true, frame: 0, spaet: 0 }; wartet.set(id, x);
+      if (document.hidden && stellen()) { uhr.postMessage([id, 16]); return id; }
+      x.frame = echt.bild(() => { x.frame = 0; bilderDa = true; ablaufen(id); });
+      x.spaet = echt.zeit(() => { x.spaet = 0; bilderDa = false; ablaufen(id); }, bilderDa ? BILD_MS : 16); // kamen zuletzt keine, nicht jedes Mal so lange warten
       return id;
     };
-    window.cancelAnimationFrame = id => { if (id < 0) { const x = wartet.get(id); if (x?.frame) echt.bildAb(x.frame); wartet.delete(id); } else echt.bildAb(id); };
+    window.cancelAnimationFrame = id => { if (id < 0) { const x = wartet.get(id); if (x?.frame) echt.bildAb(x.frame); if (x?.spaet) echt.zeitAb(x.spaet); wartet.delete(id); } else echt.bildAb(id); };
     window.setTimeout = (fn, ms, ...werte) => {
       if (typeof fn !== 'function' || !verdeckt() || !stellen()) return echt.zeit(fn, ms, ...werte);
       const id = -(++nr); wartet.set(id, { fn: () => fn(...werte) }); uhr.postMessage([id, Math.max(0, Number(ms) || 0)]); return id;

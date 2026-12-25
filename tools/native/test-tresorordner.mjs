@@ -24,7 +24,7 @@ async function device(name,{answers=[],ohneTresor=false,altTresor=false}={}){
     folder.calls.push({device:name,method,args});
     const state=()=>({configured:local.configured,unlocked:local.unlocked,remembered:local.unlocked,location:'sdcard',folder:'Private Brain',attachments:folder.attachments.length,attachmentBytes:folder.attachments.reduce((s,a)=>s+a.size,0),reachable:true,catalogBackup:folder.catalog.length>0});
     if(method==='state')return state();
-    if(method==='volumes')return{items:[{id:'primary',label:'Interner Speicher',primary:true,removable:false},{id:'1234-ABCD',label:'SanDisk',primary:false,removable:true}],targeted:true};
+    if(method==='volumes')return{items:[{id:'primary',label:'Interner Speicher',primary:true,removable:false},{id:'1234-ABCD',label:'SanDisk SD-Karte',primary:false,removable:true}],targeted:true};
     if(method==='choose'){
       if(args.password!==undefined)throw new Error('password crossed the bridge');
       local.configured=true;local.unlocked=true;

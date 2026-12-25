@@ -23,7 +23,7 @@ async function device(name,{answers=[]}={}){
     folder.calls.push({device:name,method,args});
     const state=()=>({configured:local.configured,unlocked:local.unlocked,remembered:local.unlocked,location:'sdcard',folder:'Private Brain',attachments:folder.attachments.length,attachmentBytes:folder.attachments.reduce((s,a)=>s+a.size,0),reachable:true,catalogBackup:folder.catalog.length>0});
     if(method==='state')return state();
-    if(method==='volumes')return{items:[{id:'primary',label:'Interner Speicher',primary:true,removable:false},{id:'1234-ABCD',label:'SanDisk',primary:false,removable:true}],targeted:true};
+    if(method==='volumes')return{items:[{id:'primary',label:'Interner Speicher',primary:true,removable:false},{id:'1234-ABCD',label:'SanDisk SD-Karte',primary:false,removable:true}],targeted:true};
     if(method==='choose'){
       if(args.password!==undefined)throw new Error('password crossed the bridge');
       local.configured=true;local.unlocked=true;
@@ -85,7 +85,7 @@ try{
   ok('The page itself has no password field for the folder',await page.locator('#vaultPlace input').count()===0);
   await page.click('#vault-choose');
   await page.locator('.native-vault-where').waitFor();
-  ok('Tablet and SD card are offered as separate choices',await page.locator('.native-vault-where button').allTextContents().then(t=>t.some(s=>s.includes('Tablet'))&&t.some(s=>s.includes('SD-Karte – SanDisk'))));
+  ok('Tablet and SD card are offered as separate choices',await page.locator('.native-vault-where button').allTextContents().then(t=>t.some(s=>s.includes('Tablet'))&&t.some(s=>s.trim().endsWith('SanDisk SD-Karte')&&!s.includes('–'))));
   await page.locator('.native-vault-where button',{hasText:'SD-Karte'}).click();
   await page.waitForFunction(()=>document.querySelector('#vaultStatus').textContent.includes('Originale 3'));
   const choose=folder.calls.find(c=>c.method==='choose');

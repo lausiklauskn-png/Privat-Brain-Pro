@@ -85,10 +85,10 @@ public class NativeHintergrundTest {
                 assertEquals("der Vordergrund-Dienst läuft", "true", js("__hg.z.geschuetzt"));
                 String dienst = shell("dumpsys activity services de.familyprojekt.hintergrund.ProHintergrundDienst"); assertTrue("Dienst im Vordergrund: " + dienst, dienst.contains("isForeground=true"));
 
-                shell("input keyevent KEYCODE_HOME"); warten("document.hidden", 15);
+                shell("input keyevent KEYCODE_HOME"); Thread.sleep(3000);
                 JSONObject andere = messen("andere App vorn", sekunden); weiter("andere App vorn", andere);
 
-                shell("dumpsys battery unplug"); shell("input keyevent KEYCODE_SLEEP"); Thread.sleep(2000); shell("dumpsys deviceidle force-idle deep");
+                shell("dumpsys battery unplug"); shell("input keyevent KEYCODE_SLEEP"); Thread.sleep(2000); shell("dumpsys deviceidle enable deep"); Log.i("PBHINTERGRUND", shell("dumpsys deviceidle force-idle deep").trim());
                 assertTrue("Bildschirm ist aus", shell("dumpsys power").contains("mWakefulness=") && !shell("dumpsys power").contains("mWakefulness=Awake"));
                 String wach = shell("dumpsys power"); assertTrue("die App hält den Prozessor wach", wach.contains("pro-hintergrund:aufgabe"));
                 Log.i("PBHINTERGRUND", "Schlafmodus " + shell("dumpsys deviceidle get deep").trim());

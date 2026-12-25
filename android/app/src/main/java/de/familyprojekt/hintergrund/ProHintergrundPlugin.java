@@ -7,6 +7,8 @@ import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.View;
+import android.view.ViewGroup;
 import android.webkit.WebView;
 import androidx.core.content.ContextCompat;
 import com.getcapacitor.JSObject;
@@ -112,6 +114,26 @@ public class ProHintergrundPlugin extends Plugin {
         if (Build.VERSION.SDK_INT < 26 || getBridge() == null) return;
         WebView w = getBridge().getWebView(); if (w == null) return;
         w.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, !hoch);
+        sichtbarHalten(w, hoch);
+    }
+
+    /** Ist das Fenster fünf Minuten verdeckt, friert die WebView die Seite samt Arbeitern ein: auch mit Dienst und wachem Prozessor stand
+     *  dann alles still (gemessen im Emulator, 25.12.2026). Solange eine Aufgabe läuft, bekommt die WebView deshalb „Fenster sichtbar“ gesagt;
+     *  danach wieder den wahren Zustand. Gezeichnet wird dadurch nichts. */
+    private View melder;
+    private void sichtbarHalten(WebView w, boolean halten) {
+        if (melder == null && halten && w.getParent() instanceof ViewGroup) {
+            melder = new View(w.getContext()) {
+                @Override protected void onWindowVisibilityChanged(int sichtbar) {
+                    super.onWindowVisibilityChanged(sichtbar);
+                    // Erst nach der WebView antworten, die dieselbe Meldung im selben Zug bekommt.
+                    if (sichtbar != VISIBLE) MAIN.post(() -> { if (!AUFGABEN.isEmpty()) w.dispatchWindowVisibilityChanged(VISIBLE); });
+                }
+            };
+            melder.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            ((ViewGroup) w.getParent()).addView(melder, new ViewGroup.LayoutParams(0, 0));
+        }
+        if (w.getWindowVisibility() != View.VISIBLE) w.dispatchWindowVisibilityChanged(halten ? View.VISIBLE : w.getWindowVisibility());
     }
 
     @Override protected void handleOnDestroy() { if (aktuell == this) aktuell = null; }

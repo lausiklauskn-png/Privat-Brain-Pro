@@ -21,6 +21,9 @@ Klaus: Holen und Sichern sollen weiterlaufen, wenn der Bildschirm dunkel ist ode
 - **Uhren der Seite:** ist die Seite verdeckt, kommt `requestAnimationFrame` nicht mehr, `setTimeout` nur noch gebremst. pdf.js zeichnet über
   `requestAnimationFrame`; das Lesen gescannter Seiten blieb dort stehen. Solange eine Aufgabe läuft und die Seite verdeckt ist, kommen beide
   aus einem kleinen Arbeiter (`worker-src blob:` in der CSP nötig; fehlt es, bleibt es beim Browser).
+- **Einfrieren:** ist das Fenster fünf Minuten verdeckt, friert die WebView die Seite samt Arbeitern ein (gemessen: genau nach 300 s stand
+  alles still, trotz Dienst und Wake Lock). Solange eine Aufgabe läuft, sagt das Plugin der WebView deshalb „Fenster sichtbar“
+  (`sichtbarHalten`). **Folge:** `document.hidden` bleibt in dieser Zeit `false`; `visibilitychange` kommt erst, wenn die Aufgabe zu Ende ist.
 - `beginnen` meldet dem Java-Teil zusätzlich `wach`. Die JS-Schnittstelle ist unverändert.
 - Gemessen im Emulator: `tools/native/run-hintergrund.sh` (`NativeHintergrundTest`): sichtbar, andere App vorn, Bildschirm aus mit
   erzwungenem Schlafmodus, je 400 s, mit echten Texterkennungen; daneben die Uhren des Browsers ohne Hilfe.
