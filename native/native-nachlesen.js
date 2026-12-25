@@ -51,7 +51,7 @@
   async function benennen() {
     const ohne = CATALOG.filter(r => !r.mail && !r.titel && !r.titelVonHand && !r.organizer && !r.nachlesen && r.kern?.art && r.kern?.absender); if (!ohne.length) return 0;
     const OE = await import(new URL('assets/organizer-eingang.js', document.baseURI).href), ausTresor = await ausDemTresor(); let n = 0;
-    for (const r of ohne) if (ausTresor.has(r.hash)) { const t = OE.ersatzTitel(r); if (t) { r.titel = t; r.titelAus = 'text'; await idbFelder(r.hash, { titel: t, titelAus: 'text' }); n++; } }
+    for (const r of ohne) if (ausTresor.has(r.hash)) { const t = OE.ersatzTitel(r); if (t) { r.titel = t; r.titelAus = t; await idbFelder(r.hash, { titel: t, titelAus: t }); /* titelAus = der Ersatz selbst: steht inzwischen etwas anderes da, ist es deins */ n++; } }
     if (n) { refreshAll(); window.PBWorkspace?.refresh?.(); } return n;
   }
   const ausDemTresor = async () => new Set((await idbGetAll('proUebergaben')).filter(r => r.kind === 'eingang' && r.stand === 'gespeichert').flatMap(r => r.hashes || []));

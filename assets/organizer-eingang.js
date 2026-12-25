@@ -113,7 +113,7 @@ export function anwenden(rec, v, nurFehlendes = false) {
   let neu = false; const vonHand = nurFehlendes && !leer(rec.bereich); // Bereich schon gewählt: Kategorie bleibt
   const setze = (k, w) => { if (w === undefined || w === null || w === '') return; if (nurFehlendes && rec[k] !== undefined && rec[k] !== '') return; if (rec[k] !== w) { rec[k] = w; neu = true; } };
   // Was du am Stift benannt (oder geleert) hast, bleibt immer; ein Ersatz aus dem gelesenen Text weicht den Angaben des Absenders.
-  if (!rec.titelVonHand && v.titel && v.titel !== rec.name) { if (rec.titelAus) { delete rec.titelAus; delete rec.titel; } setze('titel', v.titel); }
+  if (!rec.titelVonHand && v.titel && v.titel !== rec.name) { if (rec.titelAus) { if (rec.titel === rec.titelAus) delete rec.titel; delete rec.titelAus; } setze('titel', v.titel); }
   setze('bereich', v.bereich);
   if (v.bereich && !vonHand && (!nurFehlendes || !rec.organizer)) { if (rec.category !== v.bereich) { rec.category = v.bereich; neu = true; } }
   setze('absender', v.absender);

@@ -40,7 +40,7 @@ async function seite({ native = true, dateien, langsam = 0 }) {
     if (method === 'volumes') return { items: [{ id: 'primary', label: 'Interner Speicher', removable: false, primary: true }, { id: 'AAAA-1111', label: TRAEGER, removable: true, primary: false }] };
     if (method === 'bildschirmWach') { Z.wach.push(a.an); return { an: a.an }; }
     if (method === 'attachments') return { items: [] }; if (method === 'catalogInfo') return { exists: false }; if (method.startsWith('catalog')) return method === 'catalogBegin' ? { ticket: 't' } : {};
-    if (method === 'tresorEinmal') { if (a.aktion === 'schliessen') { Z.offen = false; return {}; } Z.offen = true; return { ort: ANDERER, kennung: 'anderer-tresor', anzahl: Z.liste.size }; }
+    if (method === 'tresorEinmal') { if (a.aktion === 'schliessen') { Z.offen = false; return {}; } Z.offen = true; return { ort: ANDERER, kennung: 'anderer-tresor', anzahl: Z.liste.size, briefe: [...Z.liste.values()].filter((x) => x.vertrag.name !== 'organizer-index.json').length }; }
     if (method === 'tresorUebergabe') {
       if (a.vaultId === 'eigener-tresor' && !Z.eigen) return { items: [] };
       if (a.aktion === 'eingang') return { items: [...Z.liste.values()].map(({ bytes, ...x }) => x) };
@@ -175,8 +175,13 @@ try {
       const { page, Z, ctx } = await seite({ dateien: alle.map((b) => [b.name, b.bytes, { bezug: BEZUG }]).concat([['organizer-index.json', index, { bezug: BEZUG }]]) });
       await stand80(page, alle.slice(0, 5), 'anderer-tresor', [3]); for (const i of [1, 2, 4, 5]) Z.liste.delete('e' + i);   // abgehakt; Brief 3 liegt noch im Fach
       await Z.auf(); await page.evaluate(async (h) => { const r = CATALOG.find((x) => x.hash === h[0]); r.titel = 'Von mir benannt'; await idbPut('catalog', r); const g = CATALOG.find((x) => x.hash === h[1]); g.titelVonHand = true; await idbPut('catalog', g); }, [alle[1].sha, alle[3].sha]);
-      Z.holtLesen = []; await page.evaluate(() => { window.gelesen = []; const alt = window.readContent; window.readContent = async (f, b, k) => { gelesen.push(f.name); return alt(f, b, k); }; });
-      await Z.holen(); await Z.fertig(); await ordnung(page); const l = await lies(page);
+      const satz = await page.evaluate(async () => { PBWorkspace.navigate('settings'); await PBProVerbund.render(); return document.querySelector('[data-pro-ohne-name]')?.textContent || ''; });
+      ok('E: solange geholte Briefe ohne Namen da sind, sagt ein ruhiger Satz, wie sie ihn bekommen', /^2 geholte Briefe heißen noch wie ihre Datei\. .*nächsten Holen/.test(satz), satz);
+      Z.holtLesen = []; await page.evaluate(() => { window.gelesen = []; window.beimErsten = null; const vor = window.signFile; window.signFile = async (...a) => { beimErsten ??= CATALOG.filter((r) => r.titel).length; return vor(...a); }; const alt = window.readContent; window.readContent = async (f, b, k) => { gelesen.push(f.name); return alt(f, b, k); }; });
+      await page.evaluate(() => { window.holt = PBProVerbund.einmalHolen(); }); const frage = await page.locator('dialog[data-pro-einmal] h2').textContent(); await page.locator('dialog[data-pro-einmal] [data-einmal=ja]').click();
+      await Z.fertig(); await ordnung(page); const l = await lies(page), frueh = await page.evaluate(() => beimErsten), k = await Z.karte();
+      ok('E: „9 Briefe gefunden“ zählt das Verzeichnis nicht mit', frage === '9 Briefe gefunden', frage);
+      ok('E: die schon geholten bekommen ihre Namen, bevor der erste neue Brief abgelegt wird, und die Schlussmeldung sagt es', frueh === 3 && k.includes('2 Briefe haben nachträglich ihren Namen bekommen.'), { frueh, k });
       ok('E: nach dem Update wird nur der Rest geholt, jeder Brief genau einmal', l.length === N13 && new Set(l.map((r) => r.hash)).size === N13 && Z.liste.size === 0 && Z.holtLesen.filter((x) => /^Brief/.test(x)).length === 9 && !/Brief [1245] von/.test(Z.holtLesen.join()), { n: l.length, rest: Z.liste.size, geholt: Z.holtLesen });
       ok('E: alle tragen den Titel aus dem Index, frisch geholte, schon übernommene und der halb übernommene', alle.filter((b) => ![2, 4].includes(b.i)).every((b) => heisst(l, b) === titel(b)), l.map((r) => [r.name, r.titel]));
       ok('E: von Hand Benanntes und von Hand Geleertes bleibt', heisst(l, alle[1]) === 'Von mir benannt' && heisst(l, alle[3]) === '', [heisst(l, alle[1]), heisst(l, alle[3])]);
@@ -197,10 +202,18 @@ try {
     {
       const { page, Z, ctx } = await seite({ dateien: [] }); Z.gesperrt = true; Z.eigen = true; await stand80(page, alle.map((b) => ({ ...b, id: 'alt' + b.i })), 'eigener-tresor'); Z.legen([['organizer-index.json', index, { bezug: BEZUG }]]);
       await Z.auf(); await page.waitForTimeout(3500); const zu = await lies(page), noch = Z.liste.size; Z.gesperrt = false;
-      ok('E: ist der Tresor gesperrt, bleibt der Index liegen und nichts gilt als erledigt', noch === 1 && zu.every((r) => !r.titel || r.aus === 'text'), { noch, zu: zu.slice(0, 2) });
+      ok('E: ist der Tresor gesperrt, bleibt der Index liegen und nichts gilt als erledigt', noch === 1 && zu.every((r) => !r.titel || r.aus === r.titel), { noch, zu: zu.slice(0, 2) });
       await Z.auf(); await page.waitForFunction(() => CATALOG.every((r) => r.titel && !r.titelAus), null, { timeout: 12000 }).catch(() => {}); await page.waitForTimeout(800); const l = await lies(page);
       ok('E: sobald er offen ist, werden schon übernommene Briefe beim Öffnen benannt, ohne neues Holen', alle.every((b) => heisst(l, b) === titel(b)) && l.length === N13 && !(Z.holtLesen || []).some((x) => /^Brief/.test(x)) && Z.liste.size === 0, { h: Z.holtLesen, rest: Z.liste.size, l: l.map((r) => r.titel) });
       ok('E: keine Seitenfehler (eigener Tresor)', !Z.fehler.length, Z.fehler); await ctx.close();
+    }
+    // 2b. Kein Brief mehr offen, nur das Verzeichnis liegt noch im anderen Tresor
+    {
+      const { page, Z, ctx } = await seite({ dateien: [] }); await stand80(page, alle.map((b) => ({ ...b, id: 'alt' + b.i })), 'anderer-tresor'); Z.legen([['organizer-index.json', index, { bezug: BEZUG }]]); await Z.auf();
+      await page.evaluate(() => { window.holt = PBProVerbund.einmalHolen(); }); const frage = await page.locator('dialog[data-pro-einmal] h2').textContent(); await page.locator('dialog[data-pro-einmal] [data-einmal=ja]').click(); await Z.fertig(); await page.waitForTimeout(300);
+      const l = await lies(page), m = await page.evaluate(async () => { await PBProVerbund.render(); return document.querySelector('#pro-verbund .pv-meldung').textContent; });
+      ok('E: „Briefe aus der Familienakte holen“ trägt Namen auch nach, wenn kein Brief mehr offen ist', frage === 'Namen für deine Briefe gefunden' && alle.every((b) => heisst(l, b) === titel(b)) && l.length === N13 && /13 Briefe haben nachträglich ihren Namen bekommen\./.test(m) && !/aufgenommen: 0|Nichts Neues/.test(m) && Z.liste.size === 0, { frage, m, rest: Z.liste.size });
+      ok('E: keine Seitenfehler (nur Verzeichnis)', !Z.fehler.length, Z.fehler); await ctx.close();
     }
     // 3. Kein Index: ehrlicher Ersatz aus dem gelesenen Text, sonst der Dateiname
     {
@@ -208,9 +221,9 @@ try {
       await stand80(page, [klar, unklar], 'anderer-tresor'); await page.evaluate(async (t) => { const r = { hash: 'e'.repeat(64), name: 'Eigene-Datei.pdf', path: 'Eigene-Datei.pdf', ext: 'pdf', type: 'application/pdf', snippet: t, summary: '', tf: {}, vector: [], nameTokens: [], dupes: [], tags: [], date: 1, size: 1, category: 'x' }; await idbPut('catalog', r); }, klar.text);
       await Z.auf(); await page.waitForFunction(() => CATALOG.some((r) => r.titelAus), null, { timeout: 10000 }).catch(() => {}); await page.waitForTimeout(500); const l = await lies(page);
       const a = l.find((r) => r.hash === klar.sha), b = l.find((r) => r.hash === unklar.sha), c = l.find((r) => r.name === 'Eigene-Datei.pdf');
-      ok('E: ohne Angaben kommt der Titel aus dem gelesenen Text, wenn Art und Absender dort stehen', /^Rechnung · Stadtwerke Beispielstadt/.test(a.titel) && a.aus === 'text', a);
+      ok('E: ohne Angaben kommt der Titel aus dem gelesenen Text, wenn Art und Absender dort stehen', /^Rechnung · Stadtwerke Beispielstadt/.test(a.titel) && a.aus === a.titel, a);
       ok('E: steht dort nichts Klares, bleibt der Dateiname; eigene Dateien werden nie umbenannt', b.titel === '' && c.titel === '' && await page.evaluate(async () => { const K = await import('./assets/organizer-eingang.js'); return K.ersatzTitel({ name: 'a.pdf', kern: { art: 'Rechnung', datum: '2026-11-03' } }) === '' && K.ersatzTitel({ name: 'a.pdf', kern: { absender: 'X' } }) === ''; }), { b, c });
-      ok('E: spätere Angaben des Absenders gelten vor dem Ersatz', await page.evaluate(async () => { const K = await import('./assets/organizer-eingang.js'), r = { name: 'a.pdf', titel: 'Rechnung · X', titelAus: 'text' }; K.anwenden(r, { titel: 'Mahnung · Y · 01.11.2026', organizer: {} }, true); return r.titel === 'Mahnung · Y · 01.11.2026' && !r.titelAus; }));
+      ok('E: spätere Angaben des Absenders gelten vor dem Ersatz', await page.evaluate(async () => { const K = await import('./assets/organizer-eingang.js'), r = { name: 'a.pdf', titel: 'Rechnung · X', titelAus: 'Rechnung · X' }; K.anwenden(r, { titel: 'Mahnung · Y · 01.11.2026', organizer: {} }, true); return r.titel === 'Mahnung · Y · 01.11.2026' && !r.titelAus; }));
       ok('E: keine Seitenfehler (ohne Index)', !Z.fehler.length, Z.fehler); await ctx.close();
     }
   }

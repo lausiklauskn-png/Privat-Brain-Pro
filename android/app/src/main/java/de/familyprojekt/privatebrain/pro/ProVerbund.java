@@ -20,7 +20,9 @@ final class ProVerbund {
         return call(vault,originals,args);
     }
     static JSONObject einmalLage(TresorOrdner vault,String ort)throws Exception {
-        return new JSONObject().put("ort",ort).put("kennung",vault.id()).put("anzahl",new Uebergaben(vault).offen().size());
+        // Briefe ohne das Inhaltsverzeichnis (organizer-index.json): „557 Briefe gefunden“, nicht 558 (1.0.81)
+        int alle=0,briefe=0;for(Map<String,Object> m:new Uebergaben(vault).offen()){alle++;if(!(m.get("vertrag") instanceof Map<?,?> v)||!"organizer-index.json".equals(v.get("name")))briefe++;}
+        return new JSONObject().put("ort",ort).put("kennung",vault.id()).put("anzahl",alle).put("briefe",briefe);
     }
     static JSONObject call(TresorOrdner vault,OriginalFileStore originals,JSONObject args)throws Exception {
         if(vault==null)throw new IOException("TRESOR_GESPERRT");

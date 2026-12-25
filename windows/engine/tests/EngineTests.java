@@ -233,7 +233,7 @@ public final class EngineTests {
             var sent=post.senden("private-brain","familie-80","akte-80","","Brief.txt","text/plain",new ByteArrayInputStream(brief));
             wahl[0]=anderer;passwort[0]=PASSWORD;fails("TRESOR_PASSWORT_FALSCH",()->app.call("ProVault","tresorEinmal",o));
             passwort[0]=fremdPasswort;wahl[0]=karte;JSONObject offen=app.call("ProVault","tresorEinmal",o); // die Karte darüber: der verbundene zählt nicht
-            ok(offen.getString("kennung").equals(b.id())&&offen.getInt("anzahl")==1&&offen.getString("ort").equals(anderer.toString()),"The folder above finds the other vault and counts its letters before anything is fetched");
+            ok(offen.getString("kennung").equals(b.id())&&offen.getInt("anzahl")==1&&offen.getInt("briefe")==1&&offen.getString("ort").equals(anderer.toString()),"The folder above finds the other vault and counts its letters before anything is fetched");
             JSONObject in=new JSONObject().put("vaultId",b.id()).put("entryId",sent.id);
             ok(app.call("ProVault","tresorUebergabe",new JSONObject().put("aktion","eingang").put("vaultId",b.id())).getJSONArray("items").length()==1&&app.call("ProVault","tresorUebergabe",new JSONObject(in.toString()).put("aktion","lesen")).getString("originalHash").equals(sent.sha256),"Its letters are read through the same checked way");
             app.call("ProVault","tresorUebergabe",new JSONObject(in.toString()).put("aktion","quittieren").put("sha256",sent.sha256));
