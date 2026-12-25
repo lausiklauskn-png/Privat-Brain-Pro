@@ -184,6 +184,8 @@ try{
   await tickUid(102);await famSend();
   fam=await page.evaluate(()=>window.famCalls.map(c=>[c.args.account,c.args.uid]));
   ok('With a marked mail the entry hands over exactly this one, like the button in the selection bar',JSON.stringify(fam)===JSON.stringify([[A,102]])&&(await famNote()).startsWith('An die Familienakte übergeben: 1 von 1.')&&await selCount()==='0 ausgewählt',[fam,await famNote()]);
+  await page.evaluate(()=>window.dispatchEvent(new CustomEvent('pb:mail-index')));await page.waitForTimeout(400);await idle();
+  ok('The result stays readable when the list refreshes in the background',(await famNote()).startsWith('An die Familienakte übergeben: 1 von 1.'),await famNote());
   await page.evaluate(()=>{window.famCalls=[];window.famPlan={104:{ergebnis:'fehler',grund:'zuGross'}};});await tickUid(103);await tickUid(104);await famBar.click();await idle();
   const left=await live.locator('.mail-list .mail-item:has(input[type=checkbox]:checked) [data-live-uid]').evaluateAll(n=>n.map(b=>b.dataset.liveUid));
   ok('A mail that did not go stays marked – only this one, also in "Alle Postfächer"',JSON.stringify(left)==='["104"]'&&await selCount()==='1 ausgewählt'&&(await famNote())==='An die Familienakte übergeben: 1 von 2. Nicht übergeben: 1 (1 größer als 20 MiB).',[left,await famNote()]);

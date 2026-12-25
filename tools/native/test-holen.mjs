@@ -123,6 +123,8 @@ try {
     await page.locator('.pb-activity-stop').click(); await page.waitForFunction(() => !PBNachlesen.laeuft() && !document.querySelector('#pb-activity.pb-activity-fest:not([hidden])')); await page.waitForTimeout(600);
     const h = await page.evaluate(() => ({ n: gelesen.length, offen: PBNachlesen.offen() })), kh = await Z.karte();
     ok('D: „Lesen anhalten“ hält nach dem laufenden Brief an und bietet „Weiter lesen“', beim.stop === 'Lesen anhalten' && h.offen > 0 && h.offen < 6 && kh.includes(`Noch nicht gelesen: ${h.offen}.`) && await page.locator('[data-holen=weiter]').isVisible(), { h, kh });
+    await Z.auf(); await page.evaluate(() => PBNachlesen.anhalten()); await page.waitForTimeout(3500);   // das Weiterlesen beim Öffnen käme nach 2,5 s
+    ok('D: wer gleich nach dem Öffnen anhält, bei dem bleibt es angehalten', await page.evaluate((n) => !PBNachlesen.laeuft() && PBNachlesen.offen() === n && !document.querySelector('#pb-activity.pb-activity-fest:not([hidden])'), h.offen));
     await Z.auf(); await vorlesen(); await page.waitForFunction(() => !PBNachlesen.offen() && !PBNachlesen.laeuft(), null, { timeout: 15000 }).catch(() => {}); await page.waitForTimeout(300);
     const d2 = await page.evaluate(() => ({ n: gelesen.length, texte: CATALOG.filter((r) => /Kennwort\d/.test(r.snippet)).length, richtig: CATALOG.filter((r) => r.snippet).every((r) => r.snippet.includes(r.name)), geprueft: CATALOG.filter((r) => r.pruefung).length, treffer: search('Kennwort3', null)[0]?.r.name, gespeichert: 0 }));
     d2.gespeichert = await page.evaluate(async () => (await idbGetAll('catalog')).filter((r) => /Kennwort/.test(r.snippet) && !r.nachlesen).length);

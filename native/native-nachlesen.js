@@ -22,7 +22,7 @@
     localStorage.setItem(ALT, '1');
   }
   const melden = () => window.dispatchEvent(new Event('pb-nachlesen'));
-  let laeuft = null, halt = false; const fern = new Set();   // fern: Original gerade nicht erreichbar, in dieser Sitzung nicht noch einmal
+  let laeuft = null, halt = false, angehalten = false; /* angehalten: von dir, dann startet das Weiterlesen beim Öffnen nicht dagegen an */ const fern = new Set();   // fern: Original gerade nicht erreichbar, in dieser Sitzung nicht noch einmal
   const warten = ms => new Promise(r => setTimeout(r, ms));
 
   async function einer(rec, ki) {
@@ -81,10 +81,10 @@
     return e;
   }
   /** Weiterlesen (aus einem Tipp oder von selbst); ein zweiter Aufruf hängt sich an den laufenden. */
-  function lesen() { if (!laeuft) { halt = false; melden(); laeuft = lauf().finally(() => { laeuft = null; melden(); }); } return laeuft; }
-  function anhalten() { halt = true; melden(); }
+  function lesen() { if (!laeuft) { halt = angehalten = false; melden(); laeuft = lauf().finally(() => { laeuft = null; melden(); }); } return laeuft; }
+  function anhalten() { halt = angehalten = true; melden(); }
 
   window.PBNachlesen = Object.freeze({ lesen, benennen, anhalten, offen: () => offen().length, laeuft: () => !!laeuft && !halt });
-  const start = async () => { if (typeof db !== 'undefined' && db && window.PBOriginals && CATALOG.length) { await altesVormerken().catch(() => {}); void benennen().catch(() => {}); if (offen().length) void lesen(); } else if (++n < 40) setTimeout(start, 500); };
+  const start = async () => { if (typeof db !== 'undefined' && db && window.PBOriginals && CATALOG.length) { await altesVormerken().catch(() => {}); void benennen().catch(() => {}); if (offen().length && !angehalten) void lesen(); } else if (++n < 40) setTimeout(start, 500); };
   let n = 0; setTimeout(start, 2500);
 })();

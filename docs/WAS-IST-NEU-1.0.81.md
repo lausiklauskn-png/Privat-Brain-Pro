@@ -22,3 +22,4 @@ Text für Veröffentlichung, Marktplatz und Pull Request.
 - Briefe aus der Familienakte und der Privaten Akte gingen noch einmal durch „Stapel prüfen“, obwohl sie schon getrennt waren. Stapel, die deshalb noch warten, bietet die App zum Entfernen an; Briefe und Originale bleiben.
 - Hatte Android die App mitten in der Texterkennung beendet, kamen alle weiteren eingescannten Briefe ohne Text an. Solche Briefe aus dem Pro-Tresor liest sie jetzt einmal von selbst nach.
 - Verschiedene Mail-Dateien (.eml) mit gleichem Absender, Betreff, Datum und Textanfang ergaben nur einen Eintrag. Jetzt bekommt jede ihren eigenen. Dieselbe Mail kommt trotzdem nicht doppelt.
+- Im Postfach verschwand die Meldung „An die Familienakte übergeben“ manchmal gleich wieder. Jetzt bleibt sie stehen.
