@@ -241,6 +241,14 @@ public final class EngineTests {
             ok(nachher.toString().equals(vorher.toString())&&nachher.getBoolean("offen"),"The fixed connection is exactly as before");
             app.call("ProVault","tresorEinmal",new JSONObject().put("aktion","schliessen"));
             fails("TRESOR_UEBERGABE_FREMD",()->app.call("ProVault","tresorUebergabe",new JSONObject().put("aktion","eingang").put("vaultId",b.id())));
+            // „Sperren“ von Hand: der gemerkte Schlüssel des eigenen Tresors bleibt zu, auch über den Weg zum anderen, und der andere geht mit zu.
+            app.call("ProVault","tresorEinmal",o);app.call("ProVault","tresorSperren",new JSONObject());
+            JSONObject beimAnderen=new JSONObject().put("aktion","eingang").put("vaultId",b.id()),beimEigenen=new JSONObject().put("aktion","eingang").put("vaultId",a.id());
+            fails("TRESOR_GESPERRT",()->app.call("ProVault","tresorUebergabe",beimAnderen));
+            app.call("ProVault","tresorEinmal",o);
+            ok(app.call("ProVault","tresorUebergabe",beimAnderen).has("items")&&!app.call("ProVault","tresorZustand",new JSONObject()).getBoolean("offen"),"Opening another vault by its password leaves the locked own vault locked");
+            fails("TRESOR_GESPERRT",()->app.call("ProVault","tresorUebergabe",beimEigenen));
+            app.call("ProVault","tresorEinmal",new JSONObject().put("aktion","schliessen"));
             wahl[0]=null;ok(app.call("ProVault","tresorEinmal",o).getBoolean("abgebrochen"),"Cancelling the folder choice changes nothing");
             boolean gemerkt;try(var files=Files.walk(root.resolve("einmal-device"))){gemerkt=files.filter(Files::isRegularFile).anyMatch(f->{try{return new String(Files.readAllBytes(f),StandardCharsets.ISO_8859_1).contains("Meine Familienakte");}catch(IOException e){return true;}});}
             ok(!gemerkt&&app.call("ProVault","tresorEinmal",o).getBoolean("abgebrochen"),"Neither place nor password of the other vault is remembered");

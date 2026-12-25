@@ -244,6 +244,7 @@ try{
     &&/JSONObject aufbewahrungMarken\(\) throws Exception \{\s*if \(!gewaehlt\(\)\) return [^;]+;\s*if \(offen == null && \(vonHandGesperrt \|\| !gemerktEntsperren\(\)\)\) return new JSONObject\(\)\.put\("ort", "gesperrt"\);/.test(java)
     // 1.0.80: davor nur der Weg zum anderen Tresor, den der Nutzer eben selbst mit dessen Passwort geöffnet hat (nie der gemerkte Schlüssel); „Sperren“ schließt auch ihn.
     &&/void sperren\(boolean vergessen\) \{\s*schliessen\(\);\s*vonHandGesperrt = true;\s*if \(einmal != null\) einmal\.close\(\); einmal = null;/.test(java)
+    &&(m=>!!m&&/TresorOrdner\.oeffnen\(f\.ablage, TresorEinzug\.APP, passwort\)/.test(m[0])&&!/gemerktEntsperren|mitHauptschluessel|prefs\(\)/.test(m[0]))(java.match(/JSONObject einmalOeffnen\([^)]*CharSequence passwort\) throws Exception \{[\s\S]*?\n    \}/))
     &&/JSONObject uebergabe\(JSONObject args\) throws Exception \{\s*if \(einmal != null && einmal\.id\(\)\.equals\(args\.optString\("vaultId"\)\)\) return ProVerbund\.einmal\([^;]+;\s*if \(offen == null && \(vonHandGesperrt \|\| !gemerktEntsperren\(\)\)\) throw new IOException\("TRESOR_GESPERRT"\);/.test(java)
     &&/JSONObject fachLesen\(String slug\) throws Exception \{\s*if \(offen == null && \(vonHandGesperrt \|\| !gemerktEntsperren\(\)\)\) throw new IOException\("TRESOR_GESPERRT"\);\s*Fach\.nachSlug\(slug\);/.test(java)
     &&/public void tresorFach\(PluginCall call\) \{ tresorWork\(call, \(\) -> tresor\(\)\.fachLesen\(call\.getString\("fach"\)\)\); \}/.test(plug)
