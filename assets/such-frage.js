@@ -68,7 +68,7 @@
     // Wortschatz der Sammlung (Namen, Betreffs, Absender, Wörter des Inhalts) – erst gebaut, wenn das Zusammenziehen ihn braucht.
     let schatz = null;
     const vokabel = () => { if (schatz) return schatz; schatz = new Set(absender.keys());
-      for (const r of eintraege) { for (const w of worte([r.name, r.mail?.subject].filter(Boolean).join(' '))) if (w.length >= 4) schatz.add(w); for (const w in (r.tf || {})) if (w.length >= 4) schatz.add(w); }
+      for (const r of eintraege) { for (const w of worte([r.titel, r.name, r.mail?.subject].filter(Boolean).join(' '))) if (w.length >= 4) schatz.add(w); for (const w in (r.tf || {})) if (w.length >= 4) schatz.add(w); }
       return schatz; };
     return { absender: label, bereiche: [...bereiche], eigene: [...eigene], kategorien: [...kategorien], eltern: eltern || (() => null), vokabel };
   }
@@ -163,7 +163,7 @@
   /** Name, Pfad und Felder als Suchtext (Punkt 2: Art, Absender, Bereich und Kategorie zählen mit). */
   function feldText(r, ctx) {
     const k = r.kern || {};
-    return fold([r.name, r.path, r.category, r.eigeneKategorie, artVon(r), k.absender, k.bereich, k.person, r.mail?.from, r.mail?.subject, absenderText(r, ctx), ...(r.tags || [])].filter(Boolean).join(' '));
+    return fold([r.titel, r.name, r.path, r.category, r.eigeneKategorie, artVon(r), k.absender, k.bereich, k.person, r.mail?.from, r.mail?.subject, absenderText(r, ctx), ...(r.tags || [])].filter(Boolean).join(' '));
   }
   function inhaltText(r) { return fold([r.snippet, r.summary, r.mailBody, r.ende, r.ocrText, r.caption].filter(Boolean).join(' ')); }
   const GLEICHE = {}; for (const [w, [a]] of Object.entries(ARTEN)) (GLEICHE[a] = GLEICHE[a] || []).push(w);
@@ -174,7 +174,7 @@
   function passt(r, frage, kaestchen, ctx, { teilweise = false } = {}) {
     for (const k of kaestchen) if (!kastchenPasst(r, k, ctx)) return null;
     const f = feldText(r, ctx), t = f + ' ' + inhaltText(r), tf = r.tf || {};
-    const extra = (frage.bonus || []).filter((w) => w.length >= 4 && t.includes(w)).length + frage.rest.filter((w) => fold(r.name).includes(w)).length
+    const extra = (frage.bonus || []).filter((w) => w.length >= 4 && t.includes(w)).length + frage.rest.filter((w) => fold([r.titel, r.name].filter(Boolean).join(' ')).includes(w)).length
       + 3 * kaestchen.filter((k) => k.feld === 'absender' && k.weich && istAbsender(r, k, ctx)).length;
     if (!frage.rest.length) return { punkte: 1 + extra, wo: 'feld' };
     if (frage.rest.every((w) => trifft(f, w))) return { punkte: 10 + extra, wo: 'feld' };

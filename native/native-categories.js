@@ -51,10 +51,10 @@
   const cache = new Map();
   /** Score per category: a strong word in the name counts 2, each distinct signal in the text 1. */
   function scores(r) {
-    const id = r.hash + '|' + (r.name || '').length + '|' + (r.snippet || '').length + '|' + (r.summary || '').length;
+    const id = r.hash + '|' + (r.name || '').length + '|' + (r.titel || '').length + '|' + (r.snippet || '').length + '|' + (r.summary || '').length;
     const hit = cache.get(r.hash);
     if (hit?.id === id) return hit.value;
-    const name = fold(r.name), text = fold([r.snippet, r.summary, r.mailBody, r.ocrText, r.caption].filter(Boolean).join(' ').slice(0, 20000));
+    const name = fold([r.titel, r.name].filter(Boolean).join(' ')), text = fold([r.snippet, r.summary, r.mailBody, r.ocrText, r.caption].filter(Boolean).join(' ').slice(0, 20000));
     const value = {};
     for (const d of DEFS) {
       let score = 0;
@@ -66,7 +66,7 @@
     cache.set(r.hash, { id, value }); return value;
   }
   // The same files the explorer lists: no mails from "Alle Konten", no drafts.
-  const records = () => CATALOG.filter(r => !(r.mailIndex && !r.mailLegacy) && r.mailKind !== 'draft');
+  const records = () => CATALOG.filter(r => !(r.mailIndex && !r.mailLegacy) && r.mailKind !== 'draft' && !r.papierkorb);
   const fits = (r, key) => !(r.topicNo || []).includes(key) && scores(r)[key] >= MIN_SCORE;
   const quote = w => [['„', '“'], ['“', '”'], ['«', '»'], ['„', '”']][lang()].join(w);
   const nameOf = d => d.icon + ' ' + d.name[lang()];
@@ -102,9 +102,9 @@
         const count = () => { const n = found.filter(r => !out.has(r.hash)).length; create.textContent = t('createFor').replace('{n}', n); create.disabled = n < 1; };
         for (const r of found.slice(0, SHOWN)) {
           const li = el('li', 'topic-file'), check = el('input'); li.dataset.topicFile = r.hash;
-          check.type = 'checkbox'; check.checked = !out.has(r.hash); li.classList.toggle('topic-file-out', out.has(r.hash)); check.setAttribute('aria-label', r.name + ' · ' + t('belongs'));
+          check.type = 'checkbox'; check.checked = !out.has(r.hash); li.classList.toggle('topic-file-out', out.has(r.hash)); check.setAttribute('aria-label', anzeigeName(r) + ' · ' + t('belongs'));
           check.onchange = () => { check.checked ? out.delete(r.hash) : out.add(r.hash); li.classList.toggle('topic-file-out', !check.checked); count(); };
-          const name = el('span', 'topic-file-name', r.name);
+          const name = el('span', 'topic-file-name', anzeigeName(r)); if (dateiName(r)) name.append(el('small', 'dateiname', dateiName(r)));
           li.append(check, name);
           if (typeof window.openFile === 'function') { const v = button(t('view'), () => { void window.openFile(r.hash); }); v.classList.add('topic-file-view'); li.append(v); }
           list2.append(li);

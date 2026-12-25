@@ -277,7 +277,7 @@
     if (found.length) {
       dialog.append(make('h3', t('allList')));
       const list = make('ul', null, 'pb-check-found');
-      for (const rec of found) { const li = make('li'); const b = make('button', '⚠ ' + rec.name + ' — ' + t(rec.pruefung.funde[0].k), 'ghost'); b.type = 'button'; b.onclick = () => { dialog.close(); report(rec); }; li.append(b); list.append(li); }
+      for (const rec of found) { const li = make('li'); const b = make('button', '⚠ ' + anzeigeName(rec) + ' — ' + t(rec.pruefung.funde[0].k), 'ghost'); b.type = 'button'; b.onclick = () => { dialog.close(); report(rec); }; li.append(b); list.append(li); }
       dialog.append(list);
     }
     if (c.missing) {
@@ -368,7 +368,7 @@
   }
   function report(rec) {
     if (!rec.pruefung) return;
-    show(rec.name, rec.pruefung, async () => {
+    show(anzeigeName(rec), rec.pruefung, async () => {
       try { const result = await checkRecord(rec); if (result) return result; }
       catch { /* a failed recheck never erases the earlier report */ }
       lastFailures.set(rec.hash, true); paint(); return rec.pruefung;
@@ -480,7 +480,7 @@
     const item = rec => {
       const li = make('li'); li.dataset.hash = rec.hash; li.dataset.check = stateOf(rec.pruefung);
       const s = stateOf(rec.pruefung);
-      li.append(make('span', (s === 'found' ? '⚠ ' : s === 'partly' ? '◐ ' : '✓ ') + rec.name + (s === 'found' ? ' — ' + t(rec.pruefung.funde[0].k) : s === 'partly' ? ' — ' + t('partly').slice(2) : '')));
+      li.append(make('span', (s === 'found' ? '⚠ ' : s === 'partly' ? '◐ ' : '✓ ') + anzeigeName(rec) + (s === 'found' ? ' — ' + t(rec.pruefung.funde[0].k) : s === 'partly' ? ' — ' + t('partly').slice(2) : '')));
       const open = make('button', t('report').slice(3), 'ghost'); open.type = 'button'; open.onclick = () => report(rec);
       const del = make('button', '🗑', 'ghost delBtn'); del.type = 'button'; del.dataset.hash = rec.hash; del.title = del.ariaLabel = t('throwAway');
       li.append(open, del); return li;

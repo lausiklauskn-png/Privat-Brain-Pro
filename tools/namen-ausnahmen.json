@@ -1,0 +1,383 @@
+{
+ "index.html": [
+  {
+   "grund": "Die gemeinsame Namensfunktion selbst oder ihr Ersatz, wenn es keinen Titel gibt",
+   "stellen": [
+    ", wenn er anders heißt. r.name ist der Dateiname",
+    "eine KI geht weiter nur r.name (der Titel kann e",
+    "tring((r && (r.titel || r.name || String(r.path|",
+    "return r && r.titel && r.name && r.titel!==r.na",
+    "&& r.name && r.titel!==r.name ? String(r.name)",
+    "titel!==r.name ? String(r.name) : \"\"; } function",
+    "const name=String((r && r.name) || \"\"); if(!date"
+   ]
+  },
+  {
+   "grund": "Suche, Einordnung oder Vergleich, wird nicht angezeigt",
+   "stellen": [
+    "assageText(r){ return ((r.name||\"\")+\". \"+(r.snip",
+    ">!r.evec && (r.snippet||r.name) && !(r.nachlesen",
+    "const toks = tokens((rec.name+\" \").repeat(2)+\"",
+    "){ const hay=fold(r.name+\" \"+(r.titel||\"\")",
+    "const namen = fold(r.name+\" \"+(r.titel||\"\")",
+    "const toks = tokens((r.name+\" \").repeat(2)+\"",
+    "const toks = tokens((r.name+\" \").repeat(2)+\"",
+    "f) r.tf=termFreq(tokens(r.name+\" \"+(r.snippet||\""
+   ]
+  },
+  {
+   "grund": "Beschriftung für das eigene Netz (Mycel): bleibt der Dateiname, der Titel kann Absender nennen",
+   "stellen": [
+    "nde(r); return {label:r.name, text: e ? passag"
+   ]
+  },
+  {
+   "grund": "Mail: der Name ist hier immer der Betreff, Mails bekommen keinen Titel vom Absender",
+   "stellen": [
+    "const txt=\"Betreff: \"+(r.name||\"\")+\"\\nVon: \"+((",
+    "owBlob(new File([txt], (r.name||\"mail\")+\".txt\",",
+    "var txt=\"Betreff: \"+(r.name||\"\")+\"\\nVon: \"+((",
+    "({ kind:\"pb-mail\", name:r.name, mail:r.mail||{},"
+   ]
+  },
+  {
+   "grund": "Protokoll (Diagnose): nennt bewusst die Datei",
+   "stellen": [
+    "tral EU\":\"lokal\")+\"): \"+r.name); } else",
+    "Beschreibung erkannt: \"+r.name); } }catch(",
+    "ibung fehlgeschlagen: \"+r.name+\" — \"+(e&&e.messa",
+    "(\"🔁 Neu beschreiben: \"+r.name); try{ cons",
+    "g(\"✓ neu beschrieben: \"+r.name+\" (\"+d.via+\")\");"
+   ]
+  },
+  {
+   "grund": "Kopie in einen Ordner und Rohdaten: die Datei behält ihren Namen",
+   "stellen": [
+    "p(r=>({hash:r.hash,name:r.name,path:r.path,type:",
+    "e}); } let name=r.name, tries=0;",
+    "Handle(name); const dot=r.name.lastIndexOf(\".\");",
+    "(\".\"); const base=dot>0?r.name.slice(0,dot):r.na",
+    "t>0?r.name.slice(0,dot):r.name, ext=dot>0?r.name",
+    ",dot):r.name, ext=dot>0?r.name.slice(dot):\"\"; na"
+   ]
+  },
+  {
+   "grund": "Eigene Tresor-Kopie der Datei: behält den Dateinamen",
+   "stellen": [
+    "({ kind:\"pb-file\", name:r.name, path:r.path, typ",
+    "b.genId():\"v-\"+size+\"-\"+r.name), hash:hash, name",
+    ".name), hash:hash, name:r.name, size:size, type:"
+   ]
+  }
+ ],
+ "native/native-categories.js": [
+  {
+   "grund": "Suche, Einordnung oder Vergleich, wird nicht angezeigt",
+   "stellen": [
+    "st id = r.hash + '|' + (r.name || '').length + '",
+    "t name = fold([r.titel, r.name].filter(Boolean)."
+   ]
+  }
+ ],
+ "native/native-check.js": [
+  {
+   "grund": "Dateiweg, Endung, Typ oder Schlüssel, wird nicht angezeigt",
+   "stellen": [
+    "lt = await analyzeBytes(rec.name || file.name, byt"
+   ]
+  },
+  {
+   "grund": "Mail: der Name ist hier immer der Betreff, Mails bekommen keinen Titel vom Absender",
+   "stellen": [
+    "ject: ' + (m.subject || rec.name || '') + '\\n\\n' +"
+   ]
+  }
+ ],
+ "native/native-mail-aufbewahrung.js": [
+  {
+   "grund": "Mail: der Name ist hier immer der Betreff, Mails bekommen keinen Titel vom Absender",
+   "stellen": [
+    "ry ? PBMailExpiry.find((r.name || '') + '\\n' + (",
+    "{ let name = String(r.name || '').trim() ||",
+    "ssageId || '', subject: r.name, from: r.mail?.fr"
+   ]
+  }
+ ],
+ "native/native-mail-index.js": [
+  {
+   "grund": "Mail: der Name ist hier immer der Betreff, Mails bekommen keinen Titel vom Absender",
+   "stellen": [
+    ", '); const text = [rec.name, 'Von: ' + (rec.m",
+    "const toks = tokens((rec.name + ' ').repeat(2)",
+    "rec.nameTokens = tokens(rec.name); delete rec.evec",
+    "', rec.mail?.subject || rec.name || '', rec.mailBo",
+    "efore = JSON.stringify([rec.name, rec.mail?.from,",
+    "name = (item.subject || rec.name || t('noSubject')",
+    "ore !== JSON.stringify([rec.name, rec.mail?.from,",
+    "', rec.mail?.subject || rec.name || '', rec.mailBo",
+    "om, rec.mail.subject || rec.name), list = map.get(",
+    "+ '|' + r.date + '|' + r.name; const hit =",
+    "iry ? PBMailExpiry.find(r.name + '\\n' + (r.mailB",
+    "l?.from || '', subject: r.name || '', text: r.ma",
+    "e; const hay = fold(r.name + ' ' + (r.mail.f",
+    "Flagged ? '★ ' : '') + (r.name || t('noSubject')",
+    "il-back'), el('h3', '', r.name || t('noSubject')",
+    "urce:async()=>({subject:r.name,from:r.mail.from,",
+    "ssageId || '', subject: r.name, from: r.mail.fro"
+   ]
+  }
+ ],
+ "native/native-meaning.js": [
+  {
+   "grund": "Suche, Einordnung oder Vergleich, wird nicht angezeigt",
+   "stellen": [
+    "ndow.passageText(r) : ((r.name || '') + '. ' + (",
+    "> !!(r && (r.snippet || r.name)); // The key o"
+   ]
+  }
+ ],
+ "native/native-nachlesen.js": [
+  {
+   "grund": "Suche, Einordnung oder Vergleich, wird nicht angezeigt",
+   "stellen": [
+    "t war = suggestCategory(rec.name, ''), gelesen = a",
+    "egory = suggestCategory(rec.name, gelesen.text);"
+   ]
+  },
+  {
+   "grund": "Protokoll (Diagnose): nennt bewusst die Datei",
+   "stellen": [
+    "diag('✗ Nachlesen: ' + rec.name + ' — ' + (fehler"
+   ]
+  }
+ ],
+ "native/native-navigation.js": [
+  {
+   "grund": "Dateiname für Typ und klein unter dem Titel",
+   "stellen": [
+    "iles.set(key,{file,name:r.name||file.name||'file"
+   ]
+  }
+ ],
+ "native/native-ocr.js": [
+  {
+   "grund": "Suche, Einordnung oder Vergleich, wird nicht angezeigt",
+   "stellen": [
+    "tokens = window.tokens((record.name + ' ').repeat(2)"
+   ]
+  }
+ ],
+ "native/native-originals.js": [
+  {
+   "grund": "Dateiweg, Endung, Typ oder Schlüssel, wird nicht angezeigt",
+   "stellen": [
+    "ile=mark(new File(parts,r.name||info.name,{type:",
+    "e=mark(new File([bytes],r.name||entry.name,{type",
+    "nst path=String(r.path||r.name||''); const t",
+    "cuments. const name=r.name||r.path?.split('/"
+   ]
+  }
+ ],
+ "native/native-pro-verbund.js": [
+  {
+   "grund": "Mail: der Name ist hier immer der Betreff, Mails bekommen keinen Titel vom Absender",
+   "stellen": [
+    "l; const name=emlDatei(r.name),ref=r.mailRemote"
+   ]
+  }
+ ],
+ "native/native-protect.js": [
+  {
+   "grund": "Prüfliste: Abgleich über den Dateinamen, nichts wird angezeigt",
+   "stellen": [
+    "'')) files.push({ name: r.name, sha256: r.hash }"
+   ]
+  }
+ ],
+ "native/native-result-cards.js": [
+  {
+   "grund": "Dateiweg, Endung, Typ oder Schlüssel, wird nicht angezeigt",
+   "stellen": [
+    "tContent.trim()||String(rec.name||''); const b"
+   ]
+  }
+ ],
+ "native/native-result-previews.js": [
+  {
+   "grund": "Dateiweg, Endung, Typ oder Schlüssel, wird nicht angezeigt",
+   "stellen": [
+    "; const name=String(rec.name||rec.path||'');"
+   ]
+  }
+ ],
+ "native/native-stapel.js": [
+  {
+   "grund": "Dateiweg, Endung, Typ oder Schlüssel, wird nicht angezeigt",
+   "stellen": [
+    "katalog().filter((r) => r.name === it.file.name)"
+   ]
+  }
+ ],
+ "native/native-tresorordner.js": [
+  {
+   "grund": "Die gemeinsame Namensfunktion selbst oder ihr Ersatz, wenn es keinen Titel gibt",
+   "stellen": [
+    "indow.teilName?.(r)) || r.name || '').trim() ||"
+   ]
+  }
+ ],
+ "native/native-vault.js": [
+  {
+   "grund": "Mail: der Name ist hier immer der Betreff, Mails bekommen keinen Titel vom Absender",
+   "stellen": [
+    "plain(r.mail.subject || r.name) : ''; const"
+   ]
+  },
+  {
+   "grund": "Suche, Einordnung oder Vergleich, wird nicht angezeigt",
+   "stellen": [
+    "d.tf = termFreq(tokens((record.name || '') + ' ' + (r",
+    "r = buildVector(tokens((record.name || '') + ' ' + (r"
+   ]
+  }
+ ],
+ "native/pb-arrange.js": [
+  {
+   "grund": "Die gemeinsame Namensfunktion selbst oder ihr Ersatz, wenn es keinen Titel gibt",
+   "stellen": [
+    "anzeigeName(r) : String(r.name || '')); // Tit"
+   ]
+  },
+  {
+   "grund": "Dateiweg, Endung, Typ oder Schlüssel, wird nicht angezeigt",
+   "stellen": [
+    "'mail' : /\\.pdf$/i.test(r.name || '') ? 'pdf' :",
+    "itle = String(r.path || r.name || ''); /",
+    "ath: '', filter: String(r.name || '') }); ws.nav"
+   ]
+  }
+ ],
+ "native/pb-bildbeschreibung.js": [
+  {
+   "grund": "Suche, Einordnung oder Vergleich, wird nicht angezeigt",
+   "stellen": [
+    "ndexText = r => (String(r.name || '') + ' ').rep",
+    "ow.passageText = r => ((r.name || '') + '. ' + ("
+   ]
+  }
+ ],
+ "assets/arbeitstisch.js": [
+  {
+   "grund": "Dateiweg, Endung, Typ oder Schlüssel, wird nicht angezeigt",
+   "stellen": [
+    "String(r.ext || String(r.name || '').split('.')",
+    "png|jpe?g|webp)$/i.test(r.name || '') || /^(appl",
+    "el = titel && titel !== r.name ? titel.slice(0,"
+   ]
+  },
+  {
+   "grund": "Dateiname klein unter dem Titel",
+   "stellen": [
+    "rom) : String(e.path || r.name || '').split('/')"
+   ]
+  },
+  {
+   "grund": "Mail: der Name ist hier immer der Betreff, Mails bekommen keinen Titel vom Absender",
+   "stellen": [
+    "([String(r.mailBody)], (r.name || 'mail') + '.tx"
+   ]
+  }
+ ],
+ "assets/claude-direkt.js": [
+  {
+   "grund": "Geht an die KI: nur der Dateiname, der Titel kann einen Personennamen ohne Anrede tragen, den die Maske nicht kennt",
+   "stellen": [
+    "l && r.mail.subject) || r.name || '(ohne Namen)'"
+   ]
+  }
+ ],
+ "assets/live-mail.js": [
+  {
+   "grund": "Mail: der Name ist hier immer der Betreff, Mails bekommen keinen Titel vom Absender",
+   "stellen": [
+    "e || \"\", subject: rec.name || \"\", from: rec.",
+    ", local: true, subject: r.name, from: r.mail.fro",
+    "hash,local:true,subject:r.name,from:r.mail.from|"
+   ]
+  }
+ ],
+ "assets/mail-workspace.js": [
+  {
+   "grund": "Mail: der Name ist hier immer der Betreff, Mails bekommen keinen Titel vom Absender",
+   "stellen": [
+    "l.cc||'')+'\\nSubject: '+r.name+'\\n\\n'+r.mailBody",
+    "()).buffer); r.name=r.name.trim()||'(' + T('",
+    ").length;r.path='Mail/'+r.name;r.dirId=null;r.lo",
+    "|[];r.nameTokens=tokens(r.name); const toks=",
+    "; const toks=tokens(r.name+' '+fullText(r));",
+    "=>where(r)===folder && (r.name+' '+r.mailBody+'",
+    "tAttribute('aria-label',r.name);check.onchange=(",
+    "t',(r.mailStar?'★ ':'')+r.name);if(r.mailStar)su",
+    "l-avatar',(r.mail.from||r.name||'?').slice(0,1).",
+    "TF-8?B?'+b64Text(header(r.name))+'?=','Date: '+n",
+    "--','');const filename=(r.name||'mail').replace(",
+    "der.append(node('h3','',r.name),node('p','mail-m",
+    "hanged');return{subject:r.name,from:r.mail.from,"
+   ]
+  }
+ ],
+ "assets/organizer-eingang.js": [
+  {
+   "grund": "Vergleich: ein Titel gleich dem Dateinamen wird nicht gesetzt",
+   "stellen": [
+    "der); return t && t !== rec.name ? t : ''; } /**",
+    "v.titel && v.titel !== rec.name) { if (rec.titelA"
+   ]
+  }
+ ],
+ "assets/sortierkern-anschluss.js": [
+  {
+   "grund": "Suche, Einordnung oder Vergleich, wird nicht angezeigt",
+   "stellen": [
+    "xtVon(r), name = String(r.name || \"datei\"); co"
+   ]
+  }
+ ],
+ "assets/such-frage.js": [
+  {
+   "grund": "Suche, Einordnung oder Vergleich, wird nicht angezeigt",
+   "stellen": [
+    "st w of worte([r.titel, r.name, r.mail?.subject]",
+    "> /\\.pdf$/i.test(String(r.name || '')) || String",
+    "|| (!!k.weich && worte([r.name, r.mail?.subject]",
+    "return fold([r.titel, r.name, r.path, r.catego",
+    "r((w) => fold([r.titel, r.name].filter(Boolean)."
+   ]
+  }
+ ],
+ "assets/workspace.js": [
+  {
+   "grund": "Dateiweg, Endung, Typ oder Schlüssel, wird nicht angezeigt",
+   "stellen": [
+    "rce] : [{path:r.path || r.name,dirId:r.dirId},..",
+    ".push({r,path:loc.path||r.name,dirId:loc.dirId})",
+    "xt(anzeigeName(e.r)+' '+e.r.name+' '+e.path);",
+    "ch'; const n=String(r.name||''); if(/\\.(",
+    "=>/\\.pdf$/i.test(String(r.name||''))||String(r.t",
+    "r=>String(r.ext||String(r.name||'').match(/\\.([^"
+   ]
+  },
+  {
+   "grund": "Mail: der Name ist hier immer der Betreff, Mails bekommen keinen Titel vom Absender",
+   "stellen": [
+    "d(e=>(e.r.mail.subject||e.r.name)===v.subject);"
+   ]
+  },
+  {
+   "grund": "Rückfall für die Zeile, arbeitstisch.js setzt den Titel davor",
+   "stellen": [
+    "e.path.split('/').pop():e.r.name,oeffnen:()=>openE"
+   ]
+  }
+ ]
+}

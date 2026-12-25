@@ -41,6 +41,14 @@ const FAELLE = [
   { name: 'Abgelegte Stapel bleiben bereit zum Prüfen (alter Stand)', datei: 'native-stapel.js', alt: 'return kandidaten.filter((s) => da.has(s.key));', neu: 'return [];', zeile: 'D: Stapel, deren Brief' },
   { name: 'Auch selbst gewählte Stapel gelten als abgelegt', datei: 'native-stapel.js', alt: "s.quelle !== 'tipp' && s.status", neu: 's.status', zeile: 'D: Stapel, deren Brief' },
   { name: 'Kein Versuchszähler', datei: 'native-nachlesen.js', alt: 'if (versuch <= VERSUCHE)', neu: 'if (true)', zeile: 'D: nach zwei' },
+  { name: 'Schon übernommene Briefe werden nicht nachbenannt', datei: V, alt: 'if(K.anwenden(r,v,true)||text)', neu: 'if(false)', zeile: 'E: alle tragen' },
+  { name: 'Nachbenennen überschreibt die eigene Wahl', datei: 'assets/organizer-eingang.js', alt: 'if (!rec.titelVonHand && v.titel', neu: 'if (v.titel', zeile: 'E: von Hand Benanntes' },
+  { name: 'Halb übernommener Brief ohne Titel', datei: I, alt: 'if(OE.anwenden(ex, vor, true) || t) await idbPut', neu: 'if(false) await idbPut', zeile: 'E: alle tragen' },
+  { name: 'Kein Ersatz aus dem Text', datei: 'native-nachlesen.js', alt: "if (t) { r.titel = t;", neu: "if (false) { r.titel = t;", zeile: 'E: ohne Angaben' },
+  { name: 'Ersatz auch für eigene Dateien', datei: 'native-nachlesen.js', alt: 'if (ausTresor.has(r.hash)) { const t', neu: 'if (true) { const t', zeile: 'E: steht dort nichts Klares' },
+  { name: 'Ersatz auch ohne Art', datei: 'assets/organizer-eingang.js', alt: "leer(rec.kern?.art) || leer(rec.kern?.absender)) return '';", neu: "false) return '';", zeile: 'E: steht dort nichts Klares' },
+  { name: 'Ersatz schlägt spätere Angaben', datei: 'assets/organizer-eingang.js', alt: 'if (rec.titelAus) { delete rec.titelAus; delete rec.titel; }', neu: '', zeile: 'E: spätere Angaben' },
+  { name: 'Themen-Karte mit altem Namen (Abnahmefall)', datei: 'native-categories.js', alt: "el('span', 'topic-file-name', anzeigeName(r))", neu: "el('span', 'topic-file-name', r.name)", zeile: 'E: „Brief n von' },
   { name: 'USB-Platte heißt SD-Karte (alter Stand)', datei: A, alt: "(state.location !== 'device' && state.datentraeger) || ", neu: '', zeile: 'A: der Datenträger heißt' },
   { name: 'Auswahl nennt SD-Karte (alter Stand)', datei: A, alt: "(v.label || t('sdcard'))", neu: "t('sdcard') + ' – ' + v.label", zeile: 'A: auch in der Auswahl' },
 ];
@@ -55,7 +63,7 @@ for (const f of FAELLE) {
     if (neu === text) { console.log('TOTER ANKER  ' + f.name); tot++; continue; }
     await writeFile(datei, neu);
     let aus = '';
-    try { aus = execFileSync(process.execPath, ['tools/native/test-holen.mjs'], { env: { ...process.env, GEGEN: '1', PB_WEB_ROOT: kopie }, encoding: 'utf8', timeout: 300000, stdio: ['ignore', 'pipe', 'pipe'] }); }
+    try { aus = execFileSync(process.execPath, ['tools/native/test-holen.mjs'], { env: { ...process.env, GEGEN: '1', TEIL: f.zeile[0], PB_WEB_ROOT: kopie }, encoding: 'utf8', timeout: 300000, stdio: ['ignore', 'pipe', 'pipe'] }); }
     catch (e) { aus = String(e.stdout || '') + String(e.stderr || ''); }
     if (aus.split('\n').some((z) => z.startsWith('ROT ' + f.zeile))) { gefangen++; console.log('GEFANGEN     ' + f.name); }
     else { durch++; console.log('DURCHGERUTSCHT ' + f.name + '\n' + aus.split('\n').filter((z) => z.startsWith('ROT') || /Error/.test(z)).join('\n')); }

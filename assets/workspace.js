@@ -223,7 +223,7 @@
   const foldText=s=>String(s||'').toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss');
   function explorerMatch(e,words){
     if(!words.length)return true;
-    const name=foldText(e.r.name+' '+e.path);
+    const name=foldText(anzeigeName(e.r)+' '+e.r.name+' '+e.path);
     if(words.every(w=>name.includes(w)))return true;
     if(!contentBox.checked)return false;
     const body=foldText([e.r.snippet,e.r.summary,e.r.mailBody,e.r.ocrText,e.r.caption].filter(Boolean).join(' '));
@@ -309,7 +309,7 @@
     const mailsOf=new Map(), mailByHash=new Map();
     for(const e of list){if(!e.r.mail)continue;const seg=e.path.split('/')[1]||e.r.mail.from||'';const key=senderKey(seg);
       mailByHash.set(e.r.hash,{e,key});if(!mailsOf.has(key))mailsOf.set(key,[]);mailsOf.get(key).push(e);senderNode(key,tidy(String(seg).slice(0,40)));}
-    const mailNode=(m)=>node('msg:'+m.e.r.hash,'✉️ '+m.e.r.name,'mail:'+m.key,{mail:m.e,iconKey:'mail',glyph:'✉️'});
+    const mailNode=(m)=>node('msg:'+m.e.r.hash,'✉️ '+anzeigeName(m.e.r),'mail:'+m.key,{mail:m.e,iconKey:'mail',glyph:'✉️'});
     const attachTo=new Map();
     for(const e of list){
       const kind=kindOf(e.r,e.path);
@@ -469,7 +469,7 @@
     const row=document.createElement('article');row.className='explorer-row';row.dataset.hash=e.r.hash;
     const info=document.createElement('div'), name=document.createElement('strong'), meta=document.createElement('div');
     const kind=kindOf(e.r,e.path),sender=kind==='attach'?attachSender(e.path):'';row.dataset.kind=kind;
-    iconText(name,kindKey(kind),kindIcon(kind),e.dirId && !e.r.mail?e.path.split('/').pop():e.r.name);meta.className='explorer-meta';
+    iconText(name,kindKey(kind),kindIcon(kind),e.dirId && !e.r.mail?e.path.split('/').pop():anzeigeName(e.r));meta.className='explorer-meta';
     const date=e.r.date?new Date(e.r.date).toLocaleDateString(document.documentElement.lang):'';
     const where=window.PBRecordStatus?'':window.PBOriginals?.stored.has(e.r.hash)?PBOriginals.label():e.dirId?text('local'):SESSION_FILES.has(e.r.hash)?text('session'):text('catalog');
     const from=kind==='attach'?'📎 '+text('fromMail')+' '+senderLabel(sender).slice(3):kind==='mail'?text('from')+' '+tidy(e.r.mail?.from||e.path.split('/')[1]||'?'):'';
@@ -594,7 +594,7 @@
     const SF=window.PBSuchFrage, artOf=r=>SF?SF.artVon(r):String(r.category||'');
     const groupKey=sort==='absender'?r=>r.kern?.absender||(r.mail?.from&&SF?SF.mailName(r.mail.from):''):sort==='bereich'?r=>r.kern?.bereich||'':sort==='art'?r=>artOf(r):null;
     const byGroup=(a,b)=>{const x=groupKey(a.r),y=groupKey(b.r);return (!x)-(!y)||x.localeCompare(y);};
-    const order=(a,b)=>flip*(sort==='date'||groupKey?(b.r.date||0)-(a.r.date||0):sort==='size'?(b.r.size||0)-(a.r.size||0):sort==='type'?(typeKey(a.r).localeCompare(typeKey(b.r))||a.r.name.localeCompare(b.r.name)):a.r.name.localeCompare(b.r.name));
+    const order=(a,b)=>flip*(sort==='date'||groupKey?(b.r.date||0)-(a.r.date||0):sort==='size'?(b.r.size||0)-(a.r.size||0):sort==='type'?(typeKey(a.r).localeCompare(typeKey(b.r))||anzeigeName(a.r).localeCompare(anzeigeName(b.r))):anzeigeName(a.r).localeCompare(anzeigeName(b.r)));
     const extra=window.PBExplorerExtra;
     if(here?.kind==='mail')extra?.head?.(files);
     // Klaus 15.11.2026: ein Suchfeld für alles. Die Frage wird gelesen (Füllwörter weg, Kästchen für Art, Absender, Monat …);

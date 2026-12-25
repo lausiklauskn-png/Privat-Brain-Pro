@@ -233,6 +233,8 @@
   }
 
   /* ---------- Ausführer: lesen im Katalog ---------- */
+  /** Nur für die Anzeige auf dem Gerät; an Claude geht titelVon (Dateiname, siehe anzeigeName in index.html). */
+  const zeigeName = (r) => (r.mail ? titelVon(r) : (typeof anzeigeName === 'function' && anzeigeName(r)) || titelVon(r));
   const titelVon = (r) => String((r.mail && r.mail.subject) || r.name || '(ohne Namen)');
   const gesundheit = (r) => GESUNDHEIT.test([r.kern && r.kern.bereich, r.category, r.eigeneKategorie].filter(Boolean).join(' '));
   const warnung = (r) => !!(r.pruefung && Array.isArray(r.pruefung.funde) && r.pruefung.funde.length);
@@ -475,8 +477,8 @@
       const r = katalog().find((x) => x.hash === hash); if (!r) continue;
       g.kennungen.set(hash, 'U' + (g.kennungen.size + 1));
       const e = await lesen.unterlage_lesen({ kennung: g.kennungen.get(hash) });
-      for (const x of e.gesperrt) nicht.push(t('kNichtDazu')(x.titel, x.grund));
-      if (e.leer) nicht.push(t('kNichtDazu')(titelVon(r), e.leer));
+      for (const x of e.gesperrt) nicht.push(t('kNichtDazu')(zeigeName(r), x.grund));
+      if (e.leer) nicht.push(t('kNichtDazu')(zeigeName(r), e.leer));
       for (const st of e.stuecke) {
         // Dieselbe Schleuse wie im Kern: was nach einer Anweisung an eine KI aussieht oder ungeprüft ist, geht nicht mit.
         const funde = anweisung(st.titel + '\n' + st.text);
@@ -557,10 +559,10 @@
     const zeigeTreffer = () => {
       const q = k.suche.trim(); let treffer = [];
       if (q.length >= 2 && SF) { try { const liste = katalog(); treffer = SF.suchen(liste, q, [], SF.kontext(liste)).treffer || []; } catch { treffer = []; } }
-      trefferBox.replaceChildren(...treffer.filter((x) => !k.dateien.includes(x.r.hash)).slice(0, 5).map((x) => el('button', { type: 'button', class: 'ghost pb-claude-klein', 'data-pb-ki-dazu': x.r.hash, text: '+ ' + kurz(titelVon(x.r), 48), onclick: () => { k.dateien.push(x.r.hash); k.suche = ''; k.vorschau = ''; zeichnen(); } })));
+      trefferBox.replaceChildren(...treffer.filter((x) => !k.dateien.includes(x.r.hash)).slice(0, 5).map((x) => el('button', { type: 'button', class: 'ghost pb-claude-klein', 'data-pb-ki-dazu': x.r.hash, text: '+ ' + kurz(zeigeName(x.r), 48), onclick: () => { k.dateien.push(x.r.hash); k.suche = ''; k.vorschau = ''; zeichnen(); } })));
     };
     suche.addEventListener('input', () => { k.suche = suche.value; zeigeTreffer(); }); zeigeTreffer();
-    const dazu = k.dateien.map((h, i) => { const r = katalog().find((x) => x.hash === h); return el('span', { class: 'pb-claude-chip', 'data-pb-ki-datei': h }, `D${String(i + 1).padStart(2, '0')} ${kurz(r ? titelVon(r) : '?', 40)} `,
+    const dazu = k.dateien.map((h, i) => { const r = katalog().find((x) => x.hash === h); return el('span', { class: 'pb-claude-chip', 'data-pb-ki-datei': h }, `D${String(i + 1).padStart(2, '0')} ${kurz(r ? zeigeName(r) : '?', 40)} `,
       el('button', { type: 'button', class: 'ghost pb-claude-klein', title: t('kWeg'), 'aria-label': t('kWeg'), text: '✕', onclick: () => { k.dateien = k.dateien.filter((x) => x !== h); k.vorschau = ''; zeichnen(); } })); });
     const ruck = el('input', { type: 'checkbox', 'data-pb-ki-ruck': true }); ruck.checked = lies(RUCK) !== 'aus';
     ruck.addEventListener('change', () => { schreib(RUCK, ruck.checked ? 'an' : 'aus'); k.vorschau = ''; zeichnen(); });

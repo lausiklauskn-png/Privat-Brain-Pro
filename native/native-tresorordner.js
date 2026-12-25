@@ -64,7 +64,7 @@
     const out = [];
     for (const r of Array.isArray(catalog) ? catalog : []) {
       if (!r || typeof r.hash !== 'string' || !ID.test(r.hash)) continue;
-      let name = String(r.name || '').trim() || 'Eintrag';
+      let name = String((typeof window !== 'undefined' && window.teilName?.(r)) || r.name || '').trim() || 'Eintrag';   // lesbarer Name auch für die anderen Pro-Apps
       if (r.ext && !name.toLowerCase().endsWith('.' + String(r.ext).toLowerCase())) name += '.' + r.ext;
       const datum = typeof r.date === 'number' ? r.date : Date.parse(r.date || '') || 0;
       // Mail-Aufbewahrung (Klaus 09.12.2026): hat die Mail ihre Kopie im Fach (gemeinsames Format), steht die Zeile auf dieser Datei –

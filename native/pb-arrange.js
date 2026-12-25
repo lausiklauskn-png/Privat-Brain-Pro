@@ -327,6 +327,7 @@
     orderTree = make('nav', 'pb-order-tree');
     orderPanel.prepend(orderBarBox, orderTree);
   }
+  const nameVon = r => (typeof window.anzeigeName === 'function' ? window.anzeigeName(r) : String(r.name || ''));   // Titel, wo es einen gibt
   function drawOrderTree() {
     if (!orderTree || !shown('order').tree) { orderTree?.replaceChildren(); return; }
     const w = words(), list = typeof CATALOG !== 'undefined' && Array.isArray(CATALOG) ? CATALOG : [];
@@ -343,9 +344,10 @@
       const toggle = () => { open ? orderOpen.delete(cat) : orderOpen.add(cat); saveOrderOpen(); drawOrderTree(); };
       tw.onclick = toggle; label.onclick = toggle;
       row.append(tw, label); orderTree.append(row);
-      if (open) for (const r of [...files].sort((a, b) => String(a.name).localeCompare(String(b.name)))) {
+      if (open) for (const r of [...files].sort((a, b) => nameVon(a).localeCompare(nameVon(b)))) {
         const leaf = make('button', 'ghost pb-order-file'); leaf.type = 'button'; leaf.dataset.hash = r.hash;
-        leaf.append(icon(r.mail ? 'mail' : /\.pdf$/i.test(r.name || '') ? 'pdf' : 'file'), make('span', '', String(r.name || '')));
+        leaf.append(icon(r.mail ? 'mail' : /\.pdf$/i.test(r.name || '') ? 'pdf' : 'file'), make('span', '', nameVon(r)));
+        const datei = window.dateiName?.(r); if (datei) leaf.lastChild.append(make('small', 'dateiname', datei));
         leaf.title = String(r.path || r.name || '');
         // Shows the file in the explorer, where it can be opened; nothing is moved.
         leaf.onclick = () => { ws.restoreExplorer({ ...ws.explorerState(), path: '', filter: String(r.name || '') }); ws.navigate('explorer'); };

@@ -96,8 +96,28 @@ jobs:
           node tools/native/gegenprobe-tempo.mjs
           node tools/native/test-einmal-modell.mjs
           node tools/native/gegenprobe-einmal-modell.mjs
+  holen:
+    # Briefe holen, danach lesen, und wie die Einträge heißen (1.0.81, Gerätebefunde Klaus 25.12.2026)
+    name: Briefe holen und Namen
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx playwright-core install --with-deps chromium
+      - run: npm run build:web
+      - name: Probe und Gegenprobe
+        run: |
+          set -euo pipefail
+          export CB_CHROMIUM="$(node --input-type=module -e 'import {chromium} from "playwright-core"; process.stdout.write(chromium.executablePath())')"
           node tools/native/test-holen.mjs
           node tools/native/gegenprobe-holen.mjs
+          node tools/native/test-namen.mjs
+          node tools/native/gegenprobe-namen.mjs
   validate:
     runs-on: ubuntu-24.04
     steps:

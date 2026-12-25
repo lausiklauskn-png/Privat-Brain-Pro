@@ -308,6 +308,7 @@
   #lightboxCap{color:#fff;font-size:.9rem;opacity:.85;text-align:center;word-break:break-word;max-width:94vw}
   #lightboxBtns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
   #lightboxBtns button{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 14px;cursor:pointer}
+  .dateiname{display:block;color:var(--mut);font-size:.74rem;font-weight:400;overflow-wrap:anywhere;margin:1px 0 2px}
   .card .fname{font-weight:700;word-break:break-word;flex:1;color:var(--ink)}
   .card .path{color:var(--mut2);font-size:.74rem;font-family:var(--mono);word-break:break-all;margin-top:2px}
   .score{flex:0 0 auto;font-family:var(--mono);font-size:.74rem;color:#fffdf9;background:var(--acc);
@@ -798,6 +799,20 @@ const DB_VER = 2;
 /* ---------- kleine Helfer ---------- */
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
+/* EIN Name für einen Eintrag (1.0.81, Gerätebefund Klaus 25.12.2026: übernommene Briefe hießen in Listen weiter „20261211-2348 – Brief 3.pdf“).
+   Überall, wo ein Eintrag genannt wird: anzeigeName(r); darunter klein dateiName(r), wenn er anders heißt. r.name ist der Dateiname und bleibt;
+   an eine KI geht weiter nur r.name (der Titel kann einen Personennamen ohne Anrede tragen, den die Maske nicht kennt). */
+function anzeigeName(r){ return String((r && (r.titel || r.name || String(r.path||"").split("/").pop())) || ""); }
+function dateiName(r){ return r && r.titel && r.name && r.titel!==r.name ? String(r.name) : ""; }
+function dateiNameHtml(r){ const n=dateiName(r); return n ? `<small class="dateiname">${escapeHtml(n)}</small>` : ""; }
+/* Lesbarer Dateiname zum Teilen und Weitergeben: „Rechnung - Stadtwerke - 03.11.2026.pdf“. Die Endung ist immer die des Originals. */
+function teilName(r){
+  const name=String((r && r.name) || ""); if(!dateiName(r)) return name;
+  const punkt=name.lastIndexOf("."), endung=punkt>0 && name.length-punkt<=9 ? name.slice(punkt) : "";
+  let s=String(r.titel).replace(/\s*·\s*/g," - ").replace(/[\\/:*?"<>|\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g," ").replace(/\s+/g," ").replace(/^[.\s]+|[.\s]+$/g,"");
+  if(endung && s.toLowerCase().endsWith(endung.toLowerCase())) s=s.slice(0,-endung.length).trim();
+  return s ? s.slice(0,120).trim()+endung : name;
+}
 function toast(msg, ms=2400){ const t=$("#toast"); t.textContent=msg; t.classList.add("on"); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("on"),ms); }
 function fmtKB(bytes){ return bytes<1024 ? bytes+" B" : bytes<1048576 ? (bytes/1024).toFixed(1)+" KB" : (bytes/1048576).toFixed(2)+" MB"; }
 function extOf(name){ const m=/\.([a-z0-9]+)$/i.exec(name||""); return m?m[1].toLowerCase():""; }
@@ -1489,7 +1504,7 @@ async function signFile(entryFile, path, dirId, vor){ // vor: was der Datei-Orga
         try{ await idbPut("catalog", ex); }catch{}
       }
       // Organizer-Eingang (21.12.2026): dieselbe Datei kam schon einmal – nur ergänzen, was noch fehlt; nie überschreiben, was du gesetzt hast.
-      if(vor){ try{ const OE=await import("./assets/organizer-eingang.js"); if(OE.anwenden(ex, vor, true)) await idbPut("catalog", ex); }catch(e){ diag("Organizer-Angaben nicht übernommen: "+(e&&e.message||e)); } }
+      if(vor){ try{ const OE=await import("./assets/organizer-eingang.js"); const t=typeof vor.text==="string" && textNachtragen(ex, vor.text); if(OE.anwenden(ex, vor, true) || t) await idbPut("catalog", ex); }catch(e){ diag("Organizer-Angaben nicht übernommen: "+(e&&e.message||e)); } }
       if(!ex.dirId && dirId){
         ex.path=path; ex.dirId=dirId;
         ex.dupes=ex.dupes.filter(d=>!(d.path===path && d.dirId===dirId));
@@ -1597,7 +1612,7 @@ function recentZeichnen(){
     const rec=e.hash ? CATALOG.find(r=>r.hash===e.hash) : null;
     const ext=(extOf(e.name)||"").slice(0,5);
     let name;
-    if(rec){ name=el("button","ra-name",e.name); name.type="button"; name.addEventListener("click",()=>window.openFile(e.hash)); name.setAttribute("aria-label",w.open+": "+e.name); }
+    if(rec){ name=el("button","ra-name",anzeigeName(rec)||e.name); name.type="button"; name.addEventListener("click",()=>window.openFile(e.hash)); name.setAttribute("aria-label",w.open+": "+(anzeigeName(rec)||e.name)); }
     else name=el("span","ra-name",e.name);
     name.title=e.path;
     const tag=e.state==="wait" ? w.wait : e.state==="reading" ? (e.step ? e.step+" …" : w.reading)
@@ -1852,7 +1867,7 @@ function search(query, qe){
     const q = fold(query.trim());
     const res=[];
     for(const r of CATALOG){
-      const hay=fold(r.name);
+      const hay=fold(r.name+" "+(r.titel||""));
       if(q && hay.includes(q)) res.push({r, score:2, why:{name:true, terms:[q]}, kind:"name"});
       else if(raw.length && raw.every(t=>hay.includes(t))) res.push({r, score:1, why:{name:true, terms:raw}, kind:"name"});
     }
@@ -1866,12 +1881,12 @@ function search(query, qe){
     const {score:lex, hits} = bm25(r, qexp);
     const cos = cosine(qvec, r.vector);
     const eco = (qe && r.evec) ? cosineE(qe, r.evec) : 0;   // echte Bedeutung (Modell)
-    const nameHit = raw.some(t=>fold(r.name).includes(t));
+    const namen = fold(r.name+" "+(r.titel||"")), nameHit = raw.some(t=>namen.includes(t));
     const total = lex + cos*3 + eco*7 + (nameHit?0.6:0);    // Modell dominiert, wenn vorhanden
     if(total>0.02 || eco>0.72){
       // wo trafen die Begriffe? (Begründung)
       const inName=[], inContent=[];
-      for(const h of hits){ (fold(r.name).includes(h)?inName:inContent).push(h); }
+      for(const h of hits){ (namen.includes(h)?inName:inContent).push(h); }
       scored.push({r, score:total, cos, eco, lex, kind:"mean",
         why:{terms:hits, inName, inContent, category:r.category, nameHit, eco,
              viaOCR: /OCR|Texterkennung/.test(r.via) && inContent.length>0}});
@@ -2126,7 +2141,7 @@ async function renderResults(query){
     return `<li class="card${hit.kind==="related"?" related":""}" data-hash="${r.hash}">
       <div class="h">
         ${thumb}<div>
-          <div class="fname">${catIcon(r.category)} ${escapeHtml(r.name)}${origin}</div>
+          <div class="fname">${catIcon(r.category)} ${escapeHtml(anzeigeName(r))}${origin}</div>${dateiNameHtml(r)}
           <div class="path">${escapeHtml(r.path)}</div>
           <div><span class="cat">${escapeHtml(r.category)}</span></div>
         </div>
@@ -2301,7 +2316,7 @@ async function getByPath(root, path){
 function showBlob(file, r){
   const url=URL.createObjectURL(file);
   const w=window.open(url,"_blank");
-  if(!w){ const a=document.createElement("a"); a.href=url; a.download=r.name; a.click(); }
+  if(!w){ const a=document.createElement("a"); a.href=url; a.download=teilName(r); a.click(); }
   setTimeout(()=>URL.revokeObjectURL(url), 60000);
 }
 
@@ -2339,7 +2354,7 @@ function showGroup(cat){
   listeInTeilen(ul, items, r=>{
     const thumb = r.thumb ? `<img class="thumbimg" src="${r.thumb}" alt="" data-hash="${r.hash}" title="${sw("thumbTitle")}">` : "";
     return `<li class="card" data-hash="${r.hash}">
-      <div class="h">${thumb}<div><div class="fname">${catIcon(r.category)} ${escapeHtml(r.name)}</div>
+      <div class="h">${thumb}<div><div class="fname">${catIcon(r.category)} ${escapeHtml(anzeigeName(r))}</div>${dateiNameHtml(r)}
       <div class="path">${escapeHtml(r.path)}</div></div></div>
       ${r.summary?`<div class="why">${escapeHtml(r.summary)}</div>`:""}
       <div class="cardbtns"><button class="openBtn" data-hash="${r.hash}">↗ ${sw("open")}</button>${r.origin?"":`<button class="delBtn" data-hash="${r.hash}" title="Wegwerfen" style="border-color:#5b2731;color:var(--bad)">🗑</button>`}</div></li>`;
@@ -2373,8 +2388,8 @@ function renderDupes(){
         </span></label>`;
     }).join("");
     return `<div class="card">
-      <div class="h"><div class="fname">${catIcon(r.category)} ${escapeHtml(r.name)}
-        <span style="color:var(--mut);font-weight:400;font-size:.82rem">· ${locs.length}× vorhanden</span></div></div>
+      <div class="h"><div class="fname">${catIcon(r.category)} ${escapeHtml(anzeigeName(r))}
+        <span style="color:var(--mut);font-weight:400;font-size:.82rem">· ${locs.length}× vorhanden</span>${dateiNameHtml(r)}</div></div>
       ${rows}</div>`;
   }).join("");
 }
@@ -2587,7 +2602,7 @@ async function captionBackfill(){
       try{
         const f = await resolveFile(r);
         if(!f){ continue; } // Original gerade nicht greifbar -> nächster Lauf
-        pbCaptionStatus("beschreibe „"+r.name+"“ …");
+        pbCaptionStatus("beschreibe „"+anzeigeName(r)+"“ …");
         const small = await shrinkImage(f); // kleine Arbeitskopie -> weniger Speicher (Tablet)
         const bc = await Promise.race([
           bestCaption(small),
@@ -2687,7 +2702,7 @@ function sortHits(hits){
   const s=FILTER.sort;
   if(s==="rel") return hits;
   const by={ "new":(a,b)=>b.r.date-a.r.date, "old":(a,b)=>a.r.date-b.r.date,
-    "size":(a,b)=>(b.r.size||0)-(a.r.size||0), "name":(a,b)=>(a.r.name||"").localeCompare(b.r.name||"") };
+    "size":(a,b)=>(b.r.size||0)-(a.r.size||0), "name":(a,b)=>anzeigeName(a.r).localeCompare(anzeigeName(b.r)) };
   return hits.slice().sort(by[s]||(()=>0));
 }
 function populateFilterSelects(){
@@ -2784,7 +2799,7 @@ async function openLightbox(hash){
   try{ const f = await resolveFile(r); if(f){ src = URL.createObjectURL(f); img.dataset.revoke="1"; quelle="Original"; } }catch{}
   if(!src) return;
   img.src = src;
-  cap.textContent = r.name + " · " + quelle;
+  cap.textContent = anzeigeName(r) + (dateiName(r) ? " · "+dateiName(r) : "") + " · " + quelle;
   $("#lightboxOpen").style.display = quelle==="Original" ? "" : "none";
   $("#lightboxOpen").onclick = ()=>openFile(hash);
   $("#lightboxRedesc").style.display = quelle==="Original" ? "" : "none"; // braucht das lesbare Original
@@ -2879,7 +2894,7 @@ function openKiModal(hash){
   const r=CATALOG.find(x=>x.hash===hash); if(!r) return;
   const noKey = !AI.key;
   openModal(`<span class="close" data-close>×</span>
-    <h3>🔗 KI zu „${escapeHtml(r.name)}“</h3>
+    <h3>🔗 KI zu „${escapeHtml(anzeigeName(r))}“</h3>${dateiNameHtml(r)}
     <p style="color:var(--mut);font-size:.84rem;margin:.2em 0 .6em">Nutzt <b>Mistral (EU)</b> mit deinem Schlüssel. Der Datei-Text geht nur bei Klick an die EU-KI. Namen, Anschriften und Nummern werden vorher verdeckt und in der Antwort wieder eingesetzt; Firmen bleiben lesbar.${noKey?' <b style="color:var(--warn)">Noch kein Schlüssel — trage ihn in den Einstellungen ein.</b>':''}</p>
     <textarea id="kiQ" placeholder="Optional: konkrete Frage an die Datei (leer = Zusammenfassung)"></textarea>
     <div class="btnrow" style="justify-content:flex-start;margin-top:10px">
@@ -2893,9 +2908,9 @@ function openKiModal(hash){
       const t=await getTextForKI(r);
       // Reinigung vor der KI (Klaus 2026-10-14): versteckter Text bleibt draußen, eine Anweisung
       // an eine KI im Text hält EINMAL an (Prüfliste pruefer-mail.js, byte-1:1).
-      if(t.liste.length && !(await KiReinigung.halt("versteckt", r.name, t.liste))){ out.textContent="Abgebrochen — nichts ging an die KI."; return; }
+      if(t.liste.length && !(await KiReinigung.halt("versteckt", anzeigeName(r), t.liste))){ out.textContent="Abgebrochen — nichts ging an die KI."; return; }
       const funde=kiTextPruefen(t.text);
-      if(funde.length && !(await KiReinigung.halt("anweisung", r.name, funde))){ out.textContent="Abgebrochen — nichts ging an die KI."; return; }
+      if(funde.length && !(await KiReinigung.halt("anweisung", anzeigeName(r), funde))){ out.textContent="Abgebrochen — nichts ging an die KI."; return; }
       const q=mode==="ask"?$("#kiQ").value.trim():"";
       // Datenschutz (22.12.2026): Frage und Datei-Text gehen nur verdeckt hinaus, mit gemeinsamer Zuordnung; ohne Maske geht nichts.
       const m=window.PBClaude&&PBClaude.verdecken?await PBClaude.verdecken([q,t.text]):{leck:"Der Baustein zum Unkenntlichmachen ist nicht geladen."};
@@ -3007,7 +3022,7 @@ async function startReorg(){
   const prog=$("#prog"), fill=$("#barFill"), cur=$("#progCur"), cnt=$("#progCount");
   prog.classList.add("on"); let done=0, copied=0, missed=0; const manifest=[]; const total=copyable.length;
   for(const r of copyable){
-    cur.textContent="Kopiere: "+r.name;
+    cur.textContent="Kopiere: "+anzeigeName(r);
     try{
       const file=await resolveFile(r);
       if(!file){ missed++; }
@@ -3755,12 +3770,12 @@ boot();
       ? '<button id="pbDelBoth" style="display:block;width:100%;text-align:left;margin:8px 0;padding:12px 14px;border-radius:12px;border:1px solid #5b2731;background:var(--card);color:var(--bad);cursor:pointer"><b>🗑 '+esc(tx("chBoth"))+'</b><br><span style="color:var(--mut);font-size:.82rem">'+esc(tx("chBothHint"))+'</span></button>'
       : '<div class="hint" style="margin:8px 0">'+esc(tx("chOrigHint"))+'</div>';
     var html = '<h3 style="margin:.1em 0 .5em">'+esc(tx("chTitle"))+'</h3>'
-      + '<p style="color:var(--mut);margin:.2em 0 1em">'+esc(tx("chMsg").replace("%s", r.name))+'</p>'
+      + '<p style="color:var(--mut);margin:.2em 0 1em">'+esc(tx("chMsg").replace("%s", anzeigeName(r)))+'</p>'
       + '<button id="pbDelOnly" style="display:block;width:100%;text-align:left;margin:8px 0;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer"><b>📇 '+esc(tx("chOnly"))+'</b><br><span style="color:var(--mut);font-size:.82rem">'+esc(tx("chOnlyHint"))+'</span></button>'
       + both
       + '<button id="pbDelCancel" style="display:block;width:100%;margin:12px 0 0;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--mut);cursor:pointer">'+esc(tx("chCancel"))+'</button>';
     if(typeof window.openModal!=="function"){ // Rückfall ohne Modal
-      if(window.confirm(tx("chMsg").replace("%s", r.name)+"\n\n"+tx("chOnly"))){ removeCatalogEntry(hash); pbToast(tx("entryGone")); }
+      if(window.confirm(tx("chMsg").replace("%s", anzeigeName(r))+"\n\n"+tx("chOnly"))){ removeCatalogEntry(hash); pbToast(tx("entryGone")); }
       return;
     }
     window.openModal(html);

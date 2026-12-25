@@ -32,20 +32,20 @@ async function seite({ native = true, dateien, langsam = 0 }) {
   page.on('pageerror', (e) => Z.fehler.push(e.message));
   await page.route('**/*', (r) => (/^(blob|data):/.test(r.request().url()) || r.request().url().startsWith(url) ? r.continue() : r.abort()));
   const saved = new Map(); Z.liste = new Map();
-  Z.legen = (paare) => paare.forEach(([name, bytes]) => { const i = 'e' + (Z.zaehler = (Z.zaehler || 0) + 1), sha = digest(bytes); Z.liste.set(i, { entryId: i, bytes, vertrag: { vertrag: 'familienakte-uebergabe/1', id: 'fa-' + i, quelle: 'familienakte', ziel: 'private-brain', dokumentId: 'akte-' + i, name, mime: name.endsWith('.eml') ? 'message/rfc822' : 'text/plain', groesse: bytes.length, sha256: sha } }); });
+  Z.legen = (paare) => paare.forEach(([name, bytes, mehr = {}]) => { const i = 'e' + (Z.zaehler = (Z.zaehler || 0) + 1), sha = digest(bytes); Z.liste.set(i, { entryId: i, bytes, vertrag: { vertrag: 'familienakte-uebergabe/1', id: 'fa-' + i, quelle: 'familienakte', ziel: 'private-brain', dokumentId: 'akte-' + i, name, mime: name.endsWith('.eml') ? 'message/rfc822' : name.endsWith('.pdf') ? 'application/pdf' : name.endsWith('.json') ? 'application/json' : 'text/plain', ...mehr, groesse: bytes.length, sha256: sha } }); });
   Z.legen(dateien);
   await page.exposeFunction('proFixture', async (method, a = {}) => {
     if (method === 'state') return { configured: true, unlocked: true, location: 'sdcard', datentraeger: TRAEGER, folder: 'Private Brain', pfad: 'Family_Projekt_de/Private Brain', reachable: true };
-    if (method === 'tresorZustand') return { uebergaben: true, gewaehlt: true, offen: true, erreichbar: true, vorhanden: true, fachDa: true, kennung: 'eigener-tresor', ordner: 'Family_Projekt_de', ort: EIGEN, eingezogen: false };
+    if (method === 'tresorZustand') return { uebergaben: true, gewaehlt: true, offen: true, erreichbar: true, vorhanden: true, fachDa: true, offen: !Z.gesperrt, kennung: 'eigener-tresor', ordner: 'Family_Projekt_de', ort: EIGEN, eingezogen: false };
     if (method === 'volumes') return { items: [{ id: 'primary', label: 'Interner Speicher', removable: false, primary: true }, { id: 'AAAA-1111', label: TRAEGER, removable: true, primary: false }] };
     if (method === 'bildschirmWach') { Z.wach.push(a.an); return { an: a.an }; }
     if (method === 'attachments') return { items: [] }; if (method === 'catalogInfo') return { exists: false }; if (method.startsWith('catalog')) return method === 'catalogBegin' ? { ticket: 't' } : {};
     if (method === 'tresorEinmal') { if (a.aktion === 'schliessen') { Z.offen = false; return {}; } Z.offen = true; return { ort: ANDERER, kennung: 'anderer-tresor', anzahl: Z.liste.size }; }
     if (method === 'tresorUebergabe') {
-      if (a.vaultId === 'eigener-tresor') return { items: [] };
+      if (a.vaultId === 'eigener-tresor' && !Z.eigen) return { items: [] };
       if (a.aktion === 'eingang') return { items: [...Z.liste.values()].map(({ bytes, ...x }) => x) };
       const b = Z.liste.get(a.entryId), m = b.vertrag;
-      if (a.aktion === 'lesen') { if (langsam) await new Promise((r) => setTimeout(r, langsam)); saved.set(m.sha256, { meta: { hash: m.sha256, size: m.groesse, name: m.name, type: m.mime }, bytes: b.bytes }); return { entryId: b.entryId, originalHash: m.sha256, vertrag: m }; }
+      if (a.aktion === 'lesen') { (Z.holtLesen = Z.holtLesen || []).push(m.name); if (langsam) await new Promise((r) => setTimeout(r, langsam)); saved.set(m.sha256, { meta: { hash: m.sha256, size: m.groesse, name: m.name, type: m.mime }, bytes: b.bytes }); return { entryId: b.entryId, originalHash: m.sha256, vertrag: m }; }
       if (a.aktion === 'quittieren') { Z.liste.delete(a.entryId); Z.quittiert.push(a.entryId); return { stand: 'im-eingang' }; }
     }
     return {};
@@ -69,9 +69,10 @@ async function seite({ native = true, dateien, langsam = 0 }) {
   Z.karte = () => page.evaluate(() => { const k = document.querySelector('#pbHolenFertig'); return k && k.offsetParent ? k.querySelector('p').textContent : ''; });
   await Z.auf(); return { page, Z, ctx };
 }
+const teil = (x) => !process.env.TEIL || process.env.TEIL.includes(x);   // nur für die Gegenprobe
 try {
   /* ---------- A: Android ---------- */
-  {
+  if (teil('A')) {
     const gleich = Buffer.from('Erfundener Brief, zweimal abgelegt'), dateien = [...Array.from({ length: 8 }, (_, i) => [`Brief.txt`, Buffer.from(ANFANG + 'Nummer ' + i)]), ['Kopie-A.txt', gleich], ['Kopie-B.txt', gleich]];
     const { page, Z, ctx } = await seite({ dateien, langsam: 700 });
     ok('A: vor dem Holen ist nichts wach und kein Dienst gestartet', !Z.wach.includes(true) && !Z.dienst.some(([w]) => w === 'beginnen'), { w: Z.wach, d: Z.dienst });
@@ -104,7 +105,7 @@ try {
     ok('A: keine Seitenfehler', !Z.fehler.length, Z.fehler); await ctx.close();
   }
   /* ---------- D: erst ablegen, dann lesen ---------- */
-  {
+  if (teil('D')) {
     const pdf = (i) => Buffer.from(`%PDF-1.4\n% erfunden ${i}\n1 0 obj\n<</Type/Catalog/Pages 2 0 R>>\nendobj\n2 0 obj\n<</Type/Pages/Kids[3 0 R 3 0 R]/Count 2>>\nendobj\n3 0 obj\n<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>\nendobj\ntrailer<</Root 1 0 R>>\n%%EOF\n`);
     const { page, Z, ctx } = await seite({ dateien: Array.from({ length: 6 }, (_, i) => [`Scan-${i}.pdf`, pdf(i)]), langsam: 150 });
     const vorlesen = () => page.evaluate(() => { window.gelesen = []; window.hoehen = new Set(); window.stapel = 0; window.nebenSah = new Set();
@@ -122,7 +123,7 @@ try {
     await page.locator('.pb-activity-stop').click(); await page.waitForFunction(() => !PBNachlesen.laeuft() && !document.querySelector('#pb-activity.pb-activity-fest:not([hidden])')); await page.waitForTimeout(600);
     const h = await page.evaluate(() => ({ n: gelesen.length, offen: PBNachlesen.offen() })), kh = await Z.karte();
     ok('D: „Lesen anhalten“ hält nach dem laufenden Brief an und bietet „Weiter lesen“', beim.stop === 'Lesen anhalten' && h.offen > 0 && h.offen < 6 && kh.includes(`Noch nicht gelesen: ${h.offen}.`) && await page.locator('[data-holen=weiter]').isVisible(), { h, kh });
-    await Z.auf(); await vorlesen(); await page.waitForFunction(() => !PBNachlesen.offen() && !PBNachlesen.laeuft(), null, { timeout: 15000 }); await page.waitForTimeout(300);
+    await Z.auf(); await vorlesen(); await page.waitForFunction(() => !PBNachlesen.offen() && !PBNachlesen.laeuft(), null, { timeout: 15000 }).catch(() => {}); await page.waitForTimeout(300);
     const d2 = await page.evaluate(() => ({ n: gelesen.length, texte: CATALOG.filter((r) => /Kennwort\d/.test(r.snippet)).length, richtig: CATALOG.filter((r) => r.snippet).every((r) => r.snippet.includes(r.name)), geprueft: CATALOG.filter((r) => r.pruefung).length, treffer: search('Kennwort3', null)[0]?.r.name, gespeichert: 0 }));
     d2.gespeichert = await page.evaluate(async () => (await idbGetAll('catalog')).filter((r) => /Kennwort/.test(r.snippet) && !r.nachlesen).length);
     ok('D: nach einem Neustart geht es von selbst weiter, nur mit dem Rest', d2.n === h.offen, { d2, h });
@@ -149,13 +150,72 @@ try {
     ok('D: keine Seitenfehler', !Z.fehler.length, Z.fehler); await ctx.close();
   }
   /* ---------- B: ohne Android-Brücke (Windows, Browser): Wake Lock der Seite ---------- */
-  {
+  if (teil('B')) {
     const { page, Z, ctx } = await seite({ native: false, dateien: [['a.txt', Buffer.from('a eins')], ['b.txt', Buffer.from('b zwei')]], langsam: 200 });
     await Z.holen(); await Z.fertig(); await page.waitForTimeout(200); const s = await page.evaluate(() => sperren);
     ok('B: ohne Brücke hält die Seite den Bildschirm wach und gibt ihn danach frei', s.join() === 'an:screen,aus', s); ok('B: keine Seitenfehler', !Z.fehler.length, Z.fehler); await ctx.close();
   }
+  /* ---------- E: Titel für schon übernommene Briefe (Klaus' Lage am 25.12.2026: 175 von 557 mit 1.0.80 geholt, dann das Update) ---------- */
+  if (teil('E')) {
+    const ARTEN = ['Rechnung', 'Mahnung', 'Vertrag'], WER = ['Stadtwerke Beispielstadt', 'Beispielkasse', 'Musterversicherung'], N13 = 13, BEZUG = 'organizer-brief13';
+    const brief = (i) => { const bytes = Buffer.from(`%PDF-1.4\n% erfundener Brief ${i}\n%%EOF\n`); return { i, name: `Brief ${i} von ${N13}.pdf`, bytes, sha: digest(bytes), art: ARTEN[i % 3], wer: WER[i % 3], datum: `2026-11-${String(i).padStart(2, '0')}`, text: `${WER[i % 3]}\nErfundener Text Nummer ${i}, Kennwort${i}x.` }; };
+    const alle = Array.from({ length: N13 }, (_, k) => brief(k + 1)), titel = (b) => `${b.art} · ${b.wer} · ${b.datum.slice(8)}.11.2026`;
+    const index = Buffer.from(JSON.stringify({ format: 'datei-organizer-index', fassung: 1, app: 'Familienakte', dateien: alle.map((b) => ({ name: b.name, sha256: b.sha, schriftstueck: b.art, absender: b.wer, datum: b.datum, kategorie: 'Wohnen', text: b.text })) }));
+    /** Stand, wie ihn 1.0.80 hinterlässt: Einträge ohne Titel, Quittungen; halb = Eintrag da, Quittung noch offen, Brief noch im Fach. */
+    const stand80 = (page, geholt, tresor, halb = []) => page.evaluate(async ({ geholt, tresor, halb, BEZUG }) => {
+      for (const b of geholt) { const toks = tokens(b.name + ' ' + b.text); const r = { hash: b.sha, name: b.name, path: b.name, type: 'application/pdf', ext: 'pdf', date: 1, size: 9, snippet: b.text, ende: '', via: 'Bild', summary: 'x', vector: buildVector(toks), tf: termFreq(toks), nameTokens: tokens(b.name), category: 'Dokumente', dupes: [], tags: [], dirId: null, pruefung: { zeit: 1, funde: [], angaben: [], hinweise: [] } }; await idbPut('catalog', r); }
+      const zeilen = []; for (const b of geholt) { const v = { vertrag: 'familienakte-uebergabe/1', id: b.id, quelle: 'familienakte', ziel: 'private-brain', dokumentId: 'akte-' + b.id.slice(3), name: b.name, mime: 'application/pdf', groesse: b.groesse, sha256: b.sha, bezug: BEZUG }; zeilen.push({ id: 'eingang-' + await sha256(new TextEncoder().encode(JSON.stringify([tresor, 'familienakte', b.id]))), kind: 'eingang', vaultId: tresor, vertrag: v, stand: halb.includes(b.i) ? 'offen' : 'gespeichert', date: 1, ...(halb.includes(b.i) ? {} : { hashes: [b.sha] }) }); }
+      await PBProVerbund.restore(zeilen); }, { geholt: geholt.map(({ bytes, ...b }) => ({ ...b, id: 'fa-' + (b.id || 'e' + b.i), groesse: bytes.length })), tresor, halb, BEZUG });
+    const lies = (page) => page.evaluate(() => CATALOG.map((r) => ({ name: r.name, hash: r.hash, titel: r.titel || '', text: r.snippet, aus: r.titelAus || '' })));
+    const heisst = (l, b) => l.find((r) => r.hash === b.sha)?.titel;
+    const ordnung = (page) => page.waitForFunction(() => !PBNachlesen.offen() && !PBNachlesen.laeuft() && !window.PBSammelt, null, { timeout: 15000 }).catch(() => {});
+
+    // 1. Mitten im Holen kam das Update: 5 von 13 da, einer davon halb, einer von Hand benannt, einer von Hand geleert
+    {
+      const { page, Z, ctx } = await seite({ dateien: alle.map((b) => [b.name, b.bytes, { bezug: BEZUG }]).concat([['organizer-index.json', index, { bezug: BEZUG }]]) });
+      await stand80(page, alle.slice(0, 5), 'anderer-tresor', [3]); for (const i of [1, 2, 4, 5]) Z.liste.delete('e' + i);   // abgehakt; Brief 3 liegt noch im Fach
+      await Z.auf(); await page.evaluate(async (h) => { const r = CATALOG.find((x) => x.hash === h[0]); r.titel = 'Von mir benannt'; await idbPut('catalog', r); const g = CATALOG.find((x) => x.hash === h[1]); g.titelVonHand = true; await idbPut('catalog', g); }, [alle[1].sha, alle[3].sha]);
+      Z.holtLesen = []; await page.evaluate(() => { window.gelesen = []; const alt = window.readContent; window.readContent = async (f, b, k) => { gelesen.push(f.name); return alt(f, b, k); }; });
+      await Z.holen(); await Z.fertig(); await ordnung(page); const l = await lies(page);
+      ok('E: nach dem Update wird nur der Rest geholt, jeder Brief genau einmal', l.length === N13 && new Set(l.map((r) => r.hash)).size === N13 && Z.liste.size === 0 && Z.holtLesen.filter((x) => /^Brief/.test(x)).length === 9 && !/Brief [1245] von/.test(Z.holtLesen.join()), { n: l.length, rest: Z.liste.size, geholt: Z.holtLesen });
+      ok('E: alle tragen den Titel aus dem Index, frisch geholte, schon übernommene und der halb übernommene', alle.filter((b) => ![2, 4].includes(b.i)).every((b) => heisst(l, b) === titel(b)), l.map((r) => [r.name, r.titel]));
+      ok('E: von Hand Benanntes und von Hand Geleertes bleibt', heisst(l, alle[1]) === 'Von mir benannt' && heisst(l, alle[3]) === '', [heisst(l, alle[1]), heisst(l, alle[3])]);
+      ok('E: mitgelieferter Text wird genommen, nichts noch einmal gelesen', alle.every((b) => l.find((r) => r.hash === b.sha).text === b.text) && !(await page.evaluate(() => gelesen.length)), await page.evaluate(() => gelesen));
+      const fest = await page.evaluate(async () => (await idbGetAll('catalog')).filter((r) => r.titel).length); ok('E: die Titel sind gespeichert', fest === 12, fest);
+      // Der alte Name steht nirgends mehr groß da: Handy und Tablet, Liste, Suche, Vorschlag, Kategorien
+      const gross = () => page.evaluate(() => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), aus = []; for (let k; (k = w.nextNode());) { const p = k.parentElement; if (/Brief \d+ von 13/.test(k.data) && p.getClientRects().length && !p.closest('.dateiname,.at-unter,.path,.pb-result-path,script,style')) aus.push(p.className + ': ' + k.data.slice(0, 60)); } return aus; });
+      const funde = []; await page.evaluate(async (h) => { const r = CATALOG.find((x) => x.hash === h); delete r.titelVonHand; r.titel = 'Vertrag · Nachgetragen'; await idbPut('catalog', r); }, alle[3].sha);
+      for (const [breite, hoehe, wo] of [[360, 800, 'handy'], [1000, 1280, 'tablet']]) { await page.setViewportSize({ width: breite, height: hoehe });
+        for (const [was, tun] of [['dateien', () => { PBWorkspace.navigate('explorer'); }], ['suche', () => { PBWorkspace.navigate('search'); document.querySelector('#q').value = 'Kennwort7x'; return renderResults('Kennwort7x'); }], ['suche-alle', () => { document.querySelector('#q').value = 'Erfundener'; return renderResults('Erfundener'); }], ['kategorien', () => { document.querySelector('#q').value = ''; showGroup('Wohnen'); }]]) {
+          await page.evaluate(tun); await page.waitForTimeout(500); const g = await gross(), quer = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1 || [...document.querySelectorAll('.topic-file button,.at-row button,#results .card button')].some((b) => b.getClientRects().length && (b.getBoundingClientRect().right > innerWidth + 1 || b.scrollWidth > b.clientWidth + 1))); if (g.length || quer) funde.push([wo, was, quer, g.slice(0, 3)]);
+          if (process.env.BILDER && ['dateien', 'suche-alle'].includes(was)) await page.screenshot({ path: `${process.env.BILDER}/namen-${wo}-${was}.png` }); } }
+      ok('E: „Brief n von 13.pdf“ steht in keiner Liste, Suche, Gruppe und keinem Vorschlag mehr als Name, bei 360 px und am Tablet', !funde.length, funde);
+      const sah = await page.evaluate(() => document.body.textContent.includes('Brief 7 von 13.pdf')); ok('E: der Dateiname ist klein weiter zu sehen und wird gefunden', sah && await page.evaluate(() => search('Brief 7', null).some((h) => h.r.name === 'Brief 7 von 13.pdf')));
+      ok('E: keine Seitenfehler', !Z.fehler.length, Z.fehler); await ctx.close();
+    }
+    // 2. Alles schon übernommen, der Index liegt im eigenen Tresor: beim Öffnen von selbst; gesperrt = später noch einmal
+    {
+      const { page, Z, ctx } = await seite({ dateien: [] }); Z.gesperrt = true; Z.eigen = true; await stand80(page, alle.map((b) => ({ ...b, id: 'alt' + b.i })), 'eigener-tresor'); Z.legen([['organizer-index.json', index, { bezug: BEZUG }]]);
+      await Z.auf(); await page.waitForTimeout(3500); const zu = await lies(page), noch = Z.liste.size; Z.gesperrt = false;
+      ok('E: ist der Tresor gesperrt, bleibt der Index liegen und nichts gilt als erledigt', noch === 1 && zu.every((r) => !r.titel || r.aus === 'text'), { noch, zu: zu.slice(0, 2) });
+      await Z.auf(); await page.waitForFunction(() => CATALOG.every((r) => r.titel && !r.titelAus), null, { timeout: 12000 }).catch(() => {}); await page.waitForTimeout(800); const l = await lies(page);
+      ok('E: sobald er offen ist, werden schon übernommene Briefe beim Öffnen benannt, ohne neues Holen', alle.every((b) => heisst(l, b) === titel(b)) && l.length === N13 && !(Z.holtLesen || []).some((x) => /^Brief/.test(x)) && Z.liste.size === 0, { h: Z.holtLesen, rest: Z.liste.size, l: l.map((r) => r.titel) });
+      ok('E: keine Seitenfehler (eigener Tresor)', !Z.fehler.length, Z.fehler); await ctx.close();
+    }
+    // 3. Kein Index: ehrlicher Ersatz aus dem gelesenen Text, sonst der Dateiname
+    {
+      const { page, Z, ctx } = await seite({ dateien: [] }), klar = { ...alle[0], text: 'Stadtwerke Beispielstadt GmbH\nMusterweg 1, 24103 Kiel\nRechnung\nRechnungsnummer 4711\nRechnungsdatum 03.11.2026\nSehr geehrte Damen und Herren, wir berechnen 54,20 Euro. Bitte zahlen Sie bis 30.11.2026.\nMit freundlichen Grüßen\nStadtwerke Beispielstadt GmbH' }, unklar = { ...alle[1], text: 'x y z' };
+      await stand80(page, [klar, unklar], 'anderer-tresor'); await page.evaluate(async (t) => { const r = { hash: 'e'.repeat(64), name: 'Eigene-Datei.pdf', path: 'Eigene-Datei.pdf', ext: 'pdf', type: 'application/pdf', snippet: t, summary: '', tf: {}, vector: [], nameTokens: [], dupes: [], tags: [], date: 1, size: 1, category: 'x' }; await idbPut('catalog', r); }, klar.text);
+      await Z.auf(); await page.waitForFunction(() => CATALOG.some((r) => r.titelAus), null, { timeout: 10000 }).catch(() => {}); await page.waitForTimeout(500); const l = await lies(page);
+      const a = l.find((r) => r.hash === klar.sha), b = l.find((r) => r.hash === unklar.sha), c = l.find((r) => r.name === 'Eigene-Datei.pdf');
+      ok('E: ohne Angaben kommt der Titel aus dem gelesenen Text, wenn Art und Absender dort stehen', /^Rechnung · Stadtwerke Beispielstadt/.test(a.titel) && a.aus === 'text', a);
+      ok('E: steht dort nichts Klares, bleibt der Dateiname; eigene Dateien werden nie umbenannt', b.titel === '' && c.titel === '' && await page.evaluate(async () => { const K = await import('./assets/organizer-eingang.js'); return K.ersatzTitel({ name: 'a.pdf', kern: { art: 'Rechnung', datum: '2026-11-03' } }) === '' && K.ersatzTitel({ name: 'a.pdf', kern: { absender: 'X' } }) === ''; }), { b, c });
+      ok('E: spätere Angaben des Absenders gelten vor dem Ersatz', await page.evaluate(async () => { const K = await import('./assets/organizer-eingang.js'), r = { name: 'a.pdf', titel: 'Rechnung · X', titelAus: 'text' }; K.anwenden(r, { titel: 'Mahnung · Y · 01.11.2026', organizer: {} }, true); return r.titel === 'Mahnung · Y · 01.11.2026' && !r.titelAus; }));
+      ok('E: keine Seitenfehler (ohne Index)', !Z.fehler.length, Z.fehler); await ctx.close();
+    }
+  }
   /* ---------- C: .eml ---------- */
-  {
+  if (teil('C')) {
     const { page, Z, ctx } = await seite({ dateien: mails });
     const eintraege = () => page.evaluate(() => CATALOG.filter((r) => r.mail).map((r) => ({ hash: r.hash, name: r.localSource?.name })));
     await Z.holen(); await Z.fertig(); const c1 = await eintraege();

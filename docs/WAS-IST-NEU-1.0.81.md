@@ -9,10 +9,16 @@ Text für Veröffentlichung, Marktplatz und Pull Request.
 - Eine feste Zeile zählt rückwärts und schätzt die Restzeit: „Noch 498 von 557 · etwa 12 min“. Sie springt nicht mehr, und der Knopf daneben sagt, was er anhält.
 - Am Ende bleibt stehen, wie viele geholt wurden, ob etwas offen ist und was aus diesem Tresor insgesamt da ist. Die Meldung verschwindet erst, wenn du sie schließt.
 
+**Briefe heißen überall, wie sie heißen sollen**
+- „Rechnung · Stadtwerke · 03.11.2026“ steht jetzt in der Dateiliste, der Suche, den Vorschlägen, bei Doppelten, im Papierkorb und in allen Fenstern. Der Dateiname steht klein darunter und lässt sich weiter suchen.
+- Briefe, die schon da sind, bekommen ihren Namen nachträglich. Was du selbst benannt hast, bleibt.
+- Fehlen die Angaben, nimmt die App Art und Absender aus dem gelesenen Text. Stehen sie dort nicht klar, bleibt der Dateiname.
+- Beim Teilen schlägt die App den lesbaren Namen vor.
+
 **Datenträger mit ihrem Namen**
 - Dort steht jetzt der Name, den Android anzeigt, zum Beispiel „Extreme SSD“. Eine angesteckte SSD hieß vorher „SD-Karte“.
 
 **Behoben**
-- Briefe aus der Familienakte und der Privaten Akte gingen noch einmal durch „Stapel prüfen“, obwohl sie schon getrennt waren.
-- Hatte Android die App mitten in der Texterkennung beendet, kamen alle weiteren eingescannten Briefe ohne Text an.
+- Briefe aus der Familienakte und der Privaten Akte gingen noch einmal durch „Stapel prüfen“, obwohl sie schon getrennt waren. Stapel, die deshalb noch warten, bietet die App zum Entfernen an; Briefe und Originale bleiben.
+- Hatte Android die App mitten in der Texterkennung beendet, kamen alle weiteren eingescannten Briefe ohne Text an. Solche Briefe aus dem Pro-Tresor liest sie jetzt einmal von selbst nach.
 - Verschiedene Mail-Dateien (.eml) mit gleichem Absender, Betreff, Datum und Textanfang ergaben nur einen Eintrag. Jetzt bekommt jede ihren eigenen. Dieselbe Mail kommt trotzdem nicht doppelt.

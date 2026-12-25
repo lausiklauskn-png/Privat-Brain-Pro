@@ -15,7 +15,7 @@
   const ALT = 'pb_nachlesen_alt_v1';
   async function altesVormerken() {
     if (localStorage.getItem(ALT)) return;
-    const ausTresor = new Set((await idbGetAll('proUebergaben')).filter(r => r.kind === 'eingang' && r.stand === 'gespeichert').flatMap(r => r.hashes || []));
+    const ausTresor = await ausDemTresor();
     for (const r of CATALOG) if (!r.mail && !r.nachlesen && ausTresor.has(r.hash) && (r.ext === 'pdf' || r.type === 'application/pdf' || IMG_EXT.has(r.ext) || /^image\//.test(r.type || '')) && (ohneText(r) || unterbrochen(r))) {
       r.nachlesen = 1; await idbFelder(r.hash, { nachlesen: 1 });
     }
@@ -46,6 +46,16 @@
     }
     delete rec.nachlesen; await idbPutDa(rec);
   }
+  /** Briefe aus dem Pro-Tresor ohne Titel bekommen „Art · Absender · Datum“ aus ihrem gelesenen Text (organizer-eingang.js, ersatzTitel).
+   *  Kommen die Angaben des Absenders später doch, gelten die. Eigene Dateien behalten ihren Namen. */
+  async function benennen() {
+    const ohne = CATALOG.filter(r => !r.mail && !r.titel && !r.titelVonHand && !r.organizer && !r.nachlesen && r.kern?.art && r.kern?.absender); if (!ohne.length) return 0;
+    const OE = await import(new URL('assets/organizer-eingang.js', document.baseURI).href), ausTresor = await ausDemTresor(); let n = 0;
+    for (const r of ohne) if (ausTresor.has(r.hash)) { const t = OE.ersatzTitel(r); if (t) { r.titel = t; r.titelAus = 'text'; await idbFelder(r.hash, { titel: t, titelAus: 'text' }); n++; } }
+    if (n) { refreshAll(); window.PBWorkspace?.refresh?.(); } return n;
+  }
+  const ausDemTresor = async () => new Set((await idbGetAll('proUebergaben')).filter(r => r.kind === 'eingang' && r.stand === 'gespeichert').flatMap(r => r.hashes || []));
+  window.addEventListener('pb-kern-geordnet', () => void benennen().catch(() => {}));
   const ordnen = () => { rebuildIndex(); refreshAll(); window.PBWorkspace?.refresh?.(); void window.PBSortierkern?.nachordnen?.(); void embedBackfill(); };
 
   async function lauf() {
@@ -74,7 +84,7 @@
   function lesen() { if (!laeuft) { halt = false; melden(); laeuft = lauf().finally(() => { laeuft = null; melden(); }); } return laeuft; }
   function anhalten() { halt = true; melden(); }
 
-  window.PBNachlesen = Object.freeze({ lesen, anhalten, offen: () => offen().length, laeuft: () => !!laeuft && !halt });
-  const start = async () => { if (typeof db !== 'undefined' && db && window.PBOriginals && CATALOG.length) { await altesVormerken().catch(() => {}); if (offen().length) void lesen(); } else if (++n < 40) setTimeout(start, 500); };
+  window.PBNachlesen = Object.freeze({ lesen, benennen, anhalten, offen: () => offen().length, laeuft: () => !!laeuft && !halt });
+  const start = async () => { if (typeof db !== 'undefined' && db && window.PBOriginals && CATALOG.length) { await altesVormerken().catch(() => {}); void benennen().catch(() => {}); if (offen().length) void lesen(); } else if (++n < 40) setTimeout(start, 500); };
   let n = 0; setTimeout(start, 2500);
 })();

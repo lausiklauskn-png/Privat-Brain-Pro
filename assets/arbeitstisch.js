@@ -107,7 +107,7 @@
   }
   const datumVon = (r) => { const d = r.dokDatum || r.date; const x = d ? new Date(d) : null; return x && !isNaN(x) ? x.toLocaleDateString(document.documentElement.lang || 'de') : ''; };
   const bereichVon = (r) => r.bereich || r.kern?.bereich || r.eigeneKategorie || (r.category && r.category !== 'E-Mail' ? r.category : '') || '';
-  const titelVon = (r, fallback) => r.titel || fallback || r.name || '';
+  const titelVon = (r, fallback) => r.titel || fallback || anzeigeName(r);
   const tidy = (s) => String(s || '').replace(/\s*<[^>]*>\s*/, ' ').replace(/"/g, '').trim();
 
   /** e: Eintrag des Explorers ({r, path, dirId}); opt: { kind, name, oeffnen, extra: [Knoten aus dem bisherigen Aufbau] }. */
@@ -159,12 +159,13 @@
     const ab = el('button', 'ghost', t('abbrechen')); ab.type = 'button'; ab.onclick = () => stift(row, r, knopf);
     reihe.append(ok, ab);
     const V = window.PBProVerbund, pdfBild = /\.(pdf|png|jpe?g|webp)$/i.test(r.name || '') || /^(application\/pdf|image\/)/.test(r.type || '');
-    if (V?.send && pdfBild && window.PBOriginals) { const w = el('button', 'ghost', t('wfpdf')); w.type = 'button'; w.dataset.atWfpdf = ''; w.onclick = async () => { try { const s = await PBOriginals.verifyStored(r.hash); await V.send(new File([s], r.name, { type: r.type || s.type }), r.hash, 'workflow-pdf-pro'); hinweis(t('wfpdfOk')); } catch (err) { hinweis(String(err?.message || err)); } }; reihe.append(w); }
+    if (V?.send && pdfBild && window.PBOriginals) { const w = el('button', 'ghost', t('wfpdf')); w.type = 'button'; w.dataset.atWfpdf = ''; w.onclick = async () => { try { const s = await PBOriginals.verifyStored(r.hash); await V.send(new File([s], teilName(r), { type: r.type || s.type }), r.hash, 'workflow-pdf-pro'); hinweis(t('wfpdfOk')); } catch (err) { hinweis(String(err?.message || err)); } }; reihe.append(w); }
     f.append(reihe, el('p', 'at-mehr-titel', t('mehr')));
     f.onsubmit = async (ev) => {
       ev.preventDefault();
       const v = Object.fromEntries(new FormData(f));
-      const titel = String(v.titel || '').trim(); r.titel = titel && titel !== r.name ? titel.slice(0, 160) : undefined; if (!r.titel) delete r.titel;
+      const titel = String(v.titel || '').trim(), vorher = r.titel || ''; r.titel = titel && titel !== r.name ? titel.slice(0, 160) : undefined; if (!r.titel) delete r.titel;
+      if ((r.titel || '') !== vorher) { r.titelVonHand = true; delete r.titelAus; } // auch geleert ist gewollt: nichts trägt ihn wieder ein
       const bereich = String(v.bereich || '').trim().slice(0, 60); if (bereich) r.bereich = bereich; else delete r.bereich; if (r.organizer && bereich) r.category = bereich; // Organizer-Bereich = Kategorie, am Stift änderbar (21.12.2026)
       if (v.datum && v.datum !== iso) r.dokDatum = Date.parse(v.datum + 'T12:00:00'); else if (!v.datum) delete r.dokDatum;
       const abs = String(v.absender || '').trim().slice(0, 160); if (abs && abs !== tidy(r.mail?.from)) r.absender = abs; else delete r.absender;
@@ -242,7 +243,7 @@
   async function inDieAkte(r, e, kind) {
     if (kind === 'mail' && r.mailRemote && window.PBArbeitstischMail?.fenster) return PBArbeitstischMail.fenster({ rec: r });
     let datei = null;
-    try { if (window.PBOriginals?.verifyStored) { const s = await PBOriginals.verifyStored(r.hash); datei = new File([s], r.name, { type: r.type || s.type || '' }); } } catch { datei = null; }
+    try { if (window.PBOriginals?.verifyStored) { const s = await PBOriginals.verifyStored(r.hash); datei = new File([s], teilName(r), { type: r.type || s.type || '' }); } } catch { datei = null; }
     try { if (!datei && typeof SESSION_FILES !== 'undefined' && SESSION_FILES.has(r.hash)) datei = SESSION_FILES.get(r.hash); } catch { /* weiter */ }
     if (!datei && r.dirId && typeof DIR_HANDLES !== 'undefined' && typeof getByPath === 'function') {
       try { let h = DIR_HANDLES.get(r.dirId); if (!h) { const d = await idbGet('dirs', r.dirId); h = d && d.handle; } if (h && (await h.requestPermission({ mode: 'read' })) === 'granted') datei = await getByPath(h, r.path); } catch { datei = null; }

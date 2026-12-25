@@ -291,13 +291,14 @@ async function render(){
   list.append(li);}panel.append(list);}
 }
 function choose(entry){
- const dialog=make('dialog');dialog.className='live-dialog';dialog.append(make('h2',t(16)),make('p',t(28)+entry.name));
+ const dialog=make('dialog');dialog.className='live-dialog';dialog.append(make('h2',t(16)),make('p',t(28)+(entry.titel||entry.name)));
  const label=make('label',t(17)),select=make('select');for(const id of ['familienakte','workflow-pdf-pro','bookledgerpro']){const option=make('option',names[id]);option.value=id;select.append(option);}label.append(select);dialog.append(label);
  const status=make('p');status.setAttribute('role','status');dialog.append(status);
  const go=make('button',t(18)),cancel=make('button',t(19));go.type=cancel.type='button';dialog.append(go,cancel);cancel.onclick=()=>dialog.close();
  let sending=false;dialog.addEventListener('cancel',event=>{if(sending)event.preventDefault();});
  go.onclick=async()=>{if(sending)return;const target=select.value;sending=true;go.disabled=select.disabled=cancel.disabled=true;try{let file=entry.file;if(!(file instanceof File)){const stored=await PBOriginals.verifyStored(file.pbOriginalHash,file.size);file=new File([stored],file.name,{type:file.type});}
   if(target==='familienakte'){const eml=await mailEml(entry.recordHash);if(eml)file=eml;}
+  if(entry.teilen&&!/\.eml$/i.test(file.name))file=new File([file],entry.teilen,{type:file.type});   // lesbarer Name, Inhalt unverändert
   await send(file,entry.recordHash,target);status.textContent=t(13);cancel.textContent=more(0);await render();}
  catch(error){status.textContent=t(20)+' '+String(error?.message||'');}finally{sending=false;go.disabled=select.disabled=cancel.disabled=false;}};
  document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();

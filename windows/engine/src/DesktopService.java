@@ -233,7 +233,7 @@ final class DesktopService {
         if(o.has("hash")){
             String hash=required(o,"hash");JSONObject meta=originals.info(hash);java.io.File file=originals.file(hash);
             if(meta==null||!hash.equals(OriginalFileStore.digest(file)))throw new java.io.IOException("ORIGINAL_UNAVAILABLE");
-            DesktopFiles.noLinks(file.toPath());return new Selected(file,DesktopNames.safe(MailMime.filename(meta.getString("name"))));
+            DesktopFiles.noLinks(file.toPath());return new Selected(file,DesktopNames.safe(OriginalFileStore.vorschlag(MailMime.filename(meta.getString("name")),o.optString("als",""))));
         }
         String encoded=o.getString("data"),name=o.optString("name","file");
         if(encoded.length()>22369624||name.length()>1024)throw new MailFailure("INVALID_INPUT");

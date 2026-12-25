@@ -76,6 +76,13 @@ export function anzeigename(s, absender) {
   return [art, wer, wann].filter(Boolean).join(' · ').slice(0, 160);
 }
 
+/** Ersatz, wenn der Absender keine Angaben mitgegeben hat (1.0.81): „Art · Absender · Datum“ aus der Einordnung des selbst gelesenen Textes.
+ *  Nur mit Art UND Absender, sonst bleibt der Dateiname; nichts wird geraten. Von Hand Benanntes, Geleertes und Übernommenes bleibt. */
+export function ersatzTitel(rec) {
+  if (!rec || rec.mail || rec.titel || rec.titelVonHand || rec.organizer || rec.nachlesen || leer(rec.kern?.art) || leer(rec.kern?.absender)) return '';
+  const t = anzeigename({ schriftstueck: rec.kern.art, datum: rec.kern.datum }, rec.kern.absender); return t && t !== rec.name ? t : '';
+}
+
 /** Steckbrief → was signFile an den Eintrag schreibt. text nur, wenn der Organizer ihn mitgeschickt hat (sonst liest Private Brain selbst). */
 export function vorlageAus(s, absender) {
   if (!s) return null;
@@ -105,7 +112,8 @@ export function anwenden(rec, v, nurFehlendes = false) {
   if (!rec || !v) return false;
   let neu = false; const vonHand = nurFehlendes && !leer(rec.bereich); // Bereich schon gewählt: Kategorie bleibt
   const setze = (k, w) => { if (w === undefined || w === null || w === '') return; if (nurFehlendes && rec[k] !== undefined && rec[k] !== '') return; if (rec[k] !== w) { rec[k] = w; neu = true; } };
-  if (v.titel && v.titel !== rec.name) setze('titel', v.titel);
+  // Was du am Stift benannt (oder geleert) hast, bleibt immer; ein Ersatz aus dem gelesenen Text weicht den Angaben des Absenders.
+  if (!rec.titelVonHand && v.titel && v.titel !== rec.name) { if (rec.titelAus) { delete rec.titelAus; delete rec.titel; } setze('titel', v.titel); }
   setze('bereich', v.bereich);
   if (v.bereich && !vonHand && (!nurFehlendes || !rec.organizer)) { if (rec.category !== v.bereich) { rec.category = v.bereich; neu = true; } }
   setze('absender', v.absender);

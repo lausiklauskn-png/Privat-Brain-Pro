@@ -114,6 +114,8 @@ public final class EngineTests {
         fails("INVALID_INPUT",()->folders.read(item.getString("id"),0));
         Path library=Files.createDirectory(root.resolve("library"));folders.library(library.toString());
         byte[] data="verified library copy".getBytes(StandardCharsets.UTF_8);String hash=VaultCrypto.hex(MessageDigest.getInstance("SHA-256").digest(data));
+        // Lesbarer Name beim Teilen (1.0.81): nur mit derselben Endung wie das Original
+        ok("Rechnung - Stadtwerke.pdf".equals(OriginalFileStore.vorschlag("Brief 3.pdf","Rechnung - Stadtwerke.pdf"))&&"Brief 3.pdf".equals(OriginalFileStore.vorschlag("Brief 3.pdf","Rechnung.exe"))&&"Brief 3.pdf".equals(OriginalFileStore.vorschlag("Brief 3.pdf","")),"readable share name keeps the extension");
         OriginalFileStore originals=new OriginalFileStore(state);JSONObject started=originals.begin(hash,data.length,"source.txt","text/plain");
         originals.append(started.getString("ticket"),0,data);originals.finish(started.getString("ticket"));
         for(String name:new String[]{"CON.pdf","😀".repeat(150)+".PDF","Ж".repeat(220)+".txt","e\u0301".repeat(250)+".pdf"}){
