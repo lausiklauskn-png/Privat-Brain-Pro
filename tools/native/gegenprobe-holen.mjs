@@ -10,7 +10,7 @@ const FAELLE = [
   { name: 'Bildschirm bleibt nicht wach (alter Stand)', datei: H, alt: 'if (bildschirm) void wach(true);', neu: '', zeile: 'A: beim Holen bleibt' },
   { name: 'Kein Vordergrund-Dienst (alter Stand)', datei: H, alt: 'window.ProHintergrund?.beginnen({ art,', neu: 'null && ({ art,', zeile: 'A: beim Holen bleibt' },
   { name: 'Bildschirm bleibt danach an', datei: H, alt: 'vorbei = true; if (bildschirm) void wach(false);', neu: 'vorbei = true;', zeile: 'A: danach ist' },
-  { name: 'Dienst läuft weiter', datei: H, alt: 'void dienst.then((a) => a?.ende()); }', neu: '}', zeile: 'A: danach ist' },
+  { name: 'Dienst läuft weiter', datei: H, alt: 'void dienst.then((a) => a?.ende()); }', neu: ';}', zeile: 'A: danach ist' },
   { name: 'Zählt vorwärts', datei: H, alt: 'const satz = () => text(gesamt - da,', neu: 'const satz = () => text(da,', zeile: 'A: die Zahl läuft' },
   { name: 'Restzeit sofort', datei: H, alt: 'da < MIN_DATEIEN || zuletzt - start < MIN_MS', neu: 'da < 0', zeile: 'A: die Restzeit' },
   { name: 'Mitteilung ohne Stand', datei: H, alt: 'aufgabe?.stand(satz(), da, gesamt);', neu: '', zeile: 'A: die Mitteilung' },
