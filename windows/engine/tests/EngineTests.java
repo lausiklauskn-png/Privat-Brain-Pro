@@ -214,10 +214,11 @@ public final class EngineTests {
         String fremdPasswort="Erfundenes anderes Passwort 7";
         Path karte=Files.createDirectory(root.resolve("karte")),eigen=Files.createDirectory(karte.resolve("Family_Projekt_de")),anderer=Files.createDirectory(karte.resolve("Meine Familienakte")),leer=Files.createDirectory(root.resolve("Urlaub"));
         DesktopState state=new DesktopState(root.resolve("einmal-device"),new TestProtection());
-        Path[] wahl={eigen};String[] passwort={PASSWORD};
+        Path[] wahl={eigen};String[] passwort={PASSWORD};java.util.List<JSONObject> fragen=new java.util.ArrayList<>();
         DesktopService app=new DesktopService(state,resources,(m,o)->switch(m){
             case "folder" -> wahl[0]==null?new JSONObject().put("cancelled",true):new JSONObject().put("path",wahl[0].toString());
-            case "password" -> new JSONObject().put("password",passwort[0]).put("remember",true);
+            // Nach einem falschen Passwort fragt die App noch einmal; hier bricht der Nutzer dann ab.
+            case "password" -> {fragen.add(o);yield o.optBoolean("falsch")?new JSONObject().put("cancelled",true):new JSONObject().put("password",passwort[0]).put("remember",true);}
             default -> throw new IOException("unexpected dialog");});
         try(var a=de.familyprojekt.tresor.TresorOrdner.anlegen(new de.familyprojekt.tresor.DateiAblage(eigen.toFile()),"familienakte",PASSWORD);
             var b=de.familyprojekt.tresor.TresorOrdner.anlegen(new de.familyprojekt.tresor.DateiAblage(anderer.toFile()),"familienakte",fremdPasswort)){
@@ -231,7 +232,8 @@ public final class EngineTests {
             wahl[0]=anderer.resolve("Tresorordner");JSONObject darin=app.call("ProVault","tresorEinmal",o);
             ok(keiner.getString("grund").equals("KEINER")&&keiner.getString("ordner").equals("Urlaub")&&derselbe.getString("grund").equals("DERSELBE")&&darin.getString("grund").equals("DARIN"),"A wrong folder is explained by its reason, no vault is opened");
             var sent=post.senden("private-brain","familie-80","akte-80","","Brief.txt","text/plain",new ByteArrayInputStream(brief));
-            wahl[0]=anderer;passwort[0]=PASSWORD;fails("TRESOR_PASSWORT_FALSCH",()->app.call("ProVault","tresorEinmal",o));
+            wahl[0]=anderer;passwort[0]=PASSWORD;fragen.clear();JSONObject vertippt=app.call("ProVault","tresorEinmal",o);
+            ok(vertippt.optBoolean("abgebrochen")&&fragen.size()==2&&!fragen.get(0).has("falsch")&&fragen.get(1).getBoolean("falsch")&&!fragen.get(1).getBoolean("halberPlatz"),"A wrong password asks again instead of giving up; cancelling then opens nothing");
             passwort[0]=fremdPasswort;wahl[0]=karte;JSONObject offen=app.call("ProVault","tresorEinmal",o); // die Karte darüber: der verbundene zählt nicht
             ok(offen.getString("kennung").equals(b.id())&&offen.getInt("anzahl")==1&&offen.getInt("briefe")==1&&offen.getString("ort").equals(anderer.toString()),"The folder above finds the other vault and counts its letters before anything is fetched");
             JSONObject in=new JSONObject().put("vaultId",b.id()).put("entryId",sent.id);
@@ -254,6 +256,83 @@ public final class EngineTests {
             wahl[0]=null;ok(app.call("ProVault","tresorEinmal",o).getBoolean("abgebrochen"),"Cancelling the folder choice changes nothing");
             boolean gemerkt;try(var files=Files.walk(root.resolve("einmal-device"))){gemerkt=files.filter(Files::isRegularFile).anyMatch(f->{try{return new String(Files.readAllBytes(f),StandardCharsets.ISO_8859_1).contains("Meine Familienakte");}catch(IOException e){return true;}});}
             ok(!gemerkt&&app.call("ProVault","tresorEinmal",o).getBoolean("abgebrochen"),"Neither place nor password of the other vault is remembered");
+        }
+    }
+
+    /** Schneidet den neuesten Stand eines Schreibers in der Mitte ab, wie nach einem harten Ende beim Schreiben (Apps bis 26.12.2026). */
+    static Path halbieren(Path tresor,String fach,String schreiber)throws Exception {
+        Path ordner=tresor.resolve("Tresorordner/verzeichnis").resolve(fach).resolve(schreiber),neuester;
+        try(var l=Files.list(ordner)){neuester=l.filter(p->p.getFileName().toString().startsWith("v-")).max(java.util.Comparator.naturalOrder()).orElseThrow();}
+        byte[] b=Files.readAllBytes(neuester);Files.write(neuester,Arrays.copyOf(b,b.length/2));return neuester;
+    }
+    static java.util.List<JSONObject> hinweise(JSONObject r){var l=new java.util.ArrayList<JSONObject>();JSONArray a=r.optJSONArray("tresorHinweise");for(int i=0;a!=null&&i<a.length();i++)l.add(a.getJSONObject(i));return l;}
+    /** Halber neuester Stand des Inhaltsverzeichnisses: im eigenen und im anderen Tresor, von einer anderen App und von Private Brain selbst. */
+    static void tresorBefund(Path root,Path repository)throws Exception {
+        Path resources=Files.createDirectory(root.resolve("res")),eigen=Files.createDirectory(root.resolve("Family_Projekt_de")),anderer=Files.createDirectory(root.resolve("Meine Familienakte"));
+        for(String name:new String[]{"semantic-model.json","caption-model.json","meaning-models.json"})Files.copy(repository.resolve("tools/native/"+name),resources.resolve(name));
+        Files.copy(repository.resolve("windows/gmail-desktop.json"),resources.resolve("gmail-desktop.json"));
+        TestProtection protection=new TestProtection();Path home=root.resolve("befund-device");Path[] wahl={eigen};
+        java.util.List<JSONObject> fragen=new java.util.ArrayList<>();java.util.ArrayDeque<String> antworten=new java.util.ArrayDeque<>();DesktopService[] dienst=new DesktopService[1];boolean[] frei={false};
+        DesktopService.Host host=(m,o)->switch(m){
+            case "folder" -> new JSONObject().put("path",wahl[0].toString());
+            case "password" -> {
+                fragen.add(o);
+                // Solange das Passwort-Fenster offen ist, antwortet der Tresor weiter (das Fenster hält den einen Tresor-Thread nicht fest).
+                var f=java.util.concurrent.CompletableFuture.supplyAsync(()->{try{return dienst[0].call("ProVault","tresorZustand",new JSONObject());}catch(Exception e){throw new RuntimeException(e);}});
+                f.get(5,java.util.concurrent.TimeUnit.SECONDS);frei[0]=true;
+                String p=antworten.poll();yield p==null?new JSONObject().put("cancelled",true):new JSONObject().put("password",p).put("remember",true);
+            }
+            default -> throw new IOException("unexpected dialog");};
+        try(var fa=de.familyprojekt.tresor.TresorOrdner.anlegen(new de.familyprojekt.tresor.DateiAblage(eigen.toFile()),"familienakte",PASSWORD);
+            var fb=de.familyprojekt.tresor.TresorOrdner.anlegen(new de.familyprojekt.tresor.DateiAblage(anderer.toFile()),"familienakte",PASSWORD)){
+            var post=new de.familyprojekt.tresor.Uebergaben(fa);byte[] b1="Erfundener Brief eins".getBytes(StandardCharsets.UTF_8),b2="Erfundener Brief zwei".getBytes(StandardCharsets.UTF_8);
+            var s1=post.senden("private-brain","brief-1","akte-1","","Brief-1.txt","text/plain",new ByteArrayInputStream(b1));post.senden("private-brain","brief-2","akte-2","","Brief-2.txt","text/plain",new ByteArrayInputStream(b2));
+            // Ein halber Passwort-Platz: vertippt heißt „falsch“, neuer Versuch mit Zusatz; das richtige Passwort öffnet trotzdem.
+            Path verwaltung=eigen.resolve("Tresorordner"),platz;try(var l=Files.list(verwaltung)){platz=l.filter(p->p.getFileName().toString().startsWith("kennwort-")).findFirst().orElseThrow();}
+            byte[] ganz=Files.readAllBytes(platz);Path halb=verwaltung.resolve("kennwort-00000000-0000-4000-8000-000000000000.json");Files.write(halb,Arrays.copyOf(ganz,ganz.length/2));
+            DesktopService app=dienst[0]=new DesktopService(new DesktopState(home,protection),resources,host);
+            antworten.add("Vertippt-2026");antworten.add(PASSWORD);JSONObject verbunden=app.call("ProVault","tresorEinziehen",new JSONObject().put("nurVerbinden",true));
+            ok(verbunden.getBoolean("offen")&&fragen.size()==2&&fragen.get(1).getBoolean("falsch")&&fragen.get(1).getBoolean("halberPlatz"),"A mistyped password asks again and names the half-written password slot; the right one still opens");
+            ok(frei[0],"The vault keeps answering while the password window is open");
+            Files.delete(halb);
+            // Die Familienakte endete beim Schreiben: Brief davor lesbar, Hinweis in jeder Antwort, nichts still.
+            ok(hinweise(verbunden).isEmpty(),"An intact vault carries no notice");
+            halbieren(eigen,"eingang-private-brain","familienakte");
+            String id=fa.id();JSONObject eingang=new JSONObject().put("aktion","eingang").put("vaultId",id);
+            JSONObject r=app.call("ProVault","tresorUebergabe",eingang);var h=hinweise(r);
+            ok(r.getJSONArray("items").length()==1&&h.size()==1&&h.get(0).getString("art").equals("abgeschnitten")&&h.get(0).getString("schreiber").equals("familienakte")&&h.get(0).getString("fach").equals("eingang-private-brain")&&h.get(0).getString("tresor").equals(id)&&!h.get(0).has("anderer"),"A cut-off table of contents falls back to the one before and says so");
+            JSONObject brief=app.call("ProVault","tresorUebergabe",new JSONObject().put("aktion","lesen").put("vaultId",id).put("entryId",s1.id));
+            ok(brief.getString("originalHash").equals(s1.sha256)&&hinweise(brief).size()==1&&hinweise(app.call("ProVault","tresorZustand",new JSONObject())).size()==1&&hinweise(app.call("ProVault","tresorFach",new JSONObject().put("fach","eingang-private-brain"))).size()==1,"The letter before is readable, and every answer carries the notice");
+            DesktopService neu=dienst[0]=new DesktopService(new DesktopState(home,protection),resources,(m,o)->{throw new IOException("unexpected dialog");});
+            r=neu.call("ProVault","tresorUebergabe",eingang);ok(r.getJSONArray("items").length()==1&&hinweise(r).size()==1,"Also after a restart with the remembered key");
+            fa.heilenErlauben();post.senden("private-brain","brief-2","akte-2","","Brief-2.txt","text/plain",new ByteArrayInputStream(b2));post.senden("private-brain","brief-2","akte-2","","Brief-2.txt","text/plain",new ByteArrayInputStream(b2));
+            r=neu.call("ProVault","tresorUebergabe",eingang);ok(r.getJSONArray("items").length()==2&&hinweise(r).isEmpty(),"Sent again: both letters, none twice, and the notice is gone");
+            // Private Brain selbst endete beim Schreiben.
+            OriginalFileStore originals=new OriginalFileStore(new DesktopState(home,protection));java.util.function.Function<String,JSONObject> auftrag=n->{try{
+                byte[] x=("Erfundene Antwort "+n).getBytes(StandardCharsets.UTF_8);String sha=HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(x));
+                JSONObject t=originals.begin(sha,x.length,n+".txt","text/plain");if(!t.optBoolean("stored")){originals.append(t.getString("ticket"),0,x);originals.finish(t.getString("ticket"));}
+                return new JSONObject().put("aktion","senden").put("vaultId",id).put("vertrag",new JSONObject().put("vertrag",de.familyprojekt.tresor.Uebergaben.VERTRAG).put("id",n).put("quelle","private-brain").put("ziel","familienakte").put("dokumentId",sha).put("name",n+".txt").put("mime","text/plain").put("groesse",x.length).put("sha256",sha));
+            }catch(Exception e){throw new RuntimeException(e);}};
+            neu.call("ProVault","tresorUebergabe",auftrag.apply("pb-1"));String zwei=neu.call("ProVault","tresorUebergabe",auftrag.apply("pb-2")).getString("id");
+            Path stand=halbieren(eigen,"eingang-familienakte","private-brain");
+            JSONObject ohne=neu.call("ProVault","tresorUebergabe",new JSONObject().put("aktion","ohneEintrag").put("vaultId",id));
+            ok(ohne.getJSONArray("items").length()==1&&ohne.getJSONArray("items").getJSONObject(0).getString("verweis").contains("pb-2")&&ohne.getJSONArray("items").getJSONObject(0).getString("ziel").equals("familienakte"),"The file whose entry got lost is named");
+            JSONObject noch=neu.call("ProVault","tresorUebergabe",auftrag.apply("pb-2"));
+            ok(noch.getString("id").equals(zwei)&&new de.familyprojekt.tresor.Uebergaben(fa).offen().stream().filter(m->"eingang-familienakte".equals(m.get("fach"))||"familienakte".equals(((Map<?,?>)m.get("vertrag")).get("ziel"))).count()==2&&hinweise(noch).size()==1&&hinweise(noch).get(0).getString("schreiber").equals("private-brain"),"Sending again keeps its identifier, the receiver gets nothing twice, and the own notice is shown");
+            ok(!Files.exists(stand)&&Files.exists(stand.resolveSibling("beiseite-abgeschnitten-"+stand.getFileName())),"The unreadable file is set aside, not deleted");
+            // Der ANDERE Tresor („Briefe aus der Familienakte holen“).
+            var fremd=new de.familyprojekt.tresor.Uebergaben(fb);var f1=fremd.senden("private-brain","alt-1","a1","","Alt-1.txt","text/plain",new ByteArrayInputStream(b1));fremd.senden("private-brain","alt-2","a2","","Alt-2.txt","text/plain",new ByteArrayInputStream(b2));
+            halbieren(anderer,"eingang-private-brain","familienakte");fb.heilenErlauben();DesktopService drei=dienst[0]=new DesktopService(new DesktopState(home,protection),resources,host);wahl[0]=anderer;antworten.add(PASSWORD);
+            JSONObject lage=drei.call("ProVault","tresorEinmal",new JSONObject());var ha=hinweise(lage).stream().filter(x->x.optBoolean("anderer")).toList();
+            ok(lage.getInt("briefe")==1&&ha.size()==1&&ha.get(0).getString("ort").equals(anderer.toString())&&ha.get(0).getString("tresor").equals(fb.id()),"A damaged other vault opens too, and its notice names the place");
+            JSONObject altBrief=drei.call("ProVault","tresorUebergabe",new JSONObject().put("aktion","lesen").put("vaultId",fb.id()).put("entryId",f1.id));
+            drei.call("ProVault","tresorUebergabe",new JSONObject().put("aktion","quittieren").put("vaultId",fb.id()).put("entryId",f1.id).put("sha256",f1.sha256));
+            ok(altBrief.getString("originalHash").equals(f1.sha256)&&fremd.bestaetigt("private-brain",f1.id),"Its letter before is fetched and ticked off");
+            // Viele Aufrufe zugleich: alles auf einem Thread, keiner stört den anderen.
+            var pool=java.util.concurrent.Executors.newFixedThreadPool(8);var viele=new java.util.ArrayList<java.util.concurrent.Future<Integer>>();
+            for(int i=0;i<48;i++){int n=i;viele.add(pool.submit(()->n%3==0?drei.call("ProVault","tresorFach",new JSONObject().put("fach","eingang-private-brain")).getJSONArray("eintraege").length():n%3==1?drei.call("ProVault","tresorUebergabe",eingang).getJSONArray("items").length():drei.call("ProVault","tresorUebergabe",auftrag.apply("pb-1")).getString("id").isEmpty()?0:2));}
+            boolean gleich=true;for(var f:viele)gleich&=f.get()==2;pool.shutdown();ok(gleich&&!TresorFaden.hier(),"48 calls at once run one after another on the one vault thread, each with the right answer");
+            drei.call("ProVault","tresorEinmal",new JSONObject().put("aktion","schliessen"));
         }
     }
 
@@ -432,6 +511,7 @@ public final class EngineTests {
         ok(shared.endsWith(".pdf")&&shared.length()<=120&&shared.codePoints().noneMatch(cp->cp>=0xd800&&cp<=0xdfff),"shared incoming name also preserves complete Unicode characters");
     }
     public static void main(String[] args) throws Exception {
+        if(args.length>1 && args[1].equals("tresor-befund")){tresorBefund(Files.createTempDirectory("pb-tresor-befund-"),Path.of(args[0]));System.out.println(count+" damaged-directory checks passed.");return;}
         if(args.length>1 && args[1].equals("pro-verbund")){proVerbund(Files.createTempDirectory("pb-pro-verbund-"),Path.of(args[0]));System.out.println(count+" common-vault engine checks passed.");return;}
         Path root = Files.createTempDirectory("pb-engine-");
         TestProtection protection = new TestProtection();

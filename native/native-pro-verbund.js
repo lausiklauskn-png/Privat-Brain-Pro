@@ -94,8 +94,10 @@ const wartenMerken=stand=>{try{Object.keys(stand).length?localStorage.setItem(WA
 const katalogEintrag=h=>(typeof CATALOG!=='undefined'?CATALOG:[]).find(r=>r.hash===h);
 const ohneLesbarenText=r=>!!r&&!r.mail&&!String(r.snippet||'').trim()&&!/^image\//.test(r.type||'')&&!(typeof IMG_EXT!=='undefined'&&IMG_EXT.has(r.ext));
 async function receiveEinmal(vaultId){
- const z=await active(typeof vaultId==='string'?vaultId:undefined),items=(await api.tresorUebergabe({aktion:'eingang',vaultId:z.kennung})).items||[];
+ const z=await active(typeof vaultId==='string'?vaultId:undefined),antwort=await api.tresorUebergabe({aktion:'eingang',vaultId:z.kennung}),items=antwort.items||[];
  const e={imported:0,failed:0,waiting:0,organizer:0,ohneText:0,rest:0,fehlt:0,nachgetragen:0,benannt:0};
+ // Ist im Eingang ein Inhaltsverzeichnis unlesbar, gilt das davor: dann kann der letzte Brief fehlen, und „nichts ist offen“ wäre gelogen.
+ e.unlesbar=(antwort.tresorHinweise||[]).some(h=>h.fach==='eingang-private-brain'&&h.tresor===z.kennung&&!h.beiseite);
  const K=await organizerKern().catch(()=>null);
  // Schon übernommen (dauerhafte Quittungen): Prüfsumme → Katalogeinträge, dazu Übergabe + Name für Index-Zeilen ohne Prüfsumme
  const da=new Map(),daNamen=new Set(),nameKey=(bezug,name)=>JSON.stringify([bezug||'',String(name).toLocaleLowerCase('de')]);
@@ -184,10 +186,10 @@ async function einmalHolen(){
 }
 /* Kurze Sätze zum Ergebnis (Kasten und Meldung). Ein Satz je Sachverhalt, nur wenn er zutrifft. */
 const EINGANG={
- de:{benannt1:'1 Brief hat nachträglich seinen Namen bekommen.',benannt:'{n} Briefe haben nachträglich ihren Namen bekommen.',ohneName1:'1 geholter Brief heißt noch wie seine Datei. Den Namen bekommt er beim nächsten Holen, wenn die Familienakte ihn mitschickt; du kannst ihn auch am Stift benennen.',ohneName:'{n} geholte Briefe heißen noch wie ihre Datei. Die Namen bekommen sie beim nächsten Holen, wenn die Familienakte sie mitschickt; du kannst sie auch am Stift benennen.',warten:'{n} warten auf das Inhaltsverzeichnis des Organizers.',ohneText1:'1 Datei ohne lesbaren Text.',ohneText:'{n} Dateien ohne lesbaren Text.',rest:'Abgebrochen, {n} liegen noch im Eingang.',fehlt:'{n} angekündigte Dateien fehlen noch.'},
- en:{benannt1:'1 letter got its name afterwards.',benannt:'{n} letters got their names afterwards.',ohneName1:'1 fetched letter still has its file name. It gets its name with the next fetch if Familienakte sends it; you can also name it with the pencil.',ohneName:'{n} fetched letters still have their file names. They get their names with the next fetch if Familienakte sends them; you can also name them with the pencil.',warten:'{n} waiting for the organizer\'s index.',ohneText1:'1 file without readable text.',ohneText:'{n} files without readable text.',rest:'Cancelled, {n} still in the inbox.',fehlt:'{n} announced files are still missing.'},
- ru:{benannt1:'1 письмо получило название.',benannt:'Писем получили названия: {n}.',ohneName1:'1 письмо пока называется как файл. Название появится при следующем получении, если Familienakte его передаст; можно назвать и вручную.',ohneName:'Писем с именем файла: {n}. Названия появятся при следующем получении, если Familienakte их передаст; можно назвать и вручную.',warten:'Ожидают оглавление органайзера: {n}.',ohneText1:'1 файл без читаемого текста.',ohneText:'Файлов без читаемого текста: {n}.',rest:'Отменено, во входящих осталось: {n}.',fehlt:'Ещё не поступило объявленных файлов: {n}.'},
- pl:{benannt1:'1 list otrzymał nazwę.',benannt:'Listy, które otrzymały nazwę: {n}.',ohneName1:'1 pobrany list nazywa się jeszcze jak plik. Otrzyma nazwę przy następnym pobraniu, jeśli Familienakte ją przekaże; możesz go też nazwać ołówkiem.',ohneName:'Pobrane listy z nazwą pliku: {n}. Otrzymają nazwy przy następnym pobraniu, jeśli Familienakte je przekaże; możesz je też nazwać ołówkiem.',warten:'Czeka na spis organizera: {n}.',ohneText1:'1 plik bez czytelnego tekstu.',ohneText:'Pliki bez czytelnego tekstu: {n}.',rest:'Anulowano, w skrzynce pozostało: {n}.',fehlt:'Brakuje jeszcze zapowiedzianych plików: {n}.'}
+ de:{unlesbar:'Ein Inhaltsverzeichnis in diesem Tresor war unlesbar, benutzt wurde das davor: Der zuletzt abgelegte Brief kann fehlen. Bitte dort noch einmal weitergeben.',benannt1:'1 Brief hat nachträglich seinen Namen bekommen.',benannt:'{n} Briefe haben nachträglich ihren Namen bekommen.',ohneName1:'1 geholter Brief heißt noch wie seine Datei. Den Namen bekommt er beim nächsten Holen, wenn die Familienakte ihn mitschickt; du kannst ihn auch am Stift benennen.',ohneName:'{n} geholte Briefe heißen noch wie ihre Datei. Die Namen bekommen sie beim nächsten Holen, wenn die Familienakte sie mitschickt; du kannst sie auch am Stift benennen.',warten:'{n} warten auf das Inhaltsverzeichnis des Organizers.',ohneText1:'1 Datei ohne lesbaren Text.',ohneText:'{n} Dateien ohne lesbaren Text.',rest:'Abgebrochen, {n} liegen noch im Eingang.',fehlt:'{n} angekündigte Dateien fehlen noch.'},
+ en:{unlesbar:'A table of contents in this vault was unreadable, the previous one was used: the last letter put in may be missing. Please pass it on there once more.',benannt1:'1 letter got its name afterwards.',benannt:'{n} letters got their names afterwards.',ohneName1:'1 fetched letter still has its file name. It gets its name with the next fetch if Familienakte sends it; you can also name it with the pencil.',ohneName:'{n} fetched letters still have their file names. They get their names with the next fetch if Familienakte sends them; you can also name them with the pencil.',warten:'{n} waiting for the organizer\'s index.',ohneText1:'1 file without readable text.',ohneText:'{n} files without readable text.',rest:'Cancelled, {n} still in the inbox.',fehlt:'{n} announced files are still missing.'},
+ ru:{unlesbar:'Одно оглавление в этом сейфе не читалось, использовано предыдущее: последнего письма может не хватать. Передайте его там ещё раз.',benannt1:'1 письмо получило название.',benannt:'Писем получили названия: {n}.',ohneName1:'1 письмо пока называется как файл. Название появится при следующем получении, если Familienakte его передаст; можно назвать и вручную.',ohneName:'Писем с именем файла: {n}. Названия появятся при следующем получении, если Familienakte их передаст; можно назвать и вручную.',warten:'Ожидают оглавление органайзера: {n}.',ohneText1:'1 файл без читаемого текста.',ohneText:'Файлов без читаемого текста: {n}.',rest:'Отменено, во входящих осталось: {n}.',fehlt:'Ещё не поступило объявленных файлов: {n}.'},
+ pl:{unlesbar:'Spis treści w tym sejfie był nieczytelny, użyto poprzedniego: ostatniego listu może brakować. Przekaż go tam jeszcze raz.',benannt1:'1 list otrzymał nazwę.',benannt:'Listy, które otrzymały nazwę: {n}.',ohneName1:'1 pobrany list nazywa się jeszcze jak plik. Otrzyma nazwę przy następnym pobraniu, jeśli Familienakte ją przekaże; możesz go też nazwać ołówkiem.',ohneName:'Pobrane listy z nazwą pliku: {n}. Otrzymają nazwy przy następnym pobraniu, jeśli Familienakte je przekaże; możesz je też nazwać ołówkiem.',warten:'Czeka na spis organizera: {n}.',ohneText1:'1 plik bez czytelnego tekstu.',ohneText:'Pliki bez czytelnego tekstu: {n}.',rest:'Anulowano, w skrzynce pozostało: {n}.',fehlt:'Brakuje jeszcze zapowiedzianych plików: {n}.'}
 };
 const et=(k,n)=>(EINGANG[document.documentElement.lang]||EINGANG.de)[k].replace('{n}',String(n));
 /* Ab so vielen Dateien (und immer nach „Briefe aus der Familienakte holen“) bleibt eine Schlussmeldung stehen (native-holen.js); darunter
@@ -202,7 +204,7 @@ async function schlussmeldung(e,vaultId,gesamt,ort){
  const alle=(await receipts()).filter(r=>r.kind==='eingang'&&r.vaultId===vaultId&&r.stand==='gespeichert'&&r.hashes?.length);
  window.PBHolen?.fertigMelden({geholt:e.imported,gesamt,offen:e.failed+e.rest+e.waiting,insgesamt:alle.length,doppelt:alle.length-new Set(alle.map(r=>r.vertrag.sha256)).size,ort,zusatz:zusatz({...e,rest:0})});
 }
-const zusatz=e=>[e.benannt&&et(e.benannt===1?'benannt1':'benannt',e.benannt),e.waiting&&et('warten',e.waiting),e.ohneText&&et(e.ohneText===1?'ohneText1':'ohneText',e.ohneText),e.rest&&et('rest',e.rest),e.fehlt&&et('fehlt',e.fehlt)].filter(Boolean);
+const zusatz=e=>[e.unlesbar&&et('unlesbar'),e.benannt&&et(e.benannt===1?'benannt1':'benannt',e.benannt),e.waiting&&et('warten',e.waiting),e.ohneText&&et(e.ohneText===1?'ohneText1':'ohneText',e.ohneText),e.rest&&et('rest',e.rest),e.fehlt&&et('fehlt',e.fehlt)].filter(Boolean);
 /* Automatisch abholen (Klaus 21.12.2026 über HS5): beim Öffnen der App, beim Zurückholen und nach dem Entsperren – nur wenn der Pro-Tresor
    offen ist und etwas im Eingang liegt; still, außer es wurde etwas übernommen. Der Knopf „Eingang prüfen und übernehmen“ bleibt. */
 let autoLaeuft=false,autoZuletzt=0;
@@ -282,7 +284,8 @@ async function render(){
  const einmalDa=typeof api.tresorEinmal==='function'&&!window.PBAkte?.imRahmen?.(),   // im Rahmen einer Akte holt die Akte selbst
  einmalOben=einmalDa&&(leer||!z.gewaehlt||z.fachDa===false||z.erreichbar===false);
  if(einmalDa&&!einmalOben)button(mehrRow,einmalWort('mehr'),einmalHolen).dataset.proEinmalMehr='';
- if(mehrRow.childElementCount)row.append(mehr);panel.append(zeile);
+ if(z.offen&&window.PBTresorBefund){const b=make('button',window.PBTresorBefund.wort('suchen'));b.type='button';b.dataset.tresorBefund='oeffnen';b.onclick=()=>window.PBTresorBefund.oeffnen();mehrRow.append(b);}
+ if(mehrRow.childElementCount)row.append(mehr);panel.append(zeile);if(z.offen)window.PBTresorBefund?.zeile(panel);
  const ohneName=ohneNamen(all);if(ohneName){const p=make('p',et(ohneName===1?'ohneName1':'ohneName',ohneName));p.className='hint';p.dataset.proOhneName='';panel.append(p);}
  const notice=make('p',note);notice.className='pv-meldung';notice.setAttribute('role','status');panel.append(notice);
  if(einmalOben){const block=make('div');block.className='pv-einmal';const b=button(block,einmalWort('knopf'),einmalHolen);b.dataset.proEinmalKnopf='';if(leer||z.fachDa===false)b.className='primary';block.append(make('p',einmalWort('satz')));panel.append(block);}
@@ -431,7 +434,10 @@ async function restore(rows){
  });
  window.dispatchEvent(new Event('pb-pro-receipts'));
 }
-window.PBProVerbund={receive,einmalHolen,autoAbholen,send,confirm,render,viewer,contract,restore,receipts,mailAnFamilienakte,mailEml,familienakteTresor,familienakteOeffnen};
+/* Für „Dateien ohne Eintrag suchen“ (native-tresor-befund.js): was diese App selbst weitergegeben hat, und denselben Auftrag noch einmal. */
+const ausgang=async kennung=>(await receipts()).filter(r=>r.kind==='ausgang'&&r.vaultId===kennung);
+const nochmal=async id=>{const r=(await receipts()).find(x=>x.id===id&&x.kind==='ausgang');if(!r)throw Error(t(20));return deliver(r);};
+window.PBProVerbund={ausgang,nochmal,receive,einmalHolen,autoAbholen,send,confirm,render,viewer,contract,restore,receipts,mailAnFamilienakte,mailEml,familienakteTresor,familienakteOeffnen};
 new MutationObserver(()=>void render()).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 const start=()=>{if(typeof db!=='undefined'&&db&&document.querySelector('#vaultPlace')){void render();setTimeout(()=>void autoAbholen('start'),1500);}else setTimeout(start,300);};start();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){void render();void autoAbholen('zurueck');}});

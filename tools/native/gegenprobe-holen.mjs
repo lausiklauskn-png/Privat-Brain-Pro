@@ -9,7 +9,7 @@ const H = 'native-holen.js', V = 'native-pro-verbund.js', I = 'index.html', A = 
 const FAELLE = [
   { name: 'Bildschirm bleibt nicht wach (alter Stand)', datei: H, alt: 'if (bildschirm) void wach(true);', neu: '', zeile: 'A: beim Holen bleibt' },
   { name: 'Kein Vordergrund-Dienst (alter Stand)', datei: H, alt: 'window.ProHintergrund?.beginnen({ art,', neu: 'null && ({ art,', zeile: 'A: beim Holen bleibt' },
-  { name: 'Bildschirm bleibt danach an', datei: H, alt: 'vorbei = true; if (bildschirm) void wach(false);', neu: 'vorbei = true;', zeile: 'A: danach ist' },
+  { name: 'Bildschirm bleibt danach an', datei: H, alt: 'if (lesen) leser--; if (bildschirm) void wach(false);', neu: 'vorbei = true;', zeile: 'A: danach ist' },
   { name: 'Dienst läuft weiter', datei: H, alt: 'void dienst.then((a) => a?.ende()); }', neu: ';}', zeile: 'A: danach ist' },
   { name: 'Zählt vorwärts', datei: H, alt: 'const satz = () => text(gesamt - da,', neu: 'const satz = () => text(da,', zeile: 'A: die Zahl läuft' },
   { name: 'Restzeit sofort', datei: H, alt: 'da < MIN_DATEIEN || zuletzt - start < MIN_MS', neu: 'da < 0', zeile: 'A: die Restzeit' },
@@ -67,13 +67,17 @@ const FAELLE = [
   { name: 'Stift schreibt alle Felder (alter Stand)', datei: 'assets/arbeitstisch.js', alt: "if (geaendert('titel')) {", neu: 'if (true) {', zeile: 'F: nur die Notiz', unter: 'B2' },
   { name: 'Neuzeichnen setzt alte Feldwerte ein (alter Stand)', datei: 'assets/arbeitstisch.js', alt: 'const neu = felder().filter((i) => gewaehlt(i.name));', neu: 'const neu = felder();', zeile: 'F: wird die Liste', unter: 'B2' },
   { name: 'Zweiter Versuch bleibt gesperrt (alter Stand)', datei: 'native-nachlesen.js', alt: 'if (versuch > 1) window.PBOCR?.nochmal?.(rec.hash);', neu: '', zeile: 'F: nach dem ersten Abbruch', unter: 'B3' },
-  { name: 'Abgebrochenes Foto verschwiegen (alter Stand)', datei: 'native-nachlesen.js', alt: '(rec.leseStopp || leer', neu: '(leer', zeile: 'F: nach dem zweiten', unter: 'B3' },
+  { name: 'Abgebrochenes Foto verschwiegen (alter Stand)', datei: 'native-nachlesen.js', alt: 'if (rec.leseStopp || ohneText(rec)', neu: 'if (ohneText(rec)', zeile: 'F: nach dem zweiten', unter: 'B3' },
   { name: 'Freigeben holt nichts nach (alter Stand)', datei: 'native-ocr.js', alt: "window.dispatchEvent(new Event('pb-ocr-freigegeben'));", neu: '', zeile: 'F: „Texterkennung erneut', unter: 'B3' },
   { name: 'Meldung bleibt nach dem Nachholen stehen', datei: 'native-nachlesen.js', alt: '? 1 : 0) - stand;', neu: '? 1 : 0);', zeile: 'F: „Texterkennung erneut', unter: 'B3' },
   { name: 'Weiter lesen tut nichts (alter Stand)', datei: 'native-nachlesen.js', alt: 'if (laeuft && halt) {', neu: 'if (laeuft && halt) return laeuft; if (false) {', zeile: 'F: „Weiter lesen“', unter: 'B4' },
   { name: 'Weiterlesen trotz erneutem Anhalten', datei: 'native-nachlesen.js', alt: 'return angehalten ? null : lesen();', neu: 'return lesen();', zeile: 'F: wer danach', unter: 'B4' },
   { name: 'Neuer Dienst fürs Lesen (alter Stand)', datei: 'native-holen.js', alt: '(lesen && uebernehmen(titel)) || ', neu: '', zeile: 'F: nach dem Holen läuft', unter: 'B4' },
   { name: 'Mitteilung nennt weiter das Holen', datei: 'native-holen.js', alt: 'b.a.titel?.(titel);', neu: '', zeile: 'F: die Mitteilung', unter: 'B4' },
+  { name: 'Vorschlag nur angezeigt, nicht gespeichert (1.0.81)', datei: 'assets/arbeitstisch.js', alt: "gewaehlt('bereich') || !r.bereich", neu: "gewaehlt('bereich')", zeile: 'F: ein im Stift sichtbarer', unter: 'B2' },
+  { name: 'Zahl ohne Text nur im Speicher (1.0.81)', datei: 'native-nachlesen.js', alt: '!window.PBHolen?.nachtragen(mehr)', neu: 'true', zeile: 'G: wird die App' },
+  { name: 'Mitteilung vom Holen bleibt stehen (1.0.81)', datei: 'native-holen.js', alt: '!lesen && !leser && aufgabe', neu: '!lesen && aufgabe', zeile: 'G: Holen, während' },
+  { name: 'Zweites Lesen zählt noch einmal', datei: 'native-nachlesen.js', alt: 'const stand = rec.leseOhne ? 1 : 0;', neu: 'const stand = 0;', zeile: 'G: wird die App' },
 ];
 const quelle = join(process.cwd(), 'www'), nur = process.env.NUR_FALL?.split('|');
 let gefangen = 0, durch = 0, tot = 0;

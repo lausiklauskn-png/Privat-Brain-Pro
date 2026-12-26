@@ -84,3 +84,13 @@ gerätefrei in `TresorEinrichtung` (JUnit `TresorEinrichtungTest`, 10 Fälle). P
 (JVM, Reihenfolge im Quelltext, Browser mit gestellter Brücke) 20 grün · Gegenprobe von Hand 3/3 gefangen.
 Nicht geprüft: Android-Übersetzung (kein SDK im Behälter, das macht die CI), echte SD-Karte, Tablet. Kein Ersatzschlüssel-Angebot
 beim Anlegen.
+
+## Halber Stand nach einem Abbruch (1.0.82)
+
+Endet eine App mitten im Schreiben, liegt im Fach ein abgeschnittenes `v-….fpt`. Das Paket nimmt dann den Stand davor und nennt den Befund.
+
+- **Ein Thread:** `TresorFaden.lauf` für jeden Aufruf (Plugin, Hintergrund, Mail, anderer Tresor, Windows). Ohne ihn könnte ein Lauf den Stand für halb halten, den ein anderer gerade schreibt.
+- **Nach jedem Öffnen** `TresorFaden.geoeffnet(...)`, mit Passwort und mit gemerktem Schlüssel, auch beim Tresor eines anderen Geräts.
+- **An jeder Antwort** `tresorHinweise` (Fach, Schreiber, Art, `anderer`/`ort`). Die Seite zeigt sie über `native/native-tresor-befund.js` und fragt dafür nie selbst nach.
+- **Dateien ohne Eintrag:** Aktion `ohneEintrag`; senden lässt sich nur, was sich öffnen lässt und einen Übergabe-Vertrag trägt. Eine zweite Sendung ergibt keinen zweiten Eintrag.
+- Proben: `tools/native/test-tresor-befund.mjs`, `tools/native/gegenprobe-tresor-befund.mjs`, `EngineTests tresor-befund`, im Emulator `NativeProVerbundTest`. Am Gerät nicht gemessen.

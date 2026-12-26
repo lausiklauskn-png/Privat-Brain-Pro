@@ -30,6 +30,14 @@ public class FixtureDocuments extends DocumentsProvider {
         return ParcelFileDescriptor.open(file(id),ParcelFileDescriptor.parseMode(mode));
     }
     @Override public String createDocument(String parent,String mime,String name)throws FileNotFoundException{if(broken||name.contains("/")||name.contains("\\"))throw new FileNotFoundException();String id=parent+"/"+name;File f=file(id);try{if(Document.MIME_TYPE_DIR.equals(mime)?!f.mkdir():!f.createNewFile())throw new IOException();}catch(Exception error){throw new FileNotFoundException();}return id;}
+    @Override public String renameDocument(String id,String name)throws FileNotFoundException{
+        File f=file(id);String neu=id.substring(0,id.lastIndexOf('/')+1)+name;if(broken||name.contains("/")||!f.exists()||file(neu).exists()||!f.renameTo(file(neu)))throw new FileNotFoundException();return neu;
+    }
+    @Override public android.provider.DocumentsContract.Path findDocumentPath(String parent,String child)throws FileNotFoundException{
+        if(!file(child).exists()||parent!=null&&!child.equals(parent)&&!child.startsWith(parent+"/"))throw new FileNotFoundException();
+        java.util.LinkedList<String> weg=new java.util.LinkedList<>();for(String id=child;id!=null;id=id.equals(parent)||id.lastIndexOf('/')<0?null:id.substring(0,id.lastIndexOf('/')))weg.addFirst(id);
+        return new android.provider.DocumentsContract.Path(parent==null?"root":null,weg);
+    }
     @Override public void deleteDocument(String id)throws FileNotFoundException{
         if(id.equals(deleteDenied)||!file(id).delete())throw new FileNotFoundException();
         if(tamperTarget!=null&&(id.equals(tamperAfterDelete)||"*".equals(tamperAfterDelete))){
@@ -43,7 +51,7 @@ public class FixtureDocuments extends DocumentsProvider {
     @Override public Bundle call(String method,String arg,Bundle extras){
         if(method.equals("fixture-reset")){
             clear(root);root.mkdirs();broken=false;deleteDenied=null;deleteUnsupported=null;repeatDocument=null;tamperAfterDelete=null;tamperTarget=null;readTamperSource=null;readTamperTarget=null;readTamperAt=0;readTamperCount=0;
-            try{for(String dir:new String[]{"sourceA","sourceB","libraryA","libraryB","vaultA"})new File(root,dir).mkdirs();
+            try{for(String dir:new String[]{"sourceA","sourceB","libraryA","libraryB","vaultA","vaultB"})new File(root,dir).mkdirs();
                 try(FileOutputStream output=new FileOutputStream(new File(root,"sourceA/one.txt"))){byte[] bytes=new byte[300000];for(int i=0;i<bytes.length;i++)bytes[i]=(byte)(i%251);output.write(bytes);}
                 try(FileOutputStream output=new FileOutputStream(new File(root,"sourceB/two.txt"))){output.write("second folder".getBytes(java.nio.charset.StandardCharsets.UTF_8));}
             }catch(Exception error){throw new IllegalStateException(error);}return Bundle.EMPTY;

@@ -14,7 +14,8 @@ import java.util.Map;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** Windows connection to the same optional common vault. Secrets stay in the native host and DPAPI-protected preferences. */
+/** Everything that touches a vault runs on the one vault thread ({@link TresorFaden}); dialogs wait outside of it.
+ * Windows connection to the same optional common vault. Secrets stay in the native host and DPAPI-protected preferences. */
 final class DesktopProTresor {
     private final DesktopState device;
     private final DesktopService.Host host;
@@ -39,7 +40,7 @@ final class DesktopProTresor {
         try {
             DateiAblage storage=storage();if(!TresorOrdner.kennung(storage).equals(prefs().getString("kennung","")))return false;
             key=java.util.Base64.getDecoder().decode(prefs().getString("merken",""));
-            open=TresorOrdner.mitHauptschluessel(storage,TresorEinzug.APP,key);return true;
+            open=TresorFaden.geoeffnet(TresorOrdner.mitHauptschluessel(storage,TresorEinzug.APP,key));return true;
         }catch(Exception error){close();return false;}finally{if(key!=null)Arrays.fill(key,(byte)0);}
     }
     private TresorOrdner checked()throws Exception {
@@ -65,6 +66,12 @@ final class DesktopProTresor {
         }catch(IOException error){close();z.put("offen",false).put("erreichbar",false).put("problem",error.getMessage());}
         return z;
     }
+    /** Wrong password: ask again, and name a half-written password slot if there is one. */
+    private static JSONObject again(JSONObject question,TresorOrdner.PasswortFalsch wrong){
+        return new JSONObject(question.toString()).put("falsch",true).put("halberPlatz",TresorOrdner.PasswortFalsch.mitHalbemPlatz(wrong));
+    }
+    private String einmalOrt="";
+    private JSONObject withHints(JSONObject answer)throws Exception{return TresorFaden.mitHinweisen(answer,open,einmal,einmalOrt);}
     private JSONObject connect(JSONObject args)throws Exception {
         boolean only=args.optBoolean("nurVerbinden");
         if(!only){byte[] key=own.tresorSchluessel();Arrays.fill(key,(byte)0);}
@@ -72,56 +79,78 @@ final class DesktopProTresor {
             JSONObject chosen=host.call("folder",new JSONObject());if(chosen.optBoolean("cancelled"))return new JSONObject().put("abgebrochen",true);
             Path folder=Path.of(chosen.getString("path")).toAbsolutePath().normalize();DesktopFiles.noLinks(folder);
             if(!Files.isDirectory(folder))throw new IOException("TRESOR_ORDNER_NICHT_ERREICHBAR");
+            TresorFaden.lauf(()->{
             DateiAblage probe=new DateiAblage(folder.toFile());
             if(!only){String result=TresorEinzug.pruefen(probe,own.tresorId());if(!"PASST".equals(result))throw new IOException("TRESOR_ORDNER_"+result);}
             if(!prefs().edit().putString("baum",folder.toString()).putString("name",folder.getFileName()==null?folder.toString():folder.getFileName().toString()).remove("merken").remove("kennung").commit())throw new IOException("TRESOR_NICHT_VERFUEGBAR");
-            close();
+            close();return null;});
         }
-        manuallyLocked=false;
-        if(!remembered()){
-            DateiAblage storage=storage();boolean create=!TresorOrdner.vorhanden(storage);
-            JSONObject answer=host.call("password",new JSONObject().put("mode",create?"create":"open").put("context","pro-verbund"));
+        if(!TresorFaden.lauf(()->{manuallyLocked=false;return remembered();})){
+            boolean create=TresorFaden.lauf(()->!TresorOrdner.vorhanden(storage()));
+            JSONObject question=new JSONObject().put("mode",create?"create":"open").put("context","pro-verbund");
+            while(true){
+            JSONObject answer=host.call("password",question);
             if(answer.optBoolean("cancelled"))return new JSONObject().put("abgebrochen",true);
             String password=answer.getString("password");
             if(password.length()<10||create&&(!password.equals(answer.optString("repeat"))||!answer.optBoolean("notice")))throw new IOException("VAULT_PASSWORD_CONFIRM");
-            open=create?TresorOrdner.anlegen(storage,TresorEinzug.APP,password):TresorOrdner.oeffnen(storage,TresorEinzug.APP,password);
+            try{TresorFaden.lauf(()->{
+            close();DateiAblage storage=storage();
+            open=TresorFaden.geoeffnet(create?TresorOrdner.anlegen(storage,TresorEinzug.APP,password):TresorOrdner.oeffnen(storage,TresorEinzug.APP,password));
             if(answer.optBoolean("remember")){
                 byte[] key=open.hauptschluesselKopie();
                 try {if(!prefs().edit().putString("kennung",open.id()).putString("merken",java.util.Base64.getEncoder().encodeToString(key)).commit())throw new IOException("TRESOR_NICHT_VERFUEGBAR");}
                 finally{Arrays.fill(key,(byte)0);}
             }
+            return null;});break;}
+            catch(TresorOrdner.PasswortFalsch wrong){question=again(question,wrong);}
+            }
         }
-        if(!only)joinOwn();return status().put("eingezogenJetzt",!only);
+        return TresorFaden.lauf(()->{if(!only)joinOwn();return withHints(status().put("eingezogenJetzt",!only));});
     }
     /** „Briefe aus der Familienakte holen“ (1.0.80): einmal aus einem anderen Tresor, wie auf Android. Nichts wird gemerkt. */
     private TresorOrdner einmal;
     private JSONObject once(JSONObject args)throws Exception {
-        if("schliessen".equals(args.optString("aktion"))){if(einmal!=null)einmal.close();einmal=null;return new JSONObject().put("geschlossen",true);}
+        if("schliessen".equals(args.optString("aktion")))return TresorFaden.lauf(()->{if(einmal!=null)einmal.close();einmal=null;return withHints(new JSONObject().put("geschlossen",true));});
         JSONObject chosen=host.call("folder",new JSONObject());if(chosen.optBoolean("cancelled"))return new JSONObject().put("abgebrochen",true);
         Path folder=Path.of(chosen.getString("path")).toAbsolutePath().normalize();DesktopFiles.noLinks(folder);
         if(!Files.isDirectory(folder))throw new IOException("TRESOR_ORDNER_NICHT_ERREICHBAR");
-        String name=folder.getFileName()==null?folder.toString():folder.getFileName().toString(),connected="";
-        try{if(prefs().contains("baum")&&TresorOrdner.vorhanden(storage()))connected=TresorOrdner.kennung(storage());}catch(IOException away){/* der eigene fehlt gerade: zählt nicht */}
-        AndererTresor f=AndererTresor.finden(new DateiAblage(folder.toFile()),name,connected);
+        String name=folder.getFileName()==null?folder.toString():folder.getFileName().toString();
+        AndererTresor f=TresorFaden.lauf(()->{
+            String connected="";
+            try{if(prefs().contains("baum")&&TresorOrdner.vorhanden(storage()))connected=TresorOrdner.kennung(storage());}catch(IOException away){/* der eigene fehlt gerade: zählt nicht */}
+            return AndererTresor.finden(new DateiAblage(folder.toFile()),name,connected);
+        });
         if(!f.grund.isEmpty())return new JSONObject().put("grund",f.grund).put("ordner",name).put("namen",new JSONArray(f.namen));
         String ort=f.pfad.isEmpty()?folder.toString():folder.resolve(f.pfad).toString();
-        JSONObject answer=host.call("password",new JSONObject().put("mode","open").put("context","anderer-tresor"));
-        if(answer.optBoolean("cancelled"))return new JSONObject().put("abgebrochen",true);
-        TresorOrdner t=TresorOrdner.oeffnen(f.ablage,TresorEinzug.APP,answer.getString("password"));
-        if(einmal!=null)einmal.close();einmal=t;return ProVerbund.einmalLage(t,ort);
+        JSONObject question=new JSONObject().put("mode","open").put("context","anderer-tresor");
+        while(true){
+            JSONObject answer=host.call("password",question);
+            if(answer.optBoolean("cancelled"))return new JSONObject().put("abgebrochen",true);
+            String password=answer.getString("password");
+            try{return TresorFaden.lauf(()->{
+                TresorOrdner t=TresorFaden.geoeffnet(TresorOrdner.oeffnen(f.ablage,TresorEinzug.APP,password));
+                if(einmal!=null)einmal.close();einmal=t;einmalOrt=ort;return withHints(ProVerbund.einmalLage(t,ort));
+            });}catch(TresorOrdner.PasswortFalsch wrong){question=again(question,wrong);}
+        }
     }
     /** Mail-Aufbewahrung: Kopie einer Mail ins eigene Fach (gemeinsames Format). */
     JSONObject kopieAblegen(byte[] eml,String name,long datum,String auszug)throws Exception {
-        TresorOrdner t=checked();if(!TresorEinzug.eingezogen(t))throw new IOException("TRESOR_FACH_FEHLT");
-        if(!"PASST".equals(TresorEinzug.pruefen(storage(),own.tresorId())))throw new IOException("TRESOR_ORDNER_PASST_NICHT");
-        return MailAufbewahrung.kopieAblegen(t,eml,name,datum,auszug);
+        return TresorFaden.lauf(()->{
+            TresorOrdner t=checked();if(!TresorEinzug.eingezogen(t))throw new IOException("TRESOR_FACH_FEHLT");
+            if(!"PASST".equals(TresorEinzug.pruefen(storage(),own.tresorId())))throw new IOException("TRESOR_ORDNER_PASST_NICHT");
+            return withHints(MailAufbewahrung.kopieAblegen(t,eml,name,datum,auszug));
+        });
     }
     JSONObject call(String method,JSONObject args)throws Exception {
+        // These two ask the user in between; everything else is one step on the vault thread.
+        if("tresorEinziehen".equals(method))return connect(args);
+        if("tresorEinmal".equals(method))return once(args);
+        return TresorFaden.lauf(()->withHints(work(method,args)));
+    }
+    private JSONObject work(String method,JSONObject args)throws Exception {
         return switch(method){
             case "tresorZustand" -> status();
-            case "tresorEinziehen" -> connect(args);
             case "tresorSperren" -> {close();if(einmal!=null)einmal.close();einmal=null;manuallyLocked=true;if(args.optBoolean("vergessen")&&!prefs().edit().remove("merken").remove("kennung").commit())throw new IOException("TRESOR_NICHT_VERFUEGBAR");yield status();}
-            case "tresorEinmal" -> once(args);
             case "tresorUebergabe" -> einmal!=null&&einmal.id().equals(args.optString("vaultId"))?ProVerbund.einmal(einmal,originals,args):ProVerbund.call(checked(),originals,args);
             case "tresorFach" -> {String slug=args.getString("fach");Fach.nachSlug(slug);JSONArray items=new JSONArray();for(Eintrag entry:checked().verzeichnis(slug))items.put(new JSONObject(entry.alsMap()));yield new JSONObject().put("fach",slug).put("eintraege",items);}
             case "tresorVerzeichnis" -> {

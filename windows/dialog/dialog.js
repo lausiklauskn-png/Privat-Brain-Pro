@@ -70,6 +70,14 @@
       const w=({de:['Gemeinsamen Pro-Tresor anlegen','Gemeinsamen Pro-Tresor entsperren','Dasselbe Tresorpasswort wie in Familienakte Pro, Workflow PDF Pro und BookLedgerPro.','Ohne Passwort oder Ersatzschlüssel kein Zugang. Ich bewahre beides sicher auf.'],en:['Create common Pro vault','Unlock common Pro vault','Use the same vault password as in Familienakte Pro, Workflow PDF Pro and BookLedgerPro.','No access without password or recovery keys. I will keep them safe.'],ru:['Создать общий Pro-сейф','Разблокировать общий Pro-сейф','Тот же пароль сейфа, что в Familienakte Pro, Workflow PDF Pro и BookLedgerPro.','Без пароля или ключей восстановления доступа нет. Я сохраню их.'],pl:['Utwórz wspólny sejf Pro','Odblokuj wspólny sejf Pro','To samo hasło sejfu co w Familienakte Pro, Workflow PDF Pro i BookLedgerPro.','Bez hasła lub kluczy odzyskiwania nie ma dostępu. Zachowam je bezpiecznie.']}[value.language]||[]);
       $('title').textContent=w[create?0:1];$('help').textContent=w[2];$('notice-caption').textContent=w[3];
     }
+    if(value.kind==='password'&&value.falsch){   // Neuer Versuch nach einem falschen Passwort; halberPlatz: ein Passwort-Platz im Tresor ist nur halb geschrieben
+      const w=({de:['Das Passwort passt nicht zu diesem Tresor. Bitte noch einmal.','Außerdem ist im Tresor ein Passwort-Platz unlesbar (Schreiben abgebrochen). Bist du sicher, dass das Passwort stimmt, versuche das vorherige oder öffne den Tresor in einer anderen Pro-App mit dem Ersatzschlüssel.'],
+        en:['The password does not fit this vault. Please try again.','Also, one password slot in the vault is unreadable (writing was interrupted). If you are sure the password is right, try the previous one or open the vault in another Pro app with the recovery key.'],
+        ru:['Пароль не подходит к этому сейфу. Попробуйте ещё раз.','Кроме того, одна запись пароля в сейфе не читается (запись прервалась). Если пароль точно верный, попробуйте прежний или откройте сейф в другом Pro-приложении запасным ключом.'],
+        pl:['Hasło nie pasuje do tego sejfu. Spróbuj ponownie.','Ponadto jeden wpis hasła w sejfie jest nieczytelny (zapis przerwano). Jeśli hasło na pewno jest poprawne, spróbuj poprzedniego albo otwórz sejf w innej aplikacji Pro kluczem zapasowym.']})[value.language]||null;
+      const s=w||['The password does not fit this vault. Please try again.','Also, one password slot in the vault is unreadable (writing was interrupted).'];
+      $('status').textContent=s[0]+(value.halberPlatz?' '+s[1]:'');
+    }
     if(value.kind==='account'){
       $('provider').replaceChildren(...(value.providers||[]).map(p=>{const option=document.createElement('option');option.value=p.id;option.textContent=p.label;return option;}));
       provider();
