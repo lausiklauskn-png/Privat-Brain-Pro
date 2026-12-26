@@ -33,7 +33,8 @@
   const schluessel = h => (h.tresor || '') + '|' + h.schluessel;
 
   function fenster() {
-    const alt = document.getElementById('pbTresorBefund'); if (alt) return alt;
+    // „close“ kommt erst mit dem nächsten Bild: ein schon geschlossenes Fenster gleich abräumen, sonst stünde Neues unsichtbar darin.
+    const alt = document.getElementById('pbTresorBefund'); if (alt?.open) return alt; alt?.dispatchEvent(new Event('close'));
     const d = el('dialog'); d.id = 'pbTresorBefund'; d.className = 'live-dialog';
     const texte = el('div'), liste = el('div'), note = el('p'), fuss = el('div');
     texte.dataset.texte = ''; liste.dataset.liste = ''; note.dataset.note = ''; note.setAttribute('role', 'status'); fuss.className = 'btnrow';

@@ -60,6 +60,7 @@ try {
   const fenster = () => page.evaluate(() => { const d = document.querySelector('#pbTresorBefund[open]'); return d && { texte: [...d.querySelectorAll('[data-hinweis]')].map((x) => x.textContent), alles: d.textContent, breit: d.scrollWidth <= d.clientWidth + 1 && d.getBoundingClientRect().right <= innerWidth + 1 }; });
   const verwerfen = () => page.evaluate(() => Capacitor.Plugins.ProVault.tresorMarken({}).then(() => 0)), zu = () => page.locator('#pbTresorBefund [data-tresor-befund=zu]').click();
   await auf(); await page.waitForTimeout(400); ok('B: ein heiler Tresor zeigt nichts', !(await fenster()) && await page.evaluate(() => [...document.querySelectorAll('[data-tresor-zeile]')].every((x) => x.hidden)));
+  for (let n = -1; n !== Z.rufe.length;) { n = Z.rufe.length; await page.waitForTimeout(900); }   // die Anfragen vom Start sind durch (unter Last kommen sie spät)
   Z.hinweise = [h('familienakte', 'v-3'), h('private-brain', 'v-5', { fach: 'eingang-familienakte', ordner: 'Eingang-Familienakte', beiseite: true })]; const vorher = Z.rufe.length; await verwerfen(); await page.waitForTimeout(150); const f1 = await fenster();
   ok('B: der Hinweis erscheint, auch wenn der Aufrufer die Antwort verwirft', f1 && f1.texte.length === 2 && /Eingang-Private-Brain.*Familienakte: Das neueste Inhaltsverzeichnis ist abgeschnitten/.test(f1.texte[0]) && /Es wurde nichts gelöscht/.test(f1.alles), f1);
   ok('B: das Fenster passt bei 360 px und stellt keine eigene Tresor-Anfrage', f1?.breit && Z.rufe.length === vorher + 1, Z.rufe.slice(vorher));
@@ -68,6 +69,9 @@ try {
   await page.evaluate(async () => { PBWorkspace.navigate('settings'); await PBProVerbund.render(); }); const zeile = () => page.evaluate(() => document.querySelector('#pro-verbund [data-tresor-zeile]:not([hidden])')?.textContent || '');
   ok('B: danach sagt eine ruhige Zeile, welche App neu schreiben muss, nur für andere Apps', /Bitte Familienakte aktualisieren/.test(await zeile()) && !/Private Brain Pro aktualisieren/.test(await zeile()), await zeile());
   Z.hinweise = [h('familienakte', 'v-4')]; await verwerfen(); await page.waitForTimeout(100); const f2 = await fenster(); ok('B: ein neuer unlesbarer Stand meldet sich wieder', f2?.texte.length === 1, f2); if (f2) await zu();
+  // Chromium meldet „close“ erst mit dem nächsten Bild: was genau dazwischen ankommt, darf nicht im geschlossenen Fenster landen (rot in der CI, 26.12.2026)
+  const h6 = h('familienakte', 'v-6'), h7 = h('familienakte', 'v-7'); await page.evaluate(([a, b]) => { PBTresorBefund.melden({ tresorHinweise: [a] }); document.querySelector('#pbTresorBefund').close(); PBTresorBefund.melden({ tresorHinweise: [b] }); }, [h6, h7]); await page.waitForTimeout(150);
+  const f7 = await fenster(), merk = await page.evaluate(() => localStorage.getItem('pb_tresor_befund_v1')); ok('B: ein Hinweis genau beim Schließen bekommt ein neues Fenster und gilt nicht als gesehen', f7?.texte.length === 1 && merk.includes('|v-6"') && !merk.includes('|v-7"'), [f7, merk]); if (f7) await zu();
   Z.hinweise = []; await verwerfen(); ok('B: hat die andere App neu geschrieben, ist die Zeile weg', await zeile() === '');
   // Holen aus dem anderen Tresor
   await page.evaluate(() => { window.holt = PBProVerbund.einmalHolen(); }); await page.locator('dialog[data-pro-einmal] [data-einmal=ja]').click(); await page.evaluate(() => window.holt); await page.waitForTimeout(200); const f3 = await fenster();
