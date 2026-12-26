@@ -14,7 +14,7 @@ const FAELLE = [
   { name: 'Neuzeichnen springt an den Anfang', datei: 'assets/workspace.js', alt: 'gezeigt.get(key)||0', neu: '0', zeile: 'Neuzeichnen behält' },
   { name: 'Stift findet nur gebaute Zeilen', datei: 'assets/arbeitstisch.js', alt: 'window.PBWorkspace?.zeigeZeile?.(hash);', neu: '', zeile: 'Der Stift öffnet auch' },
   { name: 'Nachzügler ohne Bedeutungswert (alter Stand)', datei: 'index.html', alt: 'if(EMBED.nochmal){', neu: 'if(false){', zeile: 'Nach dem Holen ist jede' },
-  { name: 'Bedeutungswert nicht gespeichert', datei: 'index.html', alt: 'await idbFelder(batch[k].hash,{evec:batch[k].evec});', neu: '', zeile: 'Nach dem Schließen' },
+  { name: 'Bedeutungswert nicht gespeichert', datei: 'index.html', alt: 'await idbFelder(batch[k].hash,{evec:batch[k].evec,evecModell:batch[k].evecModell});', neu: '', zeile: 'Nach dem Schließen' },
   { name: 'Gleiche Frage rechnet noch einmal', datei: 'index.html', alt: 'if(_qeCache.has(key)) return _qeCache.get(key);', neu: '', zeile: 'Dieselbe Frage' },
   { name: 'Kein Mauszeiger-Rad', datei: 'native-activity.js', alt: "document.documentElement.classList.toggle('pb-arbeitet', jobs.size > 0);", neu: '', zeile: 'Bei Arbeit' },
   { name: 'Kein Zeichen beim Start (alter Stand)', datei: 'index.html', alt: 'zeichen=window.PBActivity.start(', neu: 'zeichen=null&&(', zeile: 'Beim Start steht' },

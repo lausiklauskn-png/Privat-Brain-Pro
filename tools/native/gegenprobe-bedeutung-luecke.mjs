@@ -2,6 +2,10 @@
 import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import { execFile } from 'node:child_process'; import { promisify } from 'node:util';
 const lauf = promisify(execFile), I = 'index.html', N = 'native-semantic.js';
 const FAELLE = [
+  { name: 'Falsche Länge gilt als gelesen (alter Stand)', datei: I, alt: 'r.evec.length!==m.laenge ||', neu: '', zeile: 'Neustart: falsche Länge' },
+  { name: 'Anderes Modell gilt als gelesen (alter Stand)', datei: I, alt: '(r.evecModell||"Xenova/multilingual-e5-small")!==m.modell', neu: 'false', zeile: 'Neustart: falsche Länge' },
+  { name: 'Alte Werte ohne Angabe werden verworfen', datei: I, alt: '(r.evecModell||"Xenova/multilingual-e5-small")!==m.modell', neu: 'r.evecModell!==m.modell', zeile: 'Neustart: falsche Länge' },
+  { name: 'Werte im Export (alter Stand)', datei: I, alt: 'vector:r.vector,tf:r.tf,', neu: 'vector:r.vector,evec:r.evec||null,tf:r.tf,', zeile: '„Vollständig sichern“' },
   { name: 'Schild sagt aktiv, obwohl Einträge fehlen (alter Stand)', datei: I, alt: 'if(EMBED.ready && !EMBED.backfilling && x.n<x.m)', neu: 'if(false)', zeile: 'Alle Einträge gescheitert' },
   { name: 'Kasten sagt Aktiv (alter Stand)', datei: N, alt: 'x && !x.laeuft && x.n < x.m', neu: 'false', zeile: 'Der Kasten' },
   { name: 'Kasten erfährt das Ende nicht', datei: I, alt: 'window.dispatchEvent(new Event("pb-bedeutung"));', neu: '', zeile: 'Der Kasten' },

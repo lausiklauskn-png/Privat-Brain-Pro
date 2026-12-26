@@ -718,6 +718,7 @@
       durchsuchbaren Gesamtsicht</b>. Es reisen nur Steckbriefe (Text-Schnipsel + Bedeutung),
       <b>keine Originaldateien</b>. Einträge von anderen Rechnern sind auffindbar, aber nur dort
       zu öffnen, wo sie liegen.</p>
+      <p class="hint" id="vollOffen" data-i18n="vollOffen"><b>Diese Datei ist nicht verschlüsselt.</b> Sie enthält Dateinamen, Textanfänge und Schlagwörter. Wer sie hat, kann alles lesen. Verschlüsselt sicherst du unter „Backup des Tresors“.</p>
       <div class="btnrow" style="justify-content:flex-start">
         <button id="btnFullExport" class="ghost">⬇︎ Vollständig sichern (für anderen Rechner)</button>
         <button id="btnImport" class="ghost">🔗 Katalog zusammenführen…</button>
@@ -976,6 +977,11 @@ window.__CB_getCorpus = ()=> CATALOG.filter(r=>!r.origin && Array.isArray(r.evec
 // Antwortet das Modell nie, darf weder das Lesen noch die Frage ewig warten (Fund im Rezeptbuch, 26.12.2026).
 const BED_FRIST = Object.assign({ frage:20000, stapel:180000 }, window.PB_BED_FRIST);
 function mitFrist(p, ms){ let u; return Promise.race([p, new Promise((_,nein)=>{ u=setTimeout(()=>nein(Object.assign(new Error("Frist"),{frist:true})),ms); })]).finally(()=>clearTimeout(u)); }
+/** Modell und Länge der Bedeutungswerte. Ein Wert ohne Angabe stammt aus der Zeit vor 1.0.83: da gab es nur e5-small. */
+function bedModell(){ const m=(window.SbkimEmbedding && window.SbkimEmbedding._meta) || {}; return { modell:m.model||"Xenova/multilingual-e5-small", laenge:m.dim||384 }; }
+/** Falsche Länge, kaputte Zahlen oder ein anderes Modell zählen nicht als gelesen: der Wert kommt weg und wird neu gerechnet. */
+function bedWertPruefen(r){ if(!r.evec) return; const m=bedModell();
+  if(!window.__CB_EMBED_STUB__ && (!Array.isArray(r.evec) || r.evec.length!==m.laenge || !r.evec.every(Number.isFinite) || (r.evecModell||"Xenova/multilingual-e5-small")!==m.modell)) r.evec=null; }
 /** Dateien, die ihren Bedeutungswert noch brauchen; was gerade erst gelesen wird, kommt danach dran. */
 const ohneBedeutung = () => CATALOG.filter(r=>!r.evec && (r.snippet||r.name) && !(r.nachlesen && !r.snippet));
 const NUR_JETZT = new Set();   // gelesen, aber nicht gespeichert (voller oder defekter Speicher): nach dem Neustart wieder weg
@@ -995,7 +1001,7 @@ async function embedBackfill(){
       let vecs;
       try{ vecs = await mitFrist(emb.embedPassageBatch(batch.map(passageText)), BED_FRIST.stapel); }
       catch(e){ if(e && e.frist) throw e; vecs = []; for(const r of batch){ try{ vecs.push(await mitFrist(emb.embedPassage(passageText(r)), BED_FRIST.stapel)); }catch(x){ if(x && x.frist) throw x; vecs.push(null); } } }
-      for(let k=0;k<batch.length;k++){ const v=vecs[k]; if(v){ batch[k].evec = Array.from(v); try{ await idbFelder(batch[k].hash,{evec:batch[k].evec}); NUR_JETZT.delete(batch[k].hash); }catch{ NUR_JETZT.add(batch[k].hash); } } }
+      for(let k=0;k<batch.length;k++){ const v=vecs[k]; if(v){ batch[k].evec = Array.from(v); batch[k].evecModell = bedModell().modell; try{ await idbFelder(batch[k].hash,{evec:batch[k].evec,evecModell:batch[k].evecModell}); NUR_JETZT.delete(batch[k].hash); }catch{ NUR_JETZT.add(batch[k].hash); } } }
       treffer();
     }
   }catch{}
@@ -2982,7 +2988,7 @@ function downloadBlob(blob, name){
 }
 function fullExport(){
   const cat=CATALOG.map(r=>({hash:r.hash,name:r.name,path:r.path,type:r.type,ext:r.ext,date:r.date,size:r.size,
-    snippet:r.snippet,ende:r.ende||"",via:r.via,vector:r.vector,evec:r.evec||null,tf:r.tf,summary:r.summary,category:r.category,tags:r.tags||[],
+    snippet:r.snippet,ende:r.ende||"",via:r.via,vector:r.vector,tf:r.tf,summary:r.summary,category:r.category,tags:r.tags||[],
     dupes:r.dupes||[]}));
   const node = (localStorage.getItem("cb_node")|| ("Rechner-"+(location.hostname||"lokal")));
   const blob=new Blob([JSON.stringify({app:"company-brain",v:2,node,count:cat.length,catalog:cat},null,2)],{type:"application/json"});
@@ -2996,7 +3002,7 @@ async function importMerge(file){
   try {
   for(const e of arr){
     if(!e||!e.hash) continue;
-    e.tags=e.tags||[]; e.dupes=e.dupes||[];
+    e.tags=e.tags||[]; e.dupes=e.dupes||[]; delete e.evec; delete e.evecModell;   // Bedeutungswerte rechnet jedes Gerät selbst
     if(!e.tf) e.tf=termFreq(tokens((e.name||"")+" "+(e.snippet||"")));
     if(!e.vector) e.vector=buildVector(tokens((e.name||"")+" "+(e.snippet||"")));
     const previous=CATALOG.find(r=>r.hash===e.hash);
@@ -3254,7 +3260,7 @@ async function boot(){
 async function bootLaden(){
   db = await openDB();
   CATALOG = await idbGetAll("catalog");
-  for(const r of CATALOG){ HASHSET.add(r.hash); r.dupes=r.dupes||[]; r.tags=r.tags||[]; if(!r.tf) r.tf=termFreq(tokens(r.name+" "+(r.snippet||""))); }
+  for(const r of CATALOG){ HASHSET.add(r.hash); r.dupes=r.dupes||[]; r.tags=r.tags||[]; bedWertPruefen(r); if(!r.tf) r.tf=termFreq(tokens(r.name+" "+(r.snippet||""))); }
   const dirs = await idbGetAll("dirs");
   for(const d of dirs){ if(d.handle) DIR_HANDLES.set(d.id, d.handle); }
   rebuildIndex();
@@ -3299,6 +3305,7 @@ boot();
       kpiDupesK:"Doppelte Inhalte", kpiDupesU:"gleicher Inhalt mehrfach",
       dashH:"Dein privater Raum", dashP:"Wirf oben deine Dateien hinein — die Box liest jede <b>einmal</b>, merkt sich ihre Bedeutung und lässt die Originale unangetastet. Danach findest du alles nach <b>Sinn</b>, nicht nach Dateinamen.",
       qPlaceholder:"z. B. „das schwarze Auto, neulich bearbeitet, mit Radstand …“", micTitle:"Per Sprache suchen",
+      vollOffen:"<b>Diese Datei ist nicht verschlüsselt.</b> Sie enthält Dateinamen, Textanfänge und Schlagwörter. Wer sie hat, kann alles lesen. Verschlüsselt sicherst du unter „Backup des Tresors“.",
       modeName:"Namenssuche", modeMean:"Bedeutungssuche", combine:"🔗 Verwandtes mitfinden (Mehrschritt)", capH:"Bilder verstehen (lokales Modell)", capEnable:"Lokalen Bild-Beschreiber aktivieren", capModel:"Modell-Ordner (unter models/…)", capServer:"Modell-Server-Adresse (optional, z. B. dein Hetzner)", attH:"📎 E-Mail-Anhänge", attToggle:"Anhänge automatisch mitlesen", capServerP:"Leer = neben der App. Für ein fremdes Gerät das Modell auf deinen Server legen und die Adresse eintragen; der Server muss CORS erlauben.",
       searchInfo:"Wirf zuerst Dateien hinein — dann finde alles nach Sinn, nicht nach Dateinamen.",
       searchEmpty:"Noch kein Katalog. Füge unter „Dateien hinzufügen“ deine Dateien hinzu — schon die erste Suche zeigt den Unterschied zwischen <b>Name</b> und <b>Bedeutung</b>.",
@@ -3326,6 +3333,7 @@ boot();
       kpiDupesK:"Duplicate content", kpiDupesU:"same content multiple times",
       dashH:"Your private space", dashP:"Drop your files in above — the box reads each one <b>once</b>, remembers its meaning and leaves the originals untouched. Then you find everything by <b>meaning</b>, not by file name.",
       qPlaceholder:"e.g. “the black car, recently edited, with wheelbase …”", micTitle:"Search by voice",
+      vollOffen:"<b>This file is not encrypted.</b> It contains file names, the beginnings of texts and tags. Anyone who has it can read everything. For an encrypted copy use “Vault backup”.",
       modeName:"Name search", modeMean:"Meaning search", combine:"🔗 Also find related (multi-step)", capH:"Understand images (local model)", capEnable:"Enable local image describer", capModel:"Model folder (under models/…)", capServer:"Model server address (optional, e.g. your Hetzner)", attH:"📎 Email attachments", attToggle:"Read attachments automatically", capServerP:"Empty = next to the app. For another device, put the model on your server and enter the address; the server must allow CORS.",
       searchInfo:"Drop in files first — then find everything by meaning, not by file name.",
       searchEmpty:"No catalog yet. Use “Add files” to add your files — the very first search shows the difference between <b>name</b> and <b>meaning</b>.",
@@ -3352,6 +3360,7 @@ boot();
       kpiDupesK:"Дублирующийся контент", kpiDupesU:"одно и то же несколько раз",
       dashH:"Ваше личное пространство", dashP:"Забросьте файлы наверху — коробка читает каждый <b>один раз</b>, запоминает смысл и оставляет оригиналы нетронутыми. Потом вы находите всё по <b>смыслу</b>, а не по имени файла.",
       qPlaceholder:"напр. «чёрная машина, недавно правил, с колёсной базой …»", micTitle:"Поиск голосом",
+      vollOffen:"<b>Этот файл не зашифрован.</b> В нём имена файлов, начала текстов и метки. Любой, у кого он есть, может всё прочитать. Зашифрованную копию даёт резервная копия сейфа.",
       modeName:"Поиск по имени", modeMean:"Поиск по смыслу", combine:"🔗 Находить связанное (многошаговый)", capH:"Понимать изображения (локальная модель)", capEnable:"Включить локальное описание изображений", capModel:"Папка модели (в models/…)", capServer:"Адрес сервера модели (опц., напр. ваш Hetzner)", attH:"📎 Вложения e-mail", attToggle:"Автоматически читать вложения", capServerP:"Пусто = рядом с приложением. Для чужого устройства положите модель на свой сервер и укажите адрес; сервер должен разрешать CORS.",
       searchInfo:"Сначала забросьте файлы — потом находите всё по смыслу, а не по имени файла.",
       searchEmpty:"Каталога ещё нет. Добавьте файлы в разделе «Добавить файлы» — уже первый поиск покажет разницу между <b>именем</b> и <b>смыслом</b>.",
@@ -3378,6 +3387,7 @@ boot();
       kpiDupesK:"Zduplikowana treść", kpiDupesU:"ta sama treść wielokrotnie",
       dashH:"Twoja prywatna przestrzeń", dashP:"Wrzuć pliki powyżej — pudełko czyta każdy <b>raz</b>, zapamiętuje znaczenie i zostawia oryginały nietknięte. Potem znajdujesz wszystko według <b>znaczenia</b>, a nie nazwy pliku.",
       qPlaceholder:"np. „czarny samochód, niedawno edytowany, z rozstawem osi …”", micTitle:"Szukaj głosem",
+      vollOffen:"<b>Ten plik nie jest zaszyfrowany.</b> Zawiera nazwy plików, początki tekstów i etykiety. Kto go ma, może wszystko przeczytać. Zaszyfrowaną kopię tworzy kopia zapasowa sejfu.",
       modeName:"Szukaj po nazwie", modeMean:"Szukaj po znaczeniu", combine:"🔗 Znajdź też powiązane (wieloetapowo)", capH:"Rozumienie obrazów (model lokalny)", capEnable:"Włącz lokalny opis obrazów", capModel:"Folder modelu (w models/…)", capServer:"Adres serwera modelu (opcj., np. Twój Hetzner)", attH:"📎 Załączniki e-mail", attToggle:"Automatycznie czytaj załączniki", capServerP:"Puste = obok aplikacji. Dla obcego urządzenia umieść model na swoim serwerze i wpisz adres; serwer musi zezwalać na CORS.",
       searchInfo:"Najpierw wrzuć pliki — potem znajduj wszystko według znaczenia, nie nazwy pliku.",
       searchEmpty:"Brak katalogu. Dodaj pliki w sekcji „Dodaj pliki” — już pierwsze wyszukiwanie pokaże różnicę między <b>nazwą</b> a <b>znaczeniem</b>.",

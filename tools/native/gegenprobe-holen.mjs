@@ -7,6 +7,11 @@ import { execFileSync } from 'node:child_process';
 
 const H = 'native-holen.js', V = 'native-pro-verbund.js', I = 'index.html', A = 'native-vault.js';
 const FAELLE = [
+  { name: 'Voller Speicher: liest einfach weiter (alter Stand)', datei: 'native-nachlesen.js', alt: 'if (fehler?.speicher) {', neu: 'if (false) {', zeile: 'H: voller Speicher' },
+  { name: 'Voller Speicher: kein Grund genannt', datei: H, alt: "window.PBNachlesen.grund?.() === 'voll' ? 'voll' :", neu: '', zeile: 'H: voller Speicher' },
+  { name: 'Gescheitertes Schreiben zählt als Versuch', datei: 'native-nachlesen.js', alt: '.catch(e => { rec.nachlesen = versuch; throw e; });', neu: ';', zeile: 'H: voller Speicher' },
+  { name: 'Nicht gespeicherter Text gilt als erledigt (alter Stand)', datei: 'native-nachlesen.js', alt: 'catch(e => { rec.nachlesen = versuch; for', neu: 'catch(e => { for', zeile: 'H: ' },
+  { name: 'Brief aus 1.0.81 doppelt gezählt (alter Stand)', datei: 'native-nachlesen.js', alt: 'rec.leseOhne || rec.leseStopp ? 1 : 0', neu: 'rec.leseOhne ? 1 : 0', zeile: 'H: ein Brief aus' },
   { name: 'Bildschirm bleibt nicht wach (alter Stand)', datei: H, alt: 'if (bildschirm) void wach(true);', neu: '', zeile: 'A: beim Holen bleibt' },
   { name: 'Kein Vordergrund-Dienst (alter Stand)', datei: H, alt: 'window.ProHintergrund?.beginnen({ art,', neu: 'null && ({ art,', zeile: 'A: beim Holen bleibt' },
   { name: 'Bildschirm bleibt danach an', datei: H, alt: 'if (lesen) leser--; if (bildschirm) void wach(false);', neu: 'vorbei = true;', zeile: 'A: danach ist' },
@@ -34,7 +39,7 @@ const FAELLE = [
   { name: 'Lesen lässt sich nicht anhalten', datei: 'native-nachlesen.js', alt: 'halt = angehalten = true;', neu: '', zeile: 'D: „Lesen anhalten“' },
   { name: 'Nach dem Neustart geht es nicht weiter', datei: 'native-nachlesen.js', alt: 'if (offen().length && !angehalten) void lesen();', neu: '', zeile: 'D: nach einem Neustart' },
   { name: 'Weiterlesen startet gegen das Anhalten an', datei: 'native-nachlesen.js', alt: 'if (offen().length && !angehalten) void', neu: 'if (offen().length) void', zeile: 'D: wer gleich', oder: 'D: „Lesen anhalten“' },
-  { name: 'Marke bleibt gespeichert', datei: 'native-nachlesen.js', alt: 'delete rec.nachlesen; await idbPutDa(rec);', neu: 'delete rec.nachlesen;', zeile: 'D: danach trägt' },
+  { name: 'Marke bleibt gespeichert', datei: 'native-nachlesen.js', alt: 'await sichern(() => idbPutDa(rec))', neu: 'await Promise.resolve()', zeile: 'D: danach trägt' },
   { name: 'Ohne Text verschwiegen', datei: 'native-nachlesen.js', alt: '? 1 : 0) - stand;', neu: '? 0 : 0) - stand;', zeile: 'D: was ohne lesbaren' },
   { name: 'Briefe der Akte noch einmal durch den Stapel (alter Stand)', datei: V, alt: "||['familienakte','private-akte'].includes(m.quelle)", neu: '', zeile: 'D: Briefe aus der Familienakte' },
   { name: 'Alte Scans ohne Text bleiben liegen', datei: 'native-nachlesen.js', alt: 'await altesVormerken().catch(() => {});', neu: '', zeile: 'D: Scans aus dem Tresor' },
@@ -77,7 +82,7 @@ const FAELLE = [
   { name: 'Vorschlag nur angezeigt, nicht gespeichert (1.0.81)', datei: 'assets/arbeitstisch.js', alt: "gewaehlt('bereich') || !r.bereich", neu: "gewaehlt('bereich')", zeile: 'F: ein im Stift sichtbarer', unter: 'B2' },
   { name: 'Zahl ohne Text nur im Speicher (1.0.81)', datei: 'native-nachlesen.js', alt: '!window.PBHolen?.nachtragen(mehr)', neu: 'true', zeile: 'G: wird die App' },
   { name: 'Mitteilung vom Holen bleibt stehen (1.0.81)', datei: 'native-holen.js', alt: '!lesen && !leser && aufgabe', neu: '!lesen && aufgabe', zeile: 'G: Holen, während' },
-  { name: 'Zweites Lesen zählt noch einmal', datei: 'native-nachlesen.js', alt: 'const stand = rec.leseOhne ? 1 : 0;', neu: 'const stand = 0;', zeile: 'G: wird die App' },
+  { name: 'Zweites Lesen zählt noch einmal', datei: 'native-nachlesen.js', alt: 'const stand = rec.leseOhne || rec.leseStopp ? 1 : 0;', neu: 'const stand = 0;', zeile: 'G: wird die App' },
 ];
 const quelle = join(process.cwd(), 'www'), nur = process.env.NUR_FALL?.split('|');
 let gefangen = 0, durch = 0, tot = 0;

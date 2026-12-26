@@ -19,7 +19,7 @@
       anbieterFehler: 'Beim Anbieter ging das Löschen nicht: {t}. In Private Brain liegt die Mail im Papierkorb.',
       gelegt: 'In den Papierkorb gelegt.', zurueckGelegt: 'Wiederhergestellt.', entfernt: 'Endgültig aus Private Brain genommen.', wegFrage: '„{name}“ endgültig aus Private Brain nehmen? Das Original bleibt, wo es ist.',
       filterAkte: 'An die Akte gegeben', filterKorb: 'Papierkorb', filterAlle: 'Arbeitstisch', akteFehlt: 'Original fehlt – erst „Originale suchen“, dann in die Akte.',
-      wfpdf: 'Mit Workflow PDF bearbeiten', wfpdfOk: 'An Workflow PDF Pro weitergegeben.', gespeichert: 'Gespeichert.' },
+      wfpdf: 'Mit Workflow PDF bearbeiten', wfpdfOk: 'An Workflow PDF Pro weitergegeben.', gespeichert: 'Gespeichert.', nichtGespeichert: 'Nicht gespeichert: Der Speicher ist voll oder gestört. Es ist alles wie vorher. Mach Platz und versuche es noch einmal.' },
     en: { stern: 'Favourite', alleZurueck: 'Restore all ({n})', leeren: 'Empty bin ({n})', leerenFrage: 'Empty the bin? {n} entries will be gone for good – emails also in the vault. Files stay where they are.', geleert: 'Bin emptied.', alleZurueckGelegt: 'All restored.', anbieterZurueck: 'Restored – also brought back at the provider.', anbieterNichtDa: 'Restored. The email was no longer in the provider’s bin.', auge: 'View', stift: 'Edit', akte: 'To {akte}', muell: 'Remove', zurueck: 'Restore', weg: 'Remove for good',
       titel: 'Title', bereich: 'Area – choose or type', datum: 'Date', absender: 'Sender', notiz: 'Note', erledigt: 'Done',
       uebernehmen: 'Apply', abbrechen: 'Cancel', mehr: 'Check, source, category',
@@ -29,7 +29,7 @@
       anbieterFehler: 'Deleting at the provider failed: {t}. In Private Brain the email is in the bin.',
       gelegt: 'Moved to the bin.', zurueckGelegt: 'Restored.', entfernt: 'Removed from Private Brain for good.', wegFrage: 'Remove “{name}” from Private Brain for good? The original stays where it is.',
       filterAkte: 'Passed to the file', filterKorb: 'Bin', filterAlle: 'Desk', akteFehlt: 'Original missing – first “Find originals”, then into the file.',
-      wfpdf: 'Edit with Workflow PDF', wfpdfOk: 'Passed on to Workflow PDF Pro.', gespeichert: 'Saved.' },
+      wfpdf: 'Edit with Workflow PDF', wfpdfOk: 'Passed on to Workflow PDF Pro.', gespeichert: 'Saved.', nichtGespeichert: 'Not saved: storage is full or failing. Everything is as before. Free some space and try again.' },
     ru: { stern: 'Избранное', alleZurueck: 'Восстановить все ({n})', leeren: 'Очистить корзину ({n})', leerenFrage: 'Очистить корзину? {n} записей будут удалены навсегда – письма и в сейфе. Файлы останутся на месте.', geleert: 'Корзина очищена.', alleZurueckGelegt: 'Всё восстановлено.', anbieterZurueck: 'Восстановлено – и у провайдера.', anbieterNichtDa: 'Восстановлено. У провайдера письма в корзине уже нет.', auge: 'Просмотр', stift: 'Изменить', akte: 'В {akte}', muell: 'Удалить', zurueck: 'Восстановить', weg: 'Удалить насовсем',
       titel: 'Название', bereich: 'Раздел – выбрать или ввести', datum: 'Дата', absender: 'Отправитель', notiz: 'Заметка', erledigt: 'Готово',
       uebernehmen: 'Применить', abbrechen: 'Отмена', mehr: 'Проверка, источник, категория',
@@ -39,7 +39,7 @@
       anbieterFehler: 'У провайдера удалить не удалось: {t}. В Private Brain письмо в корзине.',
       gelegt: 'Перемещено в корзину.', zurueckGelegt: 'Восстановлено.', entfernt: 'Удалено из Private Brain насовсем.', wegFrage: 'Удалить «{name}» из Private Brain насовсем? Оригинал остаётся на месте.',
       filterAkte: 'Передано в архив', filterKorb: 'Корзина', filterAlle: 'Рабочий стол', akteFehlt: 'Нет оригинала – сначала «Найти оригиналы».',
-      wfpdf: 'Изменить в Workflow PDF', wfpdfOk: 'Передано в Workflow PDF Pro.', gespeichert: 'Сохранено.' },
+      wfpdf: 'Изменить в Workflow PDF', wfpdfOk: 'Передано в Workflow PDF Pro.', gespeichert: 'Сохранено.', nichtGespeichert: 'Не сохранено: память заполнена или недоступна. Всё осталось как было. Освободите место и попробуйте ещё раз.' },
     pl: { stern: 'Ulubione', alleZurueck: 'Przywróć wszystko ({n})', leeren: 'Opróżnij kosz ({n})', leerenFrage: 'Opróżnić kosz? {n} wpisów zniknie na stałe – wiadomości także w sejfie. Pliki zostają tam, gdzie są.', geleert: 'Kosz opróżniony.', alleZurueckGelegt: 'Wszystko przywrócono.', anbieterZurueck: 'Przywrócono – także u dostawcy.', anbieterNichtDa: 'Przywrócono. U dostawcy wiadomości nie było już w koszu.', auge: 'Podgląd', stift: 'Edytuj', akte: 'Do {akte}', muell: 'Usuń', zurueck: 'Przywróć', weg: 'Usuń na stałe',
       titel: 'Tytuł', bereich: 'Obszar – wybierz lub wpisz', datum: 'Data', absender: 'Nadawca', notiz: 'Notatka', erledigt: 'Załatwione',
       uebernehmen: 'Zastosuj', abbrechen: 'Anuluj', mehr: 'Sprawdzenie, źródło, kategoria',
@@ -49,7 +49,7 @@
       anbieterFehler: 'Usunięcie u dostawcy nie powiodło się: {t}. W Private Brain wiadomość jest w koszu.',
       gelegt: 'Przeniesiono do kosza.', zurueckGelegt: 'Przywrócono.', entfernt: 'Usunięto z Private Brain na stałe.', wegFrage: 'Usunąć „{name}” z Private Brain na stałe? Oryginał zostaje na miejscu.',
       filterAkte: 'Przekazane do akt', filterKorb: 'Kosz', filterAlle: 'Biurko', akteFehlt: 'Brak oryginału – najpierw „Znajdź oryginały”.',
-      wfpdf: 'Edytuj w Workflow PDF', wfpdfOk: 'Przekazano do Workflow PDF Pro.', gespeichert: 'Zapisano.' }
+      wfpdf: 'Edytuj w Workflow PDF', wfpdfOk: 'Przekazano do Workflow PDF Pro.', gespeichert: 'Zapisano.', nichtGespeichert: 'Nie zapisano: pamięć jest pełna lub niedostępna. Wszystko pozostało jak było. Zwolnij miejsce i spróbuj ponownie.' }
   };
   const lang = () => document.documentElement.lang || 'de';
   const t = (k, v = {}) => String((L[lang()] || L.de)[k] || L.de[k]).replace(/\{(\w+)\}/g, (_, x) => x === 'akte' ? (window.PBAkte ? PBAkte.name() : 'Familienakte') : String(v[x] ?? ''));
@@ -67,7 +67,12 @@
     const b = el('button', 'at-rund'); b.type = 'button'; b.innerHTML = svg(k); b.title = label; b.setAttribute('aria-label', label); b.dataset.at = k;
     b.onclick = (ev) => { ev.stopPropagation(); tun(b); }; return b;
   }
-  const speichern = async (r) => { try { if (typeof idbPut === 'function') await idbPut('catalog', r); } catch { /* bleibt bis zum Neustart */ } };
+  /** Speichert den Eintrag und sagt, ob es wirklich geklappt hat. Mit `vorher` (Kopie von vor der Änderung) steht er nach einem Fehler wieder
+   *  so da wie auf dem Datenträger; sonst sähe die Änderung bis zum Neustart gespeichert aus (Fund der Prüfung von 1.0.82, volles Tablet). */
+  const speichern = async (r, vorher) => {
+    try { if (typeof idbPut === 'function') await idbPut('catalog', r); return true; }
+    catch { if (vorher) { for (const k of Object.keys(r)) if (!(k in vorher)) delete r[k]; Object.assign(r, vorher); } hinweis(t('nichtGespeichert')); return false; }
+  };
   const neu = () => { try { if (typeof rebuildIndex === 'function') rebuildIndex(); } catch {} try { if (typeof refreshAll === 'function') refreshAll(); else window.PBWorkspace?.renderExplorer(); } catch {} };
   const hinweis = (m) => { try { if (typeof toast === 'function') toast(m, 5000); } catch { /* still */ } };
 
@@ -163,7 +168,7 @@
     f.append(reihe, el('p', 'at-mehr-titel', t('mehr')));
     f.onsubmit = async (ev) => {
       ev.preventDefault();
-      const v = Object.fromEntries(new FormData(f));
+      const v = Object.fromEntries(new FormData(f)), vorher = { ...r };
       if (geaendert('titel')) { const titel = String(v.titel || '').trim(); r.titel = titel && titel !== r.name ? titel.slice(0, 160) : undefined; if (!r.titel) delete r.titel; r.titelVonHand = true; delete r.titelAus; } // auch geleert ist gewollt: nichts trägt ihn wieder ein
       // Ein Vorschlag, der sichtbar im Feld steht, gilt mit „Übernehmen“ – außer, es steht inzwischen schon etwas Gespeichertes am Eintrag.
       if (gewaehlt('bereich') || !r.bereich) { const bereich = String(v.bereich || '').trim().slice(0, 60); if (bereich) r.bereich = bereich; else delete r.bereich; if (r.organizer && bereich) r.category = bereich; } // Organizer-Bereich = Kategorie, am Stift änderbar (21.12.2026)
@@ -171,7 +176,8 @@
       if (gewaehlt('absender') || !r.absender) { const abs = String(v.absender || '').trim().slice(0, 160); if (abs && abs !== tidy(r.mail?.from)) r.absender = abs; else delete r.absender; }
       if (geaendert('notiz')) { const notiz = String(v.notiz || '').trim().slice(0, 2000); if (notiz) r.notiz = notiz; else delete r.notiz; }
       if (geaendert('erledigt')) if (cb.checked) r.erledigt = r.erledigt || Date.now(); else delete r.erledigt;
-      await speichern(r); offen = null; entwurf = null; hinweis(t('gespeichert')); neu();
+      if (!await speichern(r, vorher)) return;   // das Formular bleibt offen, nichts Getipptes geht verloren
+      offen = null; entwurf = null; hinweis(t('gespeichert')); neu();
     };
     // Übernommen wird nur, was du geändert hast: verglichen mit dem, was beim Öffnen (oder beim ersten Tippen in dieses Feld) dastand.
     // Kam der Name inzwischen im Hintergrund, bleibt er, wenn du nur die Notiz geändert hast.
@@ -207,20 +213,20 @@
       try { await PBMailDevice.request('/' + encodeURIComponent(m.account) + '/messages/' + m.uid + '/action', { folder: m.folder, validity: m.validity, action: 'delete' }); r.beimAnbieterGeloescht = Date.now(); }
       catch (err) { hinweis(t('anbieterFehler', { t: String(err?.message || err) })); }
     }
-    r.papierkorb = Date.now(); await speichern(r); hinweis(t('gelegt')); neu();
+    const vorher = { ...r }; r.papierkorb = Date.now(); if (await speichern(r, vorher)) hinweis(t('gelegt')); neu();
   }
   // Mails: wer eine Kopie zurückholt, will sie behalten – sie wird nie mehr von selbst gelöscht (native-mail-aufbewahrung.js).
   // Mails: Wiederherstellen gibt den Stern (Stern = behalten) und holt einen abgelaufenen Newsletter auch beim Anbieter zurück.
   async function zurueckEines(r) {
     if (r.mail && window.PBMailAufbewahrung) return PBMailAufbewahrung.zurueckholen(r);
-    delete r.papierkorb; await speichern(r); return null;
+    const vorher = { ...r }; delete r.papierkorb; return await speichern(r, vorher) ? null : { fehler: true };
   }
   async function wiederherstellen(r) {
-    const a = await zurueckEines(r); await speichern(r);
+    const vorher = { ...r }, a = await zurueckEines(r); if (a?.fehler || r.mail && !await speichern(r, vorher)) return neu();
     hinweis(a?.zurueck ? t('anbieterZurueck') : a?.weg ? t('anbieterNichtDa') : t('zurueckGelegt')); neu();
   }
   async function alleWiederherstellen() {
-    for (const r of (typeof CATALOG !== 'undefined' ? CATALOG : []).filter((x) => x.papierkorb)) { await zurueckEines(r); await speichern(r); }
+    for (const r of (typeof CATALOG !== 'undefined' ? CATALOG : []).filter((x) => x.papierkorb)) { const vorher = { ...r }, a = await zurueckEines(r); if (a?.fehler || r.mail && !await speichern(r, vorher)) return neu(); }   // bei vollem Speicher nicht jeden einzeln versuchen
     hinweis(t('alleZurueckGelegt')); neu();
   }
   /** Papierkorb leeren (Klaus 09.12.2026): sofort, nach einer Rückfrage. Mails samt Kopie im Tresor, bei Dateien nur der Eintrag. */

@@ -16,9 +16,10 @@ import org.json.JSONObject;
 final class ProVerbund {
     private ProVerbund() { }
     private static final java.util.List<String> ZIELE=Arrays.asList("familienakte","workflow-pdf-pro","bookledgerpro");
-    /** Der andere Tresor, nur für dieses eine Holen offen: nachsehen, lesen, abhaken – nie etwas hineinlegen. */
+    static final String EINGANG="eingang-private-brain";
+    /** Der andere Tresor, nur für dieses eine Holen offen: nachsehen (auch nach Dateien ohne Eintrag), lesen, abhaken – nie etwas hineinlegen. */
     static JSONObject einmal(TresorOrdner vault,OriginalFileStore originals,JSONObject args)throws Exception {
-        if(!Arrays.asList("eingang","lesen","quittieren").contains(args.optString("aktion")))throw new IOException("TRESOR_UEBERGABE_VERTRAG");
+        if(!Arrays.asList("eingang","lesen","quittieren","ohneEintrag").contains(args.optString("aktion")))throw new IOException("TRESOR_UEBERGABE_VERTRAG");
         return call(vault,originals,args);
     }
     static JSONObject einmalLage(TresorOrdner vault,String ort)throws Exception {
@@ -55,6 +56,9 @@ final class ProVerbund {
                 JSONArray items=new JSONArray();
                 for(String ziel:ZIELE){Fach fach=Uebergaben.eingang(ziel);if(!vault.fachBekannt(fach.slug)||!vault.hatBeiseite(fach.slug))continue;
                     for(Map<String,Object> m:vault.ohneEintrag(fach.slug))items.put(new JSONObject(m).put("ziel",ziel).put("ordner",fach.ordner));}
+                // Und im eigenen Eingang: Endete die andere App beim Schreiben, liegt ihr Brief da, steht aber nicht im Verzeichnis. Was schon übernommen ist, nicht.
+                Fach eingang=Fach.nachSlug(EINGANG);
+                for(Map<String,Object> m:vault.ohneEintrag(eingang.slug))if(!Boolean.TRUE.equals(m.get("quittiert")))items.put(new JSONObject(m).put("ziel",TresorEinzug.APP).put("ordner",eingang.ordner));
                 yield new JSONObject().put("items",items);
             }
             case "stand" -> new JSONObject().put("bestaetigt",transfers.bestaetigt(args.optString("ziel"),args.optString("entryId")));

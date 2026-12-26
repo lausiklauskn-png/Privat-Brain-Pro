@@ -329,6 +329,25 @@ try {
     await page.waitForFunction(() => !PBNachlesen.offen() && !PBNachlesen.laeuft(), null, { timeout: 15000 }).catch(() => {}); await page.waitForTimeout(200); const n = (w) => Z.dienst.filter(([x]) => x === w).length; ok('G: am Ende ist jede Aufgabe beendet', n('beginnen') === n('ende') + 1, [n('beginnen'), n('ende')]);   // +1: die Seite davor wurde mitten im Lesen beendet
     ok('G: keine Seitenfehler', !Z.fehler.length, Z.fehler); await ctx.close();
   }
+  if (teil('H')) {   // Funde der Prüfung von 1.0.82
+    const pdf = (n) => Array.from({ length: n }, (_, i) => [`H-Scan-${i}.pdf`, Buffer.from('%PDF-1.4 erfunden H ' + i)]), { page, Z, ctx } = await seite({ dateien: pdf(4) });
+    await page.evaluate(() => { window.gelesen = []; window.readContent = async (f) => { gelesen.push(f.name); await new Promise((r) => setTimeout(r, 150)); return { text: f.name === 'H-Scan-3.pdf' ? '' : 'Text ' + f.name, via: 'Probe' }; }; PBCheck.checkFile = async () => {};
+      const echt = IDBObjectStore.prototype.put; window.voll = false; IDBObjectStore.prototype.put = function (v, ...x) { if (window.voll) return this.transaction.abort(); return echt.call(this, v, ...x); }; });
+    await page.evaluate(() => PBNachlesen.anhalten()); await Z.holen(); await Z.fertig(); await page.evaluate(() => PBNachlesen.anhalten()); await page.waitForFunction(() => !PBNachlesen.laeuft()); const offen = await page.evaluate(() => PBNachlesen.offen());
+    await page.evaluate(() => { window.voll = true; gelesen.length = 0; }); await page.locator('[data-holen=weiter]').click(); await page.waitForTimeout(900); const h1 = await page.evaluate(() => ({ offen: PBNachlesen.offen(), laeuft: PBNachlesen.laeuft(), gelesen: gelesen.length, versuche: Math.max(...CATALOG.map((r) => r.nachlesen || 0)) })), k1 = await Z.karte();
+    ok('H: voller Speicher beim Nachlesen: es hält an, nennt den Grund und bietet „Weiter lesen“', offen > 1 && h1.offen === offen && !h1.laeuft && h1.gelesen <= 1 && h1.versuche === 1 && /Der Speicher ist voll oder gestört/.test(k1) && await page.locator('[data-holen=weiter]').isVisible(), { offen, h1, k1 });
+    await page.evaluate(() => { window.voll = false; }); await page.locator('[data-holen=weiter]').click(); await page.waitForFunction(() => !PBNachlesen.offen() && !PBNachlesen.laeuft(), null, { timeout: 9000 }).catch(() => {}); await page.waitForTimeout(200);
+    const h2 = await page.evaluate(async () => (await idbGetAll('catalog')).map((r) => [r.name, r.snippet || '', r.nachlesen || 0, !!r.leseStopp]).sort()), k2 = await Z.karte();
+    ok('H: ist wieder Platz, liest „Weiter lesen“ ohne Neustart alles, und kein Versuch ging verloren', h2.length === 4 && h2.every(([n, t, o, s]) => !o && !s && (n === 'H-Scan-3.pdf' || t.includes(n))) && k2.includes('1 Datei ohne lesbaren Text.') && !/Speicher ist voll/.test(k2), { h2, k2 });
+    // Der gescheiterte letzte Schreibvorgang (Text gelesen, aber nicht gespeichert): der Brief bleibt offen
+    await page.evaluate(async () => { const r = CATALOG.find((x) => x.name === 'H-Scan-1.pdf'); r.nachlesen = 1; r.snippet = ''; await idbPut('catalog', r); gelesen.length = 0; const lies = window.readContent; window.readContent = async (f) => { const x = await lies(f); window.voll = true; window.readContent = lies; return x; }; void PBNachlesen.lesen(); }); await page.waitForTimeout(700);
+    const h3 = await page.evaluate(() => [PBNachlesen.offen(), PBNachlesen.grund(), CATALOG.find((x) => x.name === 'H-Scan-1.pdf').nachlesen]); await page.evaluate(() => { window.voll = false; }); await page.locator('[data-holen=weiter]').click(); await page.waitForTimeout(500); const h4 = await page.evaluate(async () => [PBNachlesen.offen(), gelesen.length, (await idbGetAll('catalog')).find((x) => x.name === 'H-Scan-1.pdf').snippet]);
+    ok('H: ließ sich der gelesene Text nicht speichern, bleibt der Brief offen und wird danach gespeichert', h3[0] === 1 && h3[1] === 'voll' && h3[2] === 1 && h4[0] === 0 && h4[1] === 1 && h4[2].includes('H-Scan-1.pdf'), [h3, h4]);
+    // Briefe aus 1.0.81 tragen nur leseStopp: noch einmal lesen zählt sie nicht doppelt
+    await page.evaluate(async () => { const r = CATALOG.find((x) => x.name === 'H-Scan-3.pdf'); delete r.leseOhne; r.leseStopp = 1; r.nachlesen = 1; await idbPut('catalog', r); void PBNachlesen.lesen(); }); await page.waitForTimeout(700); const k3 = await Z.karte();
+    ok('H: ein Brief aus 1.0.81 wird beim zweiten Lesen nicht noch einmal gezählt', k3.includes('1 Datei ohne lesbaren Text.'), k3);
+    ok('H: keine Seitenfehler', !Z.fehler.length, Z.fehler); await ctx.close();
+  }
   /* ---------- C: .eml ---------- */
   if (teil('C')) {
     const { page, Z, ctx } = await seite({ dateien: mails });

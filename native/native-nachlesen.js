@@ -23,6 +23,9 @@
     localStorage.setItem(ALT, '1');
   }
   const melden = () => window.dispatchEvent(new Event('pb-nachlesen'));
+  /** Ließ sich der Eintrag nicht speichern (voller oder gestörter Speicher), hält das Lesen an und sagt es; jeder weitere Brief ginge ebenso verloren. */
+  const sichern = async tun => { try { await tun(); } catch (e) { throw Object.assign(new Error('Speichern: ' + (e?.message || e)), { speicher: true }); } };
+  let grund = '';   // 'voll' = angehalten, weil sich nichts speichern ließ
   let laeuft = null, halt = false, angehalten = false; /* angehalten: von dir, dann startet das Weiterlesen beim Öffnen nicht dagegen an */ const fern = new Set();   // fern: Original gerade nicht erreichbar, in dieser Sitzung nicht noch einmal
   const warten = ms => new Promise(r => setTimeout(r, ms));
 
@@ -31,7 +34,8 @@
     if (!file) { fern.add(rec.hash); return; }
     const versuch = Number(rec.nachlesen) || 1;
     if (versuch <= VERSUCHE) {
-      rec.nachlesen = versuch + 1; await idbFelder(rec.hash, { nachlesen: rec.nachlesen });
+      rec.nachlesen = versuch + 1;
+      await sichern(() => idbFelder(rec.hash, { nachlesen: rec.nachlesen })).catch(e => { rec.nachlesen = versuch; throw e; });   // zählt nicht als Versuch
       if (versuch > 1) window.PBOCR?.nochmal?.(rec.hash);   // der abgebrochene erste Versuch hat die Datei gesperrt
       window.PBOCR?.fuerBrief?.(rec.hash);
       const leer = ohneText(rec), gesperrt = unterbrochen(rec);
@@ -47,10 +51,13 @@
       // Foto mit Aufnahmedaten, dessen Schrift wegen der Sperre fehlt: hier trägt die Prüfung den Text nach. Sonst bleibt der Text, wie er ist.
       if (!rec.pruefung || gesperrt) await window.PBCheck?.checkFile?.(file, rec, { reindex: gesperrt && !leer });
     }
+    const vorher = { leseStopp: rec.leseStopp, leseOhne: rec.leseOhne };
     if (versuch > VERSUCHE || unterbrochen(rec)) rec.leseStopp = 1; else delete rec.leseStopp;
     // Am Eintrag gemerkt, damit ein zweites Lesen ihn nicht noch einmal zählt. Ein Foto ohne Schrift ist nichts Fehlendes; ein Foto, dessen Lesen zweimal abbrach, schon.
     if (rec.leseStopp || ohneText(rec) && !/^image\//.test(rec.type || '') && !IMG_EXT.has(rec.ext)) rec.leseOhne = 1; else delete rec.leseOhne;
-    delete rec.nachlesen; await idbPutDa(rec);
+    delete rec.nachlesen;
+    // Nicht gespeichert: Der Brief ist weiter offen, der gelesene Text bleibt im Speicher und muss nicht noch einmal gelesen werden.
+    await sichern(() => idbPutDa(rec)).catch(e => { rec.nachlesen = versuch; for (const k of ['leseStopp', 'leseOhne']) if (vorher[k]) rec[k] = vorher[k]; else delete rec[k]; throw e; });
   }
   /** Briefe aus dem Pro-Tresor ohne Titel bekommen „Art · Absender · Datum“ aus ihrem gelesenen Text (organizer-eingang.js, ersatzTitel).
    *  Kommen die Angaben des Absenders später doch, gelten die. Eigene Dateien behalten ihren Namen. */
@@ -76,8 +83,8 @@
       for (let rec; !halt && (rec = naechster());) {
         if (beschaeftigt()) { await warten(400); continue; }   // Holen und Hinzufügen gehen vor
         hole?.gesamtWird(e.gelesen + zahl()); zeile?.update({});
-        const stand = rec.leseOhne ? 1 : 0;   // schon einmal als „ohne lesbaren Text“ gezählt
-        try { await einer(rec, ki); } catch (fehler) { fern.add(rec.hash); diag('✗ Nachlesen: ' + rec.name + ' — ' + (fehler?.message || fehler)); } finally { window.PBOCR?.fuerBrief?.(); }
+        const stand = rec.leseOhne || rec.leseStopp ? 1 : 0;   // schon einmal als „ohne lesbaren Text“ gezählt (leseStopp: Briefe aus 1.0.81 tragen leseOhne noch nicht)
+        try { await einer(rec, ki); } catch (fehler) { if (fehler?.speicher) { grund = 'voll'; diag('✗ Nachlesen: ' + rec.name + ' — ' + fehler.message); break; } fern.add(rec.hash); diag('✗ Nachlesen: ' + rec.name + ' — ' + (fehler?.message || fehler)); } finally { window.PBOCR?.fuerBrief?.(); }
         const mehr = rec.nachlesen ? 0 : (rec.leseOhne ? 1 : 0) - stand;
         // Gleich in die Schlussmeldung schreiben: beendet Android die App im Leselauf, fehlte die Zahl sonst.
         e.ohneText += mehr; if (mehr && !window.PBHolen?.nachtragen(mehr)) e.ohneKarte += mehr;
@@ -91,13 +98,15 @@
   /** Weiterlesen (aus einem Tipp oder von selbst); ein zweiter Aufruf hängt sich an den laufenden. Wird der gerade erst angehalten (er liest
    *  seinen Brief noch zu Ende), geht es danach weiter – sonst täte „Weiter lesen“ gleich nach „Lesen anhalten“ nichts. */
   let wieder = null;
-  function lesen() {
+  /** nochmal: „Weiter lesen“ von dir. Dann kommt auch wieder dran, was vorhin nicht erreichbar war. */
+  function lesen({ nochmal = false } = {}) {
+    if (nochmal) fern.clear();
     if (laeuft && halt) { angehalten = false; wieder ||= laeuft.catch(() => {}).then(() => { wieder = null; return angehalten ? null : lesen(); }); melden(); return wieder; }
-    if (!laeuft) { halt = angehalten = false; melden(); laeuft = lauf().finally(() => { laeuft = null; melden(); }); } return laeuft;
+    if (!laeuft) { halt = angehalten = false; grund = ''; melden(); laeuft = lauf().finally(() => { laeuft = null; melden(); }); } return laeuft;
   }
   function anhalten() { halt = angehalten = true; melden(); }
 
-  window.PBNachlesen = Object.freeze({ lesen, benennen, anhalten, offen: () => offen().length, laeuft: () => !!laeuft && !halt || !!wieder && !angehalten, gestoppt: () => typeof CATALOG !== 'undefined' && CATALOG.some(r => r.leseStopp) });
+  window.PBNachlesen = Object.freeze({ lesen, benennen, anhalten, offen: () => offen().length, laeuft: () => !!laeuft && !halt || !!wieder && !angehalten, grund: () => grund, gestoppt: () => typeof CATALOG !== 'undefined' && CATALOG.some(r => r.leseStopp) });
   // „Texterkennung erneut freigeben“ in den Einstellungen: was deshalb ohne Text blieb, wird jetzt wirklich gelesen.
   window.addEventListener('pb-ocr-freigegeben', async () => {
     for (const r of typeof CATALOG === 'undefined' ? [] : CATALOG) if (!r.mail && !r.nachlesen && (r.leseStopp || ohneText(r) && unterbrochen(r))) { r.nachlesen = 1; await idbFelder(r.hash, { nachlesen: 1 }).catch(() => {}); }

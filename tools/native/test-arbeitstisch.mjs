@@ -125,6 +125,17 @@ try {
     ok('Übernehmen speichert am Eintrag (Titel, Bereich, Notiz, erledigt); der Dateiname bleibt', nach.titel === 'Strom November 2026' && nach.bereich === 'Wohnen' && nach.notiz === 'bezahlt am 2.12.' && nach.erledigt && nach.name === 'Stromrechnung November.pdf', nach);
     ok('Die Zeile zeigt den neuen Titel, den Bereich und klein „erledigt“', await reihe('Strom November 2026').evaluate((r) => r.querySelector('.at-unter').textContent.startsWith('Wohnen · ') && r.querySelector('[data-at-marke=erledigt]') && r.getBoundingClientRect().height <= 44));
 
+    // Voller Speicher (Prüfung von 1.0.82): nie „Gespeichert.“, wenn nichts gespeichert ist
+    const voll = (an) => page.evaluate((an) => { if (an) { window.echtPut = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = function () { this.transaction.abort(); }; } else IDBObjectStore.prototype.put = echtPut; }, an);
+    const gesagt = () => page.evaluate(() => { const r = window.toasts || []; window.toasts = []; return r.join(' | '); }), eintrag = () => page.evaluate(async () => { const r = CATALOG.find((x) => x.name === 'Stromrechnung November.pdf'), g = await idbGet('catalog', r.hash); return [r.notiz, r.titel, !!r.papierkorb, g.notiz, g.titel, !!g.papierkorb]; });
+    await page.evaluate(() => { const t = window.toast; window.toasts = []; window.toast = (m, ...x) => { toasts.push(String(m)); return t(m, ...x); }; });
+    await voll(true); await reihe('Strom November 2026').locator('[data-at="stift"]').click(); const f2 = reihe('Strom November 2026').locator('.at-stift'); await f2.locator('[name=notiz]').fill('Notiz bei vollem Speicher'); await f2.locator('button[type=submit]').click(); await page.waitForTimeout(300);
+    const s1 = await gesagt(), e1 = await eintrag();
+    ok('Voller Speicher: der Stift sagt „Nicht gespeichert“, das Getippte bleibt stehen, der Eintrag ist wie vorher', /Nicht gespeichert/.test(s1) && !/Gespeichert\./.test(s1) && await f2.locator('[name=notiz]').inputValue() === 'Notiz bei vollem Speicher' && e1[0] === 'bezahlt am 2.12.' && e1[3] === e1[0], [s1, e1]);
+    await voll(false); await f2.locator('button[type=submit]').click(); await page.waitForTimeout(300); const s2 = await gesagt(), e2 = await eintrag(); ok('Ist wieder Platz, genügt noch einmal „Übernehmen“', /Gespeichert\./.test(s2) && e2[0] === 'Notiz bei vollem Speicher' && e2[3] === e2[0], [s2, e2]);
+    await voll(true); await reihe('Strom November 2026').locator('[data-at="muell"]').click(); await page.locator('dialog.at-dialog [data-at-wahl=korb]').click(); await page.waitForTimeout(300); await voll(false); const s3 = await gesagt(), e3 = await eintrag();
+    ok('Voller Speicher: auch der Papierkorb behauptet nichts, die Datei bleibt in der Liste', /Nicht gespeichert/.test(s3) && !/Papierkorb gelegt|In den Papierkorb/.test(s3) && !e3[2] && !e3[5] && await reihe('Strom November 2026').count() === 1, [s3, e3]);
+
     // Mülleimer → Papierkorb → Wiederherstellen
     await reihe('Kfz-Versicherung').locator('[data-at="muell"]').click();
     const dlg = page.locator('dialog.at-dialog');

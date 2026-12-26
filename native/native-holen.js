@@ -9,16 +9,16 @@
   if (window.PBHolen) return;
   const FERTIG = 'pb_holen_fertig_v1', LETZTE = 30, MIN_DATEIEN = 5, MIN_MS = 3000;
   const W = {
-    de: { noch: 'Noch {k} von {n}', lesen: 'Texte lesen: noch {k} von {n}', titelLesen: 'Texte werden gelesen', anhaltenHolen: 'Holen anhalten', anhaltenLesen: 'Lesen anhalten', liest: 'Alle Dateien liegen sicher da. Die Texte werden noch gelesen: {n} offen.', steht: 'Alle Dateien liegen sicher da. Noch nicht gelesen: {n}.', weiter: 'Weiter lesen', ohne1: '1 Datei ohne lesbaren Text.', ohne: '{n} Dateien ohne lesbaren Text.', min: 'etwa {m} min', kurz: 'unter 1 min', std: 'etwa {h} h {m} min', titel: 'Briefe werden geholt',
+    de: { noch: 'Noch {k} von {n}', lesen: 'Texte lesen: noch {k} von {n}', titelLesen: 'Texte werden gelesen', anhaltenHolen: 'Holen anhalten', anhaltenLesen: 'Lesen anhalten', liest: 'Alle Dateien liegen sicher da. Die Texte werden noch gelesen: {n} offen.', steht: 'Alle Dateien liegen sicher da. Noch nicht gelesen: {n}.', weiter: 'Weiter lesen', voll: 'Das Lesen steht: Der Speicher ist voll oder gestört, die Texte ließen sich nicht speichern. Offen: {n}. Mach Platz und tippe auf „Weiter lesen“.', ohne1: '1 Datei ohne lesbaren Text.', ohne: '{n} Dateien ohne lesbaren Text.', min: 'etwa {m} min', kurz: 'unter 1 min', std: 'etwa {h} h {m} min', titel: 'Briefe werden geholt',
       geholt: 'Geholt: {k} von {n}, aus {o}.', geholtOhne: 'Geholt: {k} von {n}.', alles: 'Nichts ist offen geblieben.', offen: 'Noch offen: {n}. Einfach noch einmal holen, der Rest liegt weiter im Tresor.',
       gesamt: 'Insgesamt aus diesem Tresor da: {n}.', doppelt1: '1 Datei kam mit genau gleichem Inhalt zweimal und steht nur einmal da.', doppelt: '{n} Dateien kamen mit genau gleichem Inhalt noch einmal und stehen nur einmal da.', ansehen: 'Ansehen', zu: 'Schließen' },
-    en: { noch: '{k} of {n} left', lesen: 'Reading texts: {k} of {n} left', titelLesen: 'Reading texts', anhaltenHolen: 'Stop fetching', anhaltenLesen: 'Stop reading', liest: 'All files are safely stored. Texts are still being read: {n} left.', steht: 'All files are safely stored. Not read yet: {n}.', weiter: 'Continue reading', ohne1: '1 file without readable text.', ohne: '{n} files without readable text.', min: 'about {m} min', kurz: 'under 1 min', std: 'about {h} h {m} min', titel: 'Getting letters',
+    en: { noch: '{k} of {n} left', lesen: 'Reading texts: {k} of {n} left', titelLesen: 'Reading texts', anhaltenHolen: 'Stop fetching', anhaltenLesen: 'Stop reading', liest: 'All files are safely stored. Texts are still being read: {n} left.', steht: 'All files are safely stored. Not read yet: {n}.', weiter: 'Continue reading', voll: 'Reading has stopped: storage is full or failing, the texts could not be saved. Open: {n}. Free some space and tap “Continue reading”.', ohne1: '1 file without readable text.', ohne: '{n} files without readable text.', min: 'about {m} min', kurz: 'under 1 min', std: 'about {h} h {m} min', titel: 'Getting letters',
       geholt: 'Fetched: {k} of {n}, from {o}.', geholtOhne: 'Fetched: {k} of {n}.', alles: 'Nothing is left open.', offen: 'Still open: {n}. Just fetch again, the rest is still in the vault.',
       gesamt: 'Here in total from this vault: {n}.', doppelt1: '1 file came twice with exactly the same content and is listed once.', doppelt: '{n} files came again with exactly the same content and are listed once.', ansehen: 'View', zu: 'Close' },
-    ru: { noch: 'Осталось {k} из {n}', lesen: 'Чтение текстов: осталось {k} из {n}', titelLesen: 'Чтение текстов', anhaltenHolen: 'Остановить', anhaltenLesen: 'Остановить чтение', liest: 'Все файлы надёжно сохранены. Тексты ещё читаются: {n}.', steht: 'Все файлы надёжно сохранены. Ещё не прочитано: {n}.', weiter: 'Читать дальше', ohne1: '1 файл без читаемого текста.', ohne: 'Файлов без читаемого текста: {n}.', min: 'около {m} мин', kurz: 'меньше 1 мин', std: 'около {h} ч {m} мин', titel: 'Письма загружаются',
+    ru: { noch: 'Осталось {k} из {n}', lesen: 'Чтение текстов: осталось {k} из {n}', titelLesen: 'Чтение текстов', anhaltenHolen: 'Остановить', anhaltenLesen: 'Остановить чтение', liest: 'Все файлы надёжно сохранены. Тексты ещё читаются: {n}.', steht: 'Все файлы надёжно сохранены. Ещё не прочитано: {n}.', weiter: 'Читать дальше', voll: 'Чтение остановлено: память заполнена или недоступна, тексты не удалось сохранить. Осталось: {n}. Освободите место и нажмите «Читать дальше».', ohne1: '1 файл без читаемого текста.', ohne: 'Файлов без читаемого текста: {n}.', min: 'около {m} мин', kurz: 'меньше 1 мин', std: 'около {h} ч {m} мин', titel: 'Письма загружаются',
       geholt: 'Получено: {k} из {n}, из {o}.', geholtOhne: 'Получено: {k} из {n}.', alles: 'Ничего не осталось.', offen: 'Осталось: {n}. Просто заберите ещё раз, остальное лежит в сейфе.',
       gesamt: 'Всего из этого сейфа: {n}.', doppelt1: '1 файл пришёл дважды с одинаковым содержимым и показан один раз.', doppelt: 'Файлов с одинаковым содержимым: {n}, они показаны один раз.', ansehen: 'Показать', zu: 'Закрыть' },
-    pl: { noch: 'Jeszcze {k} z {n}', lesen: 'Czytanie tekstów: jeszcze {k} z {n}', titelLesen: 'Czytanie tekstów', anhaltenHolen: 'Zatrzymaj', anhaltenLesen: 'Zatrzymaj czytanie', liest: 'Wszystkie pliki są bezpiecznie zapisane. Teksty są jeszcze czytane: {n}.', steht: 'Wszystkie pliki są bezpiecznie zapisane. Jeszcze nieprzeczytane: {n}.', weiter: 'Czytaj dalej', ohne1: '1 plik bez czytelnego tekstu.', ohne: 'Pliki bez czytelnego tekstu: {n}.', min: 'około {m} min', kurz: 'poniżej 1 min', std: 'około {h} h {m} min', titel: 'Pobieranie listów',
+    pl: { noch: 'Jeszcze {k} z {n}', lesen: 'Czytanie tekstów: jeszcze {k} z {n}', titelLesen: 'Czytanie tekstów', anhaltenHolen: 'Zatrzymaj', anhaltenLesen: 'Zatrzymaj czytanie', liest: 'Wszystkie pliki są bezpiecznie zapisane. Teksty są jeszcze czytane: {n}.', steht: 'Wszystkie pliki są bezpiecznie zapisane. Jeszcze nieprzeczytane: {n}.', weiter: 'Czytaj dalej', voll: 'Czytanie zatrzymane: pamięć jest pełna lub niedostępna, tekstów nie udało się zapisać. Pozostało: {n}. Zwolnij miejsce i stuknij „Czytaj dalej”.', ohne1: '1 plik bez czytelnego tekstu.', ohne: 'Pliki bez czytelnego tekstu: {n}.', min: 'około {m} min', kurz: 'poniżej 1 min', std: 'około {h} h {m} min', titel: 'Pobieranie listów',
       geholt: 'Pobrano: {k} z {n}, z {o}.', geholtOhne: 'Pobrano: {k} z {n}.', alles: 'Nic nie pozostało.', offen: 'Pozostało: {n}. Pobierz jeszcze raz, reszta leży nadal w sejfie.',
       gesamt: 'Razem z tego sejfu: {n}.', doppelt1: '1 plik przyszedł dwa razy z identyczną treścią i jest widoczny raz.', doppelt: 'Pliki z identyczną treścią: {n}, widoczne są raz.', ansehen: 'Pokaż', zu: 'Zamknij' }
   };
@@ -94,7 +94,7 @@
     e.offen ? w('offen', { n: e.offen }) : w('alles'),
     e.insgesamt > e.geholt ? w('gesamt', { n: e.insgesamt }) : '',
     e.doppelt ? w(e.doppelt === 1 ? 'doppelt1' : 'doppelt', { n: e.doppelt }) : '', ...(e.zusatz || []),
-    ungelesen() ? w(window.PBNachlesen.laeuft() ? 'liest' : 'steht', { n: ungelesen() }) : e.ohneText ? w(e.ohneText === 1 ? 'ohne1' : 'ohne', { n: e.ohneText }) : ''
+    ungelesen() ? w(window.PBNachlesen.laeuft() ? 'liest' : window.PBNachlesen.grund?.() === 'voll' ? 'voll' : 'steht', { n: ungelesen() }) : e.ohneText ? w(e.ohneText === 1 ? 'ohne1' : 'ohne', { n: e.ohneText }) : ''
   ].filter(Boolean);
   function zeigen() {
     const e = lesen(); if (!e) { karte?.remove(); karte = null; return; }
@@ -102,7 +102,7 @@
     const p = document.createElement('p'); p.textContent = satzTeile(e).join(' ');
     const knopf = (k, fn, kl) => { const b = document.createElement('button'); b.type = 'button'; b.className = kl; b.textContent = w(k); b.dataset.holen = k; b.onclick = fn; return b; };
     const steht = ungelesen() && !window.PBNachlesen.laeuft();
-    karte.replaceChildren(p, ...(steht ? [knopf('weiter', () => void window.PBNachlesen.lesen(), 'primary')] : []), knopf('ansehen', () => window.PBWorkspace?.navigate('explorer'), 'ghost'), knopf('zu', () => { try { localStorage.removeItem(FERTIG); } catch { /* dann bis zum Neustart */ } karte?.remove(); karte = null; }, 'ghost'));
+    karte.replaceChildren(p, ...(steht ? [knopf('weiter', () => void window.PBNachlesen.lesen({ nochmal: true }), 'primary')] : []), knopf('ansehen', () => window.PBWorkspace?.navigate('explorer'), 'ghost'), knopf('zu', () => { try { localStorage.removeItem(FERTIG); } catch { /* dann bis zum Neustart */ } karte?.remove(); karte = null; }, 'ghost'));
     const wrap = document.querySelector('.wrap') || document.body, anker = wrap.querySelector(':scope>.native-toolbar-row') || wrap.querySelector(':scope>header.top');
     if (!karte.isConnected) { if (anker) anker.after(karte); else wrap.prepend(karte); }
   }
@@ -113,7 +113,9 @@
   function nachtragen(n) { const e = lesen(); if (!e) return false; fertigMelden({ ...e, ohneText: Math.max(0, (e.ohneText || 0) + n) }); return true; }
   /** Am Ende des Nachlesens: was in keiner Schlussmeldung steht, kurz als Hinweis. */
   function nachtrag(ohneText) { if (ohneText > 0) try { toast(w(ohneText === 1 ? 'ohne1' : 'ohne', { n: ohneText })); } catch { /* ohne Hinweis */ } }
-  window.addEventListener('pb-nachlesen', zeigen);
+  // Gibt es keine Schlussmeldung (eigene Dateien, schon geschlossen), sagt es ein Hinweis.
+  let gesagt = false;
+  window.addEventListener('pb-nachlesen', () => { zeigen(); const voll = window.PBNachlesen?.grund?.() === 'voll'; if (voll && !gesagt && !lesen()) try { toast(w('voll', { n: ungelesen() }), 9000); } catch { /* ohne Hinweis */ } gesagt = voll; });
 
   window.PBHolen = Object.freeze({ beginnen, wort: w, nachtrag, nachtragen, fertigMelden, text, restText, saetze: satzTeile });
   new MutationObserver(zeigen).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
