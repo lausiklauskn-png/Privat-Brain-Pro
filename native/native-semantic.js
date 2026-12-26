@@ -18,7 +18,7 @@
       none: 'Noch nicht geladen. Einmal etwa {mb} MB, am besten im WLAN. Danach ohne Internet.',
       partial: 'Teilweise geladen ({done} von {mb} MB). „Modell laden“ macht dort weiter.',
       loading: 'Wird geladen: {done} von {mb} MB · {source}', checking: 'Wird geprüft …',
-      ready: 'Geladen und geprüft ({mb} MB). Startet, sobald du mit „Bedeutung“ suchst.', active: 'Aktiv: die Suche versteht Bedeutung.',
+      ready: 'Geladen und geprüft ({mb} MB). Startet, sobald du mit „Bedeutung“ suchst.', active: 'Aktiv: die Suche versteht Bedeutung.', teil: 'Aktiv, aber erst {n} von {m} Dateien nach Bedeutung gelesen. Für die anderen gilt die Wortsuche. „Bedeutung“ in der Suche aus und wieder an versucht es neu.',
       starting: 'Modell startet …', startFailed: 'Das Modell ist da, startete aber nicht. Die Suche nutzt Stichworte.',
       crashed: 'Beim letzten Start des Modells wurde die Ansicht beendet (vermutlich zu wenig Speicher). Es startet deshalb nicht von selbst.',
       offline: 'Die App ist vom Internet getrennt. Zum Laden die Lampe oben auf Grün stellen.',
@@ -34,7 +34,7 @@
       none: 'Not loaded yet. About {mb} MB once, ideally on Wi-Fi. Works without internet afterwards.',
       partial: 'Partly loaded ({done} of {mb} MB). “Load model” continues there.',
       loading: 'Loading: {done} of {mb} MB · {source}', checking: 'Checking …',
-      ready: 'Loaded and checked ({mb} MB). Starts as soon as you search with “Meaning”.', active: 'Active: search understands meaning.',
+      ready: 'Loaded and checked ({mb} MB). Starts as soon as you search with “Meaning”.', active: 'Active: search understands meaning.', teil: 'Active, but only {n} of {m} files read by meaning. The others are searched by words. Turn “Meaning” in the search off and on to try again.',
       starting: 'Model is starting …', startFailed: 'The model is there but did not start. Search uses keywords.',
       crashed: 'The view ended while the model was starting last time (probably not enough memory). It will not start by itself.',
       offline: 'The app is cut off from the internet. Turn the lamp at the top green to load.',
@@ -50,7 +50,7 @@
       none: 'Ещё не загружена. Один раз около {mb} МБ, лучше по Wi-Fi. Потом работает без интернета.',
       partial: 'Загружено частично ({done} из {mb} МБ). «Загрузить модель» продолжит.',
       loading: 'Загрузка: {done} из {mb} МБ · {source}', checking: 'Проверка …',
-      ready: 'Загружена и проверена ({mb} МБ). Запускается, как только вы ищете по смыслу.', active: 'Активна: поиск понимает смысл.',
+      ready: 'Загружена и проверена ({mb} МБ). Запускается, как только вы ищете по смыслу.', active: 'Активна: поиск понимает смысл.', teil: 'Активна, но по смыслу прочитано только {n} из {m} файлов. Остальные ищутся по словам. Выключите и снова включите поиск по смыслу, чтобы повторить.',
       starting: 'Модель запускается …', startFailed: 'Модель есть, но не запустилась. Поиск по ключевым словам.',
       crashed: 'При последнем запуске модели окно закрылось (вероятно, мало памяти). Сама она больше не запускается.',
       offline: 'Приложение отключено от интернета. Для загрузки переключите лампу вверху на зелёный.',
@@ -66,7 +66,7 @@
       none: 'Jeszcze nie pobrany. Jednorazowo około {mb} MB, najlepiej przez Wi-Fi. Potem działa bez internetu.',
       partial: 'Pobrano częściowo ({done} z {mb} MB). „Pobierz model” kontynuuje.',
       loading: 'Pobieranie: {done} z {mb} MB · {source}', checking: 'Sprawdzanie …',
-      ready: 'Pobrany i sprawdzony ({mb} MB). Uruchamia się, gdy szukasz według znaczenia.', active: 'Aktywny: wyszukiwanie rozumie znaczenie.',
+      ready: 'Pobrany i sprawdzony ({mb} MB). Uruchamia się, gdy szukasz według znaczenia.', active: 'Aktywny: wyszukiwanie rozumie znaczenie.', teil: 'Aktywny, ale według znaczenia odczytano tylko {n} z {m} plików. Pozostałe są wyszukiwane po słowach. Wyłącz i włącz wyszukiwanie według znaczenia, aby spróbować ponownie.',
       starting: 'Model się uruchamia …', startFailed: 'Model jest, ale się nie uruchomił. Wyszukiwanie po słowach.',
       crashed: 'Przy ostatnim uruchomieniu modelu widok został zamknięty (prawdopodobnie za mało pamięci). Nie uruchomi się sam.',
       offline: 'Aplikacja jest odłączona od internetu. Aby pobrać, przełącz lampkę u góry na zielono.',
@@ -117,7 +117,7 @@
     if (message) text = message;
     else if (running && live) text = live.done >= total ? t('checking') : t('loading', { done: mb(live.done), mb: mb(total), source: live.source || '' });
     else if (state.installed && state.crashes > 0) text = t('crashed');
-    else if (state.installed && phase) text = t(phase);
+    else if (state.installed && phase) { const x = phase === 'active' && window.pbBedeutungStand?.(); text = x && !x.laeuft && x.n < x.m ? t('teil', x) : t(phase); }
     else if (state.installed) text = t('ready', { mb: mb(total) });
     else if (state.fern && !running) text = t(state.fern);   // liegt geprüft in der Ablage, die gerade fehlt: nichts neu laden (24.12.2026)
     else if (state.present > 0) text = t('partial', { done: mb(state.present), mb: mb(total) });
@@ -207,7 +207,8 @@
   let askedOnce = false;
   function wanted(tapped = false) {
     if (!starter || state.crashes > 0) return false;
-    if (state.installed) { if (wantedOnce) return false; wantedOnce = true; void startModel(); return true; }
+    if (state.installed) { if (wantedOnce && !(tapped && phase === 'startFailed')) return false;   // ein Tipp auf „Bedeutung“ versucht es noch einmal
+      wantedOnce = true; void startModel(); return true; }
     // Not on the device yet: only a tap on „Bedeutung“ offers the download, once per app run, with the size in the question.
     if (!tapped || askedOnce || state.running || live) return false;
     askedOnce = true;
@@ -304,6 +305,7 @@
     },
     wanted, refresh, showSwitch, ensureModel, get state() { return state; }
   };
+  addEventListener('pb-bedeutung', render);   // Lesen nach Bedeutung zu Ende: der Kasten nennt, was fehlt
   const boot = () => refresh();
   // Karte wieder da, während die App im Hintergrund war: gleich nachsehen.
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && state.fern) void refresh(); });

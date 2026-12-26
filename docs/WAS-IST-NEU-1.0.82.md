@@ -15,3 +15,5 @@ Text für Veröffentlichung, Marktplatz und Pull Request.
 - Wird die App beendet, während sie Texte liest, stimmt danach die Zahl der Dateien ohne lesbaren Text.
 - Holst du Briefe, während die App noch liest, verschwindet die Mitteilung vom Holen gleich danach statt bis zu eine Minute später.
 - „HU/AU“ in einem Prüfbericht vom Auto gilt nicht mehr als Krankschreibung.
+- Konnte das Modell für die Bedeutungssuche Dateien nicht lesen, stand trotzdem „aktiv“ da. Jetzt steht dort „nach Bedeutung gelesen: n von m“, und „Bedeutung“ aus und wieder an versucht es neu.
+- Antwortet die Bedeutungssuche nicht, sagt die App das nach 20 Sekunden. Die Worttreffer bleiben stehen.
