@@ -65,6 +65,29 @@ jobs:
           node tools/native/test-stapel.mjs
           node tools/native/gegenprobe-lesekern.mjs
           node tools/native/gegenprobe-stapel.mjs
+  eingang:
+    # Aus „Lesekern und Stapel prüfen“ herausgelöst: zusammen brauchten sie bis zu 50 von 60 Minuten.
+    name: Eingang, Maske und Knöpfe prüfen
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v6.1.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci --ignore-scripts
+      - name: Browser installieren
+        run: npx playwright-core install --with-deps chromium
+      - run: npm run build:web
+      - name: Proben und Gegenproben
+        run: |
+          set -euo pipefail
+          export CB_CHROMIUM="$(node --input-type=module -e 'import {chromium} from "playwright-core"; process.stdout.write(chromium.executablePath())')"
           node tools/native/test-knopf-ziel.mjs
           node tools/native/test-richter-sperre.mjs
           node tools/native/test-organizer-eingang.mjs
@@ -72,7 +95,11 @@ jobs:
           node tools/native/gegenprobe-knopf-ziel.mjs
           node tools/native/gegenprobe-richter-sperre.mjs
           node tools/native/gegenprobe-organizer-eingang.mjs
+          node tools/native/gegenprobe-bedeutung-luecke.mjs
           node tools/gegenprobe-maske-sicher.mjs
+          # Halber Stand im Pro-Tresor: die Java-Fälle übersetzen einzelne Klassen neu, deshalb zuerst die Engine
+          LC_ALL=C.UTF-8 node windows/engine/test.mjs
+          LC_ALL=C.UTF-8 node tools/native/gegenprobe-tresor-befund.mjs
   tempo:
     # Viele Unterlagen (1.0.80): 600 erfundene, 557 davon über den gestellten Pro-Tresor, gedrosselte Rechenleistung. Der Rechner der CI
     # schwankt, darum hier eine weite Grenze für einzelne Blöcke; die Ursachen zählt die Probe unabhängig vom Rechner.

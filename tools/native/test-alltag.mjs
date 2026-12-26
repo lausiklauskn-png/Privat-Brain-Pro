@@ -47,6 +47,9 @@ for (const modell of [false, true]) {
   e = await frag('Fahrzeugschein'); ok(`${w}: „Fahrzeugschein“ ist Teil I, nicht Teil II`, e.start[0] === '5' && e.dateien === '5', e);
   e = await frag('Krankschreibung Stadtwerke'); ok(`${w}: weitere Wörter der Frage gelten weiter`, !/[12]/.test(e.dateien), e);
   e = await frag('Rechnung'); ok(`${w}: eine Frage ohne Alltagswort bleibt wie bisher`, e.dateien === '4' && !/auch gesucht/.test(e.info), e);
+  // „AU“ neben HU oder TÜV ist die Abgasuntersuchung (Fund der Privaten Akte, Familienakte 2.28.144)
+  await page.evaluate(async () => { const n = 'Scan-9.pdf', text = 'Prüfbericht\nHU / AU bestanden, Kennzeichen XX-AB 123', toks = tokens(text), r = { hash: await sha256(new TextEncoder().encode(n).buffer), name: n, path: n, type: 'application/pdf', ext: 'pdf', date: Date.UTC(2026, 11, 1), size: 1, snippet: text, summary: '', vector: buildVector(toks), tf: termFreq(toks), nameTokens: tokens(n), category: 'x', dupes: [], tags: [] }; CATALOG.push(r); rebuildIndex(); renderResults._ctx = null; });
+  e = await frag(F); const tuev = await frag('TÜV'); ok(`${w}: ein TÜV-Bericht mit „HU / AU“ ist keine Krankschreibung, „TÜV“ findet ihn`, !e.dateien.includes('9') && vorn(e.start, '12') && tuev.dateien === '9', { e, tuev });
   await page.evaluate(() => window.lege(true)); e = await frag(F);
   ok(`${w}, halb gelesen: das Gelesene steht oben, der Rest ist genannt`, e.start[0] === '1' && e.dateien[0] === '1' && /4 Dateien werden noch gelesen/.test(e.info), e);
   if (modell) { ok('halb gelesen: „nach Bedeutung bisher 4 von 8 Dateien“', /nach Bedeutung bisher 4 von 8 Dateien/.test(e.info), e.info);

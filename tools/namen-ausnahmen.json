@@ -1048,5 +1048,13 @@
     "e = (err && err.name) ? err.name : \"\"; i"
    ]
   }
+ ],
+ "native/native-tresor-befund.js": [
+  {
+   "grund": "Übergabe zwischen Apps: Name der übergebenen Datei",
+   "stellen": [
+    "dner, auftrag ? auftrag.vertrag.name : name, Math.max("
+   ]
+  }
  ]
 }

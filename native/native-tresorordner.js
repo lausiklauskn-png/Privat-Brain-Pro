@@ -53,7 +53,7 @@
   const lang = () => Math.max(0, ['de', 'en', 'ru', 'pl'].indexOf(document.documentElement.lang));
   const t = key => words[key][lang()];
   const native = () => ({ language: document.documentElement.lang, dark: document.documentElement.dataset.theme === 'dunkel' });
-  const message = error => { const code = String(error?.code || error?.message || ''); return words[code] ? t(code) : t('failed') + code; };
+  const message = error => { const code = String(error?.code || error?.message || ''); return words[code] ? t(code) : /^TRESOR_FACH_SCHLUESSEL_/.test(code) && window.PBTresorBefund ? window.PBTresorBefund.fehler(error) : t('failed') + code; };
   const make = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
   const AUSZUG = 1000, ID = /^[A-Za-z0-9._-]{1,80}$/;
   let busy = false, last = 0, note = '';

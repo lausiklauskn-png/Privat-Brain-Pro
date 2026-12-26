@@ -973,11 +973,18 @@ const _f32 = new WeakMap();
 function f32(r){ const c=_f32.get(r); if(c && c.src===r.evec) return c.v; const v=Float32Array.from(r.evec); _f32.set(r,{src:r.evec,v}); return v; }
 window.__CB_getCorpus = ()=> CATALOG.filter(r=>!r.origin && Array.isArray(r.evec) && r.evec.length===384).map(r=>{ const e=recEnde(r);
   return {label:r.name, text: e ? passageText(r)+" … "+e : passageText(r), anchorId:r.hash, passageVec:f32(r)}; });
+// Antwortet das Modell nie, darf weder das Lesen noch die Frage ewig warten (Fund im Rezeptbuch, 26.12.2026).
+const BED_FRIST = Object.assign({ frage:20000, stapel:180000 }, window.PB_BED_FRIST);
+function mitFrist(p, ms){ let u; return Promise.race([p, new Promise((_,nein)=>{ u=setTimeout(()=>nein(Object.assign(new Error("Frist"),{frist:true})),ms); })]).finally(()=>clearTimeout(u)); }
+/** Dateien, die ihren Bedeutungswert noch brauchen; was gerade erst gelesen wird, kommt danach dran. */
+const ohneBedeutung = () => CATALOG.filter(r=>!r.evec && (r.snippet||r.name) && !(r.nachlesen && !r.snippet));
+const NUR_JETZT = new Set();   // gelesen, aber nicht gespeichert (voller oder defekter Speicher): nach dem Neustart wieder weg
+window.pbBedeutungStand = () => { const m=CATALOG.length; return { n:m-ohneBedeutung().length, m, laeuft:EMBED.backfilling, k:NUR_JETZT.size }; };
 async function embedBackfill(){
   const emb = embedder(); if(!emb) return;
   // Läuft schon ein Durchgang, danach noch einmal nachsehen: sonst blieb neu Hinzugekommenes ohne Bedeutung (Fund 1.0.80).
   if(EMBED.backfilling){ EMBED.nochmal=true; return; }
-  const todo = CATALOG.filter(r=>!r.evec && (r.snippet||r.name) && !(r.nachlesen && !r.snippet));   // was gerade erst gelesen wird, kommt danach dran
+  const todo = ohneBedeutung();
   if(!todo.length) return;
   EMBED.backfilling=true; EMBED.nochmal=false; renderEmbFlag();
   // Treffer nur neu zeichnen, wo jemand gerade nach Bedeutung sucht (vorher je 16 Einträge die ganze Liste, auch unsichtbar).
@@ -986,13 +993,13 @@ async function embedBackfill(){
     for(let i=0;i<todo.length;i+=16){
       const batch = todo.slice(i,i+16);
       let vecs;
-      try{ vecs = await emb.embedPassageBatch(batch.map(passageText)); }
-      catch{ vecs = []; for(const r of batch){ try{ vecs.push(await emb.embedPassage(passageText(r))); }catch{ vecs.push(null); } } }
-      for(let k=0;k<batch.length;k++){ const v=vecs[k]; if(v){ batch[k].evec = Array.from(v); try{ await idbFelder(batch[k].hash,{evec:batch[k].evec}); }catch{} } }
+      try{ vecs = await mitFrist(emb.embedPassageBatch(batch.map(passageText)), BED_FRIST.stapel); }
+      catch(e){ if(e && e.frist) throw e; vecs = []; for(const r of batch){ try{ vecs.push(await mitFrist(emb.embedPassage(passageText(r)), BED_FRIST.stapel)); }catch(x){ if(x && x.frist) throw x; vecs.push(null); } } }
+      for(let k=0;k<batch.length;k++){ const v=vecs[k]; if(v){ batch[k].evec = Array.from(v); try{ await idbFelder(batch[k].hash,{evec:batch[k].evec}); NUR_JETZT.delete(batch[k].hash); }catch{ NUR_JETZT.add(batch[k].hash); } } }
       treffer();
     }
   }catch{}
-  EMBED.backfilling=false; renderEmbFlag();
+  EMBED.backfilling=false; renderEmbFlag(); window.dispatchEvent(new Event("pb-bedeutung"));
   if(EMBED.nochmal){ EMBED.nochmal=false; embedBackfill(); }
 }
 const _qeCache = new Map();
@@ -1007,7 +1014,10 @@ function renderEmbFlag(){
   // App erst bei Bedarf). Jetzt nennt es den wirklichen Zustand: aktiv · lädt/startet · bereit · nicht geladen · nicht gestartet.
   const set=(cls,flag,text)=>{ f.className="flag "+cls; f.textContent=sw(flag); f.dataset.pbState=flag; info && (info.textContent=text?sw(text):""); };
   const sem=window.PBSemantic, st=sem && sem.state;
-  if(EMBED.ready) set("ok", EMBED.source==="local" ? "flagLocal" : (EMBED.source==="stub"?"flagTest":"flagActive"), EMBED.backfilling ? "infoBackfill" : "infoActive");
+  const x=window.pbBedeutungStand();
+  if(EMBED.ready && !EMBED.backfilling && x.n<x.m){ set("opt","flagTeil",""); if(info) info.textContent=sw("infoTeil",x); }   // nie „aktiv“, solange Einträge fehlen
+  else if(EMBED.ready && !EMBED.backfilling && x.k){ set("opt","flagTeil",""); if(info) info.textContent=sw("infoVoll",x); }
+  else if(EMBED.ready) set("ok", EMBED.source==="local" ? "flagLocal" : (EMBED.source==="stub"?"flagTest":"flagActive"), EMBED.backfilling ? "infoBackfill" : "infoActive");
   else if(EMBED.loading) set("opt", sem?"flagStarting":"flagLoading", "infoLoading");
   else if(EMBED.tried){
     if(st && st.installed && !EMBED.failed && !(st.crashes>0)) set("opt","flagReady","infoReady");   // auf dem Gerät, startet bei „Bedeutung“
@@ -1969,6 +1979,7 @@ const SEARCH_T={
     because:"Gefunden, weil {x}{m}{c}.",alike:"bedeutungsähnlich",relHead:"Auch verwandt",relSub:"— über die Bedeutung der ersten Treffer gefunden, auch ohne die gesuchten Wörter",via:"gefunden über:",
     teilweiseBed:"nach Bedeutung bisher {n} von {m} Dateien",wirdGelesen:["{n} Datei wird noch gelesen","{n} Dateien werden noch gelesen"],save:"merken",saveTitle:"Diese Suche als Knopf speichern",saved:"Suche gemerkt.",combineTitle:"Findet zusätzlich Verwandtes über die Bedeutung der ersten Treffer — auch ohne die gesuchten Wörter.",
     group:"Gruppe",onlyView:"nur Vorschlag, nichts verschoben",field:"Suche",
+    flagTeil:"teilweise",infoVoll:" — Nach Bedeutung gelesen, aber nicht gespeichert: {k} (Speicher voll?). Nach dem nächsten Start liest die App das noch einmal.",infoTeil:" — nach Bedeutung gelesen: {n} von {m} Dateien. Für die anderen gilt die Wortsuche. „Bedeutung“ aus und wieder an versucht es neu.",bedStumm:"Bedeutung antwortet nicht, gezeigt sind Worttreffer",
     flagActive:"aktiv",flagLocal:"aktiv · selbst-gehostet",flagTest:"aktiv · Test",infoActive:" — Suche versteht Bedeutung.",infoBackfill:" — bettet Bestand ein…",
     flagLoading:"lädt …",flagStarting:"startet …",infoLoading:" — bis dahin Stichwortsuche.",flagReady:"bereit",infoReady:" — startet, sobald du mit „Bedeutung“ suchst.",
     flagOff:"nicht geladen",flagFailed:"nicht gestartet",infoOff:" — die Suche nutzt Stichworte.",flagCheck:"prüfe…",
@@ -1984,6 +1995,7 @@ const SEARCH_T={
     because:"Found because {x}{m}{c}.",alike:"similar in meaning",relHead:"Also related",relSub:"— found through the meaning of the first results, even without the words you searched for",via:"found via:",
     teilweiseBed:"by meaning so far {n} of {m} files",wirdGelesen:["{n} file is still being read","{n} files are still being read"],save:"save",saveTitle:"Save this search as a button",saved:"Search saved.",combineTitle:"Also finds related items through the meaning of the first results — even without the words you searched for.",
     group:"Group",onlyView:"suggestion only, nothing moved",field:"Search",
+    flagTeil:"partly",infoVoll:" — read by meaning but not saved: {k} (storage full?). The app reads them again after the next start.",infoTeil:" — read by meaning: {n} of {m} files. The others are searched by words. Turn “Meaning” off and on to try again.",bedStumm:"meaning does not answer, showing word matches",
     flagActive:"active",flagLocal:"active · self-hosted",flagTest:"active · test",infoActive:" — search understands meaning.",infoBackfill:" — indexing your files…",
     flagLoading:"loading …",flagStarting:"starting …",infoLoading:" — keyword search until then.",flagReady:"ready",infoReady:" — starts as soon as you search with “Meaning”.",
     flagOff:"not loaded",flagFailed:"not started",infoOff:" — search uses keywords.",flagCheck:"checking…",
@@ -1999,6 +2011,7 @@ const SEARCH_T={
     because:"Найдено, потому что {x}{m}{c}.",alike:"похоже по смыслу",relHead:"Также связано",relSub:"— найдено по смыслу первых результатов, даже без искомых слов",via:"найдено через:",
     teilweiseBed:"по смыслу пока {n} из {m} файлов",wirdGelesen:["{n} файл ещё читается","{n} файла ещё читаются","{n} файлов ещё читаются"],save:"запомнить",saveTitle:"Сохранить этот поиск как кнопку",saved:"Поиск сохранён.",combineTitle:"Дополнительно находит связанное по смыслу первых результатов — даже без искомых слов.",
     group:"Группа",onlyView:"только предложение, ничего не перемещено",field:"Поиск",
+    flagTeil:"частично",infoVoll:" — по смыслу прочитано файлов: {k}, но сохранить их не удалось (память заполнена?). После закрытия приложения они будут прочитаны снова.",infoTeil:" — по смыслу прочитано: {n} из {m} файлов. Остальные ищутся по словам. Выключите и снова включите поиск по смыслу, чтобы повторить.",bedStumm:"поиск по смыслу не отвечает, показаны совпадения по словам",
     flagActive:"активна",flagLocal:"активна · свой сервер",flagTest:"активна · тест",infoActive:" — поиск понимает смысл.",infoBackfill:" — обрабатывает ваши файлы…",
     flagLoading:"загружается …",flagStarting:"запускается …",infoLoading:" — пока поиск по словам.",flagReady:"готова",infoReady:" — запускается, как только вы ищете по смыслу.",
     flagOff:"не загружена",flagFailed:"не запущена",infoOff:" — поиск по ключевым словам.",flagCheck:"проверка…",
@@ -2014,6 +2027,7 @@ const SEARCH_T={
     because:"Znaleziono, ponieważ {x}{m}{c}.",alike:"podobne znaczenie",relHead:"Także powiązane",relSub:"— znalezione przez znaczenie pierwszych wyników, nawet bez szukanych słów",via:"znalezione przez:",
     teilweiseBed:"według znaczenia na razie {n} z {m} plików",wirdGelesen:["{n} plik jest jeszcze czytany","{n} pliki są jeszcze czytane","{n} plików jest jeszcze czytanych"],save:"zapamiętaj",saveTitle:"Zapisz to wyszukiwanie jako przycisk",saved:"Wyszukiwanie zapamiętane.",combineTitle:"Dodatkowo znajduje powiązane przez znaczenie pierwszych wyników — nawet bez szukanych słów.",
     group:"Grupa",onlyView:"tylko propozycja, nic nie przeniesiono",field:"Szukaj",
+    flagTeil:"częściowo",infoVoll:" — odczytano według znaczenia pliki: {k}, ale nie udało się ich zapisać (pamięć pełna?). Po zamknięciu aplikacji zostaną odczytane ponownie.",infoTeil:" — według znaczenia odczytano: {n} z {m} plików. Pozostałe są wyszukiwane po słowach. Wyłącz i włącz wyszukiwanie według znaczenia, aby spróbować ponownie.",bedStumm:"znaczenie nie odpowiada, pokazano trafienia słów",
     flagActive:"aktywny",flagLocal:"aktywny · własny serwer",flagTest:"aktywny · test",infoActive:" — wyszukiwanie rozumie znaczenie.",infoBackfill:" — przetwarza twoje pliki…",
     flagLoading:"ładuje się …",flagStarting:"uruchamia się …",infoLoading:" — do tego czasu szukanie po słowach.",flagReady:"gotowy",infoReady:" — uruchamia się, gdy szukasz według znaczenia.",
     flagOff:"nie pobrany",flagFailed:"nie uruchomiony",infoOff:" — wyszukiwanie po słowach kluczowych.",flagCheck:"sprawdzanie…",
@@ -2061,7 +2075,7 @@ const listeInTeilen=(()=>{
 })();
 /** Was die Suche noch nicht kennt, ehrlich dazu: Dateien ohne Bedeutungswert („n von m“) und solche, die gerade erst gelesen werden. */
 function unvollstaendig(qe){
-  const m=CATALOG.length, n=qe && !qe.pbMeaning ? CATALOG.reduce((s,r)=>s+(r.evec?1:0),0) : m, k=CATALOG.reduce((s,r)=>s+(r.nachlesen?1:0),0);
+  const m=CATALOG.length, n=(qe ? !qe.pbMeaning : MODE==="mean" && embedder() && !(window.PBMeaning && window.PBMeaning.bereit())) ? CATALOG.reduce((s,r)=>s+(r.evec?1:0),0) : m, k=CATALOG.reduce((s,r)=>s+(r.nachlesen?1:0),0);
   return (n<m ? " · "+sw("teilweiseBed",{n,m}) : "") + (k ? " · "+sw("wirdGelesen",{n:k}) : "");
 }
 async function renderResults(query){
@@ -2082,7 +2096,7 @@ async function renderResults(query){
   }
   const t0=performance.now();
   // echte Bedeutung: Query-Embedding holen (async), mit Sequenz-Schutz gegen Tipp-Races
-  let qe=null;
+  let qe=null, stumm=false;
   if(hasQ && MODE==="mean" && embedder()){
     // Klaus 15.11.2026 („Anthropic“ fand nichts): Treffer aus Name und Text sofort zeigen, nicht auf das Modell warten.
     // Rechnet das Modell, kommen seine Treffer danach dazu; hängt oder scheitert es, bleibt die Wortsuche stehen.
@@ -2092,12 +2106,15 @@ async function renderResults(query){
       const pending=embedQueryCached(query);
       qe=await Promise.race([pending,new Promise(r=>setTimeout(()=>r(undefined),250))]);
       if(myseq !== SEARCH_SEQ) return; // eine neuere Eingabe hat übernommen
+      stumm = qe===null;   // das Modell ist da, konnte die Frage aber nicht rechnen
       if(qe===undefined){
         qe=null;
         // Sichtbar warten (Klaus 15.11.2026): kreisende Punkte, solange die Bedeutung berechnet wird.
         const job=window.PBActivity?.start({label:({de:"Suche nach Bedeutung …",en:"Searching by meaning …",ru:"Поиск по смыслу …",pl:"Szukanie według znaczenia …"})[(document.documentElement.lang||"de").slice(0,2)]||"Suche nach Bedeutung …"});
-        const stop=setTimeout(()=>job?.finish(),20000);
-        renderResults._pending=pending.then(v=>{ clearTimeout(stop); job?.finish(); if(v && myseq===SEARCH_SEQ && $("#q").value===query) return renderResults(query); });   // nur, wenn noch dieselbe Frage im Feld steht
+        // Bleibt die Antwort aus: Punkte weg, Satz dazu, die Worttreffer bleiben. Kommt sie doch noch, ersetzt sie beides.
+        const nichts=()=>{ job?.finish(); if(myseq===SEARCH_SEQ && $("#q").value===query && !info.dataset.pbStumm){ info.dataset.pbStumm="1"; info.append(" · "+sw("bedStumm")); } };
+        const stop=setTimeout(nichts,BED_FRIST.frage);
+        renderResults._pending=pending.then(v=>{ clearTimeout(stop); if(!v) return nichts(); job?.finish(); if( myseq===SEARCH_SEQ && $("#q").value===query) return renderResults(query); });   // nur, wenn noch dieselbe Frage im Feld steht
       }
     }
   }
@@ -2147,7 +2164,8 @@ async function renderResults(query){
     + (hasQ ? (MODE==="name" ? sw(SEARCH_PRO?"modeNamePro":"modeName") : sw(qe?"byMeaning":"modeWord")) : sw("browse"))
     + (filterActive() ? " · "+sw("filterOn") : "")
     + (verstanden ? " · "+sw("also",{x:escapeHtml(verstanden)}) : "")
-    + (hasQ ? unvollstaendig(qe) : "");
+    + (hasQ ? unvollstaendig(qe) : "") + (stumm ? " · "+sw("bedStumm") : "");
+  if(stumm) info.dataset.pbStumm="1"; else delete info.dataset.pbStumm;
   info.dataset.pbMode = hasQ ? (MODE==="name" ? "name" : qe ? "mean" : "word") : "browse";
   if(!results.length){
     ul.innerHTML = `<div class="empty"><div class="big">🔍</div><p>${sw("none")}`
@@ -3108,7 +3126,7 @@ $$(".tab").forEach(t=>t.addEventListener("click",()=>{
 // Suche
 $("#q").addEventListener("input", ()=>renderResults($("#q").value));
 $("#combine").addEventListener("change", ()=>renderResults($("#q").value));
-$$("#mode button").forEach(b=>b.addEventListener("click",()=>{ MODE=b.dataset.m; setToggle(); renderResults($("#q").value); }));
+$$("#mode button").forEach(b=>b.addEventListener("click",()=>{ MODE=b.dataset.m; setToggle(); if(MODE==="mean") embedBackfill(); renderResults($("#q").value); }));   // „Bedeutung“ an: was fehlt, noch einmal versuchen
 $("#mic").addEventListener("click", toggleMic);
 // Filter / Sortierung / gespeicherte Suchen
 $("#fSort").addEventListener("change", e=>{ FILTER.sort=e.target.value; renderResults($("#q").value); });

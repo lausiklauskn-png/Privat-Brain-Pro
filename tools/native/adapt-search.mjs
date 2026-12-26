@@ -25,8 +25,8 @@ export function adaptSearch(source) {
     '<button type="button" class="on" data-m="mean" aria-pressed="true" aria-label="Bedeutungssuche" data-i18n-aria="modeMean"><span data-i18n="modeMeaningShort">Bedeutung</span><svg class="pb-search-mode-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button>', 'meaning switch');
   replace('function setToggle(){ $$("#mode button").forEach(b=>b.classList.toggle("on", b.dataset.m===MODE)); }',
     'function setToggle(){ const b=$("#mode [data-m=mean]"); if(!b)return; const enabled=MODE==="mean"; b.classList.toggle("on",enabled); b.setAttribute("aria-pressed",String(enabled)); }', 'saved switch state');
-  replace('$$("#mode button").forEach(b=>b.addEventListener("click",()=>{ MODE=b.dataset.m; setToggle(); renderResults($("#q").value); }));',
-    '$("#mode [data-m=mean]").addEventListener("click",()=>{ MODE=MODE==="mean"?"name":"mean"; setToggle(); renderResults($("#q").value); });', 'switch click');
+  replace('$$("#mode button").forEach(b=>b.addEventListener("click",()=>{ MODE=b.dataset.m; setToggle(); if(MODE==="mean") embedBackfill(); renderResults($("#q").value); }));',
+    '$("#mode [data-m=mean]").addEventListener("click",()=>{ MODE=MODE==="mean"?"name":"mean"; setToggle(); if(MODE==="mean") embedBackfill(); renderResults($("#q").value); });', 'switch click');
   for (const [full, short] of [['Bedeutungssuche','Bedeutung'], ['Meaning search','Meaning'], ['Поиск по смыслу','Смысл'], ['Szukaj po znaczeniu','Znaczenie']]) {
     replace('modeMean:' + JSON.stringify(full), 'modeMeaningShort:' + JSON.stringify(short) + ', modeMean:' + JSON.stringify(full), 'translated short label ' + short);
   }

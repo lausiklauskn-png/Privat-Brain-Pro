@@ -30,7 +30,7 @@ import org.json.JSONObject;
 /**
  * Geräteseite des gemeinsamen Tresorordners für Private Brain Pro (Schritt D2, wie D1 in Workflow PDF Pro). Merkt die Ordnerfreigabe und auf Wunsch
  * den Hauptschlüssel (Android-Schlüsselspeicher). Die Ordnerschicht ist das byte-gleiche Paket de.familyprojekt.tresor,
- * die Regeln des Einzugs stehen in {@link TresorEinzug}. Eine Instanz für Speicherort- und Mail-Plugin; alles synchronisiert.
+ * die Regeln des Einzugs stehen in {@link TresorEinzug}. Eine Instanz für Speicherort- und Mail-Plugin; alles auf dem einen Tresor-Thread ({@link TresorFaden}).
  */
 final class ProTresorordner {
     private static final String PREFS = "pb-tresorordner-v1", ALIAS = "private-brain-pro-tresorordner-merken-v1";
@@ -38,29 +38,29 @@ final class ProTresorordner {
     static synchronized ProTresorordner get(Context context) { if (instance == null) instance = new ProTresorordner(context); return instance; }
     private final Context context;
     private SafAblage ablage;
-    private TresorOrdner offen;
+    private volatile TresorOrdner offen;
     // Von Hand gesperrt (Tablet-Probe 2026-10-28: „Sperren“ öffnete sofort wieder, weil zustand() den gemerkten Schlüssel nahm).
     // Bis zum nächsten Entsperren von Hand oder App-Neustart öffnet der gemerkte Schlüssel nicht von selbst.
-    private boolean vonHandGesperrt;
+    private volatile boolean vonHandGesperrt;
 
     private ProTresorordner(Context context) { this.context = context.getApplicationContext(); }
 
     private SharedPreferences prefs() { return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
-    synchronized boolean gewaehlt() { return prefs().contains("baum"); }
+    boolean gewaehlt() { return prefs().contains("baum"); }
     /** Gemerkter Baum des Tresorordners (für die Ersatzschlüssel-Warnung) oder null. */
-    synchronized String baum() { return prefs().getString("baum", null); }
-    synchronized boolean istOffen() { return offen != null; }
+    String baum() { return prefs().getString("baum", null); }
+    boolean istOffen() { return offen != null; }
     /** Der Nutzer will ausdrücklich entsperren oder einziehen: der gemerkte Schlüssel darf wieder öffnen. */
-    synchronized void entsperrenGewuenscht() { vonHandGesperrt = false; }
-    synchronized boolean vonHandGesperrt() { return vonHandGesperrt; }
+    void entsperrenGewuenscht() { vonHandGesperrt = false; }
+    boolean vonHandGesperrt() { return vonHandGesperrt; }
     /** Ganzer Pfad des Tresorordners im Speicher (Leitfaden § 5), z. B. „Privat Brain Pro Hauptablageordner“. */
-    synchronized String pfad() {
+    String pfad() {
         String b = prefs().getString("baum", null); if (b == null) return "";
         try { String id = wurzel(Uri.parse(b)); return id.contains(":") ? id.substring(id.indexOf(':') + 1) : id; }
         catch (Exception e) { return ""; }
     }
     /** Dokument-Adresse des Tresorordners für „In Dateien öffnen“; null ohne gewählten Ordner. */
-    synchronized Uri ordnerUri() {
+    Uri ordnerUri() {
         String b = prefs().getString("baum", null); if (b == null) return null;
         Uri t = Uri.parse(b); return DocumentsContract.buildDocumentUriUsingTree(t, wurzel(t));
     }
@@ -83,17 +83,20 @@ final class ProTresorordner {
     }
 
     /** Prüft einen frisch gewählten Ordner, ohne ihn zu übernehmen. */
-    synchronized String pruefen(Uri baum, String tresorId) throws IOException {
+    String pruefen(Uri baum, String tresorId) throws IOException { return TresorFaden.laufIO(() -> pruefenDort(baum, tresorId)); }
+    private String pruefenDort(Uri baum, String tresorId) throws IOException {
         return TresorEinzug.pruefen(new SafAblage(context.getContentResolver(), baum), tresorId);
     }
 
-    synchronized void baumSetzen(Uri baum) throws IOException { baumSetzen(baum, null); }
+    void baumSetzen(Uri baum) throws IOException { TresorFaden.laufIO(() -> { baumSetzenDort(baum); return null; }); }
+    private void baumSetzenDort(Uri baum) throws IOException { baumSetzen(baum, null); }
 
     /**
      * Tresor merken: die Freigabe {@code baum} und darin der Hauptordner {@code wurzel} (Dokumentkennung; null = die
      * Freigabe selbst, wie bisher). Wie Workflow PDF Pro {@code ProTresorordner.baumSetzen(baum, wurzel)}.
      */
-    synchronized void baumSetzen(Uri baum, String wurzel) throws IOException {
+    void baumSetzen(Uri baum, String wurzel) throws IOException { TresorFaden.laufIO(() -> { baumSetzenDort(baum, wurzel); return null; }); }
+    private void baumSetzenDort(Uri baum, String wurzel) throws IOException {
         schliessen();
         String name = wurzel != null && !wurzel.isEmpty() ? wurzel : baum.getLastPathSegment() == null ? "" : baum.getLastPathSegment();
         if (name.contains(":")) name = name.substring(name.indexOf(':') + 1);
@@ -106,15 +109,19 @@ final class ProTresorordner {
     }
 
     /** Für „Ablage in den Tresor umziehen“: die Freigabe und der Hauptordner des gemeinsamen Tresors (nur lesen der Adresse). */
-    synchronized Uri baumUri() { String b = prefs().getString("baum", null); return b == null ? null : Uri.parse(b); }
-    synchronized SafAblage hauptAblage() throws IOException { return ablage(); }
-    synchronized boolean vorhanden() throws IOException { return TresorOrdner.vorhanden(ablage()); }
+    Uri baumUri() { String b = prefs().getString("baum", null); return b == null ? null : Uri.parse(b); }
+    SafAblage hauptAblage() throws IOException { return TresorFaden.laufIO(() -> hauptAblageDort()); }
+    private SafAblage hauptAblageDort() throws IOException { return ablage(); }
+    boolean vorhanden() throws IOException { return TresorFaden.laufIO(() -> vorhandenDort()); }
+    private boolean vorhandenDort() throws IOException { return TresorOrdner.vorhanden(ablage()); }
 
     /** Passt der gespeicherte Ordner (noch) zum entsperrten App-Tresor? */
-    synchronized String pruefung(String tresorId) throws IOException { return TresorEinzug.pruefen(ablage(), tresorId); }
+    String pruefung(String tresorId) throws IOException { return TresorFaden.laufIO(() -> pruefungDort(tresorId)); }
+    private String pruefungDort(String tresorId) throws IOException { return TresorEinzug.pruefen(ablage(), tresorId); }
 
     /** Gemerkten Hauptschlüssel benutzen, falls vorhanden und passend. */
-    synchronized boolean gemerktEntsperren() {
+    boolean gemerktEntsperren() { try { return TresorFaden.lauf(() -> gemerktEntsperrenDort()); } catch (Exception e) { return false; } }
+    private boolean gemerktEntsperrenDort() {
         if (offen != null) return true;
         if (!prefs().contains("merken")) return false;
         byte[] haupt = null;
@@ -129,7 +136,7 @@ final class ProTresorordner {
             c.init(Cipher.DECRYPT_MODE, k, new GCMParameterSpec(128, wert, 0, 12));
             c.updateAAD(geraetAad(id));
             haupt = c.doFinal(wert, 12, wert.length - 12);
-            offen = TresorOrdner.mitHauptschluessel(a, TresorEinzug.APP, haupt);
+            offen = TresorFaden.geoeffnet(TresorOrdner.mitHauptschluessel(a, TresorEinzug.APP, haupt));
             return true;
         } catch (Exception e) {
             offen = null; // passt nicht mehr (Passwort/Ersatz neu, anderer Ordner): von Hand entsperren
@@ -138,9 +145,10 @@ final class ProTresorordner {
     }
 
     /** Mit Passwort anlegen oder öffnen, dann den App-Tresor einziehen. */
-    synchronized void mitPasswort(CharSequence passwort, boolean anlegen, boolean merken, Vault vault, boolean nurVerbinden) throws Exception {
+    void mitPasswort(CharSequence passwort, boolean anlegen, boolean merken, Vault vault, boolean nurVerbinden) throws Exception { TresorFaden.lauf(() -> { mitPasswortDort(passwort, anlegen, merken, vault, nurVerbinden); return null; }); }
+    private void mitPasswortDort(CharSequence passwort, boolean anlegen, boolean merken, Vault vault, boolean nurVerbinden) throws Exception {
         if (!nurVerbinden && !"PASST".equals(pruefung(vault.tresorId()))) throw new IOException("TRESOR_ORDNER_PASST_NICHT");
-        TresorOrdner t = anlegen ? TresorOrdner.anlegen(ablage(), TresorEinzug.APP, passwort) : TresorOrdner.oeffnen(ablage(), TresorEinzug.APP, passwort);
+        TresorOrdner t = TresorFaden.geoeffnet(anlegen ? TresorOrdner.anlegen(ablage(), TresorEinzug.APP, passwort) : TresorOrdner.oeffnen(ablage(), TresorEinzug.APP, passwort));
         schliessen();
         vonHandGesperrt = false;
         offen = t;
@@ -149,14 +157,16 @@ final class ProTresorordner {
     }
 
     /** Einzug bei offenem Tresorordner (wiederholt ist kein Fehler; fremder Schlüssel im Fach: TRESOR_FACH_BELEGT). */
-    synchronized void einziehen(Vault vault) throws Exception {
+    void einziehen(Vault vault) throws Exception { TresorFaden.lauf(() -> { einziehenDort(vault); return null; }); }
+    private void einziehenDort(Vault vault) throws Exception {
         if (offen == null) throw new IOException("TRESOR_GESPERRT");
         if (!"PASST".equals(pruefung(vault.tresorId()))) throw new IOException("TRESOR_ORDNER_PASST_NICHT");
         byte[] k = vault.tresorSchluessel();
         try { TresorEinzug.einziehen(offen, k); } finally { Arrays.fill(k, (byte) 0); }
     }
 
-    synchronized JSONObject zustand(Vault vault) throws Exception {
+    JSONObject zustand(Vault vault) throws Exception { return TresorFaden.lauf(() -> mitHinweisen(zustandDort(vault))); }
+    private JSONObject zustandDort(Vault vault) throws Exception {
         SharedPreferences p = prefs();
         JSONObject z = new JSONObject().put("uebergaben", true).put("gewaehlt", p.contains("baum")).put("ordner", p.getString("name", "")).put("pfad", pfad()).put("gemerkt", p.contains("merken"));
         z.put("offen", offen != null).put("eingezogen", false);
@@ -182,7 +192,8 @@ final class ProTresorordner {
     }
 
     /** Inhaltsverzeichnis des eigenen Fachs aus den Zeilen der Bibliothek (nur bei Änderung neu). */
-    synchronized JSONObject verzeichnis(JSONArray zeilen, Vault vault) throws Exception {
+    JSONObject verzeichnis(JSONArray zeilen, Vault vault) throws Exception { return TresorFaden.lauf(() -> mitHinweisen(verzeichnisDort(zeilen, vault))); }
+    private JSONObject verzeichnisDort(JSONArray zeilen, Vault vault) throws Exception {
         if (offen == null && (vonHandGesperrt || !gemerktEntsperren())) throw new IOException("TRESOR_GESPERRT");
         if (!TresorEinzug.eingezogen(offen)) throw new IOException("TRESOR_FACH_FEHLT");
         if (vault != null && !"PASST".equals(pruefung(vault.tresorId()))) throw new IOException("TRESOR_ORDNER_PASST_NICHT");
@@ -194,7 +205,8 @@ final class ProTresorordner {
     }
 
     /** Inhaltsverzeichnis eines Fachs lesen (Pro-Umbau 12, „Überall suchen“): nur die Zeilen (Name, Art, Datum, Kurzfassung), nie Dateien. */
-    synchronized JSONObject fachLesen(String slug) throws Exception {
+    JSONObject fachLesen(String slug) throws Exception { return TresorFaden.lauf(() -> mitHinweisen(fachLesenDort(slug))); }
+    private JSONObject fachLesenDort(String slug) throws Exception {
         if (offen == null && (vonHandGesperrt || !gemerktEntsperren())) throw new IOException("TRESOR_GESPERRT");
         Fach.nachSlug(slug); // unbekanntes Fach: IOException
         JSONArray liste = new JSONArray();
@@ -206,7 +218,8 @@ final class ProTresorordner {
      * Mail-Aufbewahrung (Klaus 09.12.2026): welche Einträge des Fachs „Private Brain“ andere Pro-Apps übernommen haben. Ohne gewählten
      * Tresor „keiner“ (nichts zu beachten); gesperrt „gesperrt“ – dann räumt Private Brain nicht auf, weil es die Marken nicht kennt.
      */
-    synchronized JSONObject aufbewahrungMarken() throws Exception {
+    JSONObject aufbewahrungMarken() throws Exception { return TresorFaden.lauf(() -> mitHinweisen(aufbewahrungMarkenDort())); }
+    private JSONObject aufbewahrungMarkenDort() throws Exception {
         if (!gewaehlt()) return new JSONObject().put("ort", "keiner").put("marken", new JSONArray());
         if (offen == null && (vonHandGesperrt || !gemerktEntsperren())) return new JSONObject().put("ort", "gesperrt");
         try { if (!TresorOrdner.vorhanden(ablage())) return new JSONObject().put("ort", "keiner").put("marken", new JSONArray()); }
@@ -215,14 +228,16 @@ final class ProTresorordner {
     }
 
     /** Mail-Aufbewahrung: Kopie einer Mail ins eigene Fach „Private Brain/Mail/“ (gemeinsames Format, für die anderen Apps lesbar). */
-    synchronized JSONObject kopieAblegen(byte[] eml, String name, long datum, String auszug, Vault vault) throws Exception {
+    JSONObject kopieAblegen(byte[] eml, String name, long datum, String auszug, Vault vault) throws Exception { return TresorFaden.lauf(() -> mitHinweisen(kopieAblegenDort(eml, name, datum, auszug, vault))); }
+    private JSONObject kopieAblegenDort(byte[] eml, String name, long datum, String auszug, Vault vault) throws Exception {
         if (offen == null && (vonHandGesperrt || !gemerktEntsperren())) throw new IOException("TRESOR_GESPERRT");
         if (!TresorEinzug.eingezogen(offen)) throw new IOException("TRESOR_FACH_FEHLT");
         if (vault != null && !"PASST".equals(pruefung(vault.tresorId()))) throw new IOException("TRESOR_ORDNER_PASST_NICHT");
         return MailAufbewahrung.kopieAblegen(offen, eml, name, datum, auszug);
     }
     /** Kopie nach „Mail/“ oder „Papierkorb/“ verschieben bzw. endgültig löschen – nur bei offenem, passendem Tresor. */
-    synchronized JSONObject kopieAendern(String verweis, String nach, Vault vault) throws Exception {
+    JSONObject kopieAendern(String verweis, String nach, Vault vault) throws Exception { return TresorFaden.lauf(() -> mitHinweisen(kopieAendernDort(verweis, nach, vault))); }
+    private JSONObject kopieAendernDort(String verweis, String nach, Vault vault) throws Exception {
         if (offen == null && (vonHandGesperrt || !gemerktEntsperren())) throw new IOException("TRESOR_GESPERRT");
         if (!offen.id().equals(TresorOrdner.kennung(ablage()))) throw new IOException("TRESOR_UEBERGABE_FREMD");
         if (vault != null && !"PASST".equals(pruefung(vault.tresorId()))) throw new IOException("TRESOR_ORDNER_PASST_NICHT");
@@ -230,7 +245,8 @@ final class ProTresorordner {
     }
 
     /** Nur eine App zur Zeit räumt auf (Private Brain Pro, Familienakte, Private Akte): Sperre im Fach „Private Brain“ des Tresors. */
-    synchronized JSONObject aufraeumSperre(boolean nehmen, long ms) throws Exception {
+    JSONObject aufraeumSperre(boolean nehmen, long ms) throws Exception { return TresorFaden.lauf(() -> mitHinweisen(aufraeumSperreDort(nehmen, ms))); }
+    private JSONObject aufraeumSperreDort(boolean nehmen, long ms) throws Exception {
         if (!gewaehlt()) return new JSONObject().put("ort", "keiner");
         SafAblage a;
         try { a = ablage(); if (!TresorOrdner.vorhanden(a)) return new JSONObject().put("ort", "keiner"); }
@@ -239,7 +255,8 @@ final class ProTresorordner {
     }
 
     /** Rechnungsmail (.eml) ins Übergabefach „Eingang-BookLedgerPro/Mails/“ legen. */
-    synchronized JSONObject mailAblegen(byte[] eml, String name, long datum, String auszug, Vault vault) throws Exception {
+    JSONObject mailAblegen(byte[] eml, String name, long datum, String auszug, Vault vault) throws Exception { return TresorFaden.lauf(() -> mitHinweisen(mailAblegenDort(eml, name, datum, auszug, vault))); }
+    private JSONObject mailAblegenDort(byte[] eml, String name, long datum, String auszug, Vault vault) throws Exception {
         if (offen == null && (vonHandGesperrt || !gemerktEntsperren())) throw new IOException("TRESOR_GESPERRT");
         if (vault != null && !"PASST".equals(pruefung(vault.tresorId()))) throw new IOException("TRESOR_ORDNER_PASST_NICHT");
         Eintrag e = TresorEinzug.mailAblegen(offen, name, datum, new java.io.ByteArrayInputStream(eml), auszug);
@@ -249,19 +266,27 @@ final class ProTresorordner {
     // ---------- „Briefe aus der Familienakte holen“ (1.0.80): einmal aus einem anderen Tresor. Ort, Passwort und Freigabe werden nie gemerkt;
     // die feste Verbindung bleibt, wie sie ist. Abgehakt wird dort. Geschlossen, sobald die Seite fertig ist oder die App endet. ----------
     private TresorOrdner einmal;
-    synchronized AndererTresor einmalFinden(Uri baum, String name) throws IOException {
+    private String einmalOrt = "";
+    /** An JEDE Antwort an die Oberfläche: ein unlesbares Inhaltsverzeichnis wird gezeigt, nie still übergangen (native-tresor-befund.js). */
+    private JSONObject mitHinweisen(JSONObject r) throws Exception { return TresorFaden.mitHinweisen(r, offen, einmal, einmalOrt); }
+    JSONObject hinweiseAn(JSONObject r) throws Exception { return TresorFaden.lauf(() -> mitHinweisen(r)); }
+    AndererTresor einmalFinden(Uri baum, String name) throws IOException { return TresorFaden.laufIO(() -> einmalFindenDort(baum, name)); }
+    private AndererTresor einmalFindenDort(Uri baum, String name) throws IOException {
         String verbunden = "";
         try { if (gewaehlt() && TresorOrdner.vorhanden(ablage())) verbunden = TresorOrdner.kennung(ablage()); } catch (IOException fern) { /* der eigene fehlt gerade: zählt nicht */ }
         return AndererTresor.finden(new SafAblage(context.getContentResolver(), baum), name, verbunden);
     }
-    synchronized JSONObject einmalOeffnen(AndererTresor f, String ort, CharSequence passwort) throws Exception {
-        TresorOrdner t = TresorOrdner.oeffnen(f.ablage, TresorEinzug.APP, passwort);
-        einmalSchliessen(); einmal = t;
+    JSONObject einmalOeffnen(AndererTresor f, String ort, CharSequence passwort) throws Exception { return TresorFaden.lauf(() -> mitHinweisen(einmalOeffnenDort(f, ort, passwort))); }
+    private JSONObject einmalOeffnenDort(AndererTresor f, String ort, CharSequence passwort) throws Exception {
+        TresorOrdner t = TresorFaden.geoeffnet(TresorOrdner.oeffnen(f.ablage, TresorEinzug.APP, passwort));
+        einmalSchliessen(); einmal = t; einmalOrt = ort;
         return ProVerbund.einmalLage(t, ort);
     }
-    synchronized JSONObject einmalSchliessen() throws Exception { if (einmal != null) einmal.close(); einmal = null; return new JSONObject().put("geschlossen", true); }
+    JSONObject einmalSchliessen() throws Exception { return TresorFaden.lauf(() -> mitHinweisen(einmalSchliessenDort())); }
+    private JSONObject einmalSchliessenDort() throws Exception { if (einmal != null) einmal.close(); einmal = null; return new JSONObject().put("geschlossen", true); }
 
-    synchronized JSONObject uebergabe(JSONObject args) throws Exception {
+    JSONObject uebergabe(JSONObject args) throws Exception { return TresorFaden.lauf(() -> mitHinweisen(uebergabeDort(args))); }
+    private JSONObject uebergabeDort(JSONObject args) throws Exception {
         if (einmal != null && einmal.id().equals(args.optString("vaultId"))) return ProVerbund.einmal(einmal, new OriginalFileStore(context), args);
         if (offen == null && (vonHandGesperrt || !gemerktEntsperren())) throw new IOException("TRESOR_GESPERRT");
         if (!offen.id().equals(TresorOrdner.kennung(ablage()))) throw new IOException("TRESOR_UEBERGABE_FREMD");
@@ -278,14 +303,16 @@ final class ProTresorordner {
         return m;
     }
 
-    synchronized void sperren(boolean vergessen) {
+    void sperren(boolean vergessen) { try { TresorFaden.lauf(() -> { sperrenDort(vergessen); return null; }); } catch (Exception e) { throw new IllegalStateException(e); } }
+    private void sperrenDort(boolean vergessen) {
         schliessen();
         vonHandGesperrt = true;
         if (einmal != null) einmal.close(); einmal = null;
         if (vergessen) prefs().edit().remove("merken").remove("kennung").commit();
     }
 
-    synchronized void schliessen() { if (offen != null) offen.close(); offen = null; }
+    void schliessen() { try { TresorFaden.lauf(() -> { schliessenDort(); return null; }); } catch (Exception e) { throw new IllegalStateException(e); } }
+    private void schliessenDort() { if (offen != null) offen.close(); offen = null; }
 
     // ---------- Hauptschlüssel im Android-Schlüsselspeicher (wie BookLedgerPro, eigener Alias) ----------
     private SecretKey geraeteSchluessel(boolean anlegen) throws Exception {

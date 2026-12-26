@@ -55,7 +55,7 @@
 
   /* Android ab 12 darf den Start eines neuen Dienstes ablehnen, wenn die App verdeckt ist. Endet das Holen bei dunklem Bildschirm und sind noch
      Texte zu lesen, läuft deshalb derselbe Dienst weiter: ende() gibt ihn nicht ab, sondern legt ihn für das Lesen bereit. */
-  const BEREIT_MS = 60000; let bereit = null;
+  const BEREIT_MS = 60000; let bereit = null, leser = 0;   // leser: Leseläufe, die schon ihre eigene Aufgabe haben
   function bereitlegen(a) {
     const b = { a, uhr: 0 }, weg = () => { if (bereit !== b) return; bereit = null; clearTimeout(b.uhr); a.ende(); };
     b.uhr = setTimeout(weg, BEREIT_MS); bereit = b;
@@ -65,7 +65,7 @@
 
   /** Ein Holen (oder mit art „lesen“ ein Nachlesen) von `gesamt` Dateien. fertig(n) nach jeder; ende() immer (finally). abbrechen läuft bei „Abbrechen“ in der Mitteilung. */
   function beginnen({ gesamt, abbrechen, art = 'holen', wach: bildschirm = true }) {
-    const lesen = art === 'lesen';
+    const lesen = art === 'lesen'; if (lesen) leser++;
     const dauer = [], start = performance.now(); let zuletzt = start, da = 0, vorbei = false;
     const rest = () => (da < MIN_DATEIEN || zuletzt - start < MIN_MS ? NaN : dauer.reduce((a, b) => a + b, 0) / dauer.length * (gesamt - da));
     const satz = () => text(gesamt - da, gesamt, rest(), lesen ? 'lesen' : 'noch');
@@ -81,7 +81,7 @@
       text: satz, prozent: () => (gesamt ? da / gesamt * 100 : 0),
       gesamtWird(n) { if (n > gesamt) gesamt = n; },   // es kam noch etwas dazu
       fertig(n) { const t = performance.now(); if (n > da) { dauer.push((t - zuletzt) / (n - da)); if (dauer.length > LETZTE) dauer.shift(); } zuletzt = t; da = n; aufgabe?.stand(satz(), da, gesamt); },
-      ende() { if (vorbei) return; vorbei = true; if (bildschirm) void wach(false); if (!lesen && aufgabe && !aufgabe.signal.aborted && !bereit && window.PBNachlesen?.offen()) bereitlegen(aufgabe); /* gleich, nicht erst im nächsten Zug: das Lesen beginnt sofort */ else void dienst.then((a) => a?.ende()); }
+      ende() { if (vorbei) return; vorbei = true; if (lesen) leser--; if (bildschirm) void wach(false); if (!lesen && !leser && aufgabe && !aufgabe.signal.aborted && !bereit && window.PBNachlesen?.offen()) bereitlegen(aufgabe); /* gleich, nicht erst im nächsten Zug: das Lesen beginnt sofort */ else void dienst.then((a) => a?.ende()); }
     });
   }
 
@@ -109,11 +109,13 @@
   /** Ergebnis merken und stehen lassen: {geholt, gesamt, offen, insgesamt, doppelt, ort, zusatz[]}. */
   function fertigMelden(e) { try { localStorage.setItem(FERTIG, JSON.stringify(e)); } catch { /* ohne Speicher nur bis zum Neustart nicht da */ } zeigen(); }
 
-  /** Nach dem Nachlesen: was ohne lesbaren Text blieb, steht in der Schlussmeldung; gibt es keine, kurz als Hinweis. */
-  function nachtrag({ ohneText }) { const e = lesen(); if (e) { fertigMelden({ ...e, ohneText: Math.max(0, (e.ohneText || 0) + ohneText) }); return; } if (ohneText > 0) try { toast(w(ohneText === 1 ? 'ohne1' : 'ohne', { n: ohneText })); } catch { /* ohne Hinweis */ } }
+  /** Beim Nachlesen, Brief für Brief: was ohne lesbaren Text blieb (oder ihn doch bekam), steht sofort in der Schlussmeldung. false = es gibt keine. */
+  function nachtragen(n) { const e = lesen(); if (!e) return false; fertigMelden({ ...e, ohneText: Math.max(0, (e.ohneText || 0) + n) }); return true; }
+  /** Am Ende des Nachlesens: was in keiner Schlussmeldung steht, kurz als Hinweis. */
+  function nachtrag(ohneText) { if (ohneText > 0) try { toast(w(ohneText === 1 ? 'ohne1' : 'ohne', { n: ohneText })); } catch { /* ohne Hinweis */ } }
   window.addEventListener('pb-nachlesen', zeigen);
 
-  window.PBHolen = Object.freeze({ beginnen, wort: w, nachtrag, fertigMelden, text, restText, saetze: satzTeile });
+  window.PBHolen = Object.freeze({ beginnen, wort: w, nachtrag, nachtragen, fertigMelden, text, restText, saetze: satzTeile });
   new MutationObserver(zeigen).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', zeigen, { once: true }); else zeigen();
 })();

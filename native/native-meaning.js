@@ -31,7 +31,7 @@
       crashed: 'Beim letzten Start des Modells wurde die Ansicht beendet (vermutlich zu wenig Speicher). Es startet deshalb nicht von selbst.',
       offen: '{n} von {m} Dateien eingeordnet. Bis alle eingeordnet sind, nutzt die Suche das kleine Modell.',
       aktiv: 'Aktiv: alle {m} Dateien eingeordnet, die Suche nutzt das größere Modell.',
-      job: 'Einordnen: {i} von {n}', jobStop: 'Einordnen angehalten ({i} von {n}). „Einordnen“ macht dort weiter.', jobFehler: 'Einordnen nicht möglich: {why}',
+      job: 'Einordnen: {i} von {n}', jobStop: 'Einordnen angehalten ({i} von {n}). „Einordnen“ macht dort weiter.', jobFehler: 'Einordnen nicht möglich: {why}', keineAntwort: 'Das Modell antwortet nicht',
       bgTitle: 'Einordnen (größeres Modell)', bgText: 'Bedeutung wird neu berechnet – du kannst weiterarbeiten',
       load: 'Modell laden', cancel: 'Abbrechen', remove: 'Modell entfernen', retry: 'Erneut starten', einordnen: 'Einordnen ({n})', stop: 'Einordnen anhalten',
       offline: 'Die App ist vom Internet getrennt. Zum Laden die Lampe oben auf Grün stellen.', space: 'Zu wenig freier Speicher auf dem Gerät.',
@@ -50,7 +50,7 @@
       crashed: 'The view ended while the model was starting last time (probably not enough memory). It will not start by itself.',
       offen: '{n} of {m} files indexed. Until all are indexed, search uses the small model.',
       aktiv: 'Active: all {m} files indexed, search uses the larger model.',
-      job: 'Indexing: {i} of {n}', jobStop: 'Indexing paused ({i} of {n}). “Index” continues there.', jobFehler: 'Indexing not possible: {why}',
+      job: 'Indexing: {i} of {n}', jobStop: 'Indexing paused ({i} of {n}). “Index” continues there.', jobFehler: 'Indexing not possible: {why}', keineAntwort: 'The model does not answer',
       bgTitle: 'Indexing (larger model)', bgText: 'Computing meaning again – you can keep working',
       load: 'Load model', cancel: 'Cancel', remove: 'Remove model', retry: 'Start again', einordnen: 'Index ({n})', stop: 'Pause indexing',
       offline: 'The app is cut off from the internet. Turn the lamp at the top green to load.', space: 'Not enough free storage on the device.',
@@ -69,7 +69,7 @@
       crashed: 'При последнем запуске модели окно закрылось (вероятно, мало памяти). Сама она больше не запускается.',
       offen: 'Проиндексировано {n} из {m} файлов. Пока не все, поиск использует малую модель.',
       aktiv: 'Активна: все {m} файлов проиндексированы, поиск использует большую модель.',
-      job: 'Индексирование: {i} из {n}', jobStop: 'Индексирование приостановлено ({i} из {n}).', jobFehler: 'Индексирование невозможно: {why}',
+      job: 'Индексирование: {i} из {n}', jobStop: 'Индексирование приостановлено ({i} из {n}).', jobFehler: 'Индексирование невозможно: {why}', keineAntwort: 'Модель не отвечает',
       bgTitle: 'Индексирование (большая модель)', bgText: 'Смысл вычисляется заново – можно продолжать работу',
       load: 'Загрузить модель', cancel: 'Отмена', remove: 'Удалить модель', retry: 'Запустить снова', einordnen: 'Индексировать ({n})', stop: 'Приостановить',
       offline: 'Приложение отключено от интернета. Для загрузки переключите лампу вверху на зелёный.', space: 'Недостаточно свободной памяти.',
@@ -88,7 +88,7 @@
       crashed: 'Przy ostatnim uruchomieniu modelu widok został zamknięty (prawdopodobnie za mało pamięci). Nie uruchomi się sam.',
       offen: 'Zindeksowano {n} z {m} plików. Do tego czasu wyszukiwanie używa małego modelu.',
       aktiv: 'Aktywny: wszystkie {m} pliki zindeksowane, wyszukiwanie używa większego modelu.',
-      job: 'Indeksowanie: {i} z {n}', jobStop: 'Indeksowanie wstrzymane ({i} z {n}).', jobFehler: 'Indeksowanie niemożliwe: {why}',
+      job: 'Indeksowanie: {i} z {n}', jobStop: 'Indeksowanie wstrzymane ({i} z {n}).', jobFehler: 'Indeksowanie niemożliwe: {why}', keineAntwort: 'Model nie odpowiada',
       bgTitle: 'Indeksowanie (większy model)', bgText: 'Znaczenie jest liczone od nowa – możesz dalej pracować',
       load: 'Pobierz model', cancel: 'Anuluj', remove: 'Usuń model', retry: 'Uruchom ponownie', einordnen: 'Indeksuj ({n})', stop: 'Wstrzymaj',
       offline: 'Aplikacja jest odłączona od internetu. Aby pobrać, przełącz lampkę u góry na zielono.', space: 'Za mało wolnego miejsca.',
@@ -181,6 +181,9 @@
     worker = null; workerStage = ''; phase = '';
     for (const p of pending.values()) p.reject(new Error('stopped')); pending.clear();
   }
+  // Antwortet das Modell nie, warten weder die Frage (dann gilt das kleine Modell) noch das Einordnen ewig.
+  const FRIST = Object.assign({ frage: 15000, stapel: 180000 }, window.PB_BED_FRIST);
+  const mitFrist = (p, ms) => { let u; return Promise.race([p, new Promise((_, nein) => { u = setTimeout(() => nein(new Error(t('keineAntwort'))), ms); })]).finally(() => clearTimeout(u)); };
   async function embed(texts) {
     const stub = window.__PB_MEANING_STUB__;
     if (stub) return (await stub.embed(texts, workerStage)).map(v => Float32Array.from(v));
@@ -238,7 +241,7 @@
       for (let k = 0; k < todo.length; k += 4) {
         if (job.abort.signal.aborted || wahl !== stage) break;
         const batch = todo.slice(k, k + 4), texts = batch.map(r => passage(r));
-        const vecs = await embed(texts.map(s => 'passage: ' + s));
+        const vecs = await mitFrist(embed(texts.map(s => 'passage: ' + s)), FRIST.stapel);
         const rows = batch.map((r, j) => ({ h: r.hash, t: key(texts[j]), m: rev, v: vecs[j] })).filter(row => row.v && row.v.length === dim(stage));
         await tx(stage, 'readwrite', s => { for (const row of rows) s.put(row); });
         if (vectors.stage === stage) for (const row of rows) vectors.map.set(row.h, row);
@@ -420,7 +423,7 @@
       if (!this.bereit()) return null;
       const stage = wahl, k = stage + '\n' + String(query || '').trim().toLowerCase();
       let v = fragen.get(k);
-      if (!v) { v = (await embed(['query: ' + String(query || '')]))[0]; if (fragen.size > 50) fragen.clear(); if (v) fragen.set(k, v); }
+      if (!v) { v = (await mitFrist(embed(['query: ' + String(query || '')]), FRIST.frage))[0]; if (fragen.size > 50) fragen.clear(); if (v) fragen.set(k, v); }
       if (!v || v.length !== dim(stage) || wahl !== stage) return null;
       const out = Array.from(v);
       Object.defineProperty(out, 'pbMeaning', { value: r => (vectors.stage === stage ? vecOf(r) : null) });
