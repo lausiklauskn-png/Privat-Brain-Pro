@@ -22,6 +22,8 @@ const FAELLE = [
   { name: 'Windows: gemerkter Schlüssel heilt nicht', java: 'windows/engine/src/DesktopProTresor.java', alt: 'open=TresorFaden.geoeffnet(TresorOrdner.mitHauptschluessel(storage,TresorEinzug.APP,key));', neu: 'open=TresorOrdner.mitHauptschluessel(storage,TresorEinzug.APP,key);', text: 'TRESOR_BESCHAEDIGT' },
   { name: 'Windows: anderer Tresor heilt nicht', java: 'windows/engine/src/DesktopProTresor.java', alt: 'TresorFaden.geoeffnet(TresorOrdner.oeffnen(f.ablage,TresorEinzug.APP,password))', neu: 'TresorOrdner.oeffnen(f.ablage,TresorEinzug.APP,password)', text: 'TRESOR_BESCHAEDIGT' },
   { name: 'Windows: falsches Passwort bricht ab (alter Stand)', java: 'windows/engine/src/DesktopProTresor.java', alt: 'catch(TresorOrdner.PasswortFalsch wrong){question=again(question,wrong);}\n            }\n        }\n        return', neu: 'catch(TresorOrdner.PasswortFalsch wrong){throw wrong;}\n            }\n        }\n        return', text: 'TRESOR_PASSWORT_FALSCH' },
+  { name: 'Mail-Kopie legt dem eigenen Fach einen neuen Schlüssel an', java: 'windows/engine/src/DesktopProTresor.java', bestand: true, alt: 'TresorOrdner t=checked();if(!TresorEinzug.eingezogen(t))throw new IOException("TRESOR_FACH_FEHLT");', neu: 'TresorOrdner t=checked();', text: 'eigenes Fach nur mit .pbv' },
+  { name: 'Mail-Kopie prüft „eingezogen“ nicht (Android)', datei: P + 'ProTresorordner.java', alt: 'if (!TresorEinzug.eingezogen(offen)) throw new IOException("TRESOR_FACH_FEHLT");\n        if (vault != null && !"PASST".equals(pruefung(vault.tresorId()))) throw new IOException("TRESOR_ORDNER_PASST_NICHT");\n        return MailAuf', neu: 'return MailAuf', zeile: 'A: das eigene Fach' },
   { name: 'Windows: Passwort-Fenster hält den Tresor-Thread fest', java: 'windows/engine/src/DesktopProTresor.java', alt: 'if("tresorEinziehen".equals(method))return connect(args);', neu: 'if("tresorEinziehen".equals(method))return TresorFaden.lauf(()->connect(args));', text: 'TimeoutException' },
 ];
 const nur = process.env.NUR_FALL?.split('|'), liste = FAELLE.filter((f) => !nur || nur.some((n) => f.name.includes(n))), hier = process.cwd(); let gefangen = 0, durch = 0, tot = 0, i = 0;
@@ -33,7 +35,7 @@ async function einer(f) {
     if (f.java) {
       const klassen = join(tmp, 'k'), datei = join(tmp, f.java.split('/').pop()), cp0 = resolve('windows/engine/build/classes'), jars = resolve('windows/engine/build/lib') + '/*'; if (!existsSync(cp0)) throw Error('Erst node windows/engine/test.mjs');
       await mkdir(klassen); await writeFile(datei, neu); await lauf('javac', ['-nowarn', '-encoding', 'UTF-8', '-cp', cp0 + ':' + jars, '-d', klassen, datei]);
-      try { const r = await lauf('java', ['-cp', [klassen, cp0, jars].join(':'), 'de.familyprojekt.privatebrain.pro.EngineTests', hier, 'tresor-befund'], { timeout: 90000 }); aus = 'GRÜN' + r.stdout; } catch (e) { aus = String(e.stderr || ''); }
+      try { const r = await lauf('java', ['-cp', [klassen, cp0, jars].join(':'), 'de.familyprojekt.privatebrain.pro.' + (f.bestand ? 'BestandTest' : 'EngineTests'), hier, ...(f.bestand ? ['lesen', 'windows/engine/tests/bestand-1.0.81.zip'] : ['tresor-befund'])], { timeout: 90000 }); aus = 'GRÜN' + r.stdout; } catch (e) { aus = String(e.stderr || ''); }
       if (!aus.startsWith('GRÜN') && aus.includes(f.text)) { gefangen++; return console.log('GEFANGEN       ' + f.name); }
     } else {
       const env = { ...process.env, BILDER: '' };

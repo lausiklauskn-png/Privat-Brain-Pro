@@ -60,6 +60,22 @@ public final class BestandTest {
         return namen;
     }
 
+    /**
+     * Die .pbv-Dateien der eigenen Ablage kennt das Paket nicht; für seine Leer-Prüfung sieht das eigene Fach leer aus. Fehlt dessen
+     * Schlüsseldatei, darf nie ein neuer Schlüssel entstehen: nur ein Fehler, und das Einziehen legt den Schlüssel der Ablage wieder hin.
+     */
+    void eigenesFach(String von) throws Exception {
+        ruf("choose", new JSONObject()); ruf("tresorEinziehen", new JSONObject()); ruf("tresorVerzeichnis", o("zeilen", zeilen(5)));
+        Path fach = eigen.resolve("Tresorordner/fach-private-brain.json"), pbv = eigen.resolve("Private Brain/Katalog/00.pbv"), staende = eigen.resolve("Tresorordner/verzeichnis/private-brain"), beiseite = eigen.resolve("weg");
+        Files.createDirectories(pbv.getParent()); Files.write(pbv, text("Ablage")); Files.move(staende, beiseite); Files.delete(fach);   // nur noch .pbv im Fach
+        java.lang.reflect.Field feld = DesktopService.class.getDeclaredField("proTresor"); feld.setAccessible(true);
+        String a = "", b = ""; try { ruf("tresorVerzeichnis", o("zeilen", zeilen(2))); } catch (Exception e) { a = String.valueOf(e.getMessage()); }
+        try { ((DesktopProTresor) feld.get(app)).kopieAblegen(text("Mail"), "Erfunden.eml", 1700000000000L, ""); } catch (Exception e) { b = String.valueOf(e.getMessage()); }
+        ok(a.equals("TRESOR_FACH_FEHLT") && b.equals("TRESOR_FACH_FEHLT") && !Files.exists(fach) && Files.exists(pbv), von + "eigenes Fach nur mit .pbv, Schlüsseldatei fehlt: Fehler beim Verzeichnis und bei der Mail-Kopie, nie ein neuer Schlüssel (" + a + ", " + b + ")");
+        Files.move(beiseite, staende); ruf("tresorEinziehen", new JSONObject());
+        ok(Files.exists(fach) && ruf("tresorZustand", new JSONObject()).getInt("eintraege") == 5, von + "Einziehen legt den Schlüssel der Ablage wieder hin, das alte Verzeichnis ist lesbar");
+    }
+
     static void schreiben(Path dir, Path repo) throws Exception {
         BestandTest p = new BestandTest(dir, dir.resolve("geraet"), repo); Files.createDirectories(p.eigen); Files.createDirectories(p.anderer);
         try (TresorOrdner fa = TresorOrdner.anlegen(new DateiAblage(p.eigen.toFile()), "familienakte", PASSWORT); TresorOrdner fb = TresorOrdner.anlegen(new DateiAblage(p.anderer.toFile()), "familienakte", PASSWORT)) {
@@ -91,7 +107,8 @@ public final class BestandTest {
         Path fach = p.eigen.resolve("Tresorordner/fach-eingang-familienakte.json"); byte[] weg = Files.readAllBytes(fach); Files.delete(fach); String code = "";
         try { p.senden(id, "pb-3"); } catch (Exception e) { code = String.valueOf(e.getMessage()); }
         ok(code.equals("TRESOR_FACH_SCHLUESSEL_FEHLT") && !Files.exists(fach), von + "fehlender Fach-Schlüssel: Fehler statt zweitem Schlüssel (" + code + ")"); Files.write(fach, weg);
-        p.senden(id, "pb-3"); p.wahl = p.anderer; JSONObject lage = p.ruf("tresorEinmal", new JSONObject());
+        p.senden(id, "pb-3"); if (!altesGeraet) p.eigenesFach(von);
+        p.wahl = p.anderer; JSONObject lage = p.ruf("tresorEinmal", new JSONObject());
         ok(lage.getInt("briefe") == 2 && lage.getJSONArray("tresorHinweise").isEmpty(), von + "der andere Tresor öffnet, 2 Briefe");
         ok(p.holen(TresorOrdner.kennung(new DateiAblage(p.anderer.toFile())), true).equals(Set.of("alt-1", "alt-2")), von + "beide Briefe daraus geholt");
         p.ruf("tresorEinmal", o("aktion", "schliessen"));
