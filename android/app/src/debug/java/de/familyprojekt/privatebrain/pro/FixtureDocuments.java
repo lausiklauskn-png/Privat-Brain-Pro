@@ -33,7 +33,7 @@ public class FixtureDocuments extends DocumentsProvider {
     @Override public String renameDocument(String id,String name)throws FileNotFoundException{
         File f=file(id);String neu=id.substring(0,id.lastIndexOf('/')+1)+name;if(broken||name.contains("/")||!f.exists()||file(neu).exists()||!f.renameTo(file(neu)))throw new FileNotFoundException();return neu;
     }
-    @Override public android.provider.DocumentsContract.Path findDocumentPath(String parent,String child)throws FileNotFoundException{
+    @android.annotation.TargetApi(26) @Override public android.provider.DocumentsContract.Path findDocumentPath(String parent,String child)throws FileNotFoundException{
         if(!file(child).exists()||parent!=null&&!child.equals(parent)&&!child.startsWith(parent+"/"))throw new FileNotFoundException();
         java.util.LinkedList<String> weg=new java.util.LinkedList<>();for(String id=child;id!=null;id=id.equals(parent)||id.lastIndexOf('/')<0?null:id.substring(0,id.lastIndexOf('/')))weg.addFirst(id);
         return new android.provider.DocumentsContract.Path(parent==null?"root":null,weg);

@@ -10,6 +10,7 @@ const FAELLE = [
   { name: 'Stumme Frage ohne Meldung (alter Stand)', datei: I, alt: 'info.append(" · "+sw("bedStumm"));', neu: '', zeile: 'Eine stumme Frage' },
   { name: 'Lesen ohne Frist (alter Stand)', datei: I, alt: 'mitFrist(emb.embedPassageBatch(batch.map(passageText)), BED_FRIST.stapel)', neu: 'emb.embedPassageBatch(batch.map(passageText))', zeile: 'Antwortet das Modell beim Lesen nie' },
   { name: 'Gescheiterte Frage ohne Meldung', datei: I, alt: 'stumm = qe===null;', neu: '', zeile: 'Wirft die Frage' },
+  { name: 'Voller Speicher wird verschwiegen (alter Stand)', datei: I, alt: 'NUR_JETZT.add(batch[k].hash);', neu: '', zeile: 'Voller Speicher' },
   { name: 'Späte Antwort zählt nicht mehr', datei: I, alt: 'if(!v) return nichts();', neu: 'return nichts();', zeile: 'Kommt die Antwort' },
 ];
 const nur = process.env.NUR_FALL?.split('|'), liste = FAELLE.filter((f) => !nur || nur.some((n) => f.name.includes(n))); let i = 0, gefangen = 0, durch = 0, tot = 0;
