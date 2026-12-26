@@ -7,6 +7,7 @@ Text für Veröffentlichung, Marktplatz und Pull Request.
 - Ein Fenster sagt einmal, welches Fach betroffen ist. Danach steht es klein bei „Pro-Apps verbinden“.
 - „Dateien ohne Eintrag suchen“ findet Briefe, die im Tresor liegen, aber nicht im Verzeichnis stehen. Du kannst sie noch einmal senden.
 - Das gilt auch beim Holen aus dem Tresor eines anderen Geräts.
+- Auch ein neues Fach im Tresor bleibt nicht mehr halb liegen, wenn die App dabei beendet wird.
 - Ist das Tresor-Passwort falsch, bleibt das Fenster offen, und du kannst es gleich noch einmal versuchen.
 
 **Behoben**

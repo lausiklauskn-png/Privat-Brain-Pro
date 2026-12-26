@@ -93,4 +93,6 @@ Endet eine App mitten im Schreiben, liegt im Fach ein abgeschnittenes `v-….fpt
 - **Nach jedem Öffnen** `TresorFaden.geoeffnet(...)`, mit Passwort und mit gemerktem Schlüssel, auch beim Tresor eines anderen Geräts.
 - **An jeder Antwort** `tresorHinweise` (Fach, Schreiber, Art, `anderer`/`ort`). Die Seite zeigt sie über `native/native-tresor-befund.js` und fragt dafür nie selbst nach.
 - **Dateien ohne Eintrag:** Aktion `ohneEintrag`; senden lässt sich nur, was sich öffnen lässt und einen Übergabe-Vertrag trägt. Eine zweite Sendung ergibt keinen zweiten Eintrag.
+- **Fach-Schlüssel:** Fehlt er in einem Fach mit Inhalt oder wurde er ausgetauscht, schreibt die App nichts und sagt es (`TRESOR_FACH_SCHLUESSEL_FEHLT`, `TRESOR_FACH_SCHLUESSEL_ANDERS`). Das eigene Fach zieht weiter über `fachEinziehen` ein.
+- **Bestand aus 1.0.81:** `windows/engine/tests/BestandTest.java` öffnet, holt, sendet und liest den anderen Tresor aus Dateien, die 1.0.81 geschrieben hat.
 - Proben: `tools/native/test-tresor-befund.mjs`, `tools/native/gegenprobe-tresor-befund.mjs`, `EngineTests tresor-befund`, im Emulator `NativeProVerbundTest`. Am Gerät nicht gemessen.

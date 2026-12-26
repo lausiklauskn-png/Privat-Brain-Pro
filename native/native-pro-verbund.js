@@ -244,7 +244,8 @@ async function confirm(){const z=await active();for(const r of await receipts())
  const result=await api.tresorUebergabe({aktion:'stand',vaultId:z.kennung,ziel:r.vertrag.ziel,entryId:r.entryId});
  if(result?.bestaetigt===true)await change(r.id,old=>{if(old?.entryId!==r.entryId)throw Error(t(23));return{...old,stand:'im-eingang'};});
 }}
-async function work(fn){if(busy)return;busy=true;try{await render();await fn();}catch(error){note=t(20)+' '+String(error?.message||'');}finally{busy=false;await render().catch(()=>{});}}
+const grund=error=>window.PBTresorBefund?.fehler(error)??String(error?.message||'');
+async function work(fn){if(busy)return;busy=true;try{await render();await fn();}catch(error){note=t(20)+' '+grund(error);}finally{busy=false;await render().catch(()=>{});}}
 function button(host,label,fn){const b=make('button',label);b.type='button';b.disabled=busy;b.onclick=()=>void work(fn);host.append(b);return b;}
 async function render(){
  const generation=++renderGeneration,host=document.querySelector('#vaultPlace');if(!host||typeof db==='undefined'||!db)return;
@@ -314,7 +315,7 @@ function choose(entry){
   if(target==='familienakte'){const eml=await mailEml(entry.recordHash);if(eml)file=eml;}
   if(entry.teilen&&!/\.eml$/i.test(file.name))file=new File([file],entry.teilen,{type:file.type});   // lesbarer Name, Inhalt unverändert
   await send(file,entry.recordHash,target);status.textContent=t(13);cancel.textContent=more(0);await render();}
- catch(error){status.textContent=t(20)+' '+String(error?.message||'');}finally{sending=false;go.disabled=select.disabled=cancel.disabled=false;}};
+ catch(error){status.textContent=t(20)+' '+grund(error);}finally{sending=false;go.disabled=select.disabled=cancel.disabled=false;}};
  document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
 }
 /* Ein katalogisierter Mail-Eintrag zeigt im Datei-Fenster nur seinen Text (.txt). Für die Familienakte wird, wo es geht,
@@ -349,7 +350,7 @@ async function familienakteOeffnen(){
  if(!(z?.gewaehlt&&z.uebergaben))return false;
  if(z.erreichbar===false){alert(mt('unerreichbar'));return false;}
  if(await frageGesperrt(true)!=='entsperren')return false;
- try{const r=await api.tresorEinziehen({...options(),nurVerbinden:true});return Boolean(r&&!r.abgebrochen&&r.offen);}catch(error){alert(t(20)+' '+String(error?.message||''));return false;}
+ try{const r=await api.tresorEinziehen({...options(),nurVerbinden:true});return Boolean(r&&!r.abgebrochen&&r.offen);}catch(error){alert(t(20)+' '+grund(error));return false;}
 }
 /* Vorsortierung (Klaus 16.11.2026): nach der Mail geht als zweite Übergabe die Begleitdatei „familienakte-uebergabe.json“ ins
    selbe Fach – ein Eintrag mit Name und Prüfsumme der .eml und der Einordnung des Sortier-Kerns; „bezug“ trägt die Kennung der
@@ -386,7 +387,7 @@ async function mailAnFamilienakte(args,meta={}){
   if(still)return{ergebnis:'fehler',grund:'gesperrt'};
   if(z?.gewaehlt&&z.uebergaben&&z.erreichbar!==false){
    const wahl=await frageGesperrt();if(wahl==='teilen')return teilen();if(wahl!=='entsperren')return{abgebrochen:true};
-   try{const r=await api.tresorEinziehen({...options(),nurVerbinden:true});if(r?.abgebrochen||!r?.offen)return{abgebrochen:true};}catch(error){alert(t(20)+' '+String(error?.message||''));return{fehler:true};}
+   try{const r=await api.tresorEinziehen({...options(),nurVerbinden:true});if(r?.abgebrochen||!r?.offen)return{abgebrochen:true};}catch(error){alert(t(20)+' '+grund(error));return{fehler:true};}
   }else if(z?.gewaehlt&&z.uebergaben&&z.erreichbar===false){
    // Tresor gewählt, Ordner gerade nicht erreichbar: erst fragen, wie in der Mail-Liste gesagt.
    return await frageGesperrt('unerreichbar')==='teilen'?teilen():{abgebrochen:true};
@@ -407,7 +408,7 @@ async function mailAnFamilienakte(args,meta={}){
   let begleit='keine';try{begleit=await begleitung(result,rec,meta,bytes);}catch{begleit='nein';}
   if(!still)alert(begleit==='nein'?mt('ohneSortierung'):mt('gesendet')+(begleit==='ja'?' '+mt('mitSortierung'):''));
   void render();return{...result,ergebnis:'uebergeben',begleit};
- }catch(error){const code=String(error?.message||''),gross=/MESSAGE_TOO_LARGE/.test(code);if(!still)alert(gross?mt('gross'):t(20)+' '+code);return{fehler:true,ergebnis:'fehler',grund:gross?'zuGross':geladen?'fehler':'laden',meldung:code};}
+ }catch(error){const code=String(error?.message||''),gross=/MESSAGE_TOO_LARGE/.test(code);if(!still)alert(gross?mt('gross'):t(20)+' '+grund(error));return{fehler:true,ergebnis:'fehler',grund:gross?'zuGross':geladen?'fehler':'laden',meldung:code};}
 }
 function viewer(host,entry){let b=host.querySelector('[data-pro-transfer]');if(!b){b=make('button');b.type='button';b.dataset.proTransfer='';host.append(b);}b.textContent=t(15);b.hidden=!entry;b.onclick=()=>entry&&choose(entry);}
 // Backup contains only bounded receipts, never a vault key or original bytes. Merge all-or-nothing;

@@ -6,6 +6,7 @@ const FAELLE = [
   { name: 'Antworten nicht zentral gemeldet', www: J, alt: 'p.then(melden) : p', neu: 'p : p', zeile: 'B: der Hinweis erscheint' },
   { name: 'Fenster bei jeder Antwort wieder', www: J, alt: ' && !gesehen().includes(schluessel(h))', neu: '', zeile: 'B: auch nach einem Neustart' },
   { name: 'Neues landet im geschlossenen Fenster (alter Stand)', www: J, alt: "if (alt?.open) return alt; alt?.dispatchEvent(new Event('close'));", neu: 'if (alt) return alt;', zeile: 'B: ein Hinweis genau beim Schließen' },
+  { name: 'Fehlender Fach-Schlüssel nur als Code', www: J, alt: 'W[c] ? t(c) :', neu: 'false ? t(c) :', zeile: 'B: fehlt der Schlüssel' },
   { name: 'Eigene App soll sich selbst aktualisieren', www: J, alt: ' && !h.beiseite && h.schreiber !== EIGEN', neu: '', zeile: 'B: danach sagt' },
   { name: 'Anderer Tresor ohne Ort', www: J, alt: "(h.anderer ? t('andererOrt', { ort: h.ort || '' }) : '')", neu: "''", zeile: 'B: ist der andere Tresor' },
   { name: 'Schlussmeldung verschweigt, dass etwas fehlen kann', www: V, alt: "e.unlesbar&&et('unlesbar')", neu: "''", zeile: 'B: der Brief davor' },

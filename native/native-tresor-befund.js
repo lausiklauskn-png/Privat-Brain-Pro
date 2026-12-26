@@ -21,6 +21,9 @@
     liste: ['Diese Dateien liegen im Tresor, stehen aber in keinem Inhaltsverzeichnis. Sie können auch von einer anderen App stammen, die gerade etwas weitergibt. Noch einmal senden geht nur, was im Ausgang dieser App steht.', 'These files are in the vault but in no table of contents. They may also come from another app that is passing something on right now. Only files from this app’s own outbox can be sent again.', 'Эти файлы лежат в сейфе, но их нет ни в одном оглавлении. Они могут быть и от другого приложения, которое сейчас что-то передаёт. Отправить снова можно только то, что есть в исходящих этого приложения.', 'Te pliki leżą w sejfie, ale nie ma ich w żadnym spisie treści. Mogą też pochodzić z innej aplikacji, która właśnie coś przekazuje. Ponownie wysłać można tylko to, co jest w wychodzących tej aplikacji.'],
     senden: ['Noch einmal senden', 'Send again', 'Отправить снова', 'Wyślij ponownie'], gesendet: ['Wieder eingetragen.', 'Entered again.', 'Снова внесено.', 'Ponownie wpisano.'],
     unklar: ['Herkunft unklar', 'origin unknown', 'происхождение неизвестно', 'pochodzenie nieznane'], quittiert: ['schon übernommen', 'already taken over', 'уже принято', 'już przejęte'], unlesbar: ['nicht lesbar', 'not readable', 'не читается', 'nieczytelne'],
+    // Fehler beim Schreiben (Wortlaut wie Workflow PDF Pro native/native-tresorordner.js; Polnisch von hier)
+    TRESOR_FACH_SCHLUESSEL_FEHLT: ['Im Tresor fehlt die Schlüsseldatei eines Fachs, in dem schon etwas liegt. Es wurde nichts geschrieben. Bitte die Datei fach-….json im Ordner „Tresorordner“ aus einer Kopie des Tresors zurückholen.', 'The key file of a vault section that already has content is missing. Nothing was written. Please restore the file fach-….json in the folder “Tresorordner” from a copy of the vault.', 'В сейфе нет файла ключа раздела, в котором уже что-то лежит. Ничего не записано. Верните файл fach-….json в папку «Tresorordner» из копии сейфа.', 'W sejfie brakuje pliku klucza działu, w którym już coś jest. Niczego nie zapisano. Przywróć plik fach-….json w folderze „Tresorordner” z kopii sejfu.'],
+    TRESOR_FACH_SCHLUESSEL_ANDERS: ['Die Schlüsseldatei eines Fachs im Tresor wurde ausgetauscht. Es wurde nichts geschrieben. Bitte den Tresor sperren und neu öffnen.', 'The key file of a vault section was replaced. Nothing was written. Please lock the vault and open it again.', 'Файл ключа раздела сейфа был заменён. Ничего не записано. Заблокируйте сейф и откройте его снова.', 'Plik klucza działu w sejfie został podmieniony. Niczego nie zapisano. Zablokuj sejf i otwórz go ponownie.'],
     schliessen: ['Schließen', 'Close', 'Закрыть', 'Zamknij'], fehler: ['Das hat nicht geklappt: ', 'That did not work: ', 'Не получилось: ', 'Nie udało się: ']
   };
   const APPS = { 'workflow-pdf-pro': 'Workflow PDF Pro', familienakte: 'Familienakte', 'private-brain': 'Private Brain Pro', 'private-brain-v3': 'Private Brain V3', bookledgerpro: 'BookLedgerPro', 'private-akte': 'Private Akte', 'datei-organizer': 'Datei-Organizer' };
@@ -29,6 +32,8 @@
   const t = (k, v = {}) => W[k][lang()].replace(/\{(\w+)\}/g, (_, x) => String(v[x] ?? ''));
   const el = (tag, text) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; return n; };
   const knopf = (label, tun, id) => { const b = el('button', label); b.type = 'button'; b.className = 'ghost'; b.dataset.tresorBefund = id; b.onclick = tun; return b; };
+  /** Was ein Tresor-Fehler heißt; ohne eigenen Satz der Code. */
+  const fehler = e => { const c = String(e?.code || e?.message || ''); return /^TRESOR_/.test(c) && W[c] ? t(c) : String(e?.message || c); };
   const satz = (k, h) => (h.anderer ? t('andererOrt', { ort: h.ort || '' }) : '') + t(k, { ordner: h.ordner || h.fach, app: APPS[h.schreiber] || h.schreiber });
   const schluessel = h => (h.tresor || '') + '|' + h.schluessel;
 
@@ -56,11 +61,11 @@
         const name = String(m.verweis || '').split('/')[1] || m.id, auftrag = ausgang.find(x => x.vertrag.id === name && x.vertrag.ziel === m.ziel && x.stand !== 'im-eingang'), li = el('li');
         const dazu = m.lesbar === false ? t('unlesbar') : m.quittiert ? t('quittiert') : auftrag ? '' : t('unklar');
         li.append(el('span', [m.ordner, auftrag ? auftrag.vertrag.name : name, Math.max(1, Math.round((m.groesse || 0) / 1024)) + ' KB', dazu].filter(Boolean).join(' · '))); li.style.overflowWrap = 'anywhere';
-        if (m.lesbar !== false && auftrag) { const b = knopf(t('senden'), async () => { b.disabled = true; try { await window.PBProVerbund.nochmal(auftrag.id); b.replaceWith(el('span', t('gesendet'))); } catch (e) { b.disabled = false; note.textContent = t('fehler') + (e?.message || ''); } }, 'senden'); li.append(' ', b); }
+        if (m.lesbar !== false && auftrag) { const b = knopf(t('senden'), async () => { b.disabled = true; try { await window.PBProVerbund.nochmal(auftrag.id); b.replaceWith(el('span', t('gesendet'))); } catch (e) { b.disabled = false; note.textContent = t('fehler') + fehler(e); } }, 'senden'); li.append(' ', b); }
         ul.append(li);
       }
       if (items.length) liste.append(ul);
-    } catch (e) { note.textContent = t('fehler') + (e?.message || ''); } finally { s.disabled = false; }
+    } catch (e) { note.textContent = t('fehler') + fehler(e); } finally { s.disabled = false; }
   }
 
   // Je Gerät einmal für jeden Stand; ein neuer unlesbarer Stand zeigt das Fenster wieder. Gemerkt wird erst beim Schließen.
@@ -94,5 +99,5 @@
   // Android stellt die Brücke als gewöhnliches Objekt bereit: jede Methode, die den Tresor anfasst, einmal umhüllen.
   for (const api of [Capacitor.Plugins.ProVault, Capacitor.Plugins.ProMail]) if (api && !Object.isFrozen(api)) for (const m of Object.keys(api))
     if (/^tresor|^aufraeumSperre$|^ablageUmziehen$/.test(m) && typeof api[m] === 'function') { const ruf = api[m]; api[m] = (...a) => { const p = ruf.apply(api, a); return p && typeof p.then === 'function' ? p.then(melden) : p; }; }
-  window.PBTresorBefund = Object.freeze({ melden, zeile, oeffnen: () => { void suchen(fenster()); }, wort: t });
+  window.PBTresorBefund = Object.freeze({ melden, zeile, fehler, oeffnen: () => { void suchen(fenster()); }, wort: t });
 })();
