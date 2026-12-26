@@ -21,7 +21,7 @@ const faelle = [
   ['jvm', 'Einzug schreibt in „Private Brain/“', E, '        t.fachEinziehen(FACH, datenSchluessel);\n', '        t.fachEinziehen(FACH, datenSchluessel);\n        t.ablegen(FACH, "", "spur", "text/plain", 0, new java.io.ByteArrayInputStream(new byte[1]), "");\n'],
   ['jvm', 'Rechnungsmail landet im eigenen Fach statt im Eingang', E, 'return t.ablegen(EINGANG_BLP, MAILS,', 'return t.ablegen(FACH, MAILS,'],
   ['jvm', 'Verzeichnis wird jedes Mal neu geschrieben', E, '        if (gleich) return false;\n', ''],
-  ['jvm', 'Schreiber/Format kommen von außen', E, 'm.put("schreiber", APP); m.put("verschluesselung", "app");', 'm.put("schreiber", z.getOrDefault("schreiber", APP)); m.put("verschluesselung", z.getOrDefault("verschluesselung", "app"));'],
+  ['jvm', 'Schreiber/Format kommen von außen', E, 'm.put("schreiber", APP); m.put("verschluesselung", kopie ? "fpt1" : "app");', 'm.put("schreiber", z.getOrDefault("schreiber", APP)); m.put("verschluesselung", z.getOrDefault("verschluesselung", "app"));'],
   ['web', 'Abschnitt nicht im Kasten Speicherort', 'www/native-tresorordner.js', "    if (!card || section.isConnected) return Boolean(card);", "    return false;"],
   ['web', 'Mail-Zeile trägt den ganzen Mailtext', 'www/native-tresorordner.js', "Number(r.size) || 0)), auszug: kurz(r.snippet || r.summary || ''),", "Number(r.size) || 0)), auszug: String(r.mailBody || r.snippet || ''),"],
   ['web', 'Teilen fragt nicht, legt still ab', 'www/native-tresorordner.js', '    const wahl = await frage(gesperrt, Number(merkLesen()[key]) || 0);', "    const wahl = gesperrt ? 'entsperren' : 'tresor';"],
@@ -30,7 +30,7 @@ const faelle = [
   ['web', 'Hintergrund schreibt in fremden Ordner', 'www/native-tresorordner.js', "      if (!(z.offen && z.eingezogen && z.pruefung === 'PASST')) return null;", "      if (!(z.offen && z.eingezogen)) return null;"],
   // 1.0.80: der Weg zum anderen Tresor darf einen gesperrten nie mit dem gemerkten Schlüssel öffnen
   ['web', 'Java: Übergaben öffnen den von Hand gesperrten Tresor', P, 'OriginalFileStore(context), args);\n        if (offen == null && (vonHandGesperrt || !gemerktEntsperren()))', 'OriginalFileStore(context), args);\n        if (offen == null && !gemerktEntsperren())'],
-  ['web', 'Java: der andere Tresor geht mit gemerktem Schlüssel auf', P, 'TresorOrdner t = TresorOrdner.oeffnen(f.ablage, TresorEinzug.APP, passwort);', 'gemerktEntsperren(); TresorOrdner t = offen;'],
+  ['web', 'Java: der andere Tresor geht mit gemerktem Schlüssel auf', P, 'TresorOrdner t = TresorFaden.geoeffnet(TresorOrdner.oeffnen(f.ablage, TresorEinzug.APP, passwort));', 'gemerktEntsperren(); TresorOrdner t = offen;'],
   ['web', 'Java: „Sperren“ lässt den anderen Tresor offen', P, '        if (einmal != null) einmal.close(); einmal = null;\n', ''],
 ];
 
@@ -59,8 +59,10 @@ for (const [art, titel, datei, alt, neu] of faelle) {
         const cp = [join(jars, 'junit-4.13.2.jar'), join(jars, 'hamcrest-core-1.3.jar')].join(':');
         const a = join(tmp, 'jvm/a'), b = join(tmp, 'jvm/b'), cls = join(tmp, 'jvm/cls');
         for (const d of [a, b, cls]) mkdirSync(d, { recursive: true });
-        for (const n of readdirSync(join(tmp, J, 'tresor'))) if (n !== 'SafAblage.java') cpSync(join(tmp, J, 'tresor', n), join(a, n));
+        for (const n of readdirSync(join(tmp, J, 'tresor'))) if (!/^import android/m.test(readFileSync(join(tmp, J, 'tresor', n), 'utf8'))) cpSync(join(tmp, J, 'tresor', n), join(a, n));
         for (const n of ['TresorEinzug.java', 'VaultCrypto.java']) cpSync(join(tmp, J, 'privatebrain/pro', n), join(b, n));
+        // TresorEinzug nimmt aus MailAufbewahrung nur das Muster; die ganze Klasse bräuchte die Mail-Bibliothek. Ohne das Muster übersetzte nichts, und jeder Fall galt als gefangen.
+        writeFileSync(join(b, 'MailAufbewahrung.java'), 'package de.familyprojekt.privatebrain.pro; final class MailAufbewahrung { ' + /static final String KOPIE_MUSTER = [^;]+;/.exec(readFileSync(join(tmp, J, 'privatebrain/pro/MailAufbewahrung.java'), 'utf8'))[0] + ' }');
         cpSync(join(tmp, 'android/app/src/test/java/de/familyprojekt/privatebrain/pro/TresorEinzugTest.java'), join(b, 'TresorEinzugTest.java'));
         execFileSync('javac', ['-encoding', 'UTF-8', '-d', cls, '-cp', cp, ...readdirSync(a).map(n => join(a, n)), ...readdirSync(b).map(n => join(b, n))], { stdio: 'pipe' });
         execFileSync('java', ['-Dsun.jnu.encoding=UTF-8', '-Dfile.encoding=UTF-8', '-cp', cls + ':' + cp, 'org.junit.runner.JUnitCore', 'de.familyprojekt.privatebrain.pro.TresorEinzugTest'], { stdio: 'pipe', env: { ...process.env, LANG: 'C.UTF-8', LC_ALL: 'C.UTF-8' } });

@@ -21,6 +21,8 @@
         try{
           const result=await invoke('pb_call',{plugin:name,method:String(method),options:{...options,_language:document.documentElement?.lang||'de'}},{headers:{'x-pb-session':TOKEN}});
           if(name==='ProNetwork'&&typeof result?.offline==='boolean')window.dispatchEvent(new CustomEvent('pb-host-network',{detail:{offline:result.offline}}));
+          // Unlesbares Inhaltsverzeichnis im Pro-Tresor: Hinweise aus jeder Antwort zeigen (native-tresor-befund.js), kein Aufrufer kann sie verwerfen.
+          if((name==='ProVault'||name==='ProMail')&&/^tresor|^aufraeumSperre$|^ablageUmziehen$/.test(String(method)))window.PBTresorBefund?.melden(result);
           return result;
         }
         catch(error){const code=typeof error==='string'?error:error?.code||'APP_RUNTIME_UNAVAILABLE';throw Object.assign(new Error(code),{code});}

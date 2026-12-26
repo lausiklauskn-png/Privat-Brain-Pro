@@ -39,14 +39,17 @@ import org.json.JSONObject;
 /** Storage location and password vault. The password is typed only into Android's own dialog. */
 @CapacitorPlugin(name = "ProVault")
 public class ProVaultPlugin extends Plugin {
-    private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    // Der eine Tresor-Thread der App (TresorFaden): Speicherort, Einrichten, Umzug und Übergaben nacheinander. Er überlebt die Activity, darum
+    // weist erst `zu` späte Aufrufe ab (vorher worker.shutdown()).
+    private volatile boolean zu;
+    private final java.util.concurrent.Executor worker = task -> { if (zu) throw new java.util.concurrent.RejectedExecutionException(); TresorFaden.DIENST.execute(task); };
     // Attachment and catalog transfers must not wait behind a long password derivation.
     private final ExecutorService reader = Executors.newSingleThreadExecutor();
     private final AtomicBoolean choosing = new AtomicBoolean();
     private Vault vault;
     @Override public void load() { vault = Vault.get(getContext()); }
     private interface Work { JSONObject run() throws Exception; }
-    private void work(ExecutorService executor, PluginCall call, Work task) {
+    private void work(java.util.concurrent.Executor executor, PluginCall call, Work task) {
         try {
             executor.execute(() -> {
                 try { call.resolve(JSObject.fromJSONObject(task.run())); }
@@ -442,6 +445,16 @@ public class ProVaultPlugin extends Plugin {
          "Tak, utwórz tutaj nowy, pusty wspólny sejf."}
     };
     private final AtomicBoolean tresorBusy = new AtomicBoolean();
+    /** Zusatz im Passwort-Fenster: Neben einem falschen Passwort liegt ein halb geschriebener Passwort-Platz im Tresor. */
+    private static final String[] HALB = {
+        "Außerdem ist im Tresor ein Passwort-Platz unlesbar (Schreiben abgebrochen). Bist du sicher, dass das Passwort stimmt, versuche das vorherige oder öffne den Tresor in einer anderen Pro-App mit dem Ersatzschlüssel.",
+        "Also, one password slot in the vault is unreadable (writing was interrupted). If you are sure the password is right, try the previous one or open the vault in another Pro app with the recovery key.",
+        "Кроме того, одна запись пароля в сейфе не читается (запись прервалась). Если пароль точно верный, попробуйте прежний или откройте сейф в другом Pro-приложении запасным ключом.",
+        "Ponadto jeden wpis hasła w sejfie jest nieczytelny (zapis przerwano). Jeśli hasło na pewno jest poprawne, spróbuj poprzedniego albo otwórz sejf w innej aplikacji Pro kluczem zapasowym."
+    };
+    private static String mitHalb(String text, Exception error, int lang) {
+        return de.familyprojekt.tresor.TresorOrdner.PasswortFalsch.mitHalbemPlatz(error) ? text + "\n\n" + HALB[lang] : text;
+    }
     static String tresorCode(Exception error) {
         String m = error.getMessage();
         if (m != null && m.matches("(TRESOR|VAULT)_[A-Z_]+")) return m;
@@ -542,7 +555,7 @@ public class ProVaultPlugin extends Plugin {
                     String code = tresorCode(error);
                     activity.runOnUiThread(() -> {
                         feld.setText("");
-                        if ("TRESOR_PASSWORT_FALSCH".equals(code) || "TRESOR_PASSWORT".equals(code)) { busy.set(false); status.setText(w[1]); dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true); }
+                        if ("TRESOR_PASSWORT_FALSCH".equals(code) || "TRESOR_PASSWORT".equals(code)) { busy.set(false); status.setText(mitHalb(w[1], error, lang)); dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true); }
                         else if (finished.compareAndSet(false, true)) { tresorBusy.set(false); call.reject(code, code); dialog.dismiss(); }
                     });
                 } finally { java.util.Arrays.fill(chars, '\0'); }
@@ -579,7 +592,7 @@ public class ProVaultPlugin extends Plugin {
         if (!tresorBusy.compareAndSet(false, true)) { call.reject("VAULT_BUSY", "VAULT_BUSY"); return; }
         try {
             worker.execute(() -> {
-                try { call.resolve(JSObject.fromJSONObject(ablageUmzug(call.getBoolean("beiseite", false)))); }
+                try { call.resolve(JSObject.fromJSONObject(tresor().hinweiseAn(ablageUmzug(call.getBoolean("beiseite", false))))); }
                 catch (Exception error) { String code = umzugCode(error); call.reject(code, code); }
                 finally { tresorBusy.set(false); }
             });
@@ -739,7 +752,7 @@ public class ProVaultPlugin extends Plugin {
                     boolean nochmal = "TRESOR_PASSWORT_FALSCH".equals(code) || "TRESOR_ORDNER_NICHT_ERREICHBAR".equals(code);
                     activity.runOnUiThread(() -> {
                         if (nochmal) {
-                            busy.set(false); status.setText(tt[5]); wipe.run();
+                            busy.set(false); status.setText(mitHalb(tt[5], error, lang)); wipe.run();
                             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
                         } else if (finished.compareAndSet(false, true)) {
                             // Belegtes Fach, anderer Ordner: nicht neu versuchen, Meldung in der Seite.
@@ -921,7 +934,7 @@ public class ProVaultPlugin extends Plugin {
                         boolean nochmal = "TRESOR_PASSWORT_FALSCH".equals(code) || "TRESOR_PASSWORT".equals(code);
                         activity.runOnUiThread(() -> {
                             if (nochmal) {
-                                busy.set(false); status.setText(e2[10]); wipe.run(); dialog.setCancelable(true);
+                                busy.set(false); status.setText(mitHalb(e2[10], error, lang)); wipe.run(); dialog.setCancelable(true);
                                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true); dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(true);
                             } else if (finished.compareAndSet(false, true)) { busy.set(false); einrichtenEnde(call, tree, code); wipe.run(); dialog.dismiss(); }
                         });
@@ -961,5 +974,5 @@ public class ProVaultPlugin extends Plugin {
         if (geoeffnet) out.put("restored", vault.restoreMailStore(new EncryptedMailStore(getContext())));
         return out;
     }
-    @Override protected void handleOnDestroy() { worker.shutdown(); reader.shutdown(); }
+    @Override protected void handleOnDestroy() { zu = true; reader.shutdown(); }
 }

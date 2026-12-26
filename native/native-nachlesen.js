@@ -48,6 +48,8 @@
       if (!rec.pruefung || gesperrt) await window.PBCheck?.checkFile?.(file, rec, { reindex: gesperrt && !leer });
     }
     if (versuch > VERSUCHE || unterbrochen(rec)) rec.leseStopp = 1; else delete rec.leseStopp;
+    // Am Eintrag gemerkt, damit ein zweites Lesen ihn nicht noch einmal zählt. Ein Foto ohne Schrift ist nichts Fehlendes; ein Foto, dessen Lesen zweimal abbrach, schon.
+    if (rec.leseStopp || ohneText(rec) && !/^image\//.test(rec.type || '') && !IMG_EXT.has(rec.ext)) rec.leseOhne = 1; else delete rec.leseOhne;
     delete rec.nachlesen; await idbPutDa(rec);
   }
   /** Briefe aus dem Pro-Tresor ohne Titel bekommen „Art · Absender · Datum“ aus ihrem gelesenen Text (organizer-eingang.js, ersatzTitel).
@@ -67,22 +69,23 @@
     const beschaeftigt = () => window.PBSammelt || (typeof signing !== 'undefined' && signing);
     while (!halt && beschaeftigt()) await warten(400);   // erst dann die eigene Zeile zeigen: solange geholt wird, zählt oben das Holen
     if (halt || !naechster()) return { gelesen: 0, ohneText: 0 };
-    const e = { gelesen: 0, ohneText: 0 }, ki = KiReinigung.reiniger(), zahl = () => offen().filter(r => !fern.has(r.hash)).length;
+    const e = { gelesen: 0, ohneText: 0, ohneKarte: 0 }, ki = KiReinigung.reiniger(), zahl = () => offen().filter(r => !fern.has(r.hash)).length;
     const hole = window.PBHolen?.beginnen({ art: 'lesen', gesamt: zahl(), wach: false, abbrechen: anhalten });
     const zeile = window.PBActivity?.start({ vorrang: true, label: () => hole ? hole.text() : '', percent: () => hole ? hole.prozent() : 0, stop: { label: () => window.PBHolen.wort('anhaltenLesen'), tun: anhalten } });
     try {
       for (let rec; !halt && (rec = naechster());) {
         if (beschaeftigt()) { await warten(400); continue; }   // Holen und Hinzufügen gehen vor
         hole?.gesamtWird(e.gelesen + zahl()); zeile?.update({});
-        const leer = ohneText(rec), stand = rec.leseStopp ? 1 : 0;   // schon einmal als „ohne lesbaren Text“ gezählt
+        const stand = rec.leseOhne ? 1 : 0;   // schon einmal als „ohne lesbaren Text“ gezählt
         try { await einer(rec, ki); } catch (fehler) { fern.add(rec.hash); diag('✗ Nachlesen: ' + rec.name + ' — ' + (fehler?.message || fehler)); } finally { window.PBOCR?.fuerBrief?.(); }
-        // Ein Foto ohne Schrift ist nichts Fehlendes; ein Foto, dessen Lesen zweimal abbrach, schon.
-        if (!rec.nachlesen) e.ohneText += (rec.leseStopp || leer && ohneText(rec) && !/^image\//.test(rec.type || '') && !IMG_EXT.has(rec.ext) ? 1 : 0) - stand;
+        const mehr = rec.nachlesen ? 0 : (rec.leseOhne ? 1 : 0) - stand;
+        // Gleich in die Schlussmeldung schreiben: beendet Android die App im Leselauf, fehlte die Zahl sonst.
+        e.ohneText += mehr; if (mehr && !window.PBHolen?.nachtragen(mehr)) e.ohneKarte += mehr;
         e.gelesen++; hole?.fertig(e.gelesen); melden();
         if (e.gelesen % ORDNEN === 0) ordnen();
         await warten(0);
       }
-    } finally { zeile?.finish(); hole?.ende(); if (e.gelesen) { ordnen(); captionBackfill(); } window.PBHolen?.nachtrag({ ohneText: e.ohneText }); window.renderOcrFlag?.(); }
+    } finally { zeile?.finish(); hole?.ende(); if (e.gelesen) { ordnen(); captionBackfill(); } window.PBHolen?.nachtrag(e.ohneKarte); window.renderOcrFlag?.(); }
     return e;
   }
   /** Weiterlesen (aus einem Tipp oder von selbst); ein zweiter Aufruf hängt sich an den laufenden. Wird der gerade erst angehalten (er liest

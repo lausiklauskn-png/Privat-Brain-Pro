@@ -237,18 +237,19 @@ try{
   const plug=readFileSync(new URL('../../android/app/src/main/java/de/familyprojekt/privatebrain/pro/ProVaultPlugin.java',import.meta.url),'utf8');
   // Zusätzlich zu Verzeichnis, Mail und Fach-Lesen gilt dieselbe Sperre für Pro-Übergaben und (Klaus 09.12.2026, bewusst nachgezogen
   // 4 → 7) für die Mail-Aufbewahrung: Marken lesen (gesperrt → „gesperrt“, nichts wird gelöscht), Kopie ablegen, Kopie ändern.
+  // 1.0.82: der Rumpf jedes Aufrufs steht in „…Dort“ und läuft im einen Tresor-Thread (TresorFaden); die Sperre steht weiter ganz vorn darin.
   ok('Java: von Hand gesperrt öffnet weder Zustand noch Hintergrund noch Mail-Ablage noch Fach-Lesen noch Pro-Übergaben noch Marken oder Kopien mit dem gemerkten Schlüssel',
     /if \(!vonHandGesperrt\) gemerktEntsperren\(\);/.test(java)&&(java.match(/offen == null && \(vonHandGesperrt \|\| !gemerktEntsperren\(\)\)\)/g)||[]).length===7
-    &&/JSONObject kopieAblegen\([^)]*\) throws Exception \{\s*if \(offen == null && \(vonHandGesperrt \|\| !gemerktEntsperren\(\)\)\) throw new IOException\("TRESOR_GESPERRT"\);/.test(java)
-    &&/JSONObject kopieAendern\([^)]*\) throws Exception \{\s*if \(offen == null && \(vonHandGesperrt \|\| !gemerktEntsperren\(\)\)\) throw new IOException\("TRESOR_GESPERRT"\);/.test(java)
-    &&/JSONObject aufbewahrungMarken\(\) throws Exception \{\s*if \(!gewaehlt\(\)\) return [^;]+;\s*if \(offen == null && \(vonHandGesperrt \|\| !gemerktEntsperren\(\)\)\) return new JSONObject\(\)\.put\("ort", "gesperrt"\);/.test(java)
+    &&/JSONObject kopieAblegenDort\([^)]*\) throws Exception \{\s*if \(offen == null && \(vonHandGesperrt \|\| !gemerktEntsperren\(\)\)\) throw new IOException\("TRESOR_GESPERRT"\);/.test(java)
+    &&/JSONObject kopieAendernDort\([^)]*\) throws Exception \{\s*if \(offen == null && \(vonHandGesperrt \|\| !gemerktEntsperren\(\)\)\) throw new IOException\("TRESOR_GESPERRT"\);/.test(java)
+    &&/JSONObject aufbewahrungMarkenDort\(\) throws Exception \{\s*if \(!gewaehlt\(\)\) return [^;]+;\s*if \(offen == null && \(vonHandGesperrt \|\| !gemerktEntsperren\(\)\)\) return new JSONObject\(\)\.put\("ort", "gesperrt"\);/.test(java)
     // 1.0.80: davor nur der Weg zum anderen Tresor, den der Nutzer eben selbst mit dessen Passwort geöffnet hat (nie der gemerkte Schlüssel); „Sperren“ schließt auch ihn.
-    &&/void sperren\(boolean vergessen\) \{\s*schliessen\(\);\s*vonHandGesperrt = true;\s*if \(einmal != null\) einmal\.close\(\); einmal = null;/.test(java)
-    &&(m=>!!m&&/TresorOrdner\.oeffnen\(f\.ablage, TresorEinzug\.APP, passwort\)/.test(m[0])&&!/gemerktEntsperren|mitHauptschluessel|prefs\(\)/.test(m[0]))(java.match(/JSONObject einmalOeffnen\([^)]*CharSequence passwort\) throws Exception \{[\s\S]*?\n    \}/))
-    &&/JSONObject uebergabe\(JSONObject args\) throws Exception \{\s*if \(einmal != null && einmal\.id\(\)\.equals\(args\.optString\("vaultId"\)\)\) return ProVerbund\.einmal\([^;]+;\s*if \(offen == null && \(vonHandGesperrt \|\| !gemerktEntsperren\(\)\)\) throw new IOException\("TRESOR_GESPERRT"\);/.test(java)
-    &&/JSONObject fachLesen\(String slug\) throws Exception \{\s*if \(offen == null && \(vonHandGesperrt \|\| !gemerktEntsperren\(\)\)\) throw new IOException\("TRESOR_GESPERRT"\);\s*Fach\.nachSlug\(slug\);/.test(java)
+    &&/void sperrenDort\(boolean vergessen\) \{\s*schliessen\(\);\s*vonHandGesperrt = true;\s*if \(einmal != null\) einmal\.close\(\); einmal = null;/.test(java)
+    &&(m=>!!m&&/TresorOrdner\.oeffnen\(f\.ablage, TresorEinzug\.APP, passwort\)/.test(m[0])&&!/gemerktEntsperren|mitHauptschluessel|prefs\(\)/.test(m[0]))(java.match(/JSONObject einmalOeffnenDort\([^)]*CharSequence passwort\) throws Exception \{[\s\S]*?\n    \}/))
+    &&/JSONObject uebergabeDort\(JSONObject args\) throws Exception \{\s*if \(einmal != null && einmal\.id\(\)\.equals\(args\.optString\("vaultId"\)\)\) return ProVerbund\.einmal\([^;]+;\s*if \(offen == null && \(vonHandGesperrt \|\| !gemerktEntsperren\(\)\)\) throw new IOException\("TRESOR_GESPERRT"\);/.test(java)
+    &&/JSONObject fachLesenDort\(String slug\) throws Exception \{\s*if \(offen == null && \(vonHandGesperrt \|\| !gemerktEntsperren\(\)\)\) throw new IOException\("TRESOR_GESPERRT"\);\s*Fach\.nachSlug\(slug\);/.test(java)
     &&/public void tresorFach\(PluginCall call\) \{ tresorWork\(call, \(\) -> tresor\(\)\.fachLesen\(call\.getString\("fach"\)\)\); \}/.test(plug)
-    &&/sperren\(boolean vergessen\) \{\s*schliessen\(\);\s*vonHandGesperrt = true;/.test(java)&&/tresorWeiter\(PluginCall call\) throws Exception \{\s*tresor\(\)\.entsperrenGewuenscht\(\);/.test(plug));
+    &&/sperrenDort\(boolean vergessen\) \{\s*schliessen\(\);\s*vonHandGesperrt = true;/.test(java)&&/tresorWeiter\(PluginCall call\) throws Exception \{\s*tresor\(\)\.entsperrenGewuenscht\(\);/.test(plug));
   ok('Java: ein später Tresor-Aufruf nach dem Schließen der App stürzt nicht ab (RejectedExecutionException wird abgelehnt, nicht geworfen)',
     /private void tresorWork\(PluginCall call, Work task\) \{[\s\S]{0,900}?catch \(java\.util\.concurrent\.RejectedExecutionException closed\) \{ call\.reject\("NATIVE_ACTIVITY_CLOSED"/.test(plug));
   console.log(count+' Tresorordner-Proben bestanden (Browser, Android-Plugins gestellt).');

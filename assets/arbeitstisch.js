@@ -165,9 +165,10 @@
       ev.preventDefault();
       const v = Object.fromEntries(new FormData(f));
       if (geaendert('titel')) { const titel = String(v.titel || '').trim(); r.titel = titel && titel !== r.name ? titel.slice(0, 160) : undefined; if (!r.titel) delete r.titel; r.titelVonHand = true; delete r.titelAus; } // auch geleert ist gewollt: nichts trägt ihn wieder ein
-      if (gewaehlt('bereich')) { const bereich = String(v.bereich || '').trim().slice(0, 60); if (bereich) r.bereich = bereich; else delete r.bereich; if (r.organizer && bereich) r.category = bereich; } // Organizer-Bereich = Kategorie, am Stift änderbar (21.12.2026)
+      // Ein Vorschlag, der sichtbar im Feld steht, gilt mit „Übernehmen“ – außer, es steht inzwischen schon etwas Gespeichertes am Eintrag.
+      if (gewaehlt('bereich') || !r.bereich) { const bereich = String(v.bereich || '').trim().slice(0, 60); if (bereich) r.bereich = bereich; else delete r.bereich; if (r.organizer && bereich) r.category = bereich; } // Organizer-Bereich = Kategorie, am Stift änderbar (21.12.2026)
       if (geaendert('datum')) { if (v.datum) r.dokDatum = Date.parse(v.datum + 'T12:00:00'); else delete r.dokDatum; }
-      if (gewaehlt('absender')) { const abs = String(v.absender || '').trim().slice(0, 160); if (abs && abs !== tidy(r.mail?.from)) r.absender = abs; else delete r.absender; }
+      if (gewaehlt('absender') || !r.absender) { const abs = String(v.absender || '').trim().slice(0, 160); if (abs && abs !== tidy(r.mail?.from)) r.absender = abs; else delete r.absender; }
       if (geaendert('notiz')) { const notiz = String(v.notiz || '').trim().slice(0, 2000); if (notiz) r.notiz = notiz; else delete r.notiz; }
       if (geaendert('erledigt')) if (cb.checked) r.erledigt = r.erledigt || Date.now(); else delete r.erledigt;
       await speichern(r); offen = null; entwurf = null; hinweis(t('gespeichert')); neu();

@@ -274,6 +274,10 @@ try {
         if (neu) ok('F: wird die Liste dabei neu gezeichnet, zeigt der Stift den neuen Namen und die getippte Notiz', await f.locator('[name=titel]').inputValue() === 'Rechnung · Beispielkasse · 01.11.2026' && await f.locator('[name=notiz]').inputValue() === 'nur eine Notiz', await f.locator('[name=titel]').inputValue());
         await f.locator('button[type=submit]').click(); await page.waitForTimeout(300); erg.push((await hin(page)).find((r) => r.name === q.name)); }
       ok('F: nur die Notiz geändert: der Name, der inzwischen kam, bleibt und gilt nicht als von Hand', erg.every((r) => r.titel === 'Rechnung · Beispielkasse · 01.11.2026' && !r.hand && r.notiz === 'nur eine Notiz' && r.bereich === 'Wohnen'), erg);
+      // Ein sichtbarer Vorschlag gilt mit „Übernehmen“
+      const v = b('F-Vorschlag.pdf', 'Erfundener Text drei', { kern: { v: await page.evaluate(() => PBSortierkern.fassung), art: 'Rechnung', bereich: 'Haus & Wohnung' } }); await da(page, [v]); await Z.auf(); await page.evaluate(() => PBWorkspace.navigate('explorer')); await zeile(v.name).locator('[data-at="stift"]').click(); const fv = page.locator(`[data-at-stift="${v.sha}"]`), zeigt = await fv.locator('[name=bereich]').inputValue();
+      await fv.locator('[name=notiz]').fill('gesehen'); await fv.locator('button[type=submit]').click(); await page.waitForTimeout(300); const nv = (await hin(page)).find((r) => r.name === v.name);
+      ok('F: ein im Stift sichtbarer Vorschlag für den Bereich wird mit „Übernehmen“ auch gespeichert', zeigt !== '' && nv.bereich === zeigt, { zeigt, nv });
       const z2 = page.locator(`#explorerFiles .at-row[data-hash="${x.sha}"]`); await z2.locator('[data-at="stift"]').click(); const f2 = page.locator(`[data-at-stift="${x.sha}"]`); await f2.locator('[name=titel]').fill(''); await f2.locator('button[type=submit]').click(); await page.waitForTimeout(300); const leer = (await hin(page)).find((r) => r.name === x.name);
       ok('F: ein selbst geleerter Name bleibt geleert', leer.titel === '' && leer.hand, leer);
       ok('F: keine Seitenfehler (Stift)', !Z.fehler.length, Z.fehler); await ctx.close();
@@ -310,6 +314,20 @@ try {
       await page.evaluate(() => { PBNachlesen.anhalten(); void PBNachlesen.lesen(); PBNachlesen.anhalten(); }); await page.waitForTimeout(1800); ok('F: wer danach doch wieder anhält, bei dem bleibt es angehalten', await page.evaluate(() => gelesen.length === 1 && PBNachlesen.offen() === 2 && !PBNachlesen.laeuft()));
       ok('F: keine Seitenfehler (Lesen)', !Z.fehler.length, Z.fehler); await ctx.close();
     }
+  }
+  if (teil('G')) {   // vorgemerkt nach 1.0.81
+    const pdf = (von, bis) => Array.from({ length: bis - von }, (_, i) => [`G-Scan-${von + i}.pdf`, Buffer.from('%PDF-1.4 erfunden G ' + (von + i))]);
+    const { page, Z, ctx } = await seite({ dateien: pdf(0, 4) });
+    const stellen = (leer) => page.evaluate((leer) => { window.gelesen = []; window.readContent = async (f) => { gelesen.push(f.name); await new Promise((r) => setTimeout(r, 600)); return { text: leer.includes(f.name) ? '' : 'Text ' + f.name, via: 'Probe' }; }; PBCheck.checkFile = async () => {}; }, leer);
+    const LEER = ['G-Scan-0.pdf', 'G-Scan-1.pdf', 'G-Scan-2.pdf', 'G-Scan-3.pdf'].slice(0, 2); await stellen(LEER); await Z.holen(); await Z.fertig(); await page.waitForFunction(() => PBNachlesen.offen() <= 2); await Z.auf(); await stellen(LEER);
+    await page.waitForFunction(() => !PBNachlesen.offen() && !PBNachlesen.laeuft(), null, { timeout: 15000 }).catch(() => {}); await page.waitForTimeout(300); const k = await Z.karte();
+    ok('G: wird die App im Leselauf beendet, stimmt die Zahl ohne lesbaren Text trotzdem', k.includes('2 Dateien ohne lesbaren Text.'), k);
+    // Während noch gelesen wird, noch einmal holen: jede Aufgabe endet, sobald ihre Arbeit fertig ist
+    await stellen([]); Z.legen(pdf(4, 9)); await Z.holen(); await Z.fertig(); await page.waitForFunction(() => gelesen.length >= 1); await page.waitForTimeout(100); const vor = Z.dienst.length; Z.legen([['G-Notiz.txt', Buffer.from('G Notiz')]]);
+    await Z.holen(); await Z.fertig(); await page.waitForTimeout(200); const neu = Z.dienst.slice(vor), start = neu.filter(([w, a]) => w === 'beginnen' && a.titel === 'Briefe werden geholt').map(([, a]) => a.id);
+    ok('G: Holen, während schon gelesen wird: die Mitteilung vom Holen endet gleich, nicht erst nach einer Minute', start.length === 1 && neu.some(([w, a]) => w === 'ende' && a.id === start[0]) && await page.evaluate(() => PBNachlesen.offen()) > 0, neu.map(([w, a]) => [w, a?.id]));
+    await page.waitForFunction(() => !PBNachlesen.offen() && !PBNachlesen.laeuft(), null, { timeout: 15000 }).catch(() => {}); await page.waitForTimeout(200); const n = (w) => Z.dienst.filter(([x]) => x === w).length; ok('G: am Ende ist jede Aufgabe beendet', n('beginnen') === n('ende') + 1, [n('beginnen'), n('ende')]);   // +1: die Seite davor wurde mitten im Lesen beendet
+    ok('G: keine Seitenfehler', !Z.fehler.length, Z.fehler); await ctx.close();
   }
   /* ---------- C: .eml ---------- */
   if (teil('C')) {

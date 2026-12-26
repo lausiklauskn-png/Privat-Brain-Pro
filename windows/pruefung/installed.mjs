@@ -248,7 +248,9 @@ try{
       if(!result){
         // Erst abbrechen, wenn mindestens eine Datei vollständig liegt: beim ersten Byte abgebrochen war noch keine fertig
         // (present 0, Lauf 48454908731) – dann gibt es nichts Fortsetzbares zu prüfen. Die Zusicherung unten bleibt gleich.
-        for(let i=0;i<240;i++){const s=await call('ProSemantic','getState');report.modelDownloadProbe.waitedForFile=i;if(s.present>0||s.installed||await page.evaluate(()=>!!window.modelDownload))break;await new Promise(r=>setTimeout(r,250));}
+        // „present“ zählt auch Angefangenes: 1378 Bytes, die gleich an der Prüfsumme scheiterten und weg waren (Lauf 51957446546). Darum über 1 MB:
+        // Dann sind die kleinen Dateien geprüft da, und eine große ist angefangen (die behält der Abbruch).
+        for(let i=0;i<240;i++){const s=await call('ProSemantic','getState');report.modelDownloadProbe.waitedForFile=i;if(s.present>1048576||s.installed||await page.evaluate(()=>!!window.modelDownload))break;await new Promise(r=>setTimeout(r,250));}
         if(!(await page.evaluate(()=>window.modelDownload))){
           report.modelDownloadProbe.cancelRequested=true;
           await call('ProSemantic','cancel');
