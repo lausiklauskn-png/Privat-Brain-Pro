@@ -12,10 +12,10 @@
 (() => {
   'use strict';
   const words = {
-    de: { title: 'Siegel und SBKIM', help: 'Das Siegel prüft die App still im Hintergrund. Hier siehst du, was es geprüft hat. Im SBKIM-Fenster verbindest du die Pro-Apps im Mycel, wenn du das möchtest.', seal: 'Siegel öffnen', net: 'SBKIM-Fenster öffnen', menu: 'SBKIM-Netz' },
-    en: { title: 'Seal and SBKIM', help: 'The seal quietly checks the app in the background. Here you see what it checked. In the SBKIM window you connect the Pro apps in the mycel, if you want to.', seal: 'Open seal', net: 'Open SBKIM window', menu: 'SBKIM network' },
-    ru: { title: 'Печать и SBKIM', help: 'Печать тихо проверяет приложение в фоне. Здесь видно, что она проверила. В окне SBKIM можно связать Pro-приложения в мицелий.', seal: 'Открыть печать', net: 'Открыть окно SBKIM', menu: 'Сеть SBKIM' },
-    pl: { title: 'Pieczęć i SBKIM', help: 'Pieczęć cicho sprawdza aplikację w tle. Tutaj widać, co sprawdziła. W oknie SBKIM połączysz aplikacje Pro w grzybni, jeśli chcesz.', seal: 'Otwórz pieczęć', net: 'Otwórz okno SBKIM', menu: 'Sieć SBKIM' }
+    de: { title: 'Siegel und SBKIM', help: 'Das Siegel prüft die App still im Hintergrund. Hier siehst du, was es geprüft hat. Im SBKIM-Fenster verbindest du die Pro-Apps im Mycel, wenn du das möchtest. Aus deinen Unterlagen antwortet die App nur im eigenen Netz, öffentlich nie.', seal: 'Siegel öffnen', net: 'SBKIM-Fenster öffnen', menu: 'SBKIM-Netz' },
+    en: { title: 'Seal and SBKIM', help: 'The seal quietly checks the app in the background. Here you see what it checked. In the SBKIM window you connect the Pro apps in the mycel, if you want to. The app answers from your files only in your own network, never in public.', seal: 'Open seal', net: 'Open SBKIM window', menu: 'SBKIM network' },
+    ru: { title: 'Печать и SBKIM', help: 'Печать тихо проверяет приложение в фоне. Здесь видно, что она проверила. В окне SBKIM можно связать Pro-приложения в мицелий. По вашим документам приложение отвечает только в своей сети, в открытой никогда.', seal: 'Открыть печать', net: 'Открыть окно SBKIM', menu: 'Сеть SBKIM' },
+    pl: { title: 'Pieczęć i SBKIM', help: 'Pieczęć cicho sprawdza aplikację w tle. Tutaj widać, co sprawdziła. W oknie SBKIM połączysz aplikacje Pro w grzybni, jeśli chcesz. Z twoich dokumentów aplikacja odpowiada tylko we własnej sieci, nigdy publicznie.', seal: 'Otwórz pieczęć', net: 'Otwórz okno SBKIM', menu: 'Sieć SBKIM' }
   };
   const t = key => (words[document.documentElement.lang] || words.de)[key];
   const make = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };

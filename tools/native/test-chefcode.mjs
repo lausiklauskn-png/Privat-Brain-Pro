@@ -16,7 +16,8 @@ ok('Keine Emojis im Baustein', !/\p{Extended_Pictographic}/u.test(js.replace(/[�
 ok('Kein Netz außer Modul 23; eigener Speicher nur für den Prüfwert der Chef-PIN (pro_chef_v1_), nie Code oder PIN', !/fetch\(|XMLHttpRequest|WebSocket|indexedDB|console\./.test(js)
   && /SPEICHER_PRAEFIX = 'pro_chef_v1_'/.test(js) && !/setItem\([^)]*(code|pin)\b/i.test(js.replace(/rec\.\w+/g, '')));
 ok('PIN: PBKDF2-SHA-256 mit 600 000 Runden und eigenem Salz', /PIN_RUNDEN = 600000/.test(js) && /name: 'PBKDF2', salt: salz, iterations: PIN_RUNDEN, hash: 'SHA-256'/.test(js) && /getRandomValues\(new Uint8Array\(16\)\)/.test(js));
-ok('Fassung 3', /const FASSUNG = 3;/.test(js));
+ok('Fassung 4', /const FASSUNG = 4;/.test(js));
+ok('Satz zum öffentlichen Netz: nie etwas aus den Unterlagen, in allen fünf Sprachen', /nie etwas aus deinen Unterlagen/.test(js) && /never anything from your files/.test(js) && /ничего из ваших документов/.test(js) && /nigdy nic z twoich dokumentów/.test(js) && /ولا شيء من مستنداتك أبدًا/.test(js) && !/Titel, Datum und Betrag/.test(js));
 ok('Mindestlänge wie Modul 23 (12)', /const MIN = 12;/.test(js) && /NETZ_CODE_MIN = 12;/.test(await readFile(resolve('modules/23_rendezvous.js'), 'utf8')));
 
 const browser = await chromium.launch({ executablePath: process.env.CB_CHROMIUM || '/usr/bin/chromium', args: ['--no-sandbox'] });

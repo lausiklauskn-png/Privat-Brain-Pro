@@ -15,7 +15,7 @@
  *   - createIdentity: erzeugt (nur bei Bedarf, im Verbinden-Fluss) die Spore aus
  *     Modul 02/03 mit Modell-Ladebalken (dispatcht `sbkim:embedding-progress`,
  *     die das Netz-Werkzeug anzeigt).
- *   - prepareCorpus: der Katalog beantwortet Fragen von Freunden (enableAnswering).
+ *   - Antworten: der Katalog beantwortet Fragen nur im eigenen Netz, öffentlich nie.
  *   - Gerätename: frei wählbarer Anzeige-Name (nur Anzeige, NICHT in die Spore) —
  *     der Raum-/Karten-Name wird „App · Gerätename", die signierte Identität
  *     behält CFG.nodeName.
@@ -100,28 +100,97 @@
       });
   }
 
-  // app-eigener Korpus-Provider: der Katalog beantwortet Fragen von Freunden.
-  // Pro-Umbau 14 A2: Modul 23 holt den Korpus beim Einschalten EINMAL und gibt Modul 04 eine feste Liste — neue Dateien zählten erst
-  // nach Aus/An. Gleich danach (setTimeout, nach Modul 23s setLocalCorpus) bekommt Modul 04 stattdessen den Provider selbst:
-  // jede Frage liest den Katalog, wie er gerade ist (öffentliche Fläche setLocalCorpus(function), Kanon unverändert).
-  function liveCorpus() {
-    try { return (typeof window.__CB_getCorpus === "function") ? window.__CB_getCorpus() : []; }
-    catch (_e) { return []; }
+  // ---- Antworten im Netz (Bauregel „Netz und Inhalte“, Sage docs/BAUREGEL_NETZ_UND_INHALTE.md; Klaus 28.12.2026: öffentlich nur, was die App ist und kann) ----
+  // Der Katalog antwortet NUR im eigenen Netz (Modul 23 `_meta.network === "eigen"`) und nur bei offenem Speicherort und Pro-Tresor,
+  // bei jeder Frage neu geprüft, vor UND nach dem Suchen. Öffentlich gibt es nur die Karte mit der App-Beschreibung.
+  // Der Bestand steht deshalb nie in Modul 04 (setLocalCorpus): dort läse ihn auch Modul 05 (listenNostr) und die Membran (Modul 15), und er
+  // bliebe nach „Antworten: aus“ liegen. Er geht je Frage als `corpus` mit und nur an den `match`, den allein Modul 23 bekommt.
+  var AW = {
+    oeffentlich: ["Öffentlich antwortet Private Brain nie aus deinen Unterlagen. Antworten gibt es nur im eigenen Netz (Chefcode in den Einstellungen).",
+      "In public, Private Brain never answers from your files. Answers are only given in your own network (boss code in the settings).",
+      "В открытой сети Private Brain никогда не отвечает по вашим документам. Ответы есть только в своей сети (код руководителя в настройках).",
+      "W sieci publicznej Private Brain nigdy nie odpowiada z twoich dokumentów. Odpowiedzi są tylko we własnej sieci (kod szefa w ustawieniach)."],
+    gesperrt: ["Antworten ist aus: Der Speicherort oder der Pro-Tresor ist gesperrt.", "Answering is off: the storage location or the Pro vault is locked.",
+      "Ответы выключены: хранилище или Pro-сейф заблокированы.", "Odpowiadanie jest wyłączone: miejsce zapisu lub sejf Pro jest zablokowany."],
+    hinweis: ["Antworten: nur im eigenen Netz, mit Dateinamen und Betreffzeilen. Öffentlich zeigt die App nur, was sie ist und kann.",
+      "Answering: only in your own network, with file names and subject lines. In public the app only shows what it is and what it can do.",
+      "Ответы: только в своей сети, имена файлов и темы писем. В открытой сети видно лишь, что это за приложение и что оно умеет.",
+      "Odpowiadanie: tylko we własnej sieci, z nazwami plików i tematami wiadomości. Publicznie widać tylko, czym jest aplikacja i co potrafi."]
+  };
+  function wort(k) { return AW[k][Math.max(0, ["de", "en", "ru", "pl"].indexOf(String(document.documentElement.lang || "de").slice(0, 2)))]; }
+  function lage() { var r = window.SbkimRendezvous; return (r && r._meta) || {}; }
+  /** Der Bestand liegt nie dort; steht doch einmal etwas in Modul 04, ist es hiermit weg. */
+  function leeren() { try { if (window.SbkimMatch) window.SbkimMatch.setLocalCorpus(null); } catch (_e) {} }
+  /** Speicherort oder Pro-Tresor eingerichtet, aber zu? Lässt es sich nicht feststellen, gilt gesperrt. */
+  async function gesperrt() {
+    try {
+      var v = window.PBVault, api = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.ProVault, z;
+      if (v && typeof v.zustand === "function") { z = v.zustand(); if (z.configured && !z.unlocked) return true; }
+      if (api && typeof api.state === "function") { z = await api.state(); if (z && z.configured && !z.unlocked) return true; }
+      if (api && typeof api.tresorZustand === "function") { z = await api.tresorZustand({}); if (z && z.gewaehlt && !z.offen) return true; }
+      return false;
+    } catch (_e) { return true; }
   }
-  function prepareCorpus() {
-    var k = liveCorpus();
-    setTimeout(function () {
-      try { var m = window.SbkimMatch; if (m && typeof m.setLocalCorpus === "function") m.setLocalCorpus(liveCorpus); } catch (_e) {}
-    }, 0);
-    return k;
+  /** Die Erlaubnis für Modul 23: eigenes Netz und offen. Modul 05 bekommt absichtlich KEINE und schweigt damit: seine Antworten gehen immer
+      unverschlüsselt hinaus, auch im eigenen Netz (Bauregel, Punkt 3). Geantwortet wird nur über Modul 23; dass eine Antwort nie in ein
+      anderes Netz gerät als das, aus dem die Frage kam, prüft Modul 23 selbst (Sage 7f84ad6). */
+  async function darf() { var ja = lage().network === "eigen" && !(await gesperrt()) && lage().network === "eigen"; if (!ja) leeren(); return ja; }
+  var nie = function () { return new Promise(function () {}); };   // Modul 23 wartet darauf und schickt dann nichts hinaus
+  async function antworte(frage, k, opts) {
+    var vorher = lage(), marke = vorher.queryTag;
+    if (vorher.network !== "eigen") return [];
+    if (await gesperrt()) return nie();
+    var katalog = lage().network === "eigen" && typeof window.__CB_getCorpus === "function" ? window.__CB_getCorpus() : [];
+    var treffer = await window.SbkimMatch.queryLocal(frage, k, Object.assign({}, opts, { corpus: katalog }));
+    var zu = await gesperrt(), jetzt = lage();
+    return zu || !jetzt.answering || jetzt.network !== "eigen" || jetzt.queryTag !== marke ? nie() : treffer;
+  }
+  /** Modul 04 für Modul 23: alles wie dort, nur die Suche geht durch `antworte`. */
+  function match() { var m = window.SbkimMatch; return m ? Object.create(m, { queryLocal: { value: antworte } }) : null; }
+  function erlaubnis() {
+    try { window.SbkimRendezvous.configure({ match: match(), canAnswer: darf }); } catch (_e) {}
+  }
+  /** „Antworten“ lässt sich nur im eigenen, offenen Netz einschalten; sonst nennt der Schalter den Grund. Das Modul selbst bleibt unverändert. */
+  function schalter() {
+    var echt = window.SbkimRendezvous;
+    if (!echt || typeof echt.enableAnswering !== "function" || echt.pbNurEigen) return;
+    window.SbkimRendezvous = Object.create(echt, {
+      pbNurEigen: { value: true },
+      enableAnswering: { value: async function (o) {
+        for (var i = 0; i < 100 && lage().network === "wird-abgeleitet"; i++) await new Promise(function (r) { setTimeout(r, 100); });
+        if (lage().network !== "eigen") return { ok: false, reason: wort("oeffentlich") };
+        if (await gesperrt()) return { ok: false, reason: wort("gesperrt") };
+        leeren(); erlaubnis();
+        return echt.enableAnswering(o);
+      } },
+      disableAnswering: { value: function () { leeren(); return echt.disableAnswering(); } },
+      setNetwork: { value: function (o) { leeren(); return echt.setNetwork(o); } },
+      applyNetwork: { value: function (o) { leeren(); return echt.applyNetwork(o); } }
+    });
+    erlaubnis();
+  }
+
+  // Der Satz zum Schalter steht im Fenster direkt unter den Knöpfen und folgt der Sprache der App.
+  function antwortHinweis() {
+    var panel = document.getElementById("sbkim-rdv-panel"); if (!panel) return;
+    var p = panel.querySelector("[data-pb-antwort-hinweis]");
+    if (!p) {
+      var b = Array.prototype.find.call(panel.querySelectorAll("button"), function (x) { return /^💬 (Antworten|Answer)/.test(x.textContent.trim()); });
+      if (!b) return;
+      p = document.createElement("p"); p.setAttribute("data-pb-antwort-hinweis", ""); p.setAttribute("data-kein-ue", "");
+      p.style.cssText = "margin:6px 0;color:#9aa7b6;font-size:.8rem;line-height:1.4";
+      b.parentElement.after(p);
+    }
+    if (p.textContent !== wort("hinweis")) p.textContent = wort("hinweis");
   }
 
   var R = function () { return window.SbkimRendezvous; };
 
   function mount() {
+    schalter();
     if (R() && typeof R().init === "function") {
       try {
-        R().init({ nodeName: displayNodeName(), dbSuffix: DB_SUFFIX, createIdentity: createIdentity, prepareCorpus: prepareCorpus, ensureIdentity: true });
+        R().init({ nodeName: displayNodeName(), dbSuffix: DB_SUFFIX, createIdentity: createIdentity, ensureIdentity: true });
       } catch (e) { console.warn("[PrivateBrain] Rendezvous Modus A übersprungen:", e); }
     } else {
       console.warn("[PrivateBrain] Netz-Modul (Modul 23) nicht geladen — „Mit dem Knotennetz verbinden“ ist aus.");
@@ -140,12 +209,23 @@
     var UI = window.SbkimRendezvousUI;
     if (UI && typeof UI.init === "function") {
       try {
-        UI.init({ nodeName: displayNodeName(), dbSuffix: DB_SUFFIX, createIdentity: createIdentity, prepareCorpus: prepareCorpus });
+        UI.init({ nodeName: displayNodeName(), dbSuffix: DB_SUFFIX, createIdentity: createIdentity });
       } catch (e) { console.warn("[PrivateBrain] Mycel-Fenster (Modul 23-UI) übersprungen:", e); }
     } else {
       console.warn("[PrivateBrain] Mycel-Fenster (Modul 23-UI) nicht geladen.");
     }
   }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount);
-  else mount();
+  function start() {
+    mount();
+    var geplant = false;
+    var bald = function () { if (geplant) return; geplant = true; setTimeout(function () { geplant = false; antwortHinweis(); }, 0); };
+    bald();
+    try {
+      new MutationObserver(bald).observe(document.body, { childList: true });
+      new MutationObserver(bald).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+      var panel = document.getElementById("sbkim-rdv-panel"); if (panel) new MutationObserver(bald).observe(panel, { childList: true });
+    } catch (_e) {}
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+  else start();
 })();

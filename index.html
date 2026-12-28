@@ -751,7 +751,7 @@
      Match → Anastomose → Relay → Rendezvous → App-Adapter. -->
 <!-- Eigene DB-Schublade fest verankern (Skill »saubere-netz-anmeldung« Schritt 0):
      Modul 01 liest window.SBKIM_DB_SUFFIX als Default → reihenfolge-/doppellade-fest. -->
-<script>window.SBKIM_DB_SUFFIX="privatbrain";</script>
+<script>window.SBKIM_DB_SUFFIX="privatbrain"; window.SBKIM_VORRAT_PRAEFIX="private-brain-"; /* Aufräumen im SBKIM-Fenster: nur eigene Vorräte */</script>
 <script>/* Sprachmodell vom eigenen Server (Klaus 2026-10-13, Weg A: die App setzt die Adresse, Modul 03 bleibt neutral). Antwortet er nicht, nimmt Modul 03 Hugging Face. */window.SBKIM_MODEL_ROOT=window.SBKIM_MODEL_ROOT||"https://family-projekt.de/models/";</script>
 <!-- Einmalige UI-Zustands-Heilung (2026-07-19): frueher konnte das Siegel-/Status-Widget
      versehentlich per ✕ auf "versteckt" (sbkim_widget_visible=false) haengen bleiben und das
@@ -965,7 +965,7 @@ function passageText(r){ return ((r.name||"")+". "+(r.snippet||"")).slice(0,1600
 const ENDE_LEN = 600;
 function textEnde(text){ const t=String(text||""); return t.length>SNIPPET_LEN ? t.slice(-ENDE_LEN) : ""; }
 function recEnde(r){ return r.ende || (r.mailBody ? textEnde(r.mailBody) : ""); }
-// Korpus-Provider für „Mit Freunden verbinden" (Modul 23 beantwortet damit Fragen).
+// Korpus-Provider für „Mit Freunden verbinden" (modules/rendezvous-init.js): nur im eigenen Netz, öffentlich nie.
 // Nur eigene Einträge (keine importierten Fremd-Rechner), nur Text — keine Datei. Die Antwort trägt nur den Dateinamen.
 // Modul 04 verlangt je Eintrag einen Float32Array-Vektor; EIN Eintrag ohne (oder als Liste) ließ JEDE Antwort still leer
 // (validateCorpus wirft, Modul 23 antwortet dann mit nichts — Fund Pro-Umbau 14 A2, wie BookLedgerPro 0.1.6). Darum nur Einträge
@@ -4112,7 +4112,7 @@ boot();
 <!-- Gerätename (lokal, kein PII): frei wählbarer Anzeige-Name, reist als Hinweis mit.
      Das Feld setzt rendezvous-init.js in das Mycel-Fenster (#sbkim-rdv-panel), nie in die
      byte-kopierte Datei selbst (NETZWEIT § 2). -->
-<!-- App-Adapter für „Mit Freunden verbinden" (nach der App, nutzt window.__CB_getCorpus). -->
+<!-- App-Adapter für „Mit Freunden verbinden" (nach der App, nutzt window.__CB_getCorpus nur im eigenen Netz). -->
 <script src="modules/rendezvous-init.js"></script>
 <!-- 📌 Pinnwand als eigener schwebender Flieger (Blase + Panel), PB-Theme.
      Portiert die Sage-Pinnwand-Brett-Logik (Frage→Antwort/Nostr/DM-Krypto B7),

@@ -129,14 +129,37 @@ if (toolCsp === csp) throw new Error('Review tool CSP after source changes');
 // KI-Richter und „Automatisch“ der Werkzeuge: kein Text unverdeckt an eine KI. Eingebettet, damit auch das Werkzeug-Fenster unter Windows sie hat.
 const richterSperre = await readFile(join(root, 'assets/richter-sperre.js'), 'utf8');
 if (richterSperre.includes('</script')) throw new Error('Review judge lock embedding');
+// Kein Netz beim Öffnen eines Werkzeugs (Klaus 28.12.2026): niemand lauscht von selbst, die Pinnwand verbindet sich erst auf Tipp (native/tool-netz.js).
+// Eingebettet wie die Sperre des KI-Richters, damit auch das Werkzeug-Fenster unter Windows es hat.
+const toolNetz = await readFile(join(root, 'native/tool-netz.js'), 'utf8');
+if (toolNetz.includes('</script')) throw new Error('Review tool network embedding');
+const LAUSCHEN = { kimseek: '  <script src="./assets/nostr-listen-init.js"></script>\n', kimboard: '    "./assets/nostr-listen-init.js",\n' };
+const PINNWAND = [
+  ["function connect(url) {\n", "function connect(url) {\n  if (!window.PBToolNetz.an) { setDot(url, ''); return; }\n"],
+  ["dot.className = 'dot ' + (on ? 'try' : '');", "dot.className = 'dot ' + (on && window.PBToolNetz.an ? 'try' : '');"],
+  ["  if (nachholLaeuft) return 0;\n", "  if (nachholLaeuft) return 0;\n  if (!window.PBToolNetz.an) { if (still) return 0; window.PBToolNetz.verbinden(); }\n"],
+  ["    : 'kein Relay verbunden…');", "    : window.PBToolNetz.an ? 'kein Relay verbunden…' : window.PBToolNetz.wort('aus'));"],
+  ["activeRelays.forEach(connect);\n", "window.PBToolNetz.bereit(() => {\n  relayPills(); activeRelays.forEach((url) => { if (!conns[url]) connect(url); }); updateSendState();\n  if (rot.on && rot.secret) setTimeout(() => holeAelteres(true), 6000);\n  ladeSperrQuelle().then((r) => { sperrQuelleStand = r; }).catch(() => { /* fail-soft */ });\n});\n"],
+  ["ladeSperrQuelle().then((r) => { sperrQuelleStand = r; }).catch(() => { /* fail-soft */ });\n\n", "\n"]
+];
+const genauEinmal = (text, alt, neu, wo) => { if (text.split(alt).length !== 2) throw new Error('Review tool network start: ' + wo + ': ' + alt.trim().slice(0, 60)); return text.replace(alt, () => neu); };
 for (const app of apps) {
   const from = join(root, 'apps', app.dir), to = join(out, app.dir);
   await cp(from, to, { recursive: true });
+  if (!LAUSCHEN[app.dir]) throw new Error('Review tool network start: ' + app.dir);
+  await rm(join(to, 'assets/nostr-listen-init.js'));
+  // Bauregel „Netz und Inhalte“ (Sage 7f84ad6): Modul 05 antwortet nur mit ausdrücklicher Erlaubnis. Die Quell-Repos tragen noch die alten Fassungen; im Paket
+  // gelten die gepinnten Module dieser App (tools/drift-guard.mjs). Die Erlaubnis setzt native/tool-netz.js. Entfällt, sobald die Werkzeuge nachgezogen sind.
+  for (const name of ['05_anastomose.js', '23_rendezvous.js']) await cp(join(root, 'modules', name), join(to, 'modules', name));
   for (const name of await readdir(to)) {
     if (!name.endsWith('.html')) continue;
     let page = await readFile(join(to, name), 'utf8');
     if (!page.includes('<head>')) throw new Error('Review tool page head: ' + app.dir + '/' + name);
-    page = page.replace('<head>', () => `<head>\n<meta http-equiv="Content-Security-Policy" content="${toolCsp}">\n<script>window.PB_TOOL_ID=${JSON.stringify(app.id)};</script>\n<script src="../tool-gate.js"></script>\n<script>${richterSperre}</script>`);
+    if (name === 'index.html') {
+      page = genauEinmal(page, LAUSCHEN[app.dir], '', app.dir);
+      if (app.dir === 'kimboard') for (const [alt, neu] of PINNWAND) page = genauEinmal(page, alt, neu, app.dir);
+    }
+    page = page.replace('<head>', () => `<head>\n<meta http-equiv="Content-Security-Policy" content="${toolCsp}">\n<script>window.PB_TOOL_ID=${JSON.stringify(app.id)};</script>\n<script src="../tool-gate.js"></script>\n<script>${toolNetz}</script>\n<script>${richterSperre}</script>`);
     page = page.replace(/<link[^>]*rel=["']manifest["'][^>]*>/g, '');
     await writeFile(join(to, name), page);
   }
