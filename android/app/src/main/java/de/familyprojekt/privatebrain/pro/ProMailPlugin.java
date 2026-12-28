@@ -305,7 +305,7 @@ public class ProMailPlugin extends Plugin {
             };
             dialog.setOnCancelListener(d -> { password.setText(""); synchronized (finished) { if (finished.compareAndSet(false, true)) call.reject("Account setup cancelled", "CANCELLED"); } });
             dialog.setOnDismissListener(d -> { password.setText(""); synchronized (finished) { if (finished.compareAndSet(false, true)) call.reject("Account setup cancelled", "CANCELLED"); } });
-            dialog.setOnShowListener(d -> {
+            Runnable belegen = () -> {
                 // Klaus 19.11.2026: Telekom steht oben und ist beim Öffnen schon gewählt. Der Spinner meldet dann keinen Wechsel,
                 // die Serverfelder blieben leer und jede Anmeldung scheiterte sofort. Darum den gewählten Anbieter gleich einmal anwenden.
                 java.util.function.IntConsumer applyPreset = position -> {
@@ -364,8 +364,8 @@ public class ProMailPlugin extends Plugin {
                     try { verifySetup(call, new MailAccount(input), activity, dialog, status, t, language, testing, finished,()->formBusy.accept(false)); }
                     catch (Exception error) { testing.set(false);formBusy.accept(false);status.setText(missing(email.getText().toString(),password.getText().toString(),imap.getText().toString(),smtp.getText().toString(),language));dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true); }
                 });
-            });
-            dialog.show();
+            };
+            dialog.show(); belegen.run(); // gleich nach show(), nicht erst im OnShowListener: ein sehr schneller Tipp schloss sonst das Fenster ohne Antwort
         });
     }
     private static final String[] MISSING = {"Bitte E-Mail-Adresse, Passwort und Servernamen vollständig eintragen.", "Please fill in email address, password and server names.", "Заполните адрес, пароль и серверы.", "Uzupełnij adres, hasło i serwery."};
@@ -421,7 +421,7 @@ public class ProMailPlugin extends Plugin {
             AtomicBoolean finished = new AtomicBoolean(false), testing = new AtomicBoolean(false);
             dialog.setOnCancelListener(d -> { password.setText(""); synchronized (finished) { if (finished.compareAndSet(false, true)) call.reject("Password renewal cancelled", "CANCELLED"); } });
             dialog.setOnDismissListener(d -> { password.setText(""); synchronized (finished) { if (finished.compareAndSet(false, true)) call.reject("Password renewal cancelled", "CANCELLED"); } });
-            dialog.setOnShowListener(d -> {
+            Runnable belegen = () -> {
                 GradientDrawable background = new GradientDrawable(); background.setColor(Color.parseColor(dark ? "#171d25" : "#faf6f0"));
                 background.setCornerRadius(18 * activity.getResources().getDisplayMetrics().density);
                 if (dialog.getWindow() != null) dialog.getWindow().setBackgroundDrawable(background);
@@ -432,8 +432,8 @@ public class ProMailPlugin extends Plugin {
                     try { verifySetup(call, engine.renewed(existing.id, password.getText().toString()), activity, dialog, status, t, language, testing, finished, () -> password.setEnabled(true), true); }
                     catch (Exception error) { testing.set(false); password.setEnabled(true); status.setText(t[8]); }
                 });
-            });
-            dialog.show();
+            };
+            dialog.show(); belegen.run(); // gleich nach show(), nicht erst im OnShowListener: ein sehr schneller Tipp schloss sonst das Fenster ohne Antwort
         });
     }
     private static final String[] GOOGLE_SIGN_IN = {"Mit Google anmelden", "Sign in with Google", "Войти через Google", "Zaloguj się przez Google"};

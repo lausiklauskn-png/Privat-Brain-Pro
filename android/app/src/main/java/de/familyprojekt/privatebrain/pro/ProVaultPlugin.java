@@ -366,7 +366,7 @@ public class ProVaultPlugin extends Plugin {
         dialog.setOnCancelListener(d -> cancel.run());
         dialog.setOnDismissListener(d -> cancel.run());
         CheckBox confirm = understood;
-        dialog.setOnShowListener(d -> {
+        Runnable belegen = () -> {
             GradientDrawable background = new GradientDrawable(); background.setColor(Color.parseColor(dark ? "#171d25" : "#faf6f0"));
             background.setCornerRadius(18 * activity.getResources().getDisplayMetrics().density);
             if (dialog.getWindow() != null) dialog.getWindow().setBackgroundDrawable(background);
@@ -415,8 +415,8 @@ public class ProVaultPlugin extends Plugin {
                     }
                 });
             });
-        });
-        dialog.show();
+        };
+        dialog.show(); belegen.run(); // gleich nach show(), nicht erst im OnShowListener: ein sehr schneller Tipp schloss sonst das Fenster ohne Antwort
     }
     // ---------- Gemeinsamer Tresorordner (Schritt D2, Klaus 2026-10-27) ----------
     // Knopf „In den Tresorordner einziehen“ im Kasten „Speicherort und Verschlüsselung“. Gewählt wird die Ebene ÜBER
@@ -543,7 +543,7 @@ public class ProVaultPlugin extends Plugin {
         AtomicBoolean finished = new AtomicBoolean(false), busy = new AtomicBoolean(false);
         Runnable cancel = () -> { feld.setText(""); if (finished.compareAndSet(false, true)) { tresorBusy.set(false); call.resolve(new JSObject().put("abgebrochen", true)); } };
         dialog.setOnCancelListener(d -> cancel.run()); dialog.setOnDismissListener(d -> cancel.run());
-        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+        Runnable belegen = () -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             if (busy.get() || feld.length() == 0) return;
             busy.set(true); status.setText(t[19]); dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
             CharSequence value = feld.getText(); char[] chars = new char[value.length()]; for (int i = 0; i < chars.length; i++) chars[i] = value.charAt(i);
@@ -560,8 +560,8 @@ public class ProVaultPlugin extends Plugin {
                     });
                 } finally { java.util.Arrays.fill(chars, '\0'); }
             });
-        }));
-        dialog.show();
+        });
+        dialog.show(); belegen.run(); // gleich nach show(), nicht erst im OnShowListener: ein sehr schneller Tipp schloss sonst das Fenster ohne Antwort
     }
     @PluginMethod public void tresorSperren(PluginCall call) { tresorWork(call, () -> { tresor().sperren(call.getBoolean("vergessen", false)); return tresor().zustand(vault); }); }
     @PluginMethod public void tresorVerzeichnis(PluginCall call) {
@@ -725,7 +725,7 @@ public class ProVaultPlugin extends Plugin {
         dialog.setOnCancelListener(d -> cancel.run());
         dialog.setOnDismissListener(d -> cancel.run());
         CheckBox confirm = notice, confirmNeu = neuHier;
-        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+        Runnable belegen = () -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             if (busy.get()) return;
             CharSequence value = first.getText();
             if (value.length() < Vault.MIN_PASSWORD) { status.setText(t[10]); return; }
@@ -761,8 +761,8 @@ public class ProVaultPlugin extends Plugin {
                     });
                 }
             });
-        }));
-        dialog.show();
+        });
+        dialog.show(); belegen.run(); // gleich nach show(), nicht erst im OnShowListener: ein sehr schneller Tipp schloss sonst das Fenster ohne Antwort
     }
     // ---------- „Tresor einrichten – nur Speicher wählen“ (Klaus 2026-11-04) ----------
     // Vorbild Workflow PDF Pro tresorEinrichten, Familienakte #92, BookLedgerPro #454. Der Nutzer wählt nur den Speicher;
@@ -855,7 +855,7 @@ public class ProVaultPlugin extends Plugin {
         Runnable cancel = () -> { if (finished.compareAndSet(false, true)) einrichtenEnde(call, tree, null); };
         dialog.setOnCancelListener(d -> cancel.run());
         dialog.setOnDismissListener(d -> cancel.run());
-        dialog.setOnShowListener(d -> {
+        Runnable belegen = () -> {
             dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(v -> dialog.dismiss());
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
                 String n;
@@ -870,8 +870,8 @@ public class ProVaultPlugin extends Plugin {
                     });
                 } catch (java.util.concurrent.RejectedExecutionException closed) { einrichtenEnde(call, tree, "NATIVE_ACTIVITY_CLOSED"); }
             });
-        });
-        dialog.show(); feld.requestFocus();
+        };
+        dialog.show(); belegen.run(); feld.requestFocus(); // gleich nach show(), nicht erst im OnShowListener: ein sehr schneller Tipp schloss sonst das Fenster ohne Antwort
     }
     /** Arbeits-Thread: nur lesend planen, dann das eine Passwort-Fenster. */
     private void einrichtenPlanen(PluginCall call, Uri tree, de.familyprojekt.tresor.SafAblage s, de.familyprojekt.tresor.Hauptordner.Ergebnis e, String name) throws Exception {
@@ -908,7 +908,7 @@ public class ProVaultPlugin extends Plugin {
         dialog.setOnCancelListener(d -> cancel.run());
         dialog.setOnDismissListener(d -> cancel.run());
         CheckBox confirm = notice;
-        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+        Runnable belegen = () -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             if (busy.get()) return;
             CharSequence value = first.getText();
             if (value.length() < Vault.MIN_PASSWORD) { status.setText(t[10]); return; }
@@ -941,8 +941,8 @@ public class ProVaultPlugin extends Plugin {
                     }
                 });
             } catch (java.util.concurrent.RejectedExecutionException closed) { java.util.Arrays.fill(chars, '\0'); busy.set(false); einrichtenEnde(call, tree, "NATIVE_ACTIVITY_CLOSED"); }
-        }));
-        dialog.show(); first.requestFocus();
+        });
+        dialog.show(); belegen.run(); first.requestFocus(); // gleich nach show(), nicht erst im OnShowListener: ein sehr schneller Tipp schloss sonst das Fenster ohne Antwort
     }
     /** Arbeits-Thread: erst alle Passwörter prüfen, dann Hauptordner, eigene Ablage, Tresor, Einzug, Lies-mich. */
     private JSONObject einrichtenAusfuehren(Uri tree, de.familyprojekt.tresor.SafAblage s, TresorEinrichtung.Plan plan, CharSequence p, boolean keep) throws Exception {

@@ -55,7 +55,7 @@ try{
   ok('Nothing is loaded from the video page before the tap',served===0);
   await page.click('#pbFilme');
   await page.waitForFunction(()=>document.querySelector('.pb-filme')?.open);
-  await page.waitForSelector('.pb-filme-poster img');
+  await page.waitForFunction(()=>document.querySelector('.pb-filme-poster img')?.naturalWidth>0);
   ok('The dialog shows only the manual video: poster with a big play button, no promo film and no film choice',await page.evaluate(()=>/Anleitungsvideo/.test(document.getElementById('pbFilmeTitel').textContent)&&!document.querySelector('.pb-filme-wahl').checkVisibility()&&!/Werbefilm/.test(document.querySelector('.pb-filme').textContent)&&document.querySelector('.pb-filme-poster .pb-filme-play').getBoundingClientRect().width>=70&&document.querySelector('.pb-filme-poster img').naturalWidth>0));
   if(process.env.PB_SHOT)await page.screenshot({path:process.env.PB_SHOT.replace(/\.png$/,'-poster.png')});
   await page.click('.pb-filme-poster');
