@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 const V = 'native-pro-verbund.js', M = 'native-meaning.js', S = 'native-semantic.js', W = 'native-spracherkennung.js';
 const FAELLE = [
   { name: 'Knopf nur hinter „Mehr“', datei: V, alt: 'einmalOben=einmalDa&&(', neu: 'einmalOben=false&&(', zeile: 'A: hat noch niemand' },
-  { name: '„Nichts da“ ohne Ort', datei: V, alt: "+' '+einmalWort('ort',{o:ort});", neu: ';', zeile: 'A: „nichts da“' },
+  { name: '„Nichts da“ ohne Ort', datei: V, alt: ",einmalWort(anderer?'einmalOrt':'ort',{o:ort})]", neu: ']', zeile: 'A: „nichts da“' },
   { name: 'Falscher Ordner ohne neue Wahl', datei: V, alt: "einmalWort('nochmal')))continue;return;}", neu: "einmalWort('nochmal')))return;return;}", zeile: 'A: „3 Briefe gefunden“' },
   { name: 'Holt ohne Rückfrage', datei: V, alt: 'if(await einmalFenster(briefe===0', neu: 'await receive(x.kennung);if(await einmalFenster(briefe===0', zeile: 'A: „3 Briefe gefunden“' },
   { name: 'Anderer Tresor bleibt offen', datei: V, alt: "await api.tresorEinmal({aktion:'schliessen'}).catch(()=>{});", neu: '', zeile: 'A: Abbrechen liest nichts' },

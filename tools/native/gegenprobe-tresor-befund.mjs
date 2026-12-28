@@ -3,6 +3,12 @@
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'; import { existsSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { dirname, join, resolve } from 'node:path'; import { execFile } from 'node:child_process'; import { promisify } from 'node:util';
 const lauf = promisify(execFile), J = 'native-tresor-befund.js', P = 'android/app/src/main/java/de/familyprojekt/privatebrain/pro/', V = 'native-pro-verbund.js';
 const FAELLE = [
+  { name: '„Nichts Neues“ trotz halbem Verzeichnis (alter Stand)', www: V, alt: '(e.unlesbar?zusatz(e):[', neu: '(false?zusatz(e):[', zeile: 'B: halbes Verzeichnis' },
+  { name: 'Anderer Tresor leer: „Nichts Neues“ (alter Stand)', www: V, alt: 'unlesbar=halbesVerzeichnis(x,x.kennung);', neu: 'unlesbar=false;', zeile: 'B: halbes Verzeichnis' },
+  { name: 'Verwaiste Briefe nicht genannt', www: V, alt: 'e.verwaist&&et(', neu: 'false&&et(', zeile: 'B: geht es nur um den anderen' },
+  { name: 'Suchknopf sucht im falschen Tresor (alter Stand)', www: J, alt: 'else if (!schonOffen)', neu: 'else if (false)', zeile: 'B: geht es nur um den anderen' },
+  { name: 'Java: eigener Eingang nicht durchsucht (alter Stand)', java: P + 'ProVerbund.java', alt: 'if(!Boolean.TRUE.equals(m.get("quittiert")))items.put', neu: 'if(false)items.put', text: 'found in the own inbox' },
+  { name: 'Java: Suche im anderen Tresor verboten (alter Stand)', java: P + 'ProVerbund.java', alt: '"quittieren","ohneEintrag")', neu: '"quittieren")', text: 'TRESOR_UEBERGABE_VERTRAG' },
   { name: 'Antworten nicht zentral gemeldet', www: J, alt: 'p.then(melden) : p', neu: 'p : p', zeile: 'B: der Hinweis erscheint' },
   { name: 'Fenster bei jeder Antwort wieder', www: J, alt: ' && !gesehen().includes(schluessel(h))', neu: '', zeile: 'B: auch nach einem Neustart' },
   { name: 'Neues landet im geschlossenen Fenster (alter Stand)', www: J, alt: "if (alt?.open) return alt; alt?.dispatchEvent(new Event('close'));", neu: 'if (alt) return alt;', zeile: 'B: ein Hinweis genau beim Schließen' },

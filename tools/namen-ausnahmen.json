@@ -255,6 +255,12 @@
    "stellen": [
     "diag('✗ Nachlesen: ' + rec.name + ' — ' + (fehler"
    ]
+  },
+  {
+   "grund": "Kein Katalogeintrag: Fehlerart, Gerät, Werkzeug, Sprache, App oder Formularfeld",
+   "stellen": [
+    "diag('✗ Nachlesen: ' + rec.name + ' — ' + fehler."
+   ]
   }
  ],
  "native/native-navigation.js": [

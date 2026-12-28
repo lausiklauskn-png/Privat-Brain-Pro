@@ -5,6 +5,9 @@ import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 const FAELLE = [
+  ['Voller Speicher: „Gespeichert.“ trotzdem (alter Stand)', 'assets/arbeitstisch.js', "if (!await speichern(r, vorher)) return;", 'await speichern(r, vorher);', /der Stift sagt „Nicht gespeichert“/],
+  ['Voller Speicher: Eintrag sieht geändert aus', 'assets/arbeitstisch.js', "if (vorher) { for", 'if (false) { for', /der Stift sagt „Nicht gespeichert“/],
+  ['Voller Speicher: Papierkorb behauptet Erfolg', 'assets/arbeitstisch.js', "if (await speichern(r, vorher)) hinweis(t('gelegt'));", "await speichern(r, vorher); hinweis(t('gelegt'));", /auch der Papierkorb/],
   ['Zeile wieder hoch (Stil weg)', 'assets/arbeitstisch.css', 'padding:4px 6px 4px 10px!important', 'padding:40px 6px 40px 10px!important', /höchstens 44 px/],
   ['Alte Zeile (Prüfstand usw. wieder sichtbar)', 'assets/arbeitstisch.css', '#explorerFiles .at-row:not(.at-offen) .at-mitte>:not(.at-name):not(.at-unter){display:none!important}', '', /höchstens 44 px|stehen nicht mehr in der Zeile/],
   ['Stift speichert nicht', 'assets/arbeitstisch.js', "if (bereich) r.bereich = bereich; else delete r.bereich;", '', /Übernehmen speichert/],

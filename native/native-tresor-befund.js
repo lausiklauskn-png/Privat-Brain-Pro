@@ -24,6 +24,7 @@
     // Fehler beim Schreiben (Wortlaut wie Workflow PDF Pro native/native-tresorordner.js; Polnisch von hier)
     TRESOR_FACH_SCHLUESSEL_FEHLT: ['Im Tresor fehlt die Schlüsseldatei eines Fachs, in dem schon etwas liegt. Es wurde nichts geschrieben. Bitte die Datei fach-….json im Ordner „Tresorordner“ aus einer Kopie des Tresors zurückholen.', 'The key file of a vault section that already has content is missing. Nothing was written. Please restore the file fach-….json in the folder “Tresorordner” from a copy of the vault.', 'В сейфе нет файла ключа раздела, в котором уже что-то лежит. Ничего не записано. Верните файл fach-….json в папку «Tresorordner» из копии сейфа.', 'W sejfie brakuje pliku klucza działu, w którym już coś jest. Niczego nie zapisano. Przywróć plik fach-….json w folderze „Tresorordner” z kopii sejfu.'],
     TRESOR_FACH_SCHLUESSEL_ANDERS: ['Die Schlüsseldatei eines Fachs im Tresor wurde ausgetauscht. Es wurde nichts geschrieben. Bitte den Tresor sperren und neu öffnen.', 'The key file of a vault section was replaced. Nothing was written. Please lock the vault and open it again.', 'Файл ключа раздела сейфа был заменён. Ничего не записано. Заблокируйте сейф и откройте его снова.', 'Plik klucza działu w sejfie został podmieniony. Niczego nie zapisano. Zablokuj sejf i otwórz go ponownie.'],
+    fremd: ['von einer anderen App, bitte dort noch einmal weitergeben', 'from another app, please pass it on there once more', 'из другого приложения, передайте его там ещё раз', 'z innej aplikacji, przekaż to tam jeszcze raz'],
     schliessen: ['Schließen', 'Close', 'Закрыть', 'Zamknij'], fehler: ['Das hat nicht geklappt: ', 'That did not work: ', 'Не получилось: ', 'Nie udało się: ']
   };
   const APPS = { 'workflow-pdf-pro': 'Workflow PDF Pro', familienakte: 'Familienakte', 'private-brain': 'Private Brain Pro', 'private-brain-v3': 'Private Brain V3', bookledgerpro: 'BookLedgerPro', 'private-akte': 'Private Akte', 'datei-organizer': 'Datei-Organizer' };
@@ -59,7 +60,7 @@
       const ul = el('ul');
       for (const m of items) {
         const name = String(m.verweis || '').split('/')[1] || m.id, auftrag = ausgang.find(x => x.vertrag.id === name && x.vertrag.ziel === m.ziel && x.stand !== 'im-eingang'), li = el('li');
-        const dazu = m.lesbar === false ? t('unlesbar') : m.quittiert ? t('quittiert') : auftrag ? '' : t('unklar');
+        const dazu = m.lesbar === false ? t('unlesbar') : m.quittiert ? t('quittiert') : m.ziel === EIGEN ? t('fremd') : auftrag ? '' : t('unklar');
         li.append(el('span', [m.ordner, auftrag ? auftrag.vertrag.name : name, Math.max(1, Math.round((m.groesse || 0) / 1024)) + ' KB', dazu].filter(Boolean).join(' · '))); li.style.overflowWrap = 'anywhere';
         if (m.lesbar !== false && auftrag) { const b = knopf(t('senden'), async () => { b.disabled = true; try { await window.PBProVerbund.nochmal(auftrag.id); b.replaceWith(el('span', t('gesendet'))); } catch (e) { b.disabled = false; note.textContent = t('fehler') + fehler(e); } }, 'senden'); li.append(' ', b); }
         ul.append(li);
@@ -74,8 +75,10 @@
   const gezeigt = new Set(); let kennung = null, offen = [];   // offen: was im eigenen Tresor noch gilt, für die ruhige Zeile
   function zeigen(alle) {
     const neu = alle.filter(h => h?.schluessel && !gezeigt.has(schluessel(h)) && !gesehen().includes(schluessel(h))); if (!neu.length) return;
-    const texte = fenster().querySelector('[data-texte]'); texte.querySelector('[data-stand]')?.remove();
-    for (const h of neu) { gezeigt.add(schluessel(h)); const p = el('p', satz(h.art === 'veraendert' ? 'veraendert' : 'abgeschnitten', h)); p.dataset.hinweis = h.art; p.dataset.schluessel = schluessel(h); texte.append(p); }
+    const schonOffen = !!document.getElementById('pbTresorBefund')?.open, d = fenster(), texte = d.querySelector('[data-texte]'); texte.querySelector('[data-stand]')?.remove();
+    for (const h of neu) { gezeigt.add(schluessel(h)); const p = el('p', satz(h.art === 'veraendert' ? 'veraendert' : 'abgeschnitten', h)); p.dataset.hinweis = h.art; p.dataset.schluessel = schluessel(h); if (h.anderer) p.dataset.anderer = ''; texte.append(p); }
+    // Gesucht wird im eigenen Tresor. Geht es nur um den anderen, sagt „Briefe aus der Familienakte holen“ selbst, was dort ohne Eintrag liegt.
+    if (texte.querySelector('[data-hinweis]:not([data-anderer])')) d.querySelector('[data-tresor-befund=suchen]').hidden = false; else if (!schonOffen) d.querySelector('[data-tresor-befund=suchen]').hidden = true;
     const s = el('p', t('stand')); s.dataset.stand = ''; texte.append(s);
   }
   function fuellen(box) {

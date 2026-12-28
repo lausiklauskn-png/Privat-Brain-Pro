@@ -80,6 +80,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      # Maven Central drosselt (HTTP 429, 26.12.2026): Bibliotheken der gemeinsamen Engine aus dem Zwischenspeicher; ihre Prüfsummen prüft build.mjs weiter
+      - uses: actions/cache@v5
+        with:
+          path: windows/engine/build/lib
+          key: engine-lib-${{ hashFiles('windows/engine/dependencies.json') }}
       - run: npm ci --ignore-scripts
       - name: Browser installieren
         run: npx playwright-core install --with-deps chromium

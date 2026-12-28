@@ -115,7 +115,7 @@ public class ProProtectPlugin extends Plugin {
         Runnable cancel = () -> { input.setText(""); if (finished.compareAndSet(false, true)) call.resolve(new JSObject().put("cancelled", true)); };
         dialog.setOnCancelListener(d -> cancel.run());
         dialog.setOnDismissListener(d -> cancel.run());
-        dialog.setOnShowListener(d -> {
+        Runnable belegen = () -> {
             GradientDrawable background = new GradientDrawable(); background.setColor(Color.parseColor(dark ? "#171d25" : "#faf6f0"));
             background.setCornerRadius(18 * activity.getResources().getDisplayMetrics().density);
             if (dialog.getWindow() != null) dialog.getWindow().setBackgroundDrawable(background);
@@ -142,8 +142,8 @@ public class ProProtectPlugin extends Plugin {
             };
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(save);
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(save);
-        });
-        dialog.show();
+        };
+        dialog.show(); belegen.run(); // gleich nach show(), nicht erst im OnShowListener: ein sehr schneller Tipp schloss sonst das Fenster ohne Antwort
     }
     @Override protected void handleOnDestroy() { downloads.shutdown(); lookups.shutdown(); }
 }

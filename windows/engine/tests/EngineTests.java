@@ -303,6 +303,8 @@ public final class EngineTests {
             ok(r.getJSONArray("items").length()==1&&h.size()==1&&h.get(0).getString("art").equals("abgeschnitten")&&h.get(0).getString("schreiber").equals("familienakte")&&h.get(0).getString("fach").equals("eingang-private-brain")&&h.get(0).getString("tresor").equals(id)&&!h.get(0).has("anderer"),"A cut-off table of contents falls back to the one before and says so");
             JSONObject brief=app.call("ProVault","tresorUebergabe",new JSONObject().put("aktion","lesen").put("vaultId",id).put("entryId",s1.id));
             ok(brief.getString("originalHash").equals(s1.sha256)&&hinweise(brief).size()==1&&hinweise(app.call("ProVault","tresorZustand",new JSONObject())).size()==1&&hinweise(app.call("ProVault","tresorFach",new JSONObject().put("fach","eingang-private-brain"))).size()==1,"The letter before is readable, and every answer carries the notice");
+            var liegt=app.call("ProVault","tresorUebergabe",new JSONObject().put("aktion","ohneEintrag").put("vaultId",id)).getJSONArray("items");
+            ok(liegt.length()==1&&liegt.getJSONObject(0).getString("ziel").equals("private-brain")&&liegt.getJSONObject(0).getString("verweis").contains("brief-2"),"The letter missing from the cut-off table is found in the own inbox");
             DesktopService neu=dienst[0]=new DesktopService(new DesktopState(home,protection),resources,(m,o)->{throw new IOException("unexpected dialog");});
             r=neu.call("ProVault","tresorUebergabe",eingang);ok(r.getJSONArray("items").length()==1&&hinweise(r).size()==1,"Also after a restart with the remembered key");
             fa.heilenErlauben();post.senden("private-brain","brief-2","akte-2","","Brief-2.txt","text/plain",new ByteArrayInputStream(b2));post.senden("private-brain","brief-2","akte-2","","Brief-2.txt","text/plain",new ByteArrayInputStream(b2));
@@ -325,6 +327,8 @@ public final class EngineTests {
             halbieren(anderer,"eingang-private-brain","familienakte");fb.heilenErlauben();DesktopService drei=dienst[0]=new DesktopService(new DesktopState(home,protection),resources,host);wahl[0]=anderer;antworten.add(PASSWORD);
             JSONObject lage=drei.call("ProVault","tresorEinmal",new JSONObject());var ha=hinweise(lage).stream().filter(x->x.optBoolean("anderer")).toList();
             ok(lage.getInt("briefe")==1&&ha.size()==1&&ha.get(0).getString("ort").equals(anderer.toString())&&ha.get(0).getString("tresor").equals(fb.id()),"A damaged other vault opens too, and its notice names the place");
+            var dort=drei.call("ProVault","tresorUebergabe",new JSONObject().put("aktion","ohneEintrag").put("vaultId",fb.id())).getJSONArray("items");
+            ok(dort.length()==1&&dort.getJSONObject(0).getString("ziel").equals("private-brain")&&dort.getJSONObject(0).getString("verweis").contains("alt-2"),"The search looks into the other vault while it is open, not into the own one");
             JSONObject altBrief=drei.call("ProVault","tresorUebergabe",new JSONObject().put("aktion","lesen").put("vaultId",fb.id()).put("entryId",f1.id));
             drei.call("ProVault","tresorUebergabe",new JSONObject().put("aktion","quittieren").put("vaultId",fb.id()).put("entryId",f1.id).put("sha256",f1.sha256));
             ok(altBrief.getString("originalHash").equals(f1.sha256)&&fremd.bestaetigt("private-brain",f1.id),"Its letter before is fetched and ticked off");

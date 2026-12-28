@@ -1,7 +1,7 @@
 {
   "_": "Gemeinsame Bausteine aller Pro-Apps (Bedienung, Hintergrundaufgabe, Gerätecheck, Überall suchen, Chefcode). Quelle: Private Brain Pro. Nie von Hand ändern.",
   "quelle": "lausiklauskn-png/Privat-Brain-Pro",
-  "fassung": 9,
+  "fassung": 10,
   "pfade": [
     "native/pro-bedienung.js",
     "native/pro-bedienung.css",
@@ -14,7 +14,7 @@
     "android/app/src/main/java/de/familyprojekt/hintergrund/ProHintergrundDienst.java"
   ],
   "dateien": {
-    "pro-bedienung.js": "9de12ab25ea412dfc75f36a0e54cc800788ac54ad1276a0b910b4c1af015d050",
+    "pro-bedienung.js": "ce4b6435a31b74ca3a2142a917cb90fd3bae4fa677ba4d79803aec48f2363bd9",
     "pro-bedienung.css": "cd2b3e6307a3c68fdc828f59d5e950085268678463a027ced64562100e2b67d5",
     "pro-hintergrund.js": "4bf1893211d3942845654bf419163be0c33dc18f027db3b4229ba8ac019d5589",
     "pro-geraet.js": "b18c26f8d0bd755c6a4fe5a8948e8457f7d9ed73b69dac938f8c9bab1326f710",
@@ -22,6 +22,6 @@
     "pro-ueberall.css": "524f0829ebb22b3c3af06c0cd368c2281bfe10bfa2eaab0d2c4b06a153215231",
     "pro-chefcode.js": "5c5e7bd549387edc87100f48c53b523df8ecb2a29f4620fa15087deea2904f19",
     "ProHintergrundPlugin.java": "2eef3e4eff52ae7ca6e22d078a15e48a60f90f344c63f6ccf987fe311ca7326f",
-    "ProHintergrundDienst.java": "2b5e0a898a54821523f2557823c42c3111b253284a581e5e2ed6f84e0df9d629"
+    "ProHintergrundDienst.java": "216278e42edc2abe31a3a585294351e9e4831c0163541c57716741088fbf349a"
   }
 }

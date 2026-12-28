@@ -2,6 +2,31 @@
 const voll = (p) => `${p.vorname} ${p.name}`;
 const kurz = (s) => s.toLowerCase().replace(/[^a-z0-9äöüß]/g, "");
 const w = (wert, sicher, grund) => ({ wert, sicher, grund, quelle: "regel" });
+let AKTE_NAMEN = [], EIGENE_NAMEN = [];
+const faltName = (s) => s.toLowerCase().replace(/ß/g, "ss").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+const lesbar = (l) => Array.isArray(l) ? l.filter((x) => typeof x === "string").map((x) => x.replace(/\s+/g, " ").trim()).filter((x) => x.length >= 3 && x.length <= 80).slice(0, 40) : [];
+function schreibweisenAkte(h) {
+  AKTE_NAMEN = (h?.personen || []).map((p) => ({ name: `${p?.vorname || ""} ${p?.name || ""}`.replace(/\s+/g, " ").trim(), auchAls: lesbar(p?.auchAls) })).filter((p) => p.name);
+}
+function schreibweisenEigene(l) {
+  EIGENE_NAMEN = (Array.isArray(l) ? l : []).flatMap((p) => p && typeof p.name === "string" && p.name.trim() ? [{ name: p.name.trim(), auchAls: lesbar(p.auchAls) }] : []).slice(0, 300);
+}
+const schreibweisen = () => [...AKTE_NAMEN, ...EIGENE_NAMEN];
+function anzeigeName(wert) {
+  const roh = (wert || "").replace(/\s+/g, " ").trim(), alle = schreibweisen();
+  if (!roh || !alle.length) return wert;
+  const ohne = roh.replace(/^(?:Herrn?|Frau)\s+/i, ""), m = /^([^,]+),\s*([^,]+)$/.exec(ohne), formen = new Set([roh, ohne, m ? `${m[2]} ${m[1]}` : ""].map(faltName).filter(Boolean));
+  const treffer = new Set(alle.filter((p) => formen.has(faltName(p.name)) && p.name.includes(" ") || p.auchAls.some((a) => formen.has(faltName(a)))).map((p) => p.name));
+  return treffer.size === 1 ? [...treffer][0] : wert;
+}
+function mitAnzeigenamen(text) {
+  const alle = schreibweisen(), teile = new Set(alle.flatMap((p) => p.name.split(" ")).map(faltName)), zu = /* @__PURE__ */ new Map();
+  for (const p of alle) for (const a of p.auchAls) if (a.includes(" ") || !teile.has(faltName(a))) zu.set(a.toLowerCase(), (zu.get(a.toLowerCase()) || /* @__PURE__ */ new Set()).add(p.name));
+  const l = [...zu.entries()].filter(([, s]) => s.size === 1).sort((a, b) => b[0].length - a[0].length);
+  if (!l.length) return text;
+  const namen = new Map(l.map(([a, s]) => [a, [...s][0]]));
+  return text.replace(new RegExp(`(?<![\\p{L}\\d])(?:${[...namen.values(), ...namen.keys()].map((a) => a.split(" ").map((w2) => w2.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("[ \\t]+")).join("|")})(?![\\p{L}\\d])`, "giu"), (t) => namen.get(t.toLowerCase().replace(/[ \t]+/g, " ")) || t);
+}
 const B = "A-Za-z\xC4\xD6\xDC\xE4\xF6\xFC\xDF";
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const KZ = /[A-ZÄÖÜ]{1,3}[- ][A-Z]{1,2}[ -]?\d{1,4}[EH]?/;
@@ -20,6 +45,10 @@ function nennung(t, p, eindeutigInitial) {
 const umlauteZusammen = (t) => t.replace(/([A-Za-zäöüß])\s([äöüÄÖÜ])\s?(?=[a-zäöüß])/g, "$1$2").replace(/(^|[\s(])([ÄÖÜ])\s(?=[a-zäöüß]{2})/g, "$1$2");
 function personZuordnen(text, betrifft, h) {
   if (!h?.personen?.length) return void 0;
+  if (h.personen.some((p) => p.auchAls?.length)) {
+    text = mitAnzeigenamen(text || "");
+    if (betrifft) betrifft = anzeigeName(betrifft);
+  }
   const alt = !!globalThis.__personAlt;
   const t = alt ? text || "" : umlauteZusammen(text || "");
   const initialEinmal = (p) => h.personen.filter((x) => x.name === p.name && x.vorname[0] === p.vorname[0]).length === 1;
@@ -77,6 +106,10 @@ function personZuordnen(text, betrifft, h) {
   return void 0;
 }
 export {
+  anzeigeName,
   personZuordnen,
+  schreibweisen,
+  schreibweisenAkte,
+  schreibweisenEigene,
   umlauteZusammen
 };

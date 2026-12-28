@@ -1,5 +1,6 @@
 // Erzeugt aus Datei-Organizer lib/konto.ts (scripts/kern-js.mjs). Nicht von Hand ändern.
 import { bankAusBlz, blzSchreibweise } from "./blz.js";
+import { istGehaltsabrechnung } from "./gehalt.js";
 import { anschriftfeldZeilen, empfaengerImText, istEigenerName } from "./ich.js";
 const BUCHUNG = /^\s*\d{1,2}\.\d{1,2}\.(?:\d{2,4})?(?:\s|$)/;
 const VERWECHSEL = { O: ["0"], "0": ["O", "8", "6"], I: ["1"], L: ["1"], "1": ["7", "I"], S: ["5"], "5": ["S", "6"], B: ["8"], "8": ["B", "0", "3"], Z: ["2"], "2": ["Z"], G: ["6"], "6": ["G", "5", "8"], "3": ["8"], "7": ["1"], "4": ["9"], "9": ["4"] };
@@ -14,8 +15,22 @@ function ibanGueltig(iban) {
   }
   return rest === 1;
 }
+const IBAN_LAENGE = { DE: 22, AT: 20, CH: 21, LI: 21, LU: 20, NL: 18, BE: 16, FR: 27, IT: 27, ES: 24, PT: 25, DK: 18, SE: 24, NO: 15, FI: 18, PL: 28, CZ: 24, SK: 24, HU: 28, GB: 22, IE: 22, GR: 27, HR: 21, SI: 19, RO: 24, BG: 22, EE: 20, LV: 21, LT: 20, MT: 31, CY: 28, IS: 26, MC: 27, SM: 27, TR: 26, RS: 22, UA: 29 };
+function ibanLang(s) {
+  const n = IBAN_LAENGE[s.slice(0, 2)];
+  return n && s.length >= n ? s.slice(0, n) : "";
+}
+function nieFrist(art, text) {
+  if (globalThis.__nieFristAlt) return false;
+  const a = (art || "").trim();
+  if (/kontoauszug|(?:gehalts|lohn|entgelt|verdienst|bezüge)[- ]?abrechnung/i.test(a)) return true;
+  if (a && !/^(?:abrechnung|bescheinigung|brief|unklar|unbekannt)$/i.test(a)) return false;
+  if (/^(?:abrechnung|unklar|unbekannt)?$/i.test(a) && istGehaltsabrechnung(text)) return true;
+  return /^[ \t]*(?:(?:rechnungs|konto)abschluss|abschluss (?:ihres )?(?:giro)?kontos?|kontoauszug|girokonto(?=[ \t]*(?:$|nr|nummer|[:\d])))(?!\p{L})/imu.test(text.split(/\r?\n/).slice(0, 12).join("\n"));
+}
 function ibanBerichtigen(roh) {
-  const s = roh.replace(/\s/g, "").toUpperCase();
+  const s = ibanLang(roh.replace(/\s/g, "").toUpperCase());
+  if (!s) return null;
   if (ibanGueltig(s)) return s;
   const treffer = /* @__PURE__ */ new Set();
   for (let i = 2; i < s.length; i++) for (const e of VERWECHSEL[s[i]] || []) {
@@ -34,7 +49,7 @@ function kontoKennung(text) {
   const k = kopf.join("\n");
   for (const m of k.matchAll(/IBAN[ \t]*:?[ \t]*([A-Z]{2} ?\d{2}(?: ?[A-Z0-9]{2,4}){3,8})/gi)) {
     const iban = ibanBerichtigen(m[1]);
-    if (!iban) continue;
+    if (!iban || iban.startsWith("DE") && !/^DE\d{20}$/.test(iban)) continue;
     if (iban.startsWith("DE") && iban.length === 22) return { art: "Konto", wert: `DE|${iban.slice(4, 12)}|${iban.slice(12).replace(/^0+/, "")}` };
     return { art: "Konto", wert: iban };
   }
@@ -128,5 +143,6 @@ export {
   istKontoinhaber,
   kontoKennung,
   kontoinhaber,
+  nieFrist,
   zeitraumImKontoauszug
 };

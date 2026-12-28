@@ -1,5 +1,5 @@
 // Erzeugt aus Datei-Organizer lib/ki-sortieren.ts (scripts/kern-js.mjs). Nicht von Hand ändern.
-import { BETRAG_ROLLEN, rolleAus } from "./betraege.js";
+import { BETRAG_ROLLEN, centAus, rolleAus } from "./betraege.js";
 import { KATEGORIEN } from "./kategorien.js";
 const KI_SORTIEREN_FASSUNG = 2;
 const FACHREGEL = [
@@ -154,12 +154,9 @@ const kurz = (s, n) => typeof s === "string" ? rein(s).replace(/\s+/g, " ").trim
 const ERLAUBT = /* @__PURE__ */ new Set(["kennung", "fach", "bereich", "zweitfach", "zweitbereich", "fristen", "begruendung", "begr\xFCndung", "sicher", "art", "absender", "vorgang", "betrifft", "betrag", "betraege", "richtung"]);
 const PLATZHALTER = /^⟦[A-ZÄÖÜ]+-\d+⟧$/;
 function betragAus(v) {
-  const t = typeof v === "number" ? String(v) : typeof v === "string" ? rein(v).replace(/[€\s]|EUR/gi, "") : "";
-  const m = t.match(/^-?(\d{1,3}(?:\.\d{3})+|\d+)(?:[,.](\d{1,2}))?$/) || t.match(/^-?(\d{1,3}(?:,\d{3})+)(?:\.(\d{1,2}))?$/);
-  if (!m) return null;
-  const ganz = m[1].replace(/[.,]/g, "");
-  if (ganz.length > 9) return null;
-  return `${String(+ganz)},${(m[2] || "00").padEnd(2, "0")}`;
+  const c = centAus(typeof v === "number" ? Number.isFinite(v) ? v.toFixed(2) : "" : typeof v === "string" ? rein(v) : "");
+  if (c === null) return null;
+  return `${c < 0 ? "-" : ""}${Math.floor(Math.abs(c) / 100)},${String(Math.abs(c) % 100).padStart(2, "0")}`;
 }
 const VERDAECHTIG = /(?:^|\s)(?:\/|[A-Za-z]:\\|\.\.\/)|\b(?:rm|del|mv|cp|curl|wget|powershell|bash|sudo)\s|<script|javascript:|https?:\/\//i;
 function planPruefen(antwort, kennungen, faecher = KATEGORIEN, auftragId, o = {}) {
