@@ -269,7 +269,7 @@ export function werteStellen(text, werte = []) {
 
 /** 1.0.85: Namen aus Listen mit Überschrift („Name – Klasse“), auch in zitierten Mails („> …“): die Maske liest das Zitatzeichen mit und erkennt sie dort nicht. Dazu jede Liste für sich:
  *  folgt eine mit anderem Trennzeichen, las die Maske sie als Fortsetzung der ersten und fand darin keinen Namen.
- *  Gilt auf jedem Weg, auch für die zwei, die nur Modul 25 benutzen (window.listenNamen in mail-workspace.js). */
+ *  Gilt auf jedem Weg, auch für die zwei, die nur Modul 25 benutzen (mailNamen unten). */
 const ZITATANFANG = /^[ \t]*(?:>[ \t]*)+/gm, LISTENKOPF = /^(?=.{0,200}$)(?=.*(?:name|kind|schüler|teilnehm|mitglied|spieler|leiter|trainer|betreuer|lehrer|erzieher|fahrer|bewohner|bewerber|mitarbeiter|patient|gast|gäste|anwesend|helfer|person|eltern|mutter|vater))(?=\D*$|.*liste)/imu;
 export const listenNamen = (text) => {
   const ohne = text.replace(ZITATANFANG, ''), teile = ohne === text ? [text] : [text, ohne], bloecke = []; let block = [], koepfe = 0;
@@ -338,4 +338,24 @@ function verdeckenOhneNetz({ maskieren, P, firmen, text, profil, map = {} }) {
     const teile = Object.entries(r.map).filter(([k, w]) => /^⟦(?:NAME|PERSON)-\d+⟧$/.test(k) && /\p{L}-\p{L}/u.test(w) && !/[\d@]/.test(w)).map(([, w]) => w);
     return { text: firmen.zurueck(r.text).replace(/^⟦PSEUDONYMISIERT[^⟧]*⟧\n?/, ''), map: r.map, leck: r.leck, teile, gestoppt: false };
   });
+}
+
+/** 1.0.85: Für „Mail übersetzen“ und „Was die KI sieht“, die nur Modul 25 benutzen: alle Namen, die die volle Maske (leeres Profil) im selben Text findet
+ *  („Sehr geehrte Frau Quendelin“, Grußzeile, Doppelname), dazu die aus Listen. Wie `maskeNamen` in app/postfach.tsx der Familienakte. Steht schon ein ⟦…⟧ im
+ *  Text, nur die Listen. Firmen und Behörden lässt die Maske selbst lesbar (kein eigener Filter: „Herr Bank“ ist ein Mensch). null = Maske angehalten, dann geht nichts hinaus. */
+export function mailNamen(text, { maskieren, P, firmenSchuetzen }) {
+  const namen = new Set(listenNamen(text));
+  if (!text.includes('⟦')) {
+    const r = sicherVerdecken({ maskieren, P, firmen: firmenSchuetzen([]), text, profil: { personen: [], stellen: [], nieVerdecken: [], zusatz: [] } });
+    if (r.gestoppt) return null;
+    for (const [k, w] of Object.entries(r.map)) if (/^⟦(?:NAME|PERSON)-/.test(k)) namen.add(w);
+  }
+  return [...namen].filter((x) => x.length > 1);
+}
+/** Leckprüfung dazu: was mailNamen fand, darf nirgends als eigenes Wort stehen („Klein“, „Kleins“); „Kleinigkeit“ neben Frau Klein hält nichts an. Alles, was sie
+ *  nicht fand (Adressfelder, eigene Wörter, Nummern), prüft Modul 25 streng wie bisher, auch mitten im Wort. */
+export function mailLeck(text, karte, gefunden, P) {
+  const eigen = new Set(gefunden), streng = Object.fromEntries(Object.entries(karte).filter(([, w]) => !eigen.has(w)));
+  const wort = (w) => new RegExp(`(?<![\\p{L}\\p{N}])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:e?s)?(?![\\p{L}\\p{N}])`, 'u').test(text);
+  return P.findLeak(text, streng) || gefunden.find(wort) || null;
 }

@@ -3,7 +3,7 @@
 // Hülle um die Maske (Node), dann in der gebauten App (www/): „Mail übersetzen“ (Mistral, Kopieren), „Was die KI sieht“ (Kopieren), Schreibhilfe, „KI zu einer Datei“ (Mistral),
 // „Mit KI arbeiten“ (Kopieren). Nur erfundene Daten, kein Netz.
 //   npm run build:web && node tools/test-maske-listen.mjs       → grün
-//   node tools/test-maske-listen.mjs --alt                      → Gegenprobe (Schalter `__strichListeAlt` = Stand 1.0.84): ROT (exit 1)
+//   node tools/test-maske-listen.mjs --alt                      → Gegenprobe (Schalter `__strichListeAlt`, `mailNamen` leer = Stand 1.0.84): ROT (exit 1)
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
@@ -29,6 +29,7 @@ const zitat = (t) => t.replace(/^/gm, '> '), fund = (t) => (String(t).match(new 
   const nr = LISTE.replace(/\n/g, '\n1. '), r = verdecke(nr); ok('Hülle, mit Nummern davor: kein Name lesbar', !GEHEIM.test(r.text), r.text);
   // Nachtrag der Quelle (Familienakte @ 20253f6): Komma auch zwischen den Spalten, Nummern, fremde Spalten, nur ein Titel statt einer Überschrift
   for (const [art, t] of FORMEN) for (const [wie, um] of [['', (x) => x], [', zitiert', zitat]]) { const q = verdecke(um(`Anbei die Liste.\n\n${t}\n\nBitte bis Freitag zurück.`)); ok(`Hülle, ${art}${wie}: kein Name lesbar`, !q.leck && !GEHEIM.test(q.text) && /Bitte bis Freitag/.test(q.text), q.text); }
+  { const karte = { '⟦NAME-1⟧': 'Klein', '⟦NAME-2⟧': 'Muster' }, l = (t) => H.mailLeck(t, karte, ['Klein'], P); ok('Leckprüfung: „Klein“ und „Kleins“ halten an, „Kleinigkeit“ nicht; Namen aus dem Adressfeld bleiben streng', l('Herr Klein kommt') === 'Klein' && l('Kleins Brief') === 'Klein' && l('Eine Kleinigkeit') === null && l('Mustermann') === 'Muster'); }
   const harmlos = ['Artikel | Menge\nBlaue Farbe | 2\nWeiße Farbe | 3', 'Kurs – Raum\nSchwimmen – Halle\nTöpfern – Werkstatt', '> Datum – Betrag\n> 12.03.2026 – 14,00 €', '1. Milch\n2. Brot\n3. Tomaten'].filter((t) => H.listenNamen(t).length); ok('Listen ohne Personen: nichts wird dazu verdeckt', !harmlos.length, harmlos.join(' | ')); }
 
 // ---------- gebaute App: abgefangene Anfragen und Zwischenablage ----------
@@ -41,10 +42,10 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const url = `http://127.0.0.1:${server.address().port}/`, browser = await chromium.launch({ executablePath: EXEC, args: ['--no-sandbox'] });
 const NACH = 'Bitte bis Freitag melden.', ganz = (t) => /Bitte bis Freitag melden/.test(t); // Selbst-Riegel: der Text ging wirklich mit
 try {
-  const k = await browser.newContext({ viewport: { width: 1280, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] }), page = await k.newPage(), raus = [], fehler = []; page.setDefaultTimeout(15000);
+  const k = await browser.newContext({ viewport: { width: 1280, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] }), page = await k.newPage(), raus = [], fehler = []; let echo = false; page.setDefaultTimeout(15000);
   page.on('pageerror', (e) => fehler.push(e.message)); page.on('dialog', (d) => void d.accept());
-  await page.route('**/*', async (r) => { const u = r.request().url(); if (u.startsWith(url)) return r.continue(); if (u.startsWith('https://api.mistral.ai/')) { raus.push(r.request().postData()); return r.fulfill({ json: { choices: [{ message: { content: 'Gut.' } }] } }); } return r.abort(); });
-  await page.addInitScript((alt) => { if (alt) globalThis.__strichListeAlt = true; localStorage.setItem('pb_input_language_v1', 'de'); localStorage.setItem('pb_lang', 'de'); window.Capacitor = { Plugins: {} }; window.open = () => null; }, ALT);
+  await page.route('**/*', async (r) => { const u = r.request().url(); if (u.startsWith(url)) return r.continue(); if (u.startsWith('https://api.mistral.ai/')) { raus.push(r.request().postData()); const u2 = JSON.parse(raus.at(-1)).messages[1].content; return r.fulfill({ json: { choices: [{ message: { content: echo ? u2.split('\n').slice(1, -1).join('\n') : 'Gut.' } }] } }); } return r.abort(); });
+  await page.addInitScript((alt) => { if (alt) { globalThis.__strichListeAlt = true; let kern; Object.defineProperty(window, 'mailNamen', { configurable: true, get: () => kern && (() => []), set: (f) => { kern = f; } }); } localStorage.setItem('pb_input_language_v1', 'de'); localStorage.setItem('pb_lang', 'de'); window.Capacitor = { Plugins: {} }; window.open = () => null; }, ALT);
   await page.goto(url); await page.waitForFunction(() => window.PBMailTranslation && window.PBMailUI && window.PBMailAI && window.PBClaude && window.KiReinigung && window.PBSortierkern && typeof db !== 'undefined' && db);
   await page.evaluate(() => { AI.provider = 'mistral'; AI.key = 'erfunden'; });
   const text = `Hallo,\nhier die Liste:\n\n${LISTE}\n\n${FORMEN.map((x) => x[1]).join('\n\n')}\n\nund aus der Mail davor:\n${zitat(BEITRAG)}\n\n${NACH}`, ablage = () => page.evaluate(() => navigator.clipboard.readText()), leeren = () => page.evaluate(() => navigator.clipboard.writeText(''));
@@ -70,6 +71,20 @@ try {
   const uk = await ablage(); ok('„Mail übersetzen“, Kopieren: kein Name aus den Listen', ganz(uk) && !GEHEIM.test(uk), fund(uk));
   await ueb.locator('[data-mail-translate=route]').selectOption('mistral'); await ueb.locator('[data-mail-translate=send]').click(); await ueb.locator('[data-mail-translate=result]').filter({ hasText: 'Gut.' }).waitFor();
   ok('„Mail übersetzen“, Mistral: die abgefangene Anfrage nennt keinen Namen', raus.length === 2 && ganz(raus[1]) && !GEHEIM.test(raus[1]), fund(raus[1]));
+
+  // Anrede, Grußzeile, Doppelname: beide Wege mit Modul 25 bekommen die Namen der vollen Maske. Gewöhnlicher Text, Firma und Behörde bleiben, der Rückweg stimmt genau.
+  const BRIEF = 'Sehr geehrte Frau Klein,\neine Kleinigkeit fehlt noch.\nSehr geehrte Frau Quendelin,\nIhr Antrag beim Finanzamt Musterstadt ist da, Quendelin zahlt nichts.\nHerr Tjark Ahlquist-Brömmelkamp ruft an, Brömmelkamp hat die Unterlagen.\nDie Stadtwerke Nordheim GmbH liefert am Montag Strom und Wasser.\n\nMit freundlichen Grüßen\nZoraya Osterloh', MENSCH = /Klein(?!igkeit)|Quendelin|Tjark|Ahlquist|Brömmelkamp|Zoraya|Osterloh/, LESBAR = ['eine Kleinigkeit fehlt noch.', 'Ihr Antrag beim Finanzamt Musterstadt ist da', 'hat die Unterlagen', 'Die Stadtwerke Nordheim GmbH liefert am Montag Strom und Wasser.', 'Mit freundlichen Grüßen'];
+  await page.setInputFiles('#mailInput', { name: 'brief.eml', mimeType: 'message/rfc822', buffer: Buffer.from(`From: Mara Testfeld <mara@beispiel.example>\r\nTo: ole@beispiel.example\r\nSubject: Antrag\r\nDate: Mon, 28 Dec 2026 11:00:00 +0100\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${Buffer.from(BRIEF.replace(/\n/g, '\r\n')).toString('base64').replace(/.{76}/g, '$&\r\n')}\r\n`) });
+  await page.waitForFunction(() => CATALOG.some((r) => r.name === 'Antrag')); await page.evaluate(() => PBMailUI.go?.('inbox')); await page.locator('[data-mail-folder="inbox"]').first().click(); await page.locator('[data-mail-id]').filter({ hasText: 'Antrag' }).first().click(); await leser.locator('pre.mail-text').filter({ hasText: 'Quendelin' }).first().waitFor();
+  const gut = (t) => !MENSCH.test(t) && LESBAR.every((x) => t.includes(x)), woran = (t) => (t.match(new RegExp(MENSCH.source, 'g')) || []).join(', ') + ' | fehlt: ' + LESBAR.filter((x) => !t.includes(x)).join(' / ');
+  await leser.getByRole('button', { name: 'Was die KI sieht', exact: true }).click(); await page.waitForFunction(() => /Finanzamt/.test(document.querySelector('#pb-mail-ai-preview')?.textContent || '')); await leeren(); await leser.getByRole('button', { name: 'Verdeckten Text kopieren', exact: true }).click(); await page.waitForTimeout(600);
+  const bp = await ablage(); ok('Postfach, Anrede, Grußzeile und Doppelname: verdeckt, der übrige Text bleibt', gut(bp), woran(bp));
+  if (!await ueb.isVisible()) await leser.locator('[data-mail-translate=open]').click(); await ueb.waitFor(); await ueb.locator('[data-mail-translate=route]').selectOption('own'); await ueb.locator('[data-mail-translate=preview]').filter({ hasText: 'Finanzamt' }).waitFor(); await leeren(); await ueb.locator('[data-mail-translate=copy]').click(); await page.waitForTimeout(600);
+  const bu = await ablage(); ok('„Mail übersetzen“, Kopieren, Anrede, Grußzeile und Doppelname: verdeckt, der übrige Text bleibt', gut(bu), woran(bu));
+  echo = true; await ueb.locator('[data-mail-translate=route]').selectOption('mistral'); await ueb.locator('[data-mail-translate=send]').click(); await ueb.locator('[data-mail-translate=result]').filter({ hasText: 'Finanzamt' }).waitFor();
+  const bm = JSON.parse(raus.at(-1)).messages.map((m) => m.content).join('\n'); ok('„Mail übersetzen“, Mistral, Anrede, Grußzeile und Doppelname: verdeckt, der übrige Text bleibt', raus.length === 3 && gut(bm), woran(bm));
+  const zur = await ueb.locator('[data-mail-translate=result]').textContent(); ok('„Mail übersetzen“: der Rückweg gibt genau das Original', zur.endsWith(BRIEF.replace(/\n/g, '\r\n')), JSON.stringify(zur));
+  { const w = await page.evaluate((t) => { const echt = SbkimPseudonym.pseudonymize; let n = null; try { SbkimPseudonym.pseudonymize = () => { throw new Error('Probe'); }; n = window.mailNamen(t + ' neu'); } finally { SbkimPseudonym.pseudonymize = echt; } return n; }, BRIEF); ok('Wirft die Maske, gibt es keine Namen, und nichts geht hinaus', w === null, JSON.stringify(w)); }
 
   // Schreibhilfe in einer Antwort mit zitierter Liste
   await page.evaluate((t) => { const l = document.createElement('section'); l.className = 'mail-reader'; const dazu = (id, wert, art = 'input') => { const x = document.createElement(art); x.id = 'pb-live-' + id; x.value = wert; l.append(x); }; dazu('to', 'Mara Testfeld <mara@beispiel.example>'); dazu('cc', ''); dazu('bcc', ''); dazu('subject', 'Ausflug'); dazu('text', t, 'textarea');
