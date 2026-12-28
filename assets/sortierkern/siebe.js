@@ -226,7 +226,7 @@ ${voll}`));
         }
         const haupt = hauptRolle(d.felder.schriftstueck?.wert, liste, gehalt), hb = liste.find((b2) => b2.rolle === haupt);
         d.betraege = liste;
-        const kontoHaupt = haupt === "saldo-neu" && d.felder.betrag?.quelle !== "du" && d.felder.betrag?.quelle !== "ki";
+        const kontoHaupt = (haupt === "saldo-neu" || !gehalt && (haupt === "nachzahlung" || haupt === "erstattung") && /abrechnung/i.test(d.felder.schriftstueck?.wert || "")) && d.felder.betrag?.quelle !== "du" && d.felder.betrag?.quelle !== "ki";
         if (hb && hb.sicher && (!d.felder.betrag?.sicher || kontoHaupt && centAus(d.felder.betrag?.wert) !== hb.cent)) setze(d, "betrag", { wert: centText(hb.cent), sicher: true, grund: `${rolleAnzeige(hb.rolle)}: ${hb.grund || ""}`.trim(), quelle: "regel" });
         const bc = centAus(d.felder.betrag?.wert);
         if (ohneAuszahlung && d.felder.betrag?.quelle === "regel" && d.felder.betrag.sicher) setze(d, "betrag", { ...d.felder.betrag, sicher: false, grund: ohneAuszahlung });

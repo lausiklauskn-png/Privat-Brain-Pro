@@ -11,3 +11,6 @@ Text für Veröffentlichung, Marktplatz und Pull Request.
 - In deinem eigenen Netz antwortet die App weiter mit Dateinamen und Betreffzeilen, wenn du „Antworten“ einschaltest.
 - Ist der Speicherort oder der Pro-Tresor gesperrt, antwortet die App nicht. Das gilt sofort, auch mitten in einer Antwort.
 - „Datenschutz & Impressum“ und die Sätze an den Schaltern sagen genau das.
+
+**Beträge**
+- Beträge werden genauer gelesen, auch mit Leerzeichen und bei Endsummen. Die App gibt sie nur als Hinweis an die Familienakte weiter. Vorhandene Unterlagen ordnet sie nach dem Update von selbst neu ein.

@@ -1,5 +1,5 @@
 // Erzeugt aus Datei-Organizer lib/erkennen.ts (scripts/kern-js.mjs). Nicht von Hand ändern.
-import { betragFunde, centAus, rechenprobe, textFunde } from "./betraege.js";
+import { beschriftung, betragFunde, centAus, ENDSUMME, NIE_HAUPT, rechenprobe, textFunde, ZAHLEN_DANACH } from "./betraege.js";
 import { KATEGORIE_WOERTER, UNKLAR } from "./kategorien.js";
 const w = (wert, sicher, grund) => ({ wert, sicher, grund, quelle: "regel" });
 const klein = (s) => s.toLowerCase();
@@ -602,9 +602,11 @@ function erkenneFrist(text, dokumentDatum, datumSicher = true) {
 }
 const bCent = (s) => centAus(s) ?? 0;
 const B_NICHT = /(netto|mwst|ust\b|umsatzsteuer|mehrwertsteuer|steuer\b|steuerbetrag|zwischen\s?summe|rabatt|skonto|nachlass|einzelpreis|e-?preis|stückpreis|je stück|pro stück|anzahlung|bereits bezahlt|abschlag(?:s)?zahlung erhalten|gutschrift)/i;
-const B_GANZ = /(?:zu zahlen(?:der betrag)?|zahlbetrag|endbetrag|rechnungsbetrag|gesamtbetrag(?! der)|offener betrag|noch zu zahlen)[^\d.]{0,20}$/i;
+const B_GANZ = new RegExp(`(?:(?:${ENDSUMME.source})(?! der)|offener betrag)[^\\d.]{0,20}$`, "iu");
+const B_KOPF = new RegExp(`${ENDSUMME.source}|offener betrag`, "iu");
 const B_RANG = [
-  /(zu zahlen(?:der betrag)?|zahlbetrag|endbetrag|gesamtbetrag|rechnungsbetrag|bruttobetrag|gesamtsumme|brutto|offener betrag|noch zu zahlen)/i,
+  new RegExp(`${ENDSUMME.source}|bruttobetrag|offener betrag`, "iu"),
+  /brutto/i,
   /(gesamt|summe|total|betrag)/i
 ];
 const LOHN_ART = /\b(gehalts|lohn|entgelt|verdienst|bezüge|bezuege)\s*-?\s*(abrechnung|mitteilung|nachweis)|bezügemitteilung|brutto\s*[-/]?\s*netto\s*-?\s*(abrechnung|bezüge|bezuege)|abrechnung\s+der\s+brutto/i;
@@ -658,7 +660,8 @@ function betragLohn(text) {
     };
     const netto = nur(nettoZ), abz = betraege(zeilen[abzugIdx]).length ? nur(zeilen[abzugIdx]) : 0;
     const passt = !netto || !abz || Math.abs(netto - abz - cent) <= 100 || Math.abs(netto + abz - cent) <= 100;
-    const wert1 = w(`${wert} ${dm ? "DM" : "\u20AC"}`, passt && f.f.sicher, !f.f.sicher ? `Auszahlung \u201E${z.slice(0, 40)}\u201C \u2013 ${f.f.grund}, bitte pr\xFCfen` : passt ? `Auszahlung unter den Netto-Be-/Abz\xFCgen \u201E${z.slice(0, 40)}\u201C` : `Auszahlung unter den Nettoabz\xFCgen, passt nicht zu Netto \xB1 Abz\xFCgen \u2013 bitte pr\xFCfen`);
+    const belegt = passt && !!netto && !!abz;
+    const wert1 = w(`${wert} ${dm ? "DM" : "\u20AC"}`, passt && (f.f.sicher || belegt), !f.f.sicher && !belegt ? `Auszahlung \u201E${z.slice(0, 40)}\u201C \u2013 ${f.f.grund}, bitte pr\xFCfen` : passt ? `Auszahlung unter den Netto-Be-/Abz\xFCgen \u201E${z.slice(0, 40)}\u201C` : `Auszahlung unter den Nettoabz\xFCgen, passt nicht zu Netto \xB1 Abz\xFCgen \u2013 bitte pr\xFCfen`);
     if (jahrblockAlt()) return wert1;
     kandidaten.push({ w: wert1, cent, zeile: z, i });
   }
@@ -711,20 +714,24 @@ function lohnOhneNettoBlock(zeilen, betraege) {
 const jahrblockAlt = () => !!globalThis.__jahrblockAlt;
 const JAHR_ZEILE = /(aufgelaufen|jahreswert|jahressumme|kumuliert|lfd\.?\s*jahr|seit\s+jahresbeginn)/i;
 function erkenneBetrag(text) {
+  var _a;
   if (!text) return void 0;
   const lohn = betragLohn(text);
   if (lohn?.wert) return lohn;
   const ohneAusz = lohn && !lohn.wert ? lohn.grund : "";
-  const zeilen = text.replace(/\r/g, "").split("\n").map((z) => z.replace(/\s+/g, " ").trim()).filter(Boolean);
+  const roh = text.replace(/\r/g, "").split("\n").filter((z) => z.trim()), zeilen = roh.map((z) => z.replace(/\s+/g, " ").trim());
+  const rohFunde = {};
+  for (const f of textFunde(roh.join("\n"))) (rohFunde[_a = f.zeile] || (rohFunde[_a] = [])).push(f);
   const kand = [], jeZeile = /* @__PURE__ */ new Map();
-  for (const f of textFunde(zeilen.join("\n"))) jeZeile.set(f.zeile, [...jeZeile.get(f.zeile) || [], f]);
+  for (const f of textFunde(roh.map((z) => z.trim().replace(/\s+/g, (x) => x.length > 1 || x === "	" ? "\u2003" : " ")).join("\n"))) jeZeile.set(f.zeile, [...jeZeile.get(f.zeile) || [], f]);
   zeilen.forEach((z, idx) => {
     for (const m of jeZeile.get(idx) || []) {
-      const vor = z.slice(Math.max(0, m.index - 60), m.index);
+      const b = beschriftung(roh, rohFunde[idx] || [], (rohFunde[idx] || [])[(jeZeile.get(idx) || []).indexOf(m)] || m, idx);
+      const vor = b.darueber && B_KOPF.test(b.text) ? b.text : z.slice(Math.max(0, m.index - 60), m.index), nie = NIE_HAUPT.exec(b.text);
       const nachEuro = /^\s?(€|eur)/i.test(z.slice(m.ende)) || /(€|eur)\s*$/i.test(vor);
       if (!nachEuro && !B_RANG.some((r) => r.test(vor))) continue;
-      const nicht = B_NICHT.test(vor) && !B_RANG[0].test(vor.replace(/.*(netto|mwst|ust|steuer)/i, ""));
-      const rang = nicht ? 99 : B_RANG.findIndex((r) => r.test(vor));
+      const nicht = B_NICHT.test(vor) && !B_RANG.slice(0, 2).some((r) => r.test(vor.replace(/.*(netto|mwst|ust|steuer)/i, "")));
+      const rang = nicht || nie && !B_RANG[0].test(b.text.slice(nie.index + nie[0].length)) ? 99 : ZAHLEN_DANACH.test(z.slice(m.ende)) ? 0 : B_RANG.findIndex((r) => r.test(vor));
       const minus = !globalThis.__vorzeichenAlt && m.vz < 0;
       if (m.ohneCent && (nicht || !B_GANZ.test(vor))) continue;
       kand.push({ wert: (minus ? "-" : "") + m.text, cent: m.cent, vor, rang: rang < 0 ? 50 : rang, idx, zweifel: m.sicher ? "" : m.grund || "unsicher gelesen" });
@@ -732,7 +739,11 @@ function erkenneBetrag(text) {
   });
   const gut = kand.filter((k) => k.rang < 99 && k.cent > 0);
   if (!gut.length) return void 0;
+  for (const k of gut) if (k.rang === 1 && /%/.test(zeilen[k.idx]) && /netto/i.test(zeilen[k.idx])) k.rang = B_RANG.length;
   const best = Math.min(...gut.map((k) => k.rang));
+  if (gut.some((k) => k.rang === best && !/Komma/.test(k.zweifel))) {
+    for (const k of gut) if (/Komma/.test(k.zweifel)) k.rang = 98;
+  }
   const wahl = best === 50 ? gut.filter((k) => k.rang === 50).sort((a, b) => b.cent - a.cent)[0] : gut.filter((k) => k.rang === best).sort((a, b) => b.idx - a.idx)[0];
   if (ohneAusz) return w(`${wahl.wert} \u20AC`, false, ohneAusz);
   if (wahl.zweifel) return w(`${wahl.wert} \u20AC`, false, `\u201E${wahl.vor.trim().slice(-30)} ${wahl.wert}\u201C \u2013 ${wahl.zweifel}, bitte pr\xFCfen`);

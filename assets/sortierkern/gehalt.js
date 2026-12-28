@@ -1,12 +1,13 @@
 // Erzeugt aus Datei-Organizer lib/gehalt.ts (scripts/kern-js.mjs). Nicht von Hand ändern.
-import { betragFunde } from "./betraege.js";
+import { betragFunde, textFunde } from "./betraege.js";
 const MON = ["januar", "februar", "m\xE4rz", "april", "mai", "juni", "juli", "august", "september", "oktober", "november", "dezember"];
 const zeile = (t, wort) => {
   const re = new RegExp(`^\\s*(?:\\d{3,4}\\s+)?${wort}`, "i");
-  for (const z of t.split("\n")) {
-    const m = re.exec(z);
+  const zeilen = t.split("\n"), alle = textFunde(t);
+  for (let i = 0; i < zeilen.length; i++) {
+    const z = zeilen[i], m = re.exec(z);
     if (!m) continue;
-    const f = betragFunde(z).find((x) => x.index >= m[0].length && !x.ohneCent);
+    const f = alle.filter((x) => x.zeile === i).find((x) => x.index >= m[0].length && !x.ohneCent);
     if (!f || !/^[^\d]{0,40}$/.test(z.slice(m[0].length, f.index))) continue;
     return f.sicher ? f.text : void 0;
   }
