@@ -1,7 +1,8 @@
 // Erzeugt aus Datei-Organizer lib/index-format.ts (scripts/kern-js.mjs). Nicht von Hand ändern.
 import { hauptRolle } from "./betraege.js";
 import { dringlichkeit } from "./erkennen.js";
-import { STUFEN } from "./siebe.js";
+import { STUFEN, vonHandGeaendert } from "./siebe.js";
+import { nieFrist } from "./konto.js";
 const INDEX_FORMAT = "datei-organizer-index";
 const INDEX_FASSUNG = 1;
 const INDEX_DATEI = "organizer-index.json";
@@ -41,7 +42,8 @@ function abschnitte(d, text, max = 900) {
   if (jetzt) aus.push(jetzt);
   return aus.slice(0, 40).map((a) => `[${kopf}] ${a}`);
 }
-function steckbrief(d, heute, mitText = true) {
+function steckbrief(d0, heute, mitText = true) {
+  const d = d0.felder.frist && !vonHandGeaendert(d0.felder.frist) && nieFrist(d0.felder.schriftstueck?.wert, d0.volltext || d0.kopfText || "") ? { ...d0, felder: { ...d0.felder, frist: void 0 } } : d0;
   const f = d.felder;
   const s = {
     pfad: d.pfad,
@@ -62,12 +64,16 @@ function steckbrief(d, heute, mitText = true) {
     frist: f.frist?.wert,
     betrag: f.betrag?.wert,
     ...d.betraege?.length ? { betraege: betraegeIndex(d) } : {},
-    ...d.vorgang ? { vorgang: d.vorgang.slice(0, 120) } : {},
+    ...d.vorgang && d.vorgangVon ? { vorgang: d.vorgang.slice(0, 120), vorgangVon: d.vorgangVon } : {},
     ...d.richtung ? { richtung: d.richtung } : {},
     ...d.zeitraum ? { zeitraum: { von: d.zeitraum.von, bis: d.zeitraum.bis } } : {},
     ...d.fahrzeug ? { fahrzeug: d.fahrzeug } : {},
+    ...d.konto ? { konto: d.konto.wert } : {},
+    titelVonHand: !!d.titelVonHand,
     dringlichkeit: dringlichkeit(f.frist?.wert, heute),
     ...d.herkunft?.seiten?.length ? { herkunft: { datei: d.herkunft.datei, ...d.herkunft.groesse ? { groesse: d.herkunft.groesse } : {}, seiten: [...d.herkunft.seiten] } } : {},
+    ...d.fassungVonSha ? { fassungVon: d.fassungVonSha } : {},
+    ...d.bereinigtVon ? { bereinigtVon: d.bereinigtVon } : {},
     nummern: f.nummern || [],
     sicherheit: {},
     gruende: {},
@@ -84,6 +90,7 @@ function steckbrief(d, heute, mitText = true) {
       s.gruende[feld] = v.grund;
     }
   }
+  if (s.vorgang && d.vorgangVon === "du") s.sicherheit.vorgang = "von dir";
   const text = d.volltext || d.kopfText;
   if (mitText && text) {
     s.text = text.slice(0, TEXT_MAX);

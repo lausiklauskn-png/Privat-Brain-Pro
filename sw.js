@@ -68,6 +68,7 @@ const SHELL = [
   "./assets/sortierkern/konto.js",
   "./assets/sortierkern/lehrmodell.js",
   "./assets/sortierkern/lernen.js",
+  "./assets/sortierkern/namen.js",
   "./assets/sortierkern/neu-auswerten.js",
   "./assets/sortierkern/personen.js",
   "./assets/sortierkern/siebe.js",

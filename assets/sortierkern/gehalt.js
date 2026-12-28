@@ -1,9 +1,16 @@
 // Erzeugt aus Datei-Organizer lib/gehalt.ts (scripts/kern-js.mjs). Nicht von Hand ändern.
+import { betragFunde } from "./betraege.js";
 const MON = ["januar", "februar", "m\xE4rz", "april", "mai", "juni", "juli", "august", "september", "oktober", "november", "dezember"];
-const BETRAG = String.raw`(\d{1,3}(?:\.\d{3})*,\d{2})`;
 const zeile = (t, wort) => {
-  const m = t.match(new RegExp(`^\\s*(?:\\d{3,4}\\s+)?${wort}[^\\n\\d]{0,40}?${BETRAG}`, "im"));
-  return m?.[1];
+  const re = new RegExp(`^\\s*(?:\\d{3,4}\\s+)?${wort}`, "i");
+  for (const z of t.split("\n")) {
+    const m = re.exec(z);
+    if (!m) continue;
+    const f = betragFunde(z).find((x) => x.index >= m[0].length && !x.ohneCent);
+    if (!f || !/^[^\d]{0,40}$/.test(z.slice(m[0].length, f.index))) continue;
+    return f.sicher ? f.text : void 0;
+  }
+  return void 0;
 };
 function istGehaltsabrechnung(text) {
   const t = text.toLowerCase();
@@ -70,8 +77,10 @@ function gehaltLesen(text) {
   g.personalNr = t.match(/personal-?\s?(?:nr\.?|nummer)\s*:?\s*(\d{3,})/i)?.[1];
   const bis = t.search(/gesamt-brutto|bruttolohn gesamt|gesamtbrutto/i);
   for (const z of t.slice(0, bis > 0 ? bis : t.length).split("\n")) {
-    const m = z.match(new RegExp(`^\\s*(?:\\d{4}\\s+)?([A-Za-z\xC4\xD6\xDC\xE4\xF6\xFC\xDF][^:\\d]{2,40}?)\\s*:?\\s+${BETRAG}(?:\\s*EUR)?\\s*$`));
-    if (m && !/steuer-id|personal|eintritt|sv-nummer|kinderfreibetrag/i.test(m[1])) g.bezuege.push({ bezeichnung: m[1].trim(), betrag: m[2] });
+    const f = betragFunde(z).pop();
+    if (!f || !f.sicher || f.ohneCent || !/^(?:\s*EUR)?\s*$/.test(z.slice(f.ende))) continue;
+    const m = /^\s*(?:\d{4}\s+)?([A-Za-zÄÖÜäöüß][^:\d]{2,40}?)\s*:?\s+$/.exec(z.slice(0, f.index));
+    if (m && !/steuer-id|personal|eintritt|sv-nummer|kinderfreibetrag/i.test(m[1])) g.bezuege.push({ bezeichnung: m[1].trim(), betrag: f.text });
   }
   return g;
 }
