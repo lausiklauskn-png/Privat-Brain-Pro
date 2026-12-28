@@ -298,7 +298,7 @@ try {
   const auftraege = (ab) => JSON.stringify(buch.anfragen.slice(ab).map((a) => a.body.messages));
   await page.evaluate(async (l) => { await signBatch(l.map(([n, t]) => ({ file: new File([t], n, { type: 'text/plain' }), path: 'Eingang/' + n, dirId: null }))); }, [
     ['Zettel_Brinkhoff_Vereinsfest.txt', 'liste für das fest\n\n- grill aus dem schuppen holen\n- bänke bringt Brinkhoff mit\n- getränke bestellen für das vereinsfest\n'],
-    ['Einladung_Vereinsfest.txt', 'Sehr geehrte Frau Brinkhoff,\n\nzum Vereinsfest am 12.06.2027 laden wir herzlich ein.\n\nDer Vorstand'],
+    ['Einladung_Vereinsfest.txt', 'Sehr geehrte Frau Brinkhoff,\n\nzum Vereinsfest am 12.06.2026 laden wir herzlich ein.\n\nDer Vorstand'],
   ]);
   await page.waitForFunction(() => CATALOG.every((r) => r.kern && r.kern.v === PBSortierkern.fassung), null, { timeout: 30000 });
   vor = buch.anfragen.length; gesehen = [];
@@ -306,6 +306,8 @@ try {
   ok('Selbst-Riegel: als Absender ist der Name nicht bekannt', await page.evaluate(() => !CATALOG.some((r) => /Brinkhoff/.test((r.kern && r.kern.absender) || ''))), await page.evaluate(() => CATALOG.map((r) => (r.kern && r.kern.absender) || '').filter((x) => /Brinkhoff/.test(x)).join(' | ')));
   await frage('Was bringt Brinkhoff mit?'); await fertig();
   ok('Name ohne Anrede in der Frage: die Sammlung verrät ihn, er geht verdeckt hinaus', /⟦(?:NAME|PERSON)-\d+⟧ mit/.test(gesehen[0]) && !/Brinkhoff/.test(gesehen[0]), gesehen[0].slice(0, 200));
+  // Käme die Einladung zuerst, kennte die Maske den Namen schon und die nächste Zeile prüfte nichts.
+  ok('Selbst-Riegel: der Zettel kommt vor der Einladung, die den Namen verrät', gesehen[1].indexOf('Titel: Zettel_') >= 0 && gesehen[1].indexOf('Titel: Zettel_') < gesehen[1].indexOf('Titel: Einladung_Vereinsfest'), gesehen[1].slice(0, 300));
   ok('Dateiname und Lage: kein Name lesbar, auch wenn nur die andere Datei ihn verrät', buch.anfragen.length - vor === 2 && /Titel: Zettel_⟦(?:NAME|PERSON)-\d+⟧_/.test(gesehen[1]) && /grill/.test(gesehen[1]) && !/Brinkhoff/.test(gesehen[1]), gesehen[1].slice(0, 400));
   vor = buch.anfragen.length; gesehen = [];
   buch.drehbuch = (body) => { const e = letztes(body); gesehen.push(e); return gesehen.length === 1 ? antwort([ruf('suchen', { frage: `Xylofonkonzert ${(e.match(/⟦NAME-\d+⟧/) || [''])[0]}` })]) : antwort([text('Nichts da.')]); };
