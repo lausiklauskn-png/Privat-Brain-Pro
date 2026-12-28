@@ -331,6 +331,7 @@ try {
   }
   if (teil('H')) {   // Funde der Prüfung von 1.0.82
     const pdf = (n) => Array.from({ length: n }, (_, i) => [`H-Scan-${i}.pdf`, Buffer.from('%PDF-1.4 erfunden H ' + i)]), { page, Z, ctx } = await seite({ dateien: pdf(4) });
+    await page.evaluate(() => localStorage.setItem('pb_nachlesen_alt_v1', '1'));   // die einmalige Vormerkung nach dem Update (Briefe ohne Text) käme sonst je nach Rechner mitten hinein
     await page.evaluate(() => { window.gelesen = []; window.readContent = async (f) => { gelesen.push(f.name); await new Promise((r) => setTimeout(r, 150)); return { text: f.name === 'H-Scan-3.pdf' ? '' : 'Text ' + f.name, via: 'Probe' }; }; PBCheck.checkFile = async () => {};
       const echt = IDBObjectStore.prototype.put; window.voll = false; IDBObjectStore.prototype.put = function (v, ...x) { if (window.voll) return this.transaction.abort(); return echt.call(this, v, ...x); }; });
     await page.evaluate(() => PBNachlesen.anhalten()); await Z.holen(); await Z.fertig(); await page.evaluate(() => PBNachlesen.anhalten()); await page.waitForFunction(() => !PBNachlesen.laeuft()); const offen = await page.evaluate(() => PBNachlesen.offen());
