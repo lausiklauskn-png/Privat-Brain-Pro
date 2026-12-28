@@ -425,7 +425,10 @@ try {
   { const c1 = await browser.newContext(); await c1.route('**/*', (r) => (r.request().url().startsWith(url) ? r.continue() : r.abort()));
     const s1 = await c1.newPage(); await s1.goto(url); await s1.waitForFunction(() => window.PBWorkspace && window.PBClaude);
     const r1 = await s1.evaluate(() => PBClaude.verdecken(['Fasse Brief_Mara_Testfeld_2026.pdf zusammen.', 'gestern hat uns Testfeld geschrieben.']));
-    ok('KI zu einer Datei: der Name aus dem Dateinamen der Frage ist auch im Text verdeckt', !r1.leck && /gestern hat uns ⟦/.test(r1.texte?.[1]) && !/Mara|Testfeld/.test(JSON.stringify(r1.texte)), JSON.stringify(r1.texte)); await c1.close(); }
+    ok('KI zu einer Datei: der Name aus dem Dateinamen der Frage ist auch im Text verdeckt', !r1.leck && /gestern hat uns ⟦/.test(r1.texte?.[1]) && !/Mara|Testfeld/.test(JSON.stringify(r1.texte)), JSON.stringify(r1.texte));
+    // umgekehrt: der Dateiname kommt erst nach dem Text, der Name muss also vorher gelernt sein (die Zuordnung hilft hier nicht)
+    const r2 = await s1.evaluate(() => PBClaude.verdecken(['gestern hat uns Testfeld geschrieben.', 'Fasse Brief_Mara_Testfeld_2026.pdf zusammen.']));
+    ok('KI zu einer Datei: ein Name, den erst ein späterer Dateiname verrät, ist auch vorher verdeckt', !r2.leck && /gestern hat uns ⟦/.test(r2.texte?.[0]) && !/Mara|Testfeld/.test(JSON.stringify(r2.texte)), JSON.stringify(r2.texte)); await c1.close(); }
   for (const [name, inhalt, weg, rest] of [
     ['Brief_Mara_Testfeld_2026.txt', 'Wir haben gestern lange über den Zaun gesprochen und am Ende hat uns Testfeld dann gesagt, dass er im Frühjahr kommt.', /Mara|Testfeld/, /am Ende hat uns ⟦[A-Z]+-\d+⟧ dann gesagt/],
     ['Tel_04321_987654.txt', 'Notiz ohne Angaben.', /04321|987654/, /Tel_⟦TELEFON-1⟧\.txt/],

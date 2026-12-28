@@ -15,6 +15,13 @@ const GLATT = [H, "return mitUrschrift(klammern(String(text ?? '')), map, (glatt
 // in diesen Fällen auf ihrem alten Stand (eigene Schalter der Quelle).
 const MK = ['assets/maske/maske.js', 'www/assets/maske/maske.js'], MASKE_ALT = ['EBNEN_AUS', 'FREMD_AUS', 'LECK_TEILE_AUS'].map((n) => [MK, `const ${n} = () => `, `const ${n} = () => true || `]);
 const ALTE_MASKE = new Set(['Besondere Leerzeichen bleiben', 'Besondere Bindestriche bleiben', 'Schreibhilfe mit Unsichtbarem', 'Gedankenstrich im Doppelnamen bleibt', 'Direkt mit Unsichtbarem', 'Nur das weiche Trennzeichen entfernt', 'Direkt mit besonderem Bindestrich', 'Alter Stand „KI beim Schreiben“ (Maske direkt)', 'Alter Stand „Direkt mit Claude“ (Maske direkt)', 'Alter Stand, Datei-Auszug', 'Nicht entschärft (nur der Riegel hält)', 'Alter Stand, Kopierweg']);
+// 1.0.85: Seit 2.28.138 erkennt die Quelle auch Rufnummern, Namen in Dateinamen, zwei Namen je Zeile … selbst. Diese Fälle laufen darum mit der Maske im Stand
+// 2.28.137 (ihre eigenen Schalter), sonst verdeckte sie, dass die Hülle undicht ist. KONTROLLE unten: ohne Eingriff ist die genannte Zeile dabei grün.
+const STAND_137 = ['adelAlt', 'dateiNamenAlt', 'grossBlockAlt', 'langesWortAlt', 'maske13Aus', 'maske15Aus', 'maske16Aus', 'maske17Aus', 'maskeFehlerAlt', 'nachnameAlt', 'nameVorAnschriftAlt', 'ortAlt', 'ortVerdecktAlt', 'rollenAlt', 'rufAlt', 'rufDavorAlt', 'rufKlarAlt', 'strichListeAlt', 'tabPunktAlt', 'zweiNamenAlt'].map((n) => `globalThis.__${n} = true;`).join(' ') + '\n';
+const MIT_137 = new Set(['Dateinamen im Kopierweg nicht geglättet', 'Name aus dem Dateinamen nicht gelernt', 'Dateinamen nicht geglättet', 'Dateiendung bleibt an der Nummer', 'Bindestrich im Dateinamen bleibt', 'Unklare Stelle im Dateinamen bleibt lesbar', 'Gruppe hinter der Diagnose verwirrt', 'Zwei Namen in einer Zeile nicht getrennt', 'Zweite Anrede trennt nicht', 'Hinter einem Datum mit Komma bleibt die Rufnummer', 'Halbe Rufnummer bleibt halb', 'Telefon mit Klammer bleibt', 'Überlanges Profil', 'Vorwort nach der Anrede']);
+// Die Hausnummer mit Komma liest die Quelle inzwischen ohne Schalter selbst: hier die drei Stellen im alten Stand.
+const KA = ['assets/maske/ki-auftrag.js', 'www/assets/maske/ki-auftrag.js'];
+const OHNE_KOMMA = [[MK, String.raw`|,(?!\\d+[ \\t]*(?:€|Euro`, String.raw`|\uE009(?!\\d+[ \\t]*(?:€|Euro`], [MK, String.raw`|,(?!\d+[ \t]*(?:€|Euro`, String.raw`|\uE009(?!\d+[ \t]*(?:€|Euro`], [KA, String.raw`|,(?:\d+[ \t]*(?:€|Euro`, String.raw`|,\d|,(?:\d+[ \t]*(?:€|Euro`]];
 const FAELLE = [
   ['Unsichtbares bleibt vor der Maske stehen', [[H, 'const glatt = ohneUnsichtbare,', 'const glatt = (t) => t,']], NODE, 'weiches Trennzeichen in Name und IBAN'],
   ['Schreibhilfe mit Unsichtbarem', [[H, 'const glatt = ohneUnsichtbare,', 'const glatt = (t) => t,']], POST, 'Soft hyphens: name and account'],
@@ -62,9 +69,9 @@ const FAELLE = [
   ['Straßen bleiben lesbar (Maske der Quelle)', [[MK, 'for (const v of strassenSuchen(text))', 'for (const v of [])']], NODE, 'Straßen mit eigenem Straßenwort sind verdeckt'],
   ['Nachname in GROSS bleibt', [[H, '...grossNamen(text, profil.nieVerdecken)', '']], NODE, 'Nachnamen in GROSS'],
   ['Jedes große Wort ist ein Name', [[H, '!KEIN_GROSSNAME.test(w) && ', '']], NODE, 'Großgeschriebenes, das kein Name'],
-  ['Hausnummer mit Komma bleibt', [[H, '? z : KOMMA)', '? z : z)']], NODE, 'Hausnummer mit Komma'],
+  ['Hausnummer mit Komma bleibt', [[H, '? z : KOMMA)', '? z : z)'], ...OHNE_KOMMA], NODE, 'Hausnummer mit Komma'],
   ['Dateinamen im Kopierweg nicht geglättet', [[H, 'const datei = firmen ?', 'const datei = false ?']], CLAUDE, 'Dateiname in frischer Sammlung'],
-  ['Name aus dem Dateinamen nicht gelernt', [[CL, "const w = wert.replace(/_/g, ' ');", 'const w = wert;']], CLAUDE, 'KI zu einer Datei: der Name'],
+  ['Name aus dem Dateinamen nicht gelernt', [[CL, "const w = wert.replace(/_/g, ' ');", 'const w = wert;']], CLAUDE, 'KI zu einer Datei: ein Name, den erst'],
   ['Dateinamen nicht geglättet', [[H, 'const datei = firmen ?', 'const datei = false ?']], NODE, 'Dateinamen: Name, Telefon'],
   ['Dateiendung bleibt an der Nummer', [[H, "wort.replace(PUNKT_ENDUNG, '\\n')", 'wort']], NODE, 'Dateinamen: Name, Telefon'],
   ['Bindestrich im Dateinamen bleibt', [[H, "(z === '-' ? ' ' : z)", '(z)']], NODE, 'Dateinamen: Name, Telefon'],
@@ -83,7 +90,7 @@ const FAELLE = [
   ['Halbe Rufnummer bleibt halb', [[H, 'halb.add(k); return ganz;', 'return z;']], NODE, 'Halb verdeckte Rufnummer'],
   ['Letzte Zweiergruppe vor dem Punkt bleibt', [[H, "!(alles[ab + z.length] === '.' && zahl(ganz) <= 13)", 'true']], NODE, 'Rufnummer am Satzende'],
   ['Zwei Rufnummern werden nicht getrennt', [[H, "if (n >= 9 && /^(?:\\+|0\\d\\d)/.test(g[0]))", 'if (false)']], NODE, 'Zwei Rufnummern'],
-  ['Zahl hinter Ziffer und Strich gilt als Rufnummer', [[H, String.raw`if (/\d[.,:/-]$/.test(`, 'if (false && /x/.test(']], NODE, 'Datum, Uhrzeit, Rechnungs-'],
+  ['Zahl hinter Ziffer und Strich gilt als Rufnummer', [[H, String.raw`if (/\d[.,:/-]$/.test(`, 'if (false && /x/.test(']], NODE, 'Datum, Uhrzeit und Rechnungszahl'],
   ['Älteres Postfach ohne Rufnummern', [[WS, '...(window.rufNummern?.(klar(voll))||[]),', '']], 'tools/e2e-mail-workspace.mjs', 'Rufnummer ohne Ländervorwahl'],
   ['Übersetzung ohne Rufnummern', [[TR, '...(window.rufNummern?.(body)||[]),', '']], 'tools/native/test-mail-translation.mjs', 'A phone number written in one piece'],
   ['restNummern in index.html weicht ab', [[['index.html', 'www/index.html'], 'if (n >= 9 && n <= 15) aus.push', 'if (n >= 9 && n <= 14) aus.push']], NODE, 'Wächter: restNummern'],
@@ -110,16 +117,19 @@ const FAELLE = [
 ];
 const lauf = (cwd, probe) => new Promise((res) => execFile(process.execPath, [probe], { cwd, env: { ...process.env, PB_ROOT: cwd }, timeout: 170000, maxBuffer: 1 << 26 }, (e, so, se) => res(String(so) + String(se))));
 let gefangen = 0, durch = 0, tot = 0;
-const einer = async ([name, eingriffe, probe, zeile]) => {
+const einer = async ([name, eingriffe, probe, zeile, kontrolle]) => {
   const k = await mkdtemp(join(tmpdir(), 'gp-maske-'));
   try {
     for (const d of ['assets', 'native', 'modules', 'tools', 'vendor', 'www', 'models', 'sbkim', 'index.html', 'package.json', 'pb-caption.js', 'sw.js']) await cp(d, join(k, d), { recursive: true });
     await symlink(join(process.cwd(), 'node_modules'), join(k, 'node_modules'));
     for (const [dateien, alt, neu] of [...eingriffe, ...(ALTE_MASKE.has(name) ? MASKE_ALT : [])]) for (const d of dateien) { const t = await readFile(join(k, d), 'utf8'); if (!t.includes(alt)) { tot++; console.log('TOTER ANKER    ' + name + ' – ' + d); return; } await writeFile(join(k, d), t.replace(alt, () => neu)); }
+    if (MIT_137.has(name)) for (const d of MK) await writeFile(join(k, d), STAND_137 + await readFile(join(k, d), 'utf8'));
     const aus = await lauf(k, probe), rot = aus.split('\n').some((z) => /ROT|AssertionError/.test(z) && z.includes(zeile));
+    if (kontrolle) { const da = kontrolle.filter((x) => aus.split('\n').some((z) => /ROT|AssertionError/.test(z) && z.includes(x))), lief = /\d+ grün · \d+ ROT/.test(aus); if (lief && !da.length) { gefangen++; console.log('KONTROLLE GRÜN ' + name); } else { durch++; console.log('KONTROLLE ROT  ' + name + ' ' + (lief ? da.join(' | ') : 'lief nicht zu Ende')); } return; }
     if (rot) { gefangen++; console.log('GEFANGEN       ' + name); } else { durch++; console.log('DURCHGERUTSCHT ' + name + '\n' + aus.split('\n').filter((z) => /ROT|Error/.test(z)).slice(0, 5).join('\n')); }
   } finally { await rm(k, { recursive: true, force: true }); }
 };
+for (const probe of [NODE, CLAUDE]) { const name = 'Maske im Stand 2.28.137, ohne Eingriff: ' + probe; MIT_137.add(name); FAELLE.push([name, [], probe, '', FAELLE.filter((f) => MIT_137.has(f[0]) && f[2] === probe).map((f) => f[3])]); }
 const warte = FAELLE.filter(([n]) => !process.env.NUR_FALL || n.includes(process.env.NUR_FALL));
 await Promise.all([1, 2, 3].map(async () => { while (warte.length) await einer(warte.shift()); })); // drei Kopien nebeneinander
 console.log(`Gegenprobe Maske sicher: ${gefangen} gefangen · ${durch} durchgerutscht · ${tot} tote Anker`);
