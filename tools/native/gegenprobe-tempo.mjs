@@ -18,7 +18,7 @@ const FAELLE = [
   { name: 'Gleiche Frage rechnet noch einmal', datei: 'index.html', alt: 'if(_qeCache.has(key)) return _qeCache.get(key);', neu: '', zeile: 'Dieselbe Frage' },
   { name: 'Kein Mauszeiger-Rad', datei: 'native-activity.js', alt: "document.documentElement.classList.toggle('pb-arbeitet', jobs.size > 0);", neu: '', zeile: 'Bei Arbeit' },
   { name: 'Kein Zeichen beim Start (alter Stand)', datei: 'index.html', alt: 'zeichen=window.PBActivity.start(', neu: 'zeichen=null&&(', zeile: 'Beim Start steht' },
-  { name: 'Kontoauszug mit Frist (alter Stand)', datei: 'assets/sortierkern-anschluss.js', alt: 'frist: ohneFrist(art) ? "" : wert(f.frist)', neu: 'frist: wert(f.frist)', zeile: 'Ein Kontoauszug' },
+  { name: 'Kontoauszug mit Frist (alter Stand)', datei: 'assets/sortierkern-anschluss.js', alt: 'frist: ohneFrist(art) ? "" : wert(f.frist)', neu: 'frist: wert(f.frist)', dazu: ['const d = siebe({', 'globalThis.__nieFristAlt = true; const d = siebe({'], zeile: 'Ein Kontoauszug' }, // dazu: der Sortier-Kern vergibt seit f0d505e selbst keine mehr, beide Sperren müssen weg
   { name: 'Alte Frist am Kontoauszug bleibt', datei: 'assets/sortierkern-anschluss.js', alt: 'if (r.kern?.frist && ohneFrist(r.kern.art))', neu: 'if (false)', zeile: 'Ein Kontoauszug' },
   { name: 'Stapel: Termine aus dem Kontoauszug (alter Stand)', datei: 'native-stapel.js', alt: 'window.PBSortierkern?.ohneFrist?.(f.art) ? [] :', neu: '', zeile: 'Ein Kontoauszug' },
 ];
@@ -29,8 +29,8 @@ for (const f of FAELLE) {
   const kopie = await mkdtemp(join(tmpdir(), 'gp-tempo-'));
   try {
     await cp(quelle, kopie, { recursive: true });
-    const datei = join(kopie, f.datei), text = await readFile(datei, 'utf8'), neu = text.replace(f.alt, () => f.neu);
-    if (neu === text) { console.log('TOTER ANKER  ' + f.name); tot++; continue; }
+    const datei = join(kopie, f.datei), text = await readFile(datei, 'utf8'), eins = text.replace(f.alt, () => f.neu), neu = f.dazu ? eins.replace(f.dazu[0], () => f.dazu[1]) : eins;
+    if (eins === text || f.dazu && neu === eins) { console.log('TOTER ANKER  ' + f.name); tot++; continue; }
     await writeFile(datei, neu);
     let aus = '';
     try { aus = execFileSync(process.execPath, ['tools/native/test-tempo.mjs'], { env: { ...process.env, GEGEN: '1', MENGE: '240', DROSSEL: '1', BLOCK_MS: '60000', PB_WEB_ROOT: kopie }, encoding: 'utf8', timeout: 300000, stdio: ['ignore', 'pipe', 'pipe'] }); }
