@@ -107,7 +107,8 @@
   <h2>SBKIM-Netz (Mycel)</h2>
   <div class="card">
     <p>Das Netz verbindet deine App mit anderen Apps und Geräten. Es ist aus, bis du dich selbst
-    verbindest. Alles läuft über einen Vermittlungsserver (Relais), voreingestellt
+    verbindest. Beim Öffnen baut die App keine Verbindung auf, auch das Such-Tool und die Pinnwand nicht. Nur ein
+    eigenes Netz mit Code, das du eingerichtet hast, verbindet die App beim nächsten Öffnen wieder. Alles läuft über einen Vermittlungsserver (Relais), voreingestellt
     <code>relay.family-projekt.de</code>, den der Herausgeber dieser App betreibt. In einem eigenen Netz
     gilt die dort eingetragene Adresse. Das Relais sieht die IP-Adresse deines Geräts und speichert,
     was hindurchgeht. Vorgesehen ist eine Löschung nach höchstens 7 Tagen. Bei einem anderen Relais
@@ -116,9 +117,13 @@
       <li><b>Deine Karte:</b> Beim Verbinden gehen App-Name, dein frei gewählter Gerätename, die Beschreibung
       der App, deine Kennung und dein öffentlicher Schlüssel hinaus.</li>
       <li><b>Deine Fragen:</b> Eine Frage an andere geht im Wortlaut hinaus, höchstens 300 Zeichen.</li>
-      <li><b>„Antworten: an“:</b> Fragt jemand etwas Passendes, schickt deine App bis zu fünf Treffer:
+      <li><b>Öffentlich antwortet die App nie aus deinen Unterlagen.</b> Sichtbar ist nur deine Karte: was die App
+      ist und kann.</li>
+      <li><b>„Antworten: an“</b> geht nur in einem eigenen Netz mit Code und nur, solange dein Speicherort und der
+      Pro-Tresor offen sind. Fragt dort jemand etwas Passendes, schickt deine App bis zu fünf Treffer:
       <b>Dateinamen und Betreffzeilen von Mails</b>, dazu je Treffer eine Trefferzahl und eine Prüfsumme der
-      Datei. Der Inhalt der Dateien und Mails bleibt auf dem Gerät. Ab Werk ist das aus.</li>
+      Datei. Der Inhalt der Dateien und Mails bleibt auf dem Gerät, ebenso die Bedeutungswerte, die die App daraus
+      rechnet. Ab Werk ist das aus.</li>
     </ul>
     <p><b>Im öffentlichen Raum ist das alles unverschlüsselt</b> und für jeden lesbar, der dort mitliest.
     Nur in einem eigenen Netz mit Code sind Karten, Fragen und Antworten verschlüsselt; ein eigener Raum
@@ -127,7 +132,7 @@
 
   <h2>Pinnwand</h2>
   <div class="card">
-    <p>Die Pinnwand unter „Werkzeuge“ verbindet sich, sobald du sie öffnest. Das gilt gleich in Android,
+    <p>Die Pinnwand unter „Werkzeuge“ verbindet sich erst, wenn du dort auf „Pinnwand verbinden“ tippst. Das gilt gleich in Android,
     Windows und im Browser.</p>
     <ul>
       <li><b>Lesen:</b> Voreingestellt sind sechs Relais. <code>relay.family-projekt.de</code> und

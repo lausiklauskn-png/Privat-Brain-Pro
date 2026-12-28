@@ -2,7 +2,7 @@
 // Prüft ohne Browser den Netz-Korpus von Private Brain Pro gegen das ECHTE Modul 04 (modules/04_match.js, byte-1:1):
 //   1 ein Eintrag ohne Vektor oder mit Liste statt Float32Array ließ bis 1.0.44 JEDE Antwort leer (validateCorpus wirft) — jetzt nicht
 //   2 der Vergleichstext trägt das Briefende: „Hans Meier“ nur am Ende eines langen Textes wird gefunden
-//   3 nach dem Einschalten liest Modul 04 den Katalog live (neue Datei ohne Aus/An)
+//   3 jede Frage liest den Katalog live (neue Datei ohne Aus/An) und nur als mitgegebener Bestand; Modul 04 behält nichts (Klaus 28.12.2026)
 // Der Katalog-Code wird aus index.html gelesen (passageText … __CB_getCorpus), nicht nachgebaut. Rückgabe 0 grün · 1 ROT.
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -36,10 +36,10 @@ const alt = { ...cat[0] }; delete alt.ende; alt.mailBody = brief; ctx.__setCat([
 ok('Ältere Mail ohne gemerktes Ende: das Ende kommt aus dem Mailtext', /Hans Meier/.test(ctx.__CB_getCorpus()[0].text));
 // 3 — live nach dem Einschalten (rendezvous-init.js)
 const ri = readFileSync(new URL('modules/rendezvous-init.js', W), 'utf8');
-ok('Nach dem Einschalten bekommt Modul 04 den Provider selbst (live, ohne Aus/An)', /m\.setLocalCorpus\(liveCorpus\)/.test(ri) && /function prepareCorpus\(\) \{\s*var k = liveCorpus\(\);\s*setTimeout/.test(ri));
-ctx.__setCat(cat); ctx.SbkimMatch.setLocalCorpus(() => ctx.__CB_getCorpus());
+ok('Der Klebstoff gibt den Katalog je Frage mit, nur im eigenen Netz, und legt in Modul 04 nichts ab', /var katalog = lage\(\)\.network === "eigen" && [^\n]*window\.__CB_getCorpus\(\) : \[\];\n[^\n]*queryLocal\(frage, k, Object\.assign\(\{\}, opts, \{ corpus: katalog \}\)\)/.test(ri) && !/setLocalCorpus\((?!null\))/.test(ri) && !/prepareCorpus/.test(ri));
+ctx.__setCat(cat); ctx.SbkimMatch.setLocalCorpus(null);
 cat.push(rec('Angebot-Gartenbau.pdf', 'Angebot über Heckenschnitt. Mit freundlichen Grüßen Otto Schmidt Gartenbau'));
-const h2 = await ctx.SbkimMatch.queryLocal('Otto Schmidt Gartenbau', 3, { hybrid: true });
+const h2 = await ctx.SbkimMatch.queryLocal('Otto Schmidt Gartenbau', 3, { hybrid: true, corpus: ctx.__CB_getCorpus() });
 ok('Neue Datei im Katalog → sofort gefunden', h2.length > 0 && h2[0].anchorId === 'h-Angebot-Gartenbau.pdf', JSON.stringify(h2));
 console.log(`\n${gruen} grün · ${rot} ROT`);
 process.exitCode = rot ? 1 : 0;

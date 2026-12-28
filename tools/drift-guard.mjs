@@ -18,11 +18,11 @@ const EXPECT = {
   'modules/04_match.js':        '721eecc3c0d6ea4c259259e6071215ec1cd16f1c43c87b42ce9e72e9a0b5e41c',
   'modules/pruefer-mail.js':     'cdf3ca7881bfa68763a2c0be7436d35a65bea4dbd03f606e02eaec5c613632d7', // Prüfliste (Auslieferungsprüfer, über Sage assets/), Bau 04.J
   'modules/reinigung.js':        'c3420fb57875db193096b13bd586387d41b383bd9625b54145dece8c4b65ac0e', // Reinigung vor der KI, byte-1:1 aus Workflow-PDF assets/reinigung.js
-  'modules/05_anastomose.js':   '255ac79aeb3b0203e92f0cebd0a905e47c488b43efe18f41332a7d35520bbf23',
+  'modules/05_anastomose.js':   '865cfd97ce64ec40586fff8b1d6496d5f608a79b14650dc111c54ad1d28e44ca',
   'modules/05b_nostr_relay.js': '37eee5b196b3efad57131edd1cc3c0ee23acb97b5ca40740d6a0771db4b4a421',
   'modules/noble-secp256k1.js': '8f3879ca422c4fdfe7ca0361688636fa7cc550a59bd94d512ed6ec79aa3d55d1',
   'modules/dm_crypto.js':       'e9c973f0459c5f03fa80b47d3cd4505ef6d4bd689e409569370a59db2586ba63',
-  'modules/23_rendezvous.js':   '5aa8262638eeaf70f5e5563592a730f240a95ed80daf41a4df5d7d51824afb74',
+  'modules/23_rendezvous.js':   'abf84060cfe2890824c6982041becb94dfe136851602ca48fb301a0170af3454',
   'modules/23_rendezvous_ui.js': '66b2c6b95d27e35cb3b9697a5edc3250dfb50eb960375f9a68ab696ab05b82d2', // Mycel-Fenster des Kanons (Pflicht-Liste B)
   'modules/20_schluessel_safe.js': 'e7e25c9070e93f8267171d2b626109cfd90cb481c2781242f5f7dfc203f031f3',
   'modules/21_spracheingabe.js':   '020ca26ff52f2ed726f6344bd3ac55eb52e3472a7f97bdd41bdd0d54132777ba',
