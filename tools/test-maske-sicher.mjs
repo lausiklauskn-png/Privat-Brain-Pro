@@ -69,7 +69,8 @@ const eins = verdecke('Sehr geehrte Frau Quasten\u2011Brinkhoff, hallo.', { pers
 const A2 = 'Anruf von Quasten-Brinkhoff.', B2 = 'Anruf\u00A0von Quasten\u2011Brinkhoff.', a2 = weiter(A2), b2 = weiter(B2);
 ok('Zuordnung geht im nächsten Text weiter: beide Schreibweisen verdeckt, beide genau zurück', zurueck(a2) === A2 && zurueck(b2) === B2 && !/Quasten|Brinkhoff/.test(a2.text + b2.text) && b2.text.includes(Object.keys(eins.map)[0]) && Object.entries(eins.map).every(([k, w]) => a2.map[k] === w && b2.map[k] === w), sagt(a2) + sagt(b2));
 const F2 = `Die ${FIRMA.toUpperCase()} schreibt\u00A0Ihnen: Diagnose: I10.9, Lindenweg\u00A07 in\u00A0Kiel, Haus\u00A0über Nacht.`, f2 = verdecke(F2, { personen: [] });
-ok('Rückweg mit Firma, Diagnose und Straße: genau das Original, die Gruppe steht nur im Auftrag', zurueck(f2).replace(/ \[Kreislauf\]/, '') === F2 && /⟦ICD-1⟧ \[Kreislauf\]/.test(f2.text) && !/Lindenweg/.test(f2.text), sagt(f2));
+// Strenger seit Familienakte 2.28.138: hinter ⟦ICD-n⟧ steht keine Gruppe („[Kreislauf]“) mehr, sie verriet Gesundheitliches
+ok('Rückweg mit Firma, Diagnose und Straße: genau das Original, die Gesundheitsgruppe geht nicht hinaus', zurueck(f2) === F2 && /⟦ICD-1⟧,/.test(f2.text) && !/Kreislauf/.test(f2.text) && !/Lindenweg/.test(f2.text), sagt(f2));
 // Viele zufällige Mischungen: nie ein anderer Rückweg, nie mehr lesbar als bei der geglätteten Fassung.
 let saat = 7; const zufall = (k) => (saat = (saat * 48271) % 2147483647) % k, WERTE = ['Frau Quasten-Brinkhoff', 'Quasten-Brinkhoff', 'DE02 1203 0000 0000 2020 51', 'Tel. 0171 765 43 21', 'Herrn Jörg Dünnebier', 'Lindenweg 7', 'post@beispiel-dorf.example', 'am 3. Mai', '5 €', 'für - und', 'E-Mail', FIRMA], schief = [];
 for (let i = 0; i < 400; i++) {
@@ -129,8 +130,10 @@ for (const a of VOR_NR) for (const b of NRN) for (const c of NACH_NR) { const x 
 ok('Rufnummer am Satzende ist verdeckt, gleich was davor steht (960 Fälle), der Rückweg stimmt', !offenR.length, offenR.length + ' offen: ' + offenR[0]);
 const halbN = verdecke('Anna, 0049 171 9876543. Danke.', { personen: [] }); ok('Halb verdeckte Rufnummer (0049 …) wird ganz verdeckt', halbN.text === 'Anna, ⟦TELEFON-1⟧. Danke.', sagt(halbN));
 const zweiN = verdecke('Erreichbar 0171 9876543 0431 2345678. Danke.', { personen: [] }); ok('Zwei Rufnummern hintereinander sind zwei Platzhalter', /^Erreichbar ⟦TELEFON-\d⟧ ⟦TELEFON-\d⟧\. Danke\.$/.test(zweiN.text) && zurueck(zweiN) === 'Erreichbar 0171 9876543 0431 2345678. Danke.', sagt(zweiN));
-const KEINR = ['Rechnung 2026-0012345678.', 'am 03.01.2027 05.02.2027.', 'von 08 00 bis 09 30.', 'Wert 1,0171 9876543.', 'Stand 04321 1234567890123456.', 'Bestellt am 03.01.2027, 0815 Stück.'], zuVielR = KEINR.filter((x) => /TELEFON/.test(verdecke(x, { personen: [] }).text));
-ok('Datum, Uhrzeit, Rechnungs- und Kommazahl am Satzende werden keine Rufnummer', !zuVielR.length, zuVielR.join(' | '));
+const KEINR = ['Rechnung 2026-0012345678.', 'am 03.01.2027 05.02.2027.', 'von 08 00 bis 09 30.', 'Stand 04321 1234567890123456.', 'Bestellt am 03.01.2027, 0815 Stück.'], zuVielR = KEINR.filter((x) => /TELEFON/.test(verdecke(x, { personen: [] }).text));
+ok('Datum, Uhrzeit und Rechnungszahl am Satzende werden keine Rufnummer', !zuVielR.length, zuVielR.join(' | '));
+// Strenger seit Familienakte 2.28.138: eine Handynummer direkt hinter einem Komma ist eine Nummer, auch nach einer Ziffer (bis 1.0.84 blieb sie lesbar)
+const kommaN = verdecke('Wert 1,0171 9876543.', { personen: [] }); ok('Handynummer direkt hinter Ziffer und Komma ist verdeckt, der Rückweg stimmt', kommaN.text === 'Wert 1,⟦TELEFON-1⟧.' && zurueck(kommaN) === 'Wert 1,0171 9876543.', sagt(kommaN));
 const ibanR = verdecke('Konto DE02 1203 0000 0000 2020 51, 0171 9876543.', { personen: [] }); ok('IBAN bleibt IBAN, die Rufnummer dahinter ist verdeckt', ibanR.text === 'Konto ⟦IBAN-1⟧, ⟦TELEFON-1⟧.', sagt(ibanR));
 const t0 = performance.now(); H.restNummern('0171 '.repeat(20000)); H.restNummern('0'.repeat(100000)); H.restNummern('01'.repeat(50000) + 'x'); H.restNummern('0171-98 '.repeat(20000) + '1.5'); ok('Lange Zahlenreihen bremsen nicht', performance.now() - t0 < 1500, Math.round(performance.now() - t0) + ' ms');
 // Dateinamen (Fund Private Akte und hier, 23.12.2026): Unterstriche, Bindestriche und die Endung dürfen Name, Nummer, IBAN, Anschrift nicht lesbar machen.
@@ -178,8 +181,11 @@ for (const [name, text, extra, weg] of [
   ['Name aus dem Profil, ohne Anrede', 'Mara Müller-Lüdtke war da. Lüdtke zahlt.', { personen: ['Mara Müller-Lüdtke'] }, /Müller|Lüdtke/],
   ['mit besonderem Bindestrich', 'Frau Quasten\u2011Brinkhoff. Brinkhoff kommt.', { personen: [] }, /Quasten|Brinkhoff/],
 ]) { const r = verdecke(text, extra); ok(`Doppelname, ${name}: auch die einzelnen Teile sind verdeckt, der Rückweg stimmt`, !weg.test(r.text) && !r.leck && zurueck(r) === text, sagt(r)); }
-const amt = verdecke('Rhein-Main-Verkehrsverbund schreibt: Der Main steigt. Kfz-Haftpflicht Versicherung: Die Haftpflicht endet.', { personen: ['Rhein-Main-Verkehrsverbund'] });
-ok('Doppelname: ein Absender mit Bindestrich und ein bloßes Wortpaar machen Allerweltswörter nicht zu Platzhaltern', /Der Main steigt/.test(amt.text) && /Die Haftpflicht endet/.test(amt.text), sagt(amt));
+const AMT = 'Rhein-Main-Verkehrsverbund schreibt: Der Main steigt. Kfz-Haftpflicht Versicherung: Die Haftpflicht endet.', amt = verdecke(AMT, { personen: [] });
+ok('Doppelname: ein Name mit Bindestrich und ein bloßes Wortpaar machen Allerweltswörter nicht zu Platzhaltern', amt.text === AMT, sagt(amt));
+// Strenger seit Familienakte 2.28.138: steht der Name im Profil, sind auch seine Teile verdeckt. Lieber ein Wort zu viel („Main“ bei einem Absender Rhein-Main-…) als ein Nachname lesbar.
+const amtP = verdecke(AMT, { personen: ['Rhein-Main-Verkehrsverbund'] });
+ok('Doppelname im Profil: auch die Teile verdeckt, der Rest bleibt, der Rückweg stimmt', !/Main/.test(amtP.text) && /Die Haftpflicht endet/.test(amtP.text) && zurueck(amtP) === AMT, sagt(amtP));
 ok('Doppelname: die Teile gehen für die nächsten Texte mit hinaus', JSON.stringify(verdecke('Frau Mara Müller-Lüdtke ruft an.', { personen: [] }).teile) === '["Mara Müller-Lüdtke"]');
 // Übersetzung und älteres Postfach-Fenster (Modul 25 direkt): Rufnummern als Werte, dieselben Muster wie in der Hülle (23.12.2026)
 const fn = (t, name) => (t.match(new RegExp(`function ${name}\\([\\s\\S]*?\\n\\}`)) || [''])[0], huelle = readFileSync(join(R, 'assets/maske-sicher.js'), 'utf8');
@@ -200,6 +206,9 @@ ok('Wächter: kein KI-Weg ruft maskieren() an der Hülle vorbei auf', !vorbei.le
     const mit = ['Name', 'Geburtsdatum', 'Ort'].join(z) + '\n', ohneKopf = leute.map((x) => [...x, 'Kiel'].join(z)).join('\n'), einzeln = ['Vorname', 'Nachname', 'geb.'].join(z) + '\n' + leute.map(([a, b]) => [...a.split(' '), b].join(z)).join('\n');
     const e = [mit + ohneKopf, ohneKopf, einzeln].map((x) => verdecke(x, leer)); ok(`Personentabelle mit ${name}: Namen und Geburtstage verdeckt, mit und ohne Kopfzeile, Vor- und Nachname getrennt`, e.every((r) => !G.test(r.text) && !r.leck), e.map((r) => r.text).join(' ‖ '));
     ok(`Personentabelle mit ${name}: der Rückweg gibt das Original`, P.rehydrate(e[1].text, e[1].map) === ohneKopf || M.zurueckfuehren(P, e[1].text, e[1].map).text.replace(/^⟦PSEUDONYMISIERT[^⟧]*⟧\n?/, '') === ohneKopf, e[1].text); }
+  // Volltext und einzeilige Zusammenfassung zusammen, dazu ein gelernter Name über das Zeilenende: so liest „Mit KI arbeiten“ die Unterlage. Der junge Geburtstag muss gelernt werden.
+  { const kind = 'Ruderriege Teilnehmer\nName · Geburtsdatum · Ort\nOkka Tiedemann · 04.11.1975 · Kiel\nWiebold Harkensee · 17.08.2024 · Kiel\nBernd Ahlrichs · 01.07.2012 · Kiel', r = verdecke(kind + '\n' + kind.replace(/\n/g, ' '), { personen: ['Kiel Wiebold Harkensee'] });
+    ok('Überschrift „Geburtsdatum“ reicht: auch ein junger Geburtstag gilt als Geburtstag', Object.entries(r.map).some(([k, w]) => /^⟦GEBURTSDATUM/.test(k) && w === '17.08.2024'), JSON.stringify(r.map)); }
   const harmlos = 'Montag – Freitag 8 – 12 Uhr\nBildung · Kultur · Sport\nja / nein\nStrom · 84,00 EUR · 02.11.2026\nHamburg – Berlin – München\nRechnung; 4711; offen'; ok('Aufzählungen mit denselben Zeichen bleiben lesbar', verdecke(harmlos, leer).text === harmlos, verdecke(harmlos, leer).text);
   const termin = `Mara Testfeld · 12.03.${new Date().getFullYear()} · Rechnung`; ok('Ein frisches Datum neben einem Namen ist kein Geburtstag (Rechnung, Termin)', new RegExp(`12\\.03\\.${new Date().getFullYear()}`).test(verdecke(termin, leer).text));
   for (const x of ['Sehr geehrte Frau von der Heide,', 'Frau zu Rantzow kommt.', 'Herrn van den Berg']) ok(`Nachname mit Vorwort nach der Anrede: ${x}`, !/Heide|Rantzow|Berg/.test(verdecke(x, leer).text), verdecke(x, leer).text);
