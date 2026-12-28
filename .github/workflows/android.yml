@@ -104,6 +104,8 @@ jobs:
           node tools/native/gegenprobe-organizer-eingang.mjs
           node tools/native/gegenprobe-bedeutung-luecke.mjs
           node tools/gegenprobe-maske-sicher.mjs
+          node tools/test-maske-listen.mjs
+          node tools/gegenprobe-maske-listen.mjs
           # Halber Stand im Pro-Tresor: die Java-Fälle übersetzen einzelne Klassen neu, deshalb zuerst die Engine
           LC_ALL=C.UTF-8 node windows/engine/test.mjs
           LC_ALL=C.UTF-8 node tools/native/gegenprobe-tresor-befund.mjs

@@ -1,16 +1,16 @@
 {
- "quelle": "lausiklauskn-png/Meine-Familienakte lib/",
- "commit": "dba6a8cd0fbe3034e92c9f9e9f652a783cbfd393",
+ "quelle": "lausiklauskn-png/Meine-Familienakte lib/ (über Datei-Organizer lib/maske/)",
+ "commit": "20253f613618a88c7046d403a7d986fd98fab8b4",
  "werkzeug": "tools/maskekern-nachziehen.mjs",
  "hinweis": "Nie von Hand ändern. In der Familienakte pflegen, dann hier nachziehen.",
  "dateien": {
-  "maske.ts": "94a9b77fa10b2b9c89bfd1df5f45961e82d9ddd47e8758fc0b4b30e4ec5c1bd4",
-  "ki-auftrag.ts": "bdf4dab43791816b929a151c440845e6c0a9890cf76e0d90a896d859655a500b",
-  "namensmuster.ts": "44cb72d14bf96dc525af48c75d2d3d7fa35c16bc7a6a8925a2c5661e61175502"
+  "maske.ts": "86cce18e75176c654a3a86b74f087a5cf12228b80f0d935e652f6487343ab250",
+  "ki-auftrag.ts": "451687e54dabb1a82a2e8eb5328571bb9dd490317244b8db37b3b42e9757462c",
+  "namensmuster.ts": "5c7e41e9542e890f85c0d36b750bb5d0a43013359a9a926daf9fc27b5ea67479"
  },
  "js": {
-  "maske.js": "9d7546041340bd6eb7a889f15ac769e6a25f9a4f006245564c850e9134a4b499",
-  "ki-auftrag.js": "7256f0907ada5d66950eeedbbb5e2db637aa302595f23709d622efcacf5ab8c2",
-  "namensmuster.js": "fc6923de1003d2a91756daef01fcaef5a4532a00803b808d9ef69fc64418e36c"
+  "maske.js": "1b157f92d976a20f3667471987b8132038de25cd052d2f4fa13606dd88cff242",
+  "ki-auftrag.js": "508efef6fb94f6c898f8637d2d53c24ae0534dfa1d5463b058e1124f2c72b8b5",
+  "namensmuster.js": "ec889c04bf7d688e02335e385dc4847401cfa40291121976b704e4be26ea1089"
  }
 }

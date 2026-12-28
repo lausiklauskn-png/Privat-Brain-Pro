@@ -94,9 +94,10 @@
     const klar=text=>window.ohneUnsichtbare?window.ohneUnsichtbare(text):String(text||''); // 22.12.2026: soft hyphens split names and account numbers before the mask
     function mask() {
       const P=window.SbkimPseudonym;
-      if(!src||!P?.pseudonymize){masked=null;preview.textContent='';return null;}
+      const ausListen=src&&window.listenNamen?.(fullText()); // 1.0.85: Listen („Name – Klasse“); null = Baustein fehlt, nichts geht hinaus
+      if(!src||!P?.pseudonymize||!ausListen){masked=null;preview.textContent='';return null;}
       const helpers=window.PBMailAI,body=klar(fullText()),known=helpers?.knownNames?.([src.from,src.to,src.cc].map(klar),klar(src.text))||[];
-      const values=[...known,...(window.rufNummern?.(body)||[]),...(helpers?.phoneNumbers?.(body)||[]),...ownWords()];
+      const values=[...known,...ausListen,...(window.rufNummern?.(body)||[]),...(helpers?.phoneNumbers?.(body)||[]),...ownWords()];
       const verdecke=(text,map)=>P.pseudonymize(text,{values,map}); // names are recognised in the smoothed text; text and assignment keep the original dashes and spaces
       masked=window.mitUrschrift?window.mitUrschrift(fullText(),{},verdecke):verdecke(body,{});preview.textContent=masked.text;
       suggestions.replaceChildren();
@@ -133,7 +134,7 @@
     async function guarded() {
       if(!src?.text.trim()){setStatus('empty');return null;}
       if(!window.SbkimPseudonym?.findLeak||!window.SbkimPseudonym?.rehydrate||!window.PBMailAI?.knownNames||!window.PBMailAI?.phoneNumbers||!window.KiReinigung?.textPruefen||!window.KiReinigung?.halt){setStatus('notReady');return null;}
-      const prepared=mask();if(!prepared){setStatus('notReady');return null;}
+      await window.listenNamenBereit;const prepared=mask();if(!prepared){setStatus('notReady');return null;}
       if(SbkimPseudonym.findLeak(klar(prepared.text),Object.fromEntries(Object.entries(prepared.map).map(([k,v])=>[k,klar(v)])))){setStatus('leak');return null;}
       let findings=KiReinigung.textPruefen(fullText());if(!findings.length)findings=KiReinigung.textPruefen(klar(fullText()));
       if(findings.some(item=>item.kennung==='UNGEPRUEFT')){setStatus('notReady');return null;}
@@ -238,7 +239,7 @@
     const showPanel=async()=>{
       panel.hidden=false;open.setAttribute('aria-expanded','true');const before=++generation;
       try{await readSource();if(before!==generation||!currentHost())return;}catch{if(before===generation&&currentHost())setStatus('unavailable');return;}
-      mask();refresh();if(!src.text.trim())setStatus('empty');else if(route.value==='device')void translateLocal();
+      await window.listenNamenBereit;if(before!==generation||!currentHost())return;mask();refresh();if(!src.text.trim())setStatus('empty');else if(route.value==='device')void translateLocal();
     };
     open.onclick=async()=>{if(!panel.hidden){keepOpen(false);hidePanel(false);return;}keepOpen(true);await showPanel();};
     box.append(open,panel);actions.after(box);active.add({panel,box,refresh,currentHost,cancelLocal});
