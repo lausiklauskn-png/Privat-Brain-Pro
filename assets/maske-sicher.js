@@ -348,7 +348,8 @@ export function mailNamen(text, { maskieren, P, firmenSchuetzen }) {
   if (!text.includes('⟦')) {
     const r = sicherVerdecken({ maskieren, P, firmen: firmenSchuetzen([]), text, profil: { personen: [], stellen: [], nieVerdecken: [], zusatz: [] } });
     if (r.gestoppt) return null;
-    for (const [k, w] of Object.entries(r.map)) if (/^⟦(?:NAME|PERSON)-/.test(k)) namen.add(w);
+    // 1.0.87: dazu Diagnosen („I10.90 G, E11.9“) und Nummern aus Spalten – Modul 25 kennt beides nicht (`__mailCodesAlt` nur für die Gegenprobe)
+    for (const [k, w] of Object.entries(r.map)) if ((globalThis.__mailCodesAlt ? /^⟦(?:NAME|PERSON)-/ : /^⟦(?:NAME|PERSON|ICD|NUMMER)-/).test(k)) namen.add(w);
   }
   return [...namen].filter((x) => x.length > 1);
 }
