@@ -3,19 +3,20 @@
 // Hülle um die Maske (Node), dann in der gebauten App (www/): „Mail übersetzen“ (Mistral, Kopieren), „Was die KI sieht“ (Kopieren), Schreibhilfe, „KI zu einer Datei“ (Mistral),
 // „Mit KI arbeiten“ (Kopieren). Nur erfundene Daten, kein Netz.
 //   npm run build:web && node tools/test-maske-listen.mjs       → grün
+//   node tools/test-maske-listen.mjs --alt86                    → Gegenprobe Stand 1.0.86 (Diagnosen in Mails lesbar, „Treffpunkt“ gilt als Name): ROT
 //   node tools/test-maske-listen.mjs --alt                      → Gegenprobe (Schalter `__strichListeAlt`, `mailNamen` leer = Stand 1.0.84): ROT (exit 1)
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve, extname, sep } from 'node:path';
 import vm from 'node:vm';
-const R = new URL('..', import.meta.url).pathname, WWW = resolve(process.env.PB_LISTEN_ROOT || join(R, 'www')), ALT = process.argv.includes('--alt');
+const R = new URL('..', import.meta.url).pathname, WWW = resolve(process.env.PB_LISTEN_ROOT || join(R, 'www')), ALT = process.argv.includes('--alt'), ALT86 = process.argv.includes('--alt86');
 if (ALT) Object.assign(globalThis, { __strichListeAlt: true, __tabelleZeilenAlt: true }); // 1.0.86: der neue Tabellenleser fängt die Fälle sonst allein
 let n = 0, rot = 0; const ok = (name, wert, info = '') => { console.log((wert ? '✓ ' : '✗ ROT: ') + name + (wert || !info ? '' : ' – ' + String(info).slice(0, 260))); wert ? n++ : rot++; };
 globalThis.window = globalThis; vm.runInThisContext(readFileSync(join(R, 'modules/25_pseudonym.js'), 'utf8'));
 const P = globalThis.SbkimPseudonym, M = await import('../assets/maske/maske.js'), S = await import('../assets/sortierkern/ki-sortieren.js'), H = await import('../assets/maske-sicher.js');
 const verdecke = (text) => H.sicherVerdecken({ maskieren: M.maskieren, P, firmen: S.firmenSchuetzen([]), text, profil: { personen: [], stellen: [], nieVerdecken: [], zusatz: [] } });
-const LISTE = 'Name – Klasse\nZoraya Quendelin – 3a\nTjorven Ahlquist – 3a\nOsterloh – 3b', BEITRAG = 'Name – Beitrag\nDemirkök – 8,00\nQuendelin – 12,00', GEHEIM = /Zoraya|Quendelin|Tjorven|Ahlquist|Osterloh|Demirkök/;
+const LISTE = 'Name – Klasse\nZoraya Quendelin – 3a\nTjorven Ahlquist – 3a\nOsterloh – 3b', BEITRAG = 'Name – Beitrag\nDemirkök – 8,00\nQuendelin – 12,00', CODES = 'Diagnosen: I10.90 G, E11.9 G R, F32.1', GEHEIM = /Zoraya|Quendelin|Tjorven|Ahlquist|Osterloh|Demirkök|I10\.90|E11\.9|F32\.1/;
 const FORMEN = [['zwei Listen mit verschiedenen Trennzeichen', 'Name – Klasse\nOsterloh – 3b\n\nName | Beitrag\nQuendelin | 12,00\nAhlquist | 8,00'], ['Komma-Liste „Nachname, Vorname, Klasse“', 'Nachname, Vorname, Klasse\nQuendelin, Zoraya, 3a\nAhlquist, Tjorven, 3a'], ['nummerierte Zeilen', 'Name | Klasse\n1. Zoraya Quendelin | 3a\n2. Tjorven Ahlquist | 3a\n3. Osterloh | 3b'],
   ['fremde Spalte „Name | bezahlt“', 'Name | bezahlt\nZoraya Quendelin | ja\nOsterloh | ja'], ['nur ein Titel „Klassenliste 3a“', 'Klassenliste 3a\nZoraya Quendelin\nTjorven Ahlquist']];
 const zitat = (t) => t.replace(/^/gm, '> '), fund = (t) => (String(t).match(new RegExp(GEHEIM.source, 'g')) || []).join(', ');
@@ -50,10 +51,10 @@ try {
   const k = await browser.newContext({ viewport: { width: 1280, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] }), page = await k.newPage(), raus = [], fehler = []; let echo = false; page.setDefaultTimeout(15000);
   page.on('pageerror', (e) => fehler.push(e.message)); page.on('dialog', (d) => void d.accept());
   await page.route('**/*', async (r) => { const u = r.request().url(); if (u.startsWith(url)) return r.continue(); if (u.startsWith('https://api.mistral.ai/')) { raus.push(r.request().postData()); const u2 = JSON.parse(raus.at(-1)).messages[1].content; return r.fulfill({ json: { choices: [{ message: { content: echo ? u2.split('\n').slice(1, -1).join('\n') : 'Gut.' } }] } }); } return r.abort(); });
-  await page.addInitScript((alt) => { if (alt) { globalThis.__strichListeAlt = globalThis.__tabelleZeilenAlt = true; let kern; Object.defineProperty(window, 'mailNamen', { configurable: true, get: () => kern && (() => []), set: (f) => { kern = f; } }); } localStorage.setItem('pb_input_language_v1', 'de'); localStorage.setItem('pb_lang', 'de'); window.Capacitor = { Plugins: {} }; window.open = () => null; }, ALT);
+  await page.addInitScript((alt) => { if (alt === '86') { globalThis.__mailCodesAlt = globalThis.__pbStellenAlt = true; } else if (alt) { globalThis.__strichListeAlt = globalThis.__tabelleZeilenAlt = true; let kern; Object.defineProperty(window, 'mailNamen', { configurable: true, get: () => kern && (() => []), set: (f) => { kern = f; } }); } localStorage.setItem('pb_input_language_v1', 'de'); localStorage.setItem('pb_lang', 'de'); window.Capacitor = { Plugins: {} }; window.open = () => null; }, ALT86 ? '86' : ALT);
   await page.goto(url); await page.waitForFunction(() => window.PBMailTranslation && window.PBMailUI && window.PBMailAI && window.PBClaude && window.KiReinigung && window.PBSortierkern && typeof db !== 'undefined' && db);
   await page.evaluate(() => { AI.provider = 'mistral'; AI.key = 'erfunden'; });
-  const text = `Hallo,\nhier die Liste:\n\n${LISTE}\n\n${FORMEN.map((x) => x[1]).join('\n\n')}\n\nund aus der Mail davor:\n${zitat(BEITRAG)}\n\n${NACH}`, ablage = () => page.evaluate(() => navigator.clipboard.readText()), leeren = () => page.evaluate(() => navigator.clipboard.writeText(''));
+  const text = `Hallo,\nhier die Liste:\n\n${LISTE}\n\n${FORMEN.map((x) => x[1]).join('\n\n')}\n\nund aus der Mail davor:\n${zitat(BEITRAG)}\n\n${FORMEN[1][1]}\nTreffpunkt ist der Schulhof.\n\nAttest vom Montag\n${CODES}\n\n${NACH}`, ablage = () => page.evaluate(() => navigator.clipboard.readText()), leeren = () => page.evaluate(() => navigator.clipboard.writeText(''));
   await page.evaluate(async (t) => { await signBatch([{ file: new File([t], 'Liste.txt', { type: 'text/plain' }), path: 'Eingang/Liste.txt', dirId: null }]); }, text);
   await page.setInputFiles('#mailInput', { name: 'liste.eml', mimeType: 'message/rfc822', buffer: Buffer.from(`From: Mara Testfeld <mara@beispiel.example>\r\nTo: ole@beispiel.example\r\nSubject: Ausflug\r\nDate: Mon, 28 Dec 2026 10:00:00 +0100\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${Buffer.from(text.replace(/\n/g, '\r\n')).toString('base64').replace(/.{76}/g, '$&\r\n')}\r\n`) });
   await page.waitForFunction(() => CATALOG.length === 2 && CATALOG.every((r) => r.kern && r.kern.v === PBSortierkern.fassung));
@@ -63,9 +64,9 @@ try {
   ok('„KI zu einer Datei“: die abgefangene Anfrage nennt keinen Namen aus den Listen', raus.length === 1 && ganz(raus[0]) && !GEHEIM.test(raus[0]), fund(raus[0])); await page.evaluate(() => document.querySelector('[data-close]')?.click());
 
   // „Mit KI arbeiten“, Kopieren: Auftrag und dazugelegte Datei
-  await page.evaluate(() => PBClaude.oeffnen()); const f = page.locator('[data-pb-claude]'); await f.locator('[data-pb-ki-auftrag]').fill('Schreib an Osterloh eine kurze Erinnerung.');
-  await f.locator('[data-pb-ki-suche]').fill('Liste'); await f.locator('[data-pb-ki-dazu]').filter({ hasText: 'Liste' }).first().click(); await leeren(); await f.locator('[data-pb-ki-kopieren]').click(); await page.waitForFunction(() => navigator.clipboard.readText().then((t) => { window.__k = t; }) && window.__k, null);
-  const kop = await ablage(); ok('„Mit KI arbeiten“, Kopieren: kein Name, auch nicht im Auftrag', ganz(kop) && !GEHEIM.test(kop), fund(kop)); await page.evaluate(() => PBClaude.schliessen());
+  await page.evaluate(() => PBClaude.oeffnen()); const f = page.locator('[data-pb-claude]'); await f.locator('[data-pb-ki-auftrag]').fill(`Schreib an Osterloh eine kurze Erinnerung.\n${FORMEN[1][1]}\nTreffpunkt ist der Schulhof.`);
+  await f.locator('[data-pb-ki-suche]').fill('Liste'); await f.locator('[data-pb-ki-dazu]').filter({ hasText: 'Liste' }).first().click(); await leeren(); await f.locator('[data-pb-ki-kopieren]').click(); await f.getByRole('button', { name: 'Ja', exact: true }).click(); /* die Liste nennt Diagnosen: die App fragt vorher */ await page.waitForFunction(() => navigator.clipboard.readText().then((t) => { window.__k = t; }) && window.__k, null);
+  const kop = await ablage(); ok('„Mit KI arbeiten“, Kopieren: kein Name, auch nicht im Auftrag', ganz(kop) && !GEHEIM.test(kop), fund(kop)); ok('… gewöhnliche Sätze neben den Listen bleiben lesbar (1.0.87)', kop.split('Treffpunkt ist der Schulhof.').length === 3, (kop.match(/.*ist der.*/g) || []).join(' / ')); await page.evaluate(() => PBClaude.schliessen());
 
   // Postfach: „Was die KI sieht“ und „Mail übersetzen“
   const { navigateTo } = await import('./native/test-navigation-helper.mjs'); await navigateTo(page, 'mail'); await page.locator('[data-mail-id]').first().click(); const leser = page.locator('#pb-mail-reader');

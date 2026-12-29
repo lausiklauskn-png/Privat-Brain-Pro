@@ -159,6 +159,7 @@
     const tor = {
       /** Namen, die ein Text verrät („Sehr geehrte Frau …“), gelten danach in jedem Text dieses Auftrags, auch ohne Anrede (22.12.2026). */
       lernen(text, schnipsel = false) { // schnipsel: abgeschnittene Stellen – daraus nur Namen, nie Nummern (ein halber IBAN-Rest galt sonst als Telefonnummer)
+        if (Array.isArray(text)) { for (const x of text) tor.lernen(x, schnipsel); return; }
         if (!String(text || '').trim()) return;
         const kennt = new Set(p2.personen.map((n) => n.toLowerCase()));
         const r = verdecke(text, {}); for (const x of r.teile || []) if (!p2.zusatz.includes(x)) { p2.zusatz.push(x); wissen.zusatz.push(x); }   // „Lüdtke“ aus „Müller-Lüdtke“
@@ -179,18 +180,23 @@
   function stellenZu(roh) {
     const klar = window.ohneUnsichtbare || String, frage = klar(roh);
     const worte = [...new Set(String(frage).match(/(?<![\p{L}\p{N}])\p{Lu}[\p{L}'’-]{2,}/gu) || [])].slice(0, 40), mit = worte.map(() => []), ohne = worte.map(() => []);
-    if (!worte.length) return '';
+    if (!worte.length) return [];
     for (const r of katalog()) {
       const text = klar([titelVon(r), r.mailBody || '', r.snippet || '', r.summary || '', r.ende || ''].join('\n'));
       worte.forEach((w, i) => {
         for (let ab = text.indexOf(w), n = 0; ab >= 0 && n < 5 && mit[i].length < STELLEN_JE_WORT; ab = text.indexOf(w, ab + w.length), n++) {
-          const a = text.lastIndexOf(' ', Math.max(0, ab - 60)) + 1, e = text.indexOf(' ', ab + w.length + 60), stelle = text.slice(Math.min(a, ab), e < 0 ? undefined : e);
+          let a = Math.min(text.lastIndexOf(' ', Math.max(0, ab - 60)) + 1, ab), e = text.indexOf(' ', ab + w.length + 60); if (e < 0) e = text.length;
+          if (!window.__pbStellenAlt) { // 1.0.87: ganze Zeilen (bis 300 Zeichen weiter). Halbe Zeilen einer Liste sahen aus wie neue Listen, „Treffpunkt“ und „Klasse“ galten dann als Namen
+            const za = text.lastIndexOf('\n', a - 1) + 1, ze = text.indexOf('\n', e); if (a - za <= 300) a = za; if ((ze < 0 ? text.length : ze) - e <= 300) e = ze < 0 ? text.length : ze;
+          }
+          const stelle = text.slice(a, e);
           (ANREDE.test(text.slice(Math.max(0, ab - 60), ab)) ? mit[i] : ohne[i]).push(stelle);
           if (ohne[i].length > STELLEN_JE_WORT) ohne[i].length = STELLEN_JE_WORT;
         }
       });
     }
-    return worte.flatMap((w, i) => [...mit[i], ...ohne[i]].slice(0, STELLEN_JE_WORT)).join('\n\n');
+    const alle = worte.flatMap((w, i) => [...mit[i], ...ohne[i]].slice(0, STELLEN_JE_WORT));
+    return window.__pbStellenAlt ? [alle.join('\n\n')] : [...new Set(alle)]; // jede für sich lernen: aneinandergehängt las die Maske die Überschrift der einen als Kopf der nächsten
   }
   /** Der Ausführer mit Maske: das Tor lernt erst aus allen Stücken einer Runde, dann verdeckt der Kern sie einzeln (auch Dateinamen). */
   function mitLernen(lesen, tor) {
