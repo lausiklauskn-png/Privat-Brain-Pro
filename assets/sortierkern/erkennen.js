@@ -1,5 +1,5 @@
 // Erzeugt aus Datei-Organizer lib/erkennen.ts (scripts/kern-js.mjs). Nicht von Hand ändern.
-import { beschriftung, betragFunde, centAus, ENDSUMME, NIE_HAUPT, rechenprobe, textFunde, ZAHLEN_DANACH } from "./betraege.js";
+import { beschriftung, betragFunde, centAus, ENDSUMME, NIE_HAUPT, rechenprobe, textFunde, ZAHLEN_DANACH, zweiteEndsumme, zweiteLesart } from "./betraege.js";
 import { KATEGORIE_WOERTER, UNKLAR } from "./kategorien.js";
 const w = (wert, sicher, grund) => ({ wert, sicher, grund, quelle: "regel" });
 const klein = (s) => s.toLowerCase();
@@ -711,6 +711,7 @@ function lohnOhneNettoBlock(zeilen, betraege) {
   }
   return w("", false, "Gehaltsabrechnung ohne Auszahlung oder Netto \u2013 Brutto und Jahreswerte sind nie der Betrag, bitte pr\xFCfen");
 }
+const NUR_NOT = /Komma|vielleicht eine Menge|vielleicht ein Verbrauch|Liter oder/;
 const jahrblockAlt = () => !!globalThis.__jahrblockAlt;
 const JAHR_ZEILE = /(aufgelaufen|jahreswert|jahressumme|kumuliert|lfd\.?\s*jahr|seit\s+jahresbeginn)/i;
 function erkenneBetrag(text) {
@@ -723,7 +724,8 @@ function erkenneBetrag(text) {
   const rohFunde = {};
   for (const f of textFunde(roh.join("\n"))) (rohFunde[_a = f.zeile] || (rohFunde[_a] = [])).push(f);
   const kand = [], jeZeile = /* @__PURE__ */ new Map();
-  for (const f of textFunde(roh.map((z) => z.trim().replace(/\s+/g, (x) => x.length > 1 || x === "	" ? "\u2003" : " ")).join("\n"))) jeZeile.set(f.zeile, [...jeZeile.get(f.zeile) || [], f]);
+  const spalten = roh.map((z) => z.trim().replace(/\s+/g, (x) => x.length > 1 || x === "	" ? "\u2003" : " ")).join("\n");
+  for (const f of textFunde(spalten)) jeZeile.set(f.zeile, [...jeZeile.get(f.zeile) || [], f]);
   zeilen.forEach((z, idx) => {
     for (const m of jeZeile.get(idx) || []) {
       const b = beschriftung(roh, rohFunde[idx] || [], (rohFunde[idx] || [])[(jeZeile.get(idx) || []).indexOf(m)] || m, idx);
@@ -734,21 +736,23 @@ function erkenneBetrag(text) {
       const rang = nicht || nie && !B_RANG[0].test(b.text.slice(nie.index + nie[0].length)) ? 99 : ZAHLEN_DANACH.test(z.slice(m.ende)) ? 0 : B_RANG.findIndex((r) => r.test(vor));
       const minus = !globalThis.__vorzeichenAlt && m.vz < 0;
       if (m.ohneCent && (nicht || !B_GANZ.test(vor))) continue;
-      kand.push({ wert: (minus ? "-" : "") + m.text, cent: m.cent, vor, rang: rang < 0 ? 50 : rang, idx, zweifel: m.sicher ? "" : m.grund || "unsicher gelesen" });
+      kand.push({ wert: (minus ? "-" : "") + m.text, cent: m.cent, vor, rang: rang < 0 ? 50 : rang, idx, zweifel: m.sicher ? "" : m.grund || "unsicher gelesen", fund: m });
     }
   });
   const gut = kand.filter((k) => k.rang < 99 && k.cent > 0);
   if (!gut.length) return void 0;
   for (const k of gut) if (k.rang === 1 && /%/.test(zeilen[k.idx]) && /netto/i.test(zeilen[k.idx])) k.rang = B_RANG.length;
   const best = Math.min(...gut.map((k) => k.rang));
-  if (gut.some((k) => k.rang === best && !/Komma/.test(k.zweifel))) {
-    for (const k of gut) if (/Komma/.test(k.zweifel)) k.rang = 98;
+  if (gut.some((k) => k.rang === best && !NUR_NOT.test(k.zweifel))) {
+    for (const k of gut) if (NUR_NOT.test(k.zweifel)) k.rang = 98;
   }
   const wahl = best === 50 ? gut.filter((k) => k.rang === 50).sort((a, b) => b.cent - a.cent)[0] : gut.filter((k) => k.rang === best).sort((a, b) => b.idx - a.idx)[0];
   if (ohneAusz) return w(`${wahl.wert} \u20AC`, false, ohneAusz);
   if (wahl.zweifel) return w(`${wahl.wert} \u20AC`, false, `\u201E${wahl.vor.trim().slice(-30)} ${wahl.wert}\u201C \u2013 ${wahl.zweifel}, bitte pr\xFCfen`);
   const probe = rechenprobe(zeilen.join("\n")).get(wahl.cent);
   if (probe) return w(`${wahl.wert} \u20AC`, false, `\u201E${wahl.vor.trim().slice(-30)} ${wahl.wert}\u201C \u2013 ${probe}, bitte pr\xFCfen`);
+  const zweit = best < 50 ? zweiteLesart(spalten, wahl.fund) || zweiteEndsumme(text, wahl.cent, wahl.vor) : "";
+  if (zweit) return w(`${wahl.wert} \u20AC`, false, `\u201E${wahl.vor.trim().slice(-30)} ${wahl.wert}\u201C \u2013 ${zweit}, bitte pr\xFCfen`);
   return w(`${wahl.wert} \u20AC`, best < 50, best === 50 ? "gr\xF6\xDFter Betrag im Text (ohne Netto/MwSt)" : `\u201E${wahl.vor.trim().slice(-30)} ${wahl.wert}\u201C`);
 }
 function dringlichkeit(frist, heute) {

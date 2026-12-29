@@ -83,7 +83,7 @@
   // Klaus 01.12.2026 (Gesamtplan 3.1): the mask of Familienakte (assets/maske/, pinned) on top of Modul 25 – first name alone,
   // OCR streets, number plates; companies, authorities and professions are no leak (echteLecks, like the Datei-Organizer).
   const kernLaden = Promise.all([import('./assets/pseudokern/rueckweg.js'), import('./assets/sortierkern/ki-sortieren.js'), import('./assets/maske/maske.js'), import('./assets/maske-sicher.js')])
-    .then(([r, k, m, s]) => { K = { rueckwegPruefen: r.rueckwegPruefen, firmenBleiben: k.firmenBleiben, firmenSchuetzen: k.firmenSchuetzen, echteLecks: k.echteLecks, maskieren: m.maskieren, sicherVerdecken: s.sicherVerdecken, entschaerfen: s.entschaerfen, glatt: s.ohneUnsichtbare }; return K; })
+    .then(([r, k, m, s]) => { K = { rueckwegPruefen: r.rueckwegPruefen, firmenBleiben: k.firmenBleiben, firmenSchuetzen: k.firmenSchuetzen, echteLecks: k.echteLecks, maskieren: m.maskieren, stellenOhnePersonen: m.stellenOhnePersonen, sicherVerdecken: s.sicherVerdecken, entschaerfen: s.entschaerfen, glatt: s.ohneUnsichtbare }; return K; })
     .catch(() => null);
   const make = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const button = (key, fn) => { const b = make('button', 'ghost', t(key)); b.type = 'button'; b.dataset.mailAi = key; b.onclick = fn; return b; };
@@ -175,7 +175,7 @@
       const wunschRoh = kind() === 'draft' ? ask.value.trim().slice(0, 600) : '', wunsch = K.entschaerfen(wunschRoh);
       const known = knownNames([field('to')?.value, field('cc')?.value, field('bcc')?.value].map(K.entschaerfen), src.body + '\n' + wunsch);
       // Companies and authorities stay readable (like the Datei-Organizer); people, numbers and addresses are masked.
-      let firmen = K.firmenBleiben([...known, ...eigene].filter(n => !eigene.includes(n)));
+      let firmen = K.stellenOhnePersonen(src.text + '\n' + wunsch, K.firmenBleiben([...known, ...eigene].filter(n => !eigene.includes(n)))); // 1.0.86: „Herr Otto …“ is a person, not the company „Otto“
       const firm = new Set(firmen.map(f => f.toLowerCase()));
       const values = [...known.filter(n => !firm.has(n.toLowerCase())), ...eigene], phones = phoneNumbers(src.text + '\n' + wunsch);
       const bauen = extra => {

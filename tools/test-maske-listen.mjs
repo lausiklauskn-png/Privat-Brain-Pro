@@ -10,7 +10,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve, extname, sep } from 'node:path';
 import vm from 'node:vm';
 const R = new URL('..', import.meta.url).pathname, WWW = resolve(process.env.PB_LISTEN_ROOT || join(R, 'www')), ALT = process.argv.includes('--alt');
-if (ALT) globalThis.__strichListeAlt = true;
+if (ALT) Object.assign(globalThis, { __strichListeAlt: true, __tabelleZeilenAlt: true }); // 1.0.86: der neue Tabellenleser fängt die Fälle sonst allein
 let n = 0, rot = 0; const ok = (name, wert, info = '') => { console.log((wert ? '✓ ' : '✗ ROT: ') + name + (wert || !info ? '' : ' – ' + String(info).slice(0, 260))); wert ? n++ : rot++; };
 globalThis.window = globalThis; vm.runInThisContext(readFileSync(join(R, 'modules/25_pseudonym.js'), 'utf8'));
 const P = globalThis.SbkimPseudonym, M = await import('../assets/maske/maske.js'), S = await import('../assets/sortierkern/ki-sortieren.js'), H = await import('../assets/maske-sicher.js');
@@ -30,6 +30,11 @@ const zitat = (t) => t.replace(/^/gm, '> '), fund = (t) => (String(t).match(new 
   // Nachtrag der Quelle (Familienakte @ 20253f6): Komma auch zwischen den Spalten, Nummern, fremde Spalten, nur ein Titel statt einer Überschrift
   for (const [art, t] of FORMEN) for (const [wie, um] of [['', (x) => x], [', zitiert', zitat]]) { const q = verdecke(um(`Anbei die Liste.\n\n${t}\n\nBitte bis Freitag zurück.`)); ok(`Hülle, ${art}${wie}: kein Name lesbar`, !q.leck && !GEHEIM.test(q.text) && /Bitte bis Freitag/.test(q.text), q.text); }
   { const karte = { '⟦NAME-1⟧': 'Klein', '⟦NAME-2⟧': 'Muster' }, l = (t) => H.mailLeck(t, karte, ['Klein'], P); ok('Leckprüfung: „Klein“ und „Kleins“ halten an, „Kleinigkeit“ nicht; Namen aus dem Adressfeld bleiben streng', l('Herr Klein kommt') === 'Klein' && l('Kleins Brief') === 'Klein' && l('Eine Kleinigkeit') === null && l('Mustermann') === 'Muster'); }
+  // 1.0.86: Nummern in einer Spalte, Firma aus einem Wort mitten im Namen und hinter einer Anrede
+  { const nummern = ['Kundennummer', 'Kunden-Nr.', 'Vertragsnummer', 'Aktenzeichen'].flatMap((k) => [' | ', '; ', '\t', ' – '].map((t) => `Name${t}${k}\nOle Sandmoor${t}85728997`)).filter((t) => { const q = verdecke(t); return q.leck || /Sandmoor|85728997/.test(q.text); }); ok('Hülle: Nummern in einer Spalte verdeckt', !nummern.length, nummern[0]);
+    const dg = ['Diagnose: I10.90 G, E11.9', 'Diagnosen:\nI10.90 G\nE11.9 G R\nF32.1', 'Dauerdiagnosen: J45.0 G R, K21.0 G L'].filter((t) => { const q = verdecke(t); return q.leck || /[A-Z]\d{2}\.\d/.test(q.text); }); ok('Hülle: alle Diagnose-Codes einer Liste verdeckt', !dg.length, dg[0]);
+    const mitFirma = (firma, text) => { const l = M.stellenOhnePersonen(text, [firma]); return H.sicherVerdecken({ maskieren: M.maskieren, P, firmen: S.firmenSchuetzen(l), text, profil: { personen: [], stellen: l, nieVerdecken: l, zusatz: [] } }).text; };
+    const a = mitFirma('Otto', 'Sehr geehrter Herr Ottokar Quendelin,'), b = mitFirma('Otto', 'Herr Otto Quendelin ruft an.'), c = mitFirma('Otto', 'Rechnung von Otto vom 03.04.2026'); ok('Hülle: Firma „Otto“ macht keinen Personennamen lesbar und bleibt selbst lesbar', !/Ottokar|Quendelin/.test(a + b) && /von Otto/.test(c), [a, b, c].join(' / ')); }
   const harmlos = ['Artikel | Menge\nBlaue Farbe | 2\nWeiße Farbe | 3', 'Kurs – Raum\nSchwimmen – Halle\nTöpfern – Werkstatt', '> Datum – Betrag\n> 12.03.2026 – 14,00 €', '1. Milch\n2. Brot\n3. Tomaten'].filter((t) => H.listenNamen(t).length); ok('Listen ohne Personen: nichts wird dazu verdeckt', !harmlos.length, harmlos.join(' | ')); }
 
 // ---------- gebaute App: abgefangene Anfragen und Zwischenablage ----------
@@ -45,7 +50,7 @@ try {
   const k = await browser.newContext({ viewport: { width: 1280, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] }), page = await k.newPage(), raus = [], fehler = []; let echo = false; page.setDefaultTimeout(15000);
   page.on('pageerror', (e) => fehler.push(e.message)); page.on('dialog', (d) => void d.accept());
   await page.route('**/*', async (r) => { const u = r.request().url(); if (u.startsWith(url)) return r.continue(); if (u.startsWith('https://api.mistral.ai/')) { raus.push(r.request().postData()); const u2 = JSON.parse(raus.at(-1)).messages[1].content; return r.fulfill({ json: { choices: [{ message: { content: echo ? u2.split('\n').slice(1, -1).join('\n') : 'Gut.' } }] } }); } return r.abort(); });
-  await page.addInitScript((alt) => { if (alt) { globalThis.__strichListeAlt = true; let kern; Object.defineProperty(window, 'mailNamen', { configurable: true, get: () => kern && (() => []), set: (f) => { kern = f; } }); } localStorage.setItem('pb_input_language_v1', 'de'); localStorage.setItem('pb_lang', 'de'); window.Capacitor = { Plugins: {} }; window.open = () => null; }, ALT);
+  await page.addInitScript((alt) => { if (alt) { globalThis.__strichListeAlt = globalThis.__tabelleZeilenAlt = true; let kern; Object.defineProperty(window, 'mailNamen', { configurable: true, get: () => kern && (() => []), set: (f) => { kern = f; } }); } localStorage.setItem('pb_input_language_v1', 'de'); localStorage.setItem('pb_lang', 'de'); window.Capacitor = { Plugins: {} }; window.open = () => null; }, ALT);
   await page.goto(url); await page.waitForFunction(() => window.PBMailTranslation && window.PBMailUI && window.PBMailAI && window.PBClaude && window.KiReinigung && window.PBSortierkern && typeof db !== 'undefined' && db);
   await page.evaluate(() => { AI.provider = 'mistral'; AI.key = 'erfunden'; });
   const text = `Hallo,\nhier die Liste:\n\n${LISTE}\n\n${FORMEN.map((x) => x[1]).join('\n\n')}\n\nund aus der Mail davor:\n${zitat(BEITRAG)}\n\n${NACH}`, ablage = () => page.evaluate(() => navigator.clipboard.readText()), leeren = () => page.evaluate(() => navigator.clipboard.writeText(''));

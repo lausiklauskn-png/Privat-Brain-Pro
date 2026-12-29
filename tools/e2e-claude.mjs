@@ -314,6 +314,13 @@ try {
   await frage('Steht etwas über Herrn Tadeus Quandtmeier in der Sammlung?'); await fertig();
   ok('Suche ohne Treffer: die Meldung an die KI nennt den zurückgesetzten Namen nicht', gesehen.length === 2 && /steht nichts/.test(gesehen[1]) && !/Quandtmeier/.test(auftraege(vor)), (gesehen[1] || '').slice(0, 200));
 
+  // 1.0.86: Absender „Otto GmbH“ – die Firma bleibt lesbar, „Herr Otto …“ und „Ottokar …“ nicht
+  const merk = await page.evaluate(() => { const r = CATALOG[0], alt = r.kern.absender; r.kern.absender = 'Otto GmbH'; return alt; });
+  vor = buch.anfragen.length; gesehen = []; buch.drehbuch = (body) => { gesehen.push(letztes(body)); return antwort([text('Gut.')]); };
+  await frage('Schreib Herrn Otto Quellmann, Herrn Ottokar Brimmer und Frau Otto, dass die Otto GmbH liefert.'); await fertig();
+  ok('Firma „Otto GmbH“: sie bleibt lesbar, Herr Otto … und Herr Ottokar … gehen verdeckt hinaus', gesehen.length === 1 && /Otto GmbH liefert/.test(gesehen[0]) && !/Quellmann|Ottokar|Brimmer|Frau Otto/.test(auftraege(vor)), gesehen[0]);
+  await page.evaluate((alt) => { CATALOG[0].kern.absender = alt; }, merk);
+
   // Teile eines Doppelnamens: die eine Datei verrät „Frau Trautwein-Hollerbach“, die andere nennt nur „Hollerbach“ (22.12.2026)
   await page.evaluate(async (l) => { await signBatch(l.map(([n, t]) => ({ file: new File([t], n, { type: 'text/plain' }), path: 'Eingang/' + n, dirId: null }))); }, [
     ['Kegel_Einladung.txt', 'Sehr geehrte Frau Trautwein-Hollerbach,\n\nzur Kegelprobe am Montag sind Sie eingeladen.'], ['Kegel_Zettel.txt', 'kegelprobe: Hollerbach bringt die kugeln mit.']]);

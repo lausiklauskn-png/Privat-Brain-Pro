@@ -51,6 +51,7 @@ const FAELLE = [
   ['Alter Stand „KI beim Schreiben“ (Maske direkt)', [ALT_MAIL, ALT_MAIL2], POST, 'three foreign placeholders: the intercepted request'],
   ['Alter Stand „Direkt mit Claude“ (Maske direkt)', [ALT_CL], CLAUDE, 'Fremde Platzhalter in der Frage'],
   ['Alter Stand, Datei-Auszug', [ALT_CL], CLAUDE, 'Fremde Platzhalter in einer Datei'],
+  ['Schreibhilfe: Firma bleibt auch hinter „Herr“ lesbar', [[MAIL, "K.stellenOhnePersonen(src.text + '\\n' + wunsch, ", '((x) => x)(']], POST, 'Company "Otto GmbH"'],
   ['Alter Stand, Kopierweg', [ALT_CL], CLAUDE, 'Kopierweg: fremde Kopfzeile'],
   ['Nicht entschärft (nur der Riegel hält)', [ENT], NODE, 'drei fremde Platzhalter'],
   ['Text und Zuordnung geglättet (alter Stand)', [GLATT], NODE, 'Rückweg: besondere Striche'],

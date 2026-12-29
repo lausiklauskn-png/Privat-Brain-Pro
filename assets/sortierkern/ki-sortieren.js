@@ -305,13 +305,23 @@ function firmenBleiben(absender) {
   return [...aus];
 }
 function firmenSchuetzen(firmen) {
+  const alt = !!globalThis.__firmaMittendrin;
   const liste = [...new Set(firmen.filter((f) => f.length >= 3))].sort((a, b) => b.length - a.length);
-  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const re = liste.length ? new RegExp(liste.map(esc).join("|"), "gi") : null;
-  const nr = new Map(liste.map((f, i) => [f.toLowerCase(), i + 1]));
+  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), W = "[\\p{L}\\p{M}\\p{N}]";
+  const muster = liste.map((f) => alt ? esc(f) : `${/^[\p{L}\p{M}\p{N}]/u.test(f) ? `(?<!${W})` : ""}${esc(f)}${/[\p{L}\p{M}\p{N}]$/u.test(f) ? `(?!${W})` : ""}`).join("|");
+  const re = liste.length ? new RegExp(alt ? muster : `(?<!(?<!${W})(?:Herrn?|Frau|Fr\xE4ulein|Familie|Eheleute)[ \\t]+(?:(?:Dr|Prof|Dipl|med|Ing|jur)\\.(?:-Ing\\.)?[ \\t]*)*)(?:${muster})`, alt ? "gi" : "giu") : null;
+  const formen = [...liste], nr = new Map(liste.map((f, i) => [alt ? f.toLowerCase() : f, i + 1]));
+  const nummer = (m) => {
+    const k = alt ? m.toLowerCase() : m;
+    if (!nr.has(k)) {
+      formen.push(m);
+      nr.set(k, formen.length);
+    }
+    return nr.get(k);
+  };
   return {
-    schuetzen: (t) => re ? t.replace(re, (m) => `\u27E6F${nr.get(m.toLowerCase())}\u27E7`) : t,
-    zurueck: (t) => t.replace(/⟦F(\d+)⟧/g, (m, n) => liste[+n - 1] ?? m)
+    schuetzen: (t) => re ? t.replace(re, (m) => `\u27E6F${nummer(m)}\u27E7`) : t,
+    zurueck: (t) => t.replace(/⟦F(\d+)⟧/g, (m, n) => formen[+n - 1] ?? m)
   };
 }
 const FIRMENWORT = /(?:rechtsanw|anwalt|anwält|kanzlei|notar|steuerberat|versicher|\bvers\b|krankenkasse|\bkasse\b|bank|sparkasse|stadtwerk|\bamt\b|finanzamt|behörde|verwaltung|gmbh|\bag\b|\bkg\b|\bohg\b|\bug\b|e\.\s?v\.|\bse\b|mbh|\binc\b|\bltd\b|praxis|klinik|verlag|verein|service|agentur|kammer|schule|gemeinde|landkreis)/i;
