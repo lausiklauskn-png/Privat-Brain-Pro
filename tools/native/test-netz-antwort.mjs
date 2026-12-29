@@ -63,7 +63,9 @@ async function app(name) {
   return page;
 }
 const NAME = 'Kuendigung-Gartenverein-2031-07-19.pdf', TEXT = 'Hiermit kündige ich die Mitgliedschaft im Kleingarten Sonnental zum Jahresende', FRAGE = 'Kleingarten Sonnental Mitgliedschaft';
-const GEHEIM = /Gartenverein|2031|19\.07|Kleingarten|Sonnental|h-garten/;
+// „2031“ nur als eigene Zahl: mitten in einer Kennung oder Unterschrift (Hex, Base64) stehen dieselben vier Zeichen etwa in jeder fünfzigsten Prüfrunde zufällig (CI 29.12.2026)
+const GEHEIM = /Gartenverein|(?<![A-Za-z0-9+/=])2031(?![A-Za-z0-9+/=])|19\.07|Kleingarten|Sonnental|h-garten/;
+assert.ok(GEHEIM.test('{"content":"Brief 2031"}') && GEHEIM.test(NAME) && GEHEIM.test('"2031-07-19"') && !GEHEIM.test('"sig":"a0f2031cc"'), 'Suchmuster');
 const ohneFragen = (ab) => rahmen.slice(ab).filter((r) => !r.includes(FRAGE)).join('\n');   // der Wortlaut der Frage kommt vom Fragenden
 
 try {
