@@ -1,6 +1,6 @@
 {
  "quelle": "lausiklauskn-png/Datei-Organizer kern-js/",
- "commit": "e9bc2305229694bb478fdf7a6c9b3bcab7a72f80",
+ "commit": "9b1d3be329d0ed130e73285ed1c360f62f239f8e",
  "werkzeug": "tools/sortierkern-nachziehen.mjs",
  "hinweis": "Nie von Hand ändern. Kern im Datei-Organizer pflegen, dann neu ziehen.",
  "dateien": {
