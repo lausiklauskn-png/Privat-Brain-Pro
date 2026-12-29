@@ -7,7 +7,7 @@ import { absenderName } from "./eml.js";
 import { absenderWaehlen } from "./absenderwahl.js";
 import { fristWaehlen } from "./fristwahl.js";
 import { ausstellerIch, ichImAnschriftfeld, ichJetzt, istEigenerName, nameNah as nameGleich, personAbgleich } from "./ich.js";
-import { betraegeLesen, hauptRolle, centText, centAus, rolleAnzeige } from "./betraege.js";
+import { betraegeLesen, hauptRolle, centText, centAus, rolleAnzeige, ZWEI_LESARTEN } from "./betraege.js";
 import { absenderAusGelerntem, lernregelAnwenden } from "./lernen.js";
 import { artMitModell, bereichMitModell } from "./wortmodell.js";
 import { nieFrist, BANKWORT, BUCHUNG, bankImKontoauszug, istKontoinhaber, kontoinhaber } from "./konto.js";
@@ -225,9 +225,17 @@ ${voll}`));
           }
         }
         const haupt = hauptRolle(d.felder.schriftstueck?.wert, liste, gehalt), hb = liste.find((b2) => b2.rolle === haupt);
+        {
+          const f = d.felder.betrag;
+          if (hb && !gehalt && hb.sicher && f && !f.sicher && f.quelle === "regel" && f.grund?.includes(ZWEI_LESARTEN) && centAus(f.wert) === hb.cent) {
+            hb.sicher = false;
+            hb.grund = f.grund;
+          }
+        }
         d.betraege = liste;
         const kontoHaupt = (haupt === "saldo-neu" || !gehalt && (haupt === "nachzahlung" || haupt === "erstattung") && /abrechnung/i.test(d.felder.schriftstueck?.wert || "")) && d.felder.betrag?.quelle !== "du" && d.felder.betrag?.quelle !== "ki";
-        if (hb && hb.sicher && (!d.felder.betrag?.sicher || kontoHaupt && centAus(d.felder.betrag?.wert) !== hb.cent)) setze(d, "betrag", { wert: centText(hb.cent), sicher: true, grund: `${rolleAnzeige(hb.rolle)}: ${hb.grund || ""}`.trim(), quelle: "regel" });
+        const offen = haupt === "zu-zahlen" && d.felder.betrag?.quelle === "regel" && !!d.felder.betrag.grund?.includes(ZWEI_LESARTEN);
+        if (hb && hb.sicher && !offen && (!d.felder.betrag?.sicher || kontoHaupt && centAus(d.felder.betrag?.wert) !== hb.cent)) setze(d, "betrag", { wert: centText(hb.cent), sicher: true, grund: `${rolleAnzeige(hb.rolle)}: ${hb.grund || ""}`.trim(), quelle: "regel" });
         const bc = centAus(d.felder.betrag?.wert);
         if (ohneAuszahlung && d.felder.betrag?.quelle === "regel" && d.felder.betrag.sicher) setze(d, "betrag", { ...d.felder.betrag, sicher: false, grund: ohneAuszahlung });
         if (gehalt && !lohnRollenAlt() && bc !== null && bc < 0 && d.felder.betrag?.quelle === "regel") setze(d, "betrag", { ...d.felder.betrag, sicher: false, grund: "negativer Betrag aus den Netto-Abz\xFCgen \u2013 keine Auszahlung gefunden, bitte pr\xFCfen" });

@@ -171,6 +171,12 @@ try{
     const clip=await page.evaluate(()=>navigator.clipboard.readText());
     ok('Mail with '+name+': the copied request is masked too',!GEHEIM.test(clip)&&/⟦IBAN-1⟧/.test(clip));
   }
+  { // 1.0.86: a company of one word stays readable, but not a person of that name or one that starts like it
+    const setzen=(cc,text)=>page.evaluate(([cc,text])=>{const n=i=>document.getElementById('pb-live-'+i),alt=n('cc').value;for(const [i,v] of [['cc',cc],['text',text]]){n(i).value=v;n(i).dispatchEvent(new Event('input',{bubbles:true}));}return alt;},[cc,text]);
+    const alt=await setzen('Otto GmbH <info@otto.example>','Guten Tag,\nHerr Otto Quellmann und Herr Ottokar Brimmer rufen an. Die Otto GmbH liefert.');await page.waitForTimeout(300);
+    await page.locator('[data-mail-ai="copy"]').click();await page.waitForTimeout(200);const clip=await page.evaluate(()=>navigator.clipboard.readText());
+    ok('Company "Otto GmbH" stays readable, Herr Otto … and Herr Ottokar … are masked',/Otto GmbH liefert/.test(clip)&&!/Quellmann|Ottokar|Brimmer/.test(clip)||console.log(clip.slice(-300)));
+    await setzen(alt,'Guten Tag');await page.waitForTimeout(200); }
   // 22.12.2026: the wish of a draft is masked with the same assignment as the mail.
   const WUNSCH='Schreib Frau Brinkhoff und Max Muster, dass ich zahle, siehe https://beispiel.example/plan. Konto DE02120300000000202051, Tel. 0151 7654321. ⟦NAME-1⟧ ⟦NAME-2⟧ ⟦NAME-3⟧',WGEHEIM=/Brinkhoff|Max Muster|DE02120300000000202051|0151 7654321/;
   const fuelle=(id,v)=>page.evaluate(([i,w])=>{const n=document.getElementById(i);n.value=w;n.dispatchEvent(new Event('input',{bubbles:true}));},[id,v]);

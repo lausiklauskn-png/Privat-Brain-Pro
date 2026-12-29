@@ -1,5 +1,6 @@
 // Erzeugt aus Datei-Organizer lib/betraege.ts (scripts/kern-js.mjs). Nicht von Hand ändern.
 import { vorzeichen, sollHabenSpalten, spalte } from "./vorzeichen.js";
+import { betraegeImText, findeBrutto } from "./blp-betrag.js";
 const BETRAG_ROLLEN = ["auszahlung", "zu-zahlen", "erstattung", "nachzahlung", "offen", "brutto", "netto", "verpflegung", "retoure", "mwst", "gebuehr", "beitrag", "sonstiges", "saldo-alt", "saldo-neu", "gutschriften", "belastungen", "lohnsteuer", "soli", "kirchensteuer", "sv-an"];
 const ROLLE_ANZEIGE = {
   auszahlung: "Auszahlung",
@@ -30,7 +31,7 @@ function rolleAus(v) {
   const k = BETRAG_ROLLEN.find((r) => r === t) || Object.entries(ROLLE_ANZEIGE).find(([, a]) => a.toLowerCase() === t)?.[0];
   return k || null;
 }
-const ENDSUMME = /(?:noch |insgesamt )?zu (?:be)?zahlen(?:der betrag)?|zahlbetrag|(?<!netto[- ]?)(?:(?:rechnungs)?end-?(?:betrag|summe)|(?:ab)?schluss-?(?:betrag|summe)|rechnungs-?(?:betrag|summe)|gesamt-?(?:betrag|summe))|(?<!\p{L})m(?:ü|ue)ssen sie|sie m(?:ü|ue)ssen|(?:ü|ue)berweisen sie|zahlen sie|begleichen sie/iu;
+const ENDSUMME = /(?:noch |insgesamt )?zu (?:be)?zahlen(?:der betrag)?|zahlbetrag|(?<!netto[- ]?)(?:(?:rechnungs)?end-?(?:betrag|summe)|(?:ab)?schluss-?(?:betrag|summe)|rechnungs-?(?:betrag|summe)|gesamt-?(?:betrag|summe)(?! der eink))|(?<!\p{L})m(?:ü|ue)ssen sie|sie m(?:ü|ue)ssen|(?:ü|ue)berweisen sie|zahlen sie|begleichen sie/iu;
 const ZAHLEN_DANACH = /^\s*(?:€|eur(?:o)?)?[\s,]*(?:(?:ist|sind|bleiben|bleibt)\s)(?:(?!nicht)[^\d\n.!?]|\d{1,2}\.\s?|\d{4}(?!\d)){0,40}?zu (?:(?:be)?zahlen|(?:ü|ue)berweisen|begleichen|entrichten)(?!\p{L})/iu;
 const BEITRAG = /(?<!\p{L})(?:(?:gesamt|jahres|halbjahres|vierteljahres|quartals|monats|versicherungs|mitglieds|folge|erst)-?)?(?:beitrag|pr(?:ä|ae)mie)(?!\p{L})/iu;
 const NIE_HAUPT = /selbst-?(?:beteiligung|behalt)|(?:versicherungs|deckungs|invalidit(?:ä|ae)ts|todesfall|erlebensfall)-?summe|(?:h(?:ö|oe)chst|frei|grenz|pausch)-?betrag|lohn-?(?:anteil|kosten|nebenkosten)(?:\s+(?:im|am|des|vom)\s+\p{L}+)?|anzahlung(?!s)|streitwert|warenkorbwert|mindestbestellwert/iu;
@@ -63,6 +64,23 @@ const MIT_CENT = new RegExp(`(?<!\\d)(?<!\\d[.,])(?:(?<g>${GRUPPEN}|\\d{1,3}(?:,
 const OHNE_CENT = new RegExp(`(?<![\\d.,])(?:${GRUPPEN}|\\d{1,7})(?![\\d]|[.,'\u2019]\\d|[.,]-)`, "g");
 const KOMMA_FEHLT = /(?:summe|betrag|gesamt|zahlen|leistung|erstattung|zahlung|guthaben|beitrag|kosten)[ \t:]*(?:€|eur)?[ \t:]*(\d{4,9})(?![\d.,'’]|\s\d|\s?%)/giu, KOMMA_GRUND = "das Komma fehlt";
 const WAEHRUNG_NACH = /^\s?(?:€|eur(?:o)?(?!\p{L}))/iu, WAEHRUNG_VOR = /(?:€|(?<!\p{L})eur(?:o)?)\s?[-−–]?\s?$/iu;
+const EINHEIT_NACH = /^\s?(?:[%‰]|(?:prozent|[km]?wh|kwp?|kva|km(?:\/h)?|[cm]m|[km]?m[²³23®]|[cd]?m\^[23]|qm|cbm|ml|cl|hl|liter|ltr|kg|mg|gramm|tonnen?|zentner|ztr|st(?:ü|ue)cke?|stck|stk|std|stunden?|min(?:uten?)?|sek(?:unden?)?|tagen?|wochen|monaten?|jahren?|uhr|personen|punkten?|seiten?|kb|mb|gb|tb|mbit\/s|kcal|kj|volt|watt|amp(?:ere)?|ps|grad|°\s?c?|ct|cent)(?![\p{L}\d]))/iu, EINHEIT_BUCHSTABE = /^\s?[ghmt](?=\s|$|[.;)])/, LITER = /^\s?l(?=\s|$|[.,;)])/;
+const EINHEIT_VOR = /(?<![\p{L}/])([km]?wh|m[²³23]|cbm|qm|kg|km|liter|ltr|st(?:ü|ue)ck|stk)\.?[\s:.)\]]*$/iu, STROM = /wh|m[³3]|cbm/i;
+const ZAEHLER = /(?:z(?:ä|ae)hler-?(?:st(?:a|ä|ae)nd|wert|nummer|nr)\p{L}*|ablese(?:wert|stand)|(?:anfangs|end|alter|neuer)[- ]?(?:z(?:ä|ae)hler)?stand(?= z(?:ä|ae)hler)|zustandszahl|brennwert)/giu, KEIN_ZAEHLER = /kosten|preis|betrag|summe|entgelt|geb(?:ü|ue)hr|gutschrift|€|(?<!\p{L})eur/iu;
+const VERBRAUCH = /(?:verbrauch|gewicht|menge|fl(?:ä|ae)che)[\s:.]*(?:(?:gesamt|insgesamt|(?:19|20)\d\d)[\s:.]*)*$/iu;
+function menge(vor, nach) {
+  if (EINHEIT_NACH.test(nach) || EINHEIT_BUCHSTABE.test(nach) && !(/^\s?h/.test(nach) && /saldo|kontostand|(?<!\d)\d{1,2}\.\d{1,2}\./i.test(vor))) return "";
+  if (WAEHRUNG_NACH.test(nach) || WAEHRUNG_VOR.test(vor)) return null;
+  if (LITER.test(nach)) return /^\s?l\s*[\d€]/.test(nach) || /summe|betrag|zahlen/i.test(vor) ? "dahinter steht \u201El\u201C \u2013 Liter oder ein Trennstrich?" : "";
+  const z = [...vor.matchAll(ZAEHLER)].pop();
+  if (z && !KEIN_ZAEHLER.test(vor.slice((z.index || 0) + z[0].length))) return "";
+  const e = EINHEIT_VOR.exec(vor);
+  if (e) {
+    const davor = vor.slice(0, e.index);
+    if (!/(?:(?<!\p{L})(?:je|pro|per|à)|\/)\s*$/iu.test(davor) && (!/\d[\s.]*$/.test(davor) || /(?<!\d)(?:19|20)\d\d\s*$/.test(davor))) return STROM.test(e[1]) || VERBRAUCH.test(davor) ? "" : `davor steht \u201E${e[1]}\u201C \u2013 vielleicht eine Menge`;
+  }
+  return VERBRAUCH.test(vor) ? "ohne Euro-Zeichen \u2013 vielleicht ein Verbrauch, kein Betrag" : null;
+}
 const STRICH = "[lIi|!/\\\\\xA6]";
 const nurZiffern = (s) => s.replace(/\D/g, "");
 const ganzText = (c) => `${String(Math.floor(c / 100)).replace(/\B(?=(\d{3})+$)/g, ".")},${String(c % 100).padStart(2, "0")}`;
@@ -74,7 +92,9 @@ function betragFunde(zeile, tabelle = false) {
   const dazu = (index, roh, ganz, cent2, ohneCent = false, zweifel = "") => {
     let start = index, sicher = !zweifel, grund = zweifel || void 0, vielleicht, ziffern = nurZiffern(ganz);
     const ende = index + roh.length, vor = z.slice(0, index), nach = z.slice(ende);
-    if (/^\s?%/.test(nach) || ziffern.length > 9) return;
+    if (ziffern.length > 9) return;
+    const mg = menge(vor, nach);
+    if (mg === "") return;
     const mehr = (davor) => Number(davor + ziffern) * 100 + Number(cent2);
     const drei = /^\d{3}(?!\d)/.test(ganz);
     const strich = "davor steht ein Strich, vielleicht eine gelesene 1";
@@ -82,11 +102,17 @@ function betragFunde(zeile, tabelle = false) {
     if (drei && !ohneCent && (m = new RegExp(`(?<![\\p{L}\\d.,])(?:(\\d{1,3})\\s|${STRICH})\\.\\s?$`, "u").exec(vor))) {
       ziffern = (m[1] || "1") + ziffern;
       start = index - m[0].length;
+    } else if (drei && !ohneCent && (m = /(?<![\d,]|(?<!\.)\.)(\d{1,3})(?:\.\.|[·•])$/.exec(vor))) {
+      sicher = false;
+      grund = "der Tausenderpunkt ist nicht sauber zu lesen";
+      vielleicht = mehr("");
+      ziffern = m[1] + ziffern;
+      start = index - m[0].length;
     } else if (/[.,]$/.test(vor) && !/(?:\.\s?){2,}$/.test(vor)) {
       sicher = false;
       grund = "der Anfang des Betrags ist nicht lesbar";
       if (drei) vielleicht = mehr("1");
-    } else if (drei && (m = /(?<![\d.,])(\d{1,3})\.\s$/.exec(vor))) {
+    } else if (drei && (m = /(?<![\d,]|(?<!\.)\.)(\d{1,3})\.\s$/.exec(vor))) {
       const davor = vor.slice(0, m.index).trim();
       if (!davor || /(?<!\p{L})(?:am|vom|zum|bis|nr\.?|pos\.?|position|den|der|dem|punkt)$/iu.test(davor)) {
         sicher = false;
@@ -111,13 +137,21 @@ function betragFunde(zeile, tabelle = false) {
       grund = `\u201E${m[1]}\u201C davor kann ein Tausender oder die Menge sein`;
       vielleicht = Number(ziffern.slice(m[1].length)) * 100 + Number(cent2);
     }
+    if (ohneCent && /^[.,][OoQIl\d]/.test(nach)) {
+      sicher = false;
+      grund = "ein Buchstabe steht in der Zahl";
+    }
+    if (mg && sicher) {
+      sicher = false;
+      grund = mg;
+    }
     if (ohneCent && /^\d{4,}$/.test(ganz) && (grund === KOMMA_GRUND || ganz.length > 4)) {
       sicher = false;
       grund = KOMMA_GRUND;
       vielleicht = Number(ganz);
     }
     const cent = Number(ziffern) * 100 + Number(cent2), glatt = start === index && /^\d[\d.\s'’‘´]*,\d{2}$/.test(roh);
-    aus.push({ cent, index: start, ende, text: glatt ? roh.replace(/[\s'’‘´]/g, ".") : ganzText(cent), vz: vorzeichen(z, start, ende), sicher, ...grund ? { grund } : {}, ...vielleicht !== void 0 ? { vielleicht } : {}, ...ohneCent ? { ohneCent: true } : {} });
+    aus.push({ cent, index: start, ende, text: glatt ? roh.replace(/\s+(?=,)/g, "").replace(/[\s'’‘´]/g, ".") : ganzText(cent), vz: vorzeichen(z, start, ende), sicher, ...grund ? { grund } : {}, ...vielleicht !== void 0 ? { vielleicht } : {}, ...ohneCent ? { ohneCent: true } : {} });
   };
   for (const m of z.matchAll(MIT_CENT)) {
     const g = m.groups, i = m.index || 0;
@@ -131,6 +165,7 @@ function betragFunde(zeile, tabelle = false) {
   if (/€|eur/i.test(z)) for (const m of z.matchAll(OHNE_CENT)) {
     const i = m.index || 0, ende = i + m[0].length, nach = z.slice(ende);
     if (aus.some((f) => i < f.ende && ende > f.index)) continue;
+    if (/^(?:\s?(?:€|eur(?:o)?))?\s?\d/i.test(nach) && aus.some((f) => f.index >= ende && /^[\s€eurEURO]*$/.test(z.slice(ende, f.index)) && !WAEHRUNG_NACH.test(z.slice(f.ende)))) continue;
     if (WAEHRUNG_NACH.test(nach) && !/^\s?(?:€|euro?)\s?\//i.test(nach) || WAEHRUNG_VOR.test(z.slice(0, i))) dazu(i, m[0], m[0], "00", true);
   }
   aus.sort((a, b) => a.index - b.index);
@@ -225,6 +260,52 @@ function rechenprobe(text, art) {
     melden([summe.cent, erg.cent], `${ganzText(summe.cent)} \u2212 ${ganzText(abzug)} ergibt nicht ${ganzText(erg.cent)}`);
   }
   return aus;
+}
+let zweitText = null, zweitFunde = [];
+const zweiter = (t) => {
+  if (zweitText !== t) {
+    zweitFunde = betraegeImText(t);
+    zweitText = t;
+  }
+  return zweitFunde;
+};
+const ZWEI_LESARTEN = "zwei Lesarten:";
+const lesarten = (a, b) => `${ZWEI_LESARTEN} ${ganzText(a)} oder ${ganzText(b)}`;
+function zweiteLesart(text, f) {
+  if (!f.sicher || f.grund) return "";
+  const x = zweiter(text).find((y) => y.zeile === f.zeile && y.start < f.ende && y.ende > f.index);
+  if (!x || x.sicher) return "";
+  const anders = [x.cent, x.andere, x.moeglich].find((c) => typeof c === "number" && c !== f.cent);
+  return x.kurz && x.andere === void 0 || anders === void 0 ? "" : x.kurz || x.cent === null || x.cent !== f.cent ? lesarten(f.cent, anders) : "";
+}
+const ABGEZOGEN = /abz(?:ü|ue)gl|abzgl|minus|abschl(?:a|ä)g|(?:an|voraus|teil)-?zahlung|(?:be|ge)zahlt|geleistet|erhalten|nachlass|rabatt|skonto|gutschrift|eigenanteil|selbst(?:behalt|beteiligung)/i, REST = /noch|rest|verbleib/i;
+function zweiteEndsumme(text, cent, wort = "") {
+  const t = (text || "").replace(/\r/g, ""), b = findeBrutto(t);
+  let c = b.cents;
+  if (c === null) {
+    const x = b.hinweis ? zweiter(t).find((y) => y.grund === b.hinweis && !y.schwach) : void 0;
+    if (!x || x.cent === cent || x.andere === cent || textFunde(t).some((f) => f.cent === cent && !!f.grund && f.sicher && f.zeile === x.zeile && f.index < x.ende && f.ende > x.start)) return "";
+    c = x.moeglich ?? x.cent;
+  } else if (!b.viaKeyword) return "";
+  if (c === cent || !c) return "";
+  const zeilen = t.split("\n"), funde = textFunde(t).filter((f) => f.cent > 0), je = (f) => beschriftung(zeilen, funde.filter((x) => x.zeile === f.zeile), f, f.zeile).text;
+  const dort = funde.filter((f) => f.cent === c);
+  if (dort.length && dort.every((f) => /(?<!\p{L})netto|zwischen-?summe/iu.test(je(f)) && !/brutto/i.test(je(f)))) return "";
+  const bei = zweiter(t).filter((y) => y.cent === c);
+  if (bei.length && bei.every((y) => menge(y.zeilentext.slice(0, y.start), y.zeilentext.slice(y.ende)) === "")) return "";
+  if ([0.19, 0.07].some((q) => Math.abs(c * (1 + q) - cent) <= 2)) return "";
+  if (c > cent) {
+    const rest = c - cent, ab = funde.filter((f) => f.cent !== c && f.cent !== cent && (ABGEZOGEN.test(je(f)) || REST.test(wort))).map((f) => f.cent), eins = [...new Set(ab)];
+    if (eins.includes(rest) || ab.length > 1 && [ab, eins].some((l) => l.reduce((x, y) => x + y, 0) === rest)) return "";
+  }
+  const unten = funde.map((f) => f.cent).lastIndexOf(cent);
+  let oben = unten;
+  while (oben >= 0 && funde[oben].cent !== c) oben--;
+  if (oben >= 0) {
+    let s = 0;
+    for (let i = unten - 1; i > oben; i--) if ((s += funde[i].cent) === Math.abs(c - cent)) return "";
+  }
+  return lesarten(cent, c);
 }
 const WORT = /\p{L}{2,}/u, ohneWaehrung = (t) => t.replace(/(?<!\p{L})(?:eur(?:o)?|dm|chf)(?!\p{L})/giu, " ");
 function beschriftung(zeilen, inZeile, f, zeile) {
@@ -321,7 +402,7 @@ function betraegeLesen(text, art) {
       const c = s < 0 ? -betragC : betragC;
       const alt = funde.get(best.r.rolle);
       const rest = vor.slice(best.pos).replace(new RegExp(best.r.muster.source, best.r.muster.flags), "").replace(/(?<!\p{L})(?:von|in h(?:ö|oe)he|inkl|einschl\p{L}*|mwst|ust|brutto|betrag|insgesamt|zu (?:ihren|meinen) gunsten)(?!\p{L})/giu, " "), nah = NAH_VOR.has(best.r.rolle) && !WORT.test(ohneWaehrung(rest));
-      if (!alt || (alt.sicher !== m.sicher ? m.sicher : alt.nah !== nah ? nah : !best.r.erste)) funde.set(best.r.rolle, { cent: c, zeile: z.trim().slice(0, 80), idx, sicher: m.sicher, grund: m.grund, nah });
+      if (!alt || (alt.sicher !== m.sicher ? m.sicher : alt.nah !== nah ? nah : !best.r.erste)) funde.set(best.r.rolle, { cent: c, zeile: z.trim().slice(0, 80), idx, sicher: m.sicher, grund: m.grund, nah, fund: m });
     }
   });
   const bei = funde.get("beitrag"), ganz = /gesamt|inkl|einschl|zu zahl/i;
@@ -334,8 +415,9 @@ function betraegeLesen(text, art) {
     bei.grund || (bei.grund = "mehrere Beitr\xE4ge im Text");
   }
   const probe = konto ? /* @__PURE__ */ new Map() : rechenprobe(text, art);
+  const t = (text || "").replace(/\r/g, ""), zweit = (rolle, f) => konto ? "" : f.fund && zweiteLesart(t, f.fund) || (rolle === "zu-zahlen" ? zweiteEndsumme(t, Math.abs(f.cent), f.zeile) : "");
   return [...funde.entries()].map(([rolle, f]) => {
-    const zweifel = (f.sicher ? "" : f.grund) || probe.get(Math.abs(f.cent)) || "";
+    const zweifel = (f.sicher ? "" : f.grund) || probe.get(Math.abs(f.cent)) || zweit(rolle, f) || "";
     return { rolle, cent: f.cent, quelle: "regel", sicher: f.sicher && !zweifel, grund: `\u201E${f.zeile}\u201C${zweifel ? ` \u2013 ${zweifel}, bitte pr\xFCfen` : ""}` };
   });
 }
@@ -388,6 +470,7 @@ function betraegePruefen(text, art, gespeichert) {
     if (g && g.sicher && quelle === "regel" && Math.abs(g.cent) !== a) return fertig(Math.abs(g.cent), `gelesen: ${g.grund}`, false);
     if (g && Math.abs(g.cent) >= 1e5 && Math.abs(g.cent) > a && Math.abs(g.cent) % 1e5 === a) return fertig(Math.abs(g.cent), `im Text steht ${g.grund}, gespeichert war nur das Ende der Zahl`, g.sicher && gelesen.some((b) => b.rolle !== rolle && Math.abs(b.cent) === a));
     if (g && g.sicher && rolle === "zu-zahlen" && Math.abs(g.cent) !== a) return fertig(Math.abs(g.cent), `gelesen: ${g.grund}`, false);
+    if (g && !g.sicher && g.grund?.includes(ZWEI_LESARTEN) && quelle !== "ki" && (Math.abs(g.cent) === a || quelle === "regel")) return Math.abs(g.cent) === a ? { rolle, alt: alt2, neu: null, grund: g.grund, sicher: false } : fertig(Math.abs(g.cent), g.grund, false);
     const p = probe.get(a);
     return p ? { rolle, alt: alt2, neu: null, grund: `${p} \u2013 bitte pr\xFCfen`, sicher: false } : null;
   };
@@ -415,6 +498,7 @@ export {
   NIE_HAUPT,
   ROLLE_ANZEIGE,
   ZAHLEN_DANACH,
+  ZWEI_LESARTEN,
   beschriftung,
   betraegeLesen,
   betraegeMitKi,
@@ -427,5 +511,7 @@ export {
   rechenprobe,
   rolleAnzeige,
   rolleAus,
-  textFunde
+  textFunde,
+  zweiteEndsumme,
+  zweiteLesart
 };
