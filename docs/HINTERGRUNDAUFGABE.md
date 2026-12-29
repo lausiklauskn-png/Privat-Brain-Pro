@@ -82,3 +82,11 @@ foregroundServiceType="dataSync">`, die Rechte `FOREGROUND_SERVICE`, `FOREGROUND
 - ⚠ **Nicht gemessen:** ein echtes Gerät. Ob die Mitteilung am Tablet erscheint, ob Android die App mit Dienst im Hintergrund wirklich
   weiterrechnen lässt (Hersteller-Energiesparen, Samsung „App schlafen legen“) und wie Timer in einer verborgenen WebView gedrosselt
   werden, ist offen.
+
+## App zu, während eine Aufgabe beginnt (29.12.2026)
+
+Stand „beginnen“ noch in der Warteschlange, wenn die App geschlossen wird, griff `vorrang()` auf die schon zerstörte
+WebView zu (NullPointerException, gefunden in BookLedgerPro am Emulator). `ProHintergrundPlugin` merkt sich jetzt das
+Schließen (`geschlossen`): danach wird keine Aufgabe mehr angemeldet und die WebView nicht mehr angefasst; der Aufruf
+selbst ist zusätzlich abgesichert. Probe `HintergrundNachSchliessenTest` (Emulator). Die anderen Pro-Apps ziehen
+die Datei byte-gleich nach.
