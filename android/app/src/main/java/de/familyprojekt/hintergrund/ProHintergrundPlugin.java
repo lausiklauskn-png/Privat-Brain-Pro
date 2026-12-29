@@ -132,7 +132,7 @@ public class ProHintergrundPlugin extends Plugin {
                 @Override protected void onWindowVisibilityChanged(int sichtbar) {
                     super.onWindowVisibilityChanged(sichtbar);
                     // Erst nach der WebView antworten, die dieselbe Meldung im selben Zug bekommt.
-                    if (sichtbar != VISIBLE) MAIN.post(() -> { if (!geschlossen && !AUFGABEN.isEmpty()) w.dispatchWindowVisibilityChanged(VISIBLE); });
+                    if (sichtbar != VISIBLE) MAIN.post(() -> { if (geschlossen) return; if (!AUFGABEN.isEmpty()) w.dispatchWindowVisibilityChanged(VISIBLE); });
                 }
             };
             melder.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
