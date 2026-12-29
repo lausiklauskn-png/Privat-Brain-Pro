@@ -10,7 +10,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve, extname, sep } from 'node:path';
 import vm from 'node:vm';
 const R = new URL('..', import.meta.url).pathname, WWW = resolve(process.env.PB_LISTEN_ROOT || join(R, 'www')), ALT = process.argv.includes('--alt');
-if (ALT) globalThis.__strichListeAlt = true;
+if (ALT) Object.assign(globalThis, { __strichListeAlt: true, __tabelleZeilenAlt: true }); // 1.0.86: der neue Tabellenleser fängt die Fälle sonst allein
 let n = 0, rot = 0; const ok = (name, wert, info = '') => { console.log((wert ? '✓ ' : '✗ ROT: ') + name + (wert || !info ? '' : ' – ' + String(info).slice(0, 260))); wert ? n++ : rot++; };
 globalThis.window = globalThis; vm.runInThisContext(readFileSync(join(R, 'modules/25_pseudonym.js'), 'utf8'));
 const P = globalThis.SbkimPseudonym, M = await import('../assets/maske/maske.js'), S = await import('../assets/sortierkern/ki-sortieren.js'), H = await import('../assets/maske-sicher.js');
@@ -50,7 +50,7 @@ try {
   const k = await browser.newContext({ viewport: { width: 1280, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] }), page = await k.newPage(), raus = [], fehler = []; let echo = false; page.setDefaultTimeout(15000);
   page.on('pageerror', (e) => fehler.push(e.message)); page.on('dialog', (d) => void d.accept());
   await page.route('**/*', async (r) => { const u = r.request().url(); if (u.startsWith(url)) return r.continue(); if (u.startsWith('https://api.mistral.ai/')) { raus.push(r.request().postData()); const u2 = JSON.parse(raus.at(-1)).messages[1].content; return r.fulfill({ json: { choices: [{ message: { content: echo ? u2.split('\n').slice(1, -1).join('\n') : 'Gut.' } }] } }); } return r.abort(); });
-  await page.addInitScript((alt) => { if (alt) { globalThis.__strichListeAlt = true; let kern; Object.defineProperty(window, 'mailNamen', { configurable: true, get: () => kern && (() => []), set: (f) => { kern = f; } }); } localStorage.setItem('pb_input_language_v1', 'de'); localStorage.setItem('pb_lang', 'de'); window.Capacitor = { Plugins: {} }; window.open = () => null; }, ALT);
+  await page.addInitScript((alt) => { if (alt) { globalThis.__strichListeAlt = globalThis.__tabelleZeilenAlt = true; let kern; Object.defineProperty(window, 'mailNamen', { configurable: true, get: () => kern && (() => []), set: (f) => { kern = f; } }); } localStorage.setItem('pb_input_language_v1', 'de'); localStorage.setItem('pb_lang', 'de'); window.Capacitor = { Plugins: {} }; window.open = () => null; }, ALT);
   await page.goto(url); await page.waitForFunction(() => window.PBMailTranslation && window.PBMailUI && window.PBMailAI && window.PBClaude && window.KiReinigung && window.PBSortierkern && typeof db !== 'undefined' && db);
   await page.evaluate(() => { AI.provider = 'mistral'; AI.key = 'erfunden'; });
   const text = `Hallo,\nhier die Liste:\n\n${LISTE}\n\n${FORMEN.map((x) => x[1]).join('\n\n')}\n\nund aus der Mail davor:\n${zitat(BEITRAG)}\n\n${NACH}`, ablage = () => page.evaluate(() => navigator.clipboard.readText()), leeren = () => page.evaluate(() => navigator.clipboard.writeText(''));
