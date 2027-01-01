@@ -12,18 +12,21 @@ Klaus (2027-01-01, über HS-VIDEO): Szene für Szene gegen den heutigen Stand pr
 ergänzen, was seit .35 neu ist, im selben Stil. Der Entwurf liegt als 720p-Fassung auf der Videoseite, Kennung
 `private-brain-pro-handbuch-entwurf` (3:54). Der bisherige Eintrag `private-brain-pro-handbuch` ist unverändert.
 
-- **Ganz neu aufgenommen** ist der App-Teil (ab 0:22): jedes Bild zeigt 1.0.87.
+- **Ganz neu aufgenommen:** jedes Bild zeigt 1.0.87.
 - **Angepasst**, weil die App anders aussieht:
   - Explorer: die Datei öffnet das Auge in der Zeile (`data-at="auge"`), nicht mehr „Öffnen“.
   - Prüfen: die Explorer-Zeile trägt keine Prüfmarke mehr; gezeigt wird „Geprüft“ am Treffer der Suche.
   - Postfach: „Alle Postfächer“ (hieß „Alle Konten“), die Liste steht sofort da.
   - Werkzeuge: acht Farbthemen statt vier; öffnet das Themen-Menü nicht, tippt das Drehbuch noch einmal.
 - **Ergänzt:** „Stapel prüfen“ unter „Dateien hinzufügen“, Kapitel 8 „Neu dabei“ mit Kalender und dem Knopf ✦.
-- **Unverändert übernommen** (zeigt noch Stand .35): der Puzzle-Anfang 0–22 s aus dem Werbefilm vom 2026-10-25.
-  Er wird erst mit einem neuen Werbefilm neu.
-- **Ton:** die Tonspur des Handbuchs vom 2026-10-25 (aus der Videoseite, Teile zusammengesetzt), darüber die neuen
-  Tipp-Geräusche; 11,7 s „City Travel“ wiederholt (`SCHNITT=176`). In der alten Tonspur stecken deren Tipp-Geräusche an
-  den alten Stellen, leise hörbar. Sauber wird das erst mit der Musikdatei, die in keinem Depot liegt.
+- **Eröffnung neu** (Klaus 2027-01-01): Titelkarte, dann „Was kann Private Brain Pro?“ mit sieben Punkten nacheinander
+  (Sammeln, Finden, Ordnen, Prüfen, Post lesen, Planen, Schützen), danach alle sieben zusammen. Der Puzzle-Anfang aus dem
+  Werbefilm (Stand .35) ist nicht mehr drin; `zusammen.mjs` wird für den Entwurf nicht gebraucht, das Video kommt fertig
+  aus `schnitt.mjs quer`. Länge 4:05.
+- **Kapitel:** `schnitt.mjs quer` schreibt `kapitel.json` (Kennung, Sekunde, Titel) für die Kapitelleiste der Videoseite.
+- **Ton:** die Musik aus der Tonspur des Handbuchs vom 2026-10-25, ab Sekunde 24 (ohne die Puzzle-Töne), nach 192 s in
+  ganzen Takten überblendet wiederholt (`MUSIK=… MUSIK_LAUT=1`). In der alten Tonspur stecken deren Tipp-Geräusche an den
+  alten Stellen, leise hörbar. Sauber wird das erst mit der Musikdatei, die in keinem Depot liegt.
 - Gemessen am Entwurf: keine schwarzen Bilder, keine stille Stelle außer Ein- und Ausblende.
 - `aufnahme.mjs --dev` listet an den geänderten Stellen die sichtbaren Elemente (`liste`), zum Nachziehen beim nächsten Mal.
 
