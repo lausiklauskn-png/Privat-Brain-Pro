@@ -6,6 +6,30 @@ Klaus: *„ein Erklärvideo … genauso wie Workflow PDF … mit dem Finger“*,
 **Eine Fassung (Klaus 2026-10-25):** quer, 3:43, 1920×1080, 30 Bilder/s, H.264 High (Level 4.1, yuv420p), AAC 48 kHz
 Stereo 192 kbit/s, `+faststart`. Kein Hochkant, keine zweite Musikfassung mehr.
 
+## Entwurf 2027-01-01: neu aufgenommen mit 1.0.87 (nicht freigegeben)
+
+Klaus (2027-01-01, über HS-VIDEO): Szene für Szene gegen den heutigen Stand prüfen, ersetzen, was nicht mehr stimmt,
+ergänzen, was seit .35 neu ist, im selben Stil. Der Entwurf liegt als 720p-Fassung auf der Videoseite, Kennung
+`private-brain-pro-handbuch-entwurf` (3:54). Der bisherige Eintrag `private-brain-pro-handbuch` ist unverändert.
+
+- **Ganz neu aufgenommen** ist der App-Teil (ab 0:22): jedes Bild zeigt 1.0.87.
+- **Angepasst**, weil die App anders aussieht:
+  - Explorer: die Datei öffnet das Auge in der Zeile (`data-at="auge"`), nicht mehr „Öffnen“.
+  - Prüfen: die Explorer-Zeile trägt keine Prüfmarke mehr; gezeigt wird „Geprüft“ am Treffer der Suche.
+  - Postfach: „Alle Postfächer“ (hieß „Alle Konten“), die Liste steht sofort da.
+  - Werkzeuge: acht Farbthemen statt vier; öffnet das Themen-Menü nicht, tippt das Drehbuch noch einmal.
+- **Ergänzt:** „Stapel prüfen“ unter „Dateien hinzufügen“, Kapitel 8 „Neu dabei“ mit Kalender und dem Knopf ✦.
+- **Unverändert übernommen** (zeigt noch Stand .35): der Puzzle-Anfang 0–22 s aus dem Werbefilm vom 2026-10-25.
+  Er wird erst mit einem neuen Werbefilm neu.
+- **Ton:** die Tonspur des Handbuchs vom 2026-10-25 (aus der Videoseite, Teile zusammengesetzt), darüber die neuen
+  Tipp-Geräusche; 11,7 s „City Travel“ wiederholt (`SCHNITT=176`). In der alten Tonspur stecken deren Tipp-Geräusche an
+  den alten Stellen, leise hörbar. Sauber wird das erst mit der Musikdatei, die in keinem Depot liegt.
+- Gemessen am Entwurf: keine schwarzen Bilder, keine stille Stelle außer Ein- und Ausblende.
+- `aufnahme.mjs --dev` listet an den geänderten Stellen die sichtbaren Elemente (`liste`), zum Nachziehen beim nächsten Mal.
+
+Bau hier im Behälter: die acht OCR-Dateien aus `tools/native/ocr-assets.json` mit curl nach `.cache/ocr/pinned/<sha256>`,
+dann `npm run build:web`; das Drehbuch erwartet das Depot unter `/home/user/Privat-Brain-Pro`.
+
 ## Stand 2026-10-25: neu aufgenommen im neuen Design (Android .35)
 
 - **Aufbau:** 0–22,4 s der Puzzle-Aufbau aus dem neuen Werbefilm (`docs/film/`), dann die echte App (`www/`) im
