@@ -189,10 +189,28 @@ const liste = async (sel, n = 50) => { if (!dev) return; console.log((await app.
 const sicher = async (n, f) => { try { await f(); } catch (e) { console.log(`  ⚠ Szene ${n}:`, String(e).split('\n')[0]); await standbild('fehler-' + n); } };
 
 // ── Drehbuch ──
+// Eröffnung (Klaus 2027-01-01): Titel, dann sieben Punkte nacheinander, dann alle sieben zusammen.
+const PUNKTE = [
+  ['📥', 'Sammeln', 'Mails, Dokumente, Fotos, Notizen an einem Ort', 'wisch'],
+  ['🔎', 'Finden', 'nach Wort, nach Bedeutung oder gesprochen', 'schieben'],
+  ['🗂️', 'Ordnen', 'der Explorer sortiert von selbst', 'blaettern'],
+  ['🛡️', 'Prüfen', 'jede Datei bekommt eine Prüfmarke', 'wischHoch'],
+  ['✉️', 'Post lesen', 'alle Postfächer, direkt vom Gerät', 'wisch'],
+  ['📅', 'Planen', 'Termine aus deinen Unterlagen im Kalender', 'schieben'],
+  ['🔒', 'Schützen', 'verschlüsselt auf deinem Gerät', 'blaettern'],
+];
 async function szeneAnfang() {
   await szene('Anfang');
   await karte(`<div class="floh hopst"></div><h1 class="auf">Private Brain <span>Pro</span></h1>
-    <p class="auf">So funktioniert es · in sieben Kapiteln</p>`, 'blende', null, 1900);
+    <p class="auf">So funktioniert es</p>`, 'blende', null, 2600);
+  await szene('Überblick');
+  for (let i = 0; i < PUNKTE.length; i++) {
+    const [sym, t, u, art] = PUNKTE[i];
+    await karte(`<div class="punktnr">${i + 1} von 7</div><div class="frage auf">Was kann Private Brain Pro?</div><div class="sym auf" style="font-size:190px">${sym}</div><h1 class="auf" style="font-size:118px">${t}</h1><p class="auf" style="font-size:52px;max-width:90%">${u}</p>`, i ? art : 'blende', null, 2400, 'folie');
+    await standbild('punkt' + (i + 1));
+  }
+  await karte(`<h1 class="auf">Was kann Private Brain Pro?</h1><div class="raster">${PUNKTE.map(p => `<div class="auf"><div class="z">${p[0]}</div><b>${p[1]}</b></div>`).join('')}</div>`, 'blende', null, 5200, 'uebersicht');
+  await standbild('uebersicht');
   await kartenWeg('fliessen');
 }
 async function szeneDateien() {
