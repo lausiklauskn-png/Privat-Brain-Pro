@@ -33,6 +33,24 @@ ergänzen, was seit .35 neu ist, im selben Stil. Der Entwurf liegt als 720p-Fass
 Bau hier im Behälter: die acht OCR-Dateien aus `tools/native/ocr-assets.json` mit curl nach `.cache/ocr/pinned/<sha256>`,
 dann `npm run build:web`; das Drehbuch erwartet das Depot unter `/home/user/Privat-Brain-Pro`.
 
+### Später korrigieren (Entwurf 2027-01-01, auf der Videoseite als `private-brain-pro-handbuch-entwurf`, `-480p`, `-1080p`)
+
+- **Im Depot:** Bühne, Drehbuch (`aufnahme.mjs`), Schnitt, `kapitel.json` (11 Kapitel), `zeiten-film.json` (Filmlänge
+  244,9 s, Tipp-Zeitpunkte, Szenenanfänge, Zeitpunkte der Puzzle-Töne), `ton-tauschen.mjs`, `kodieren.sh`.
+- **Nicht im Depot:** jede Musik. Die jetzige Tonspur stammt aus dem Handbuch vom 2026-10-25 (mit dessen leisen
+  Tipp-Geräuschen).
+- **Nur neu zu rechnen:** Einzelbilder und Meisterfilm (`_roh/`). Neu aufnehmen: `CB_CHROMIUM=… node aufnahme.mjs`,
+  dann `MUSIK=… MUSIK_LAUT=1 node schnitt.mjs quer` (schreibt auch `kapitel.json`), dann `bash kodieren.sh …`.
+- **Nur die Musik tauschen, Bild bleibt:** die abgelegte 1080p-Fassung aus ihren Teilen zusammensetzen, dann
+  `MUSIK=/pfad/musik.wav node ton-tauschen.mjs film-1080p.mp4 zeiten-film.json neu-1080p.mp4`, daraus 720p und 480p
+  mit `kodieren.sh`. Dabei fallen die Puzzle-Töne der Übergänge weg (sie stecken in der alten Tonspur; ihre Zeitpunkte
+  stehen in `zeiten-film.json` unter `puzzle`, `schnitt.mjs` erzeugt sie nur mit Einzelbildern). Die alten
+  Tipp-Geräusche sind dann auch weg.
+- **Vorschlag für dieselbe Musikfolge wie bei Workflow PDF Pro (A, W, A), nicht gebaut, nicht gehört:** A ab 0 bis zum
+  Kapitel „Postfach“ (123,0 s), W von dort bis „Neu dabei“ (223,9 s), dann der Schluss von A bis zum Filmende. Rechenweg,
+  Pegel (A −4,2 dB, W −3,7 dB für rund −17,5 LUFS), der herausgenommene Takt Pause in A und die Einsatzstellen stehen in
+  Workflow-PDF-Pro `docs/erklaervideo/musik.mjs` und der README dort.
+
 ## Stand 2026-10-25: neu aufgenommen im neuen Design (Android .35)
 
 - **Aufbau:** 0–22,4 s der Puzzle-Aufbau aus dem neuen Werbefilm (`docs/film/`), dann die echte App (`www/`) im
