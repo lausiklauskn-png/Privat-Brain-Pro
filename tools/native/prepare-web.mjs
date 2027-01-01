@@ -50,7 +50,9 @@ html = html.replace(/<link[^>]*rel="manifest"[^>]*>/g, '');
 const legacyPin = '<script type="module" src="modules/pinnwand-widget.js"></script>';
 if (!html.includes(legacyPin)) throw new Error('Review legacy pin board adaptation after source changes');
 html = html.replace(legacyPin, '');
-const csp = "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2 https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/ https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.0-dev.20260914-8d85527a0/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https: wss:; worker-src 'self' blob:; media-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'";
+// Das Erklärvideo spielt in einem Rahmen der eigenen Videoseite (native/native-video-handbuch.js). Nur die Hauptseite darf ihn öffnen, die Werkzeuge nicht.
+const HANDBUCH = ' https://lausiklauskn-png.github.io/Family-Projekt.de-Video/';
+const csp = "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2 https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/ https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.0-dev.20260914-8d85527a0/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https: wss:; worker-src 'self' blob:; media-src 'self' blob:; frame-src 'self'" + HANDBUCH + "; object-src 'none'; base-uri 'self'; form-action 'none'";
 const earlyTheme = await readFile(join(root, 'native/native-theme-early.js'), 'utf8');
 const charset = '<meta charset="utf-8">';
 if (html.split(charset).length !== 2) throw new Error('Review early UTF-8 declaration');
@@ -123,8 +125,8 @@ await writeFile(join(out, 'index.html'), html);
 // Klaus' tools (tools/native/apps.json): copied unchanged into apps/<dir>/, adjusted here only for the app window.
 const apps = JSON.parse(await readFile(join(root, 'tools/native/apps.json'), 'utf8')).apps;
 // Tools hand files out as blob: addresses; reading one back must be allowed in their pages.
-const toolCsp = csp.replace("connect-src 'self'", "connect-src 'self' blob: data:");
-if (toolCsp === csp) throw new Error('Review tool CSP after source changes');
+const toolCsp = csp.replace(HANDBUCH, '').replace("connect-src 'self'", "connect-src 'self' blob: data:");
+if (!toolCsp.includes("connect-src 'self' blob:") || !toolCsp.includes("frame-src 'self';")) throw new Error('Review tool CSP after source changes');
 // KI-Richter und „Automatisch“ der Werkzeuge: kein Text unverdeckt an eine KI. Eingebettet, damit auch das Werkzeug-Fenster unter Windows sie hat.
 const richterSperre = await readFile(join(root, 'assets/richter-sperre.js'), 'utf8');
 if (richterSperre.includes('</script')) throw new Error('Review judge lock embedding');
