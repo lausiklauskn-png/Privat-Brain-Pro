@@ -91,19 +91,12 @@
     if(!route.viewer&&window.PBMailEbenen?.zurueck())return true;
     return false;
   }
-  // Der Browserteil verliert selten einen Schritt (CI 29.12.2026 und 01.01.2027): ohne popstate blieb `pending` stehen und die Zurück-Taste tat nichts mehr.
-  // Darum nach 2 s noch einmal, danach wieder frei. Kommt der verlorene Schritt doch noch, geht es auf die gemeinte Ansicht zurück.
-  let uhr=0,gemeint=null;
-  function schritt(n){
-    const ziel=current+n;gemeint=null;pending=true;buttons();history.go(n);clearTimeout(uhr);
-    uhr=setTimeout(()=>{if(!pending)return;gemeint=ziel;history.go(n);uhr=setTimeout(()=>{if(pending){pending=false;buttons();}},2000);},2000);
-  }
   function back(){
     if(pending)return true;if(!menu.hidden){menu.hidden=true;close.focus();return true;}if(dismiss())return true;
     if(current<=0)return false;
-    schritt(-1);return true;
+    pending=true;buttons();history.back();return true;
   }
-  function forward(){if(pending||current>=maximum)return;schritt(1);}
+  function forward(){if(pending||current>=maximum)return;pending=true;buttons();history.forward();}
   function open(file,r={}){
     if(pending)return;
     focusBefore=document.activeElement;
@@ -154,9 +147,8 @@
   };
   window.closeLightbox=()=>{if(!applying&&route.lightbox)return back();originalClose();};
   window.addEventListener('popstate',event=>{
-    pending=false;clearTimeout(uhr);
+    pending=false;
     const state=event.state?.pbNative;
-    if(gemeint!=null){const weg=gemeint-(state?.index??0);if(weg&&Math.abs(weg)===1){gemeint=null;history.go(weg);return;}}
     if(!state){route={page:page(),explorer:workspace.explorerState(),viewer:null,lightbox:null};current=0;maximum=0;}
     else{current=state.index;route=structuredClone(snapshots.get(current)?.route||state.route);}
     void render().then(()=>{

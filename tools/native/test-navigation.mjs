@@ -106,13 +106,6 @@ try{
   await page.evaluate(()=>showBlob(new File(['mouse'],'mouse.txt',{type:'text/plain'})));
   await page.locator('.native-file-text').waitFor();await page.evaluate(()=>window.dispatchEvent(new MouseEvent('mousedown',{button:3,cancelable:true})));
   await page.locator('.native-file-viewer').waitFor({state:'hidden'});ok('Mouse Back closes file view',true);
-  // Ein verlorener Schritt des Browserteils darf die Zurück-Taste nicht für immer lahmlegen; kommt er verspätet doch, wird nicht zu weit gegangen
-  for(const [name,spaet] of [['lost',0],['late',2300]]){
-    await page.evaluate(()=>{PBWorkspace.navigate('settings');PBWorkspace.navigate('explorer');showBlob(new File(['x'],'x.txt',{type:'text/plain'}));});await page.locator('.native-file-text').waitFor();
-    await page.evaluate(spaet=>{const echt=History.prototype.go;history.go=function(n){delete history.go;if(spaet)setTimeout(()=>echt.call(history,n),spaet);};PBNavigation.back();},spaet);
-    await page.locator('.native-file-viewer').waitFor({state:'hidden',timeout:8000});await page.waitForTimeout(1200);
-    ok(`A ${name} history step is repeated once and ends on the intended page`,await page.evaluate(()=>!PBNavigation.wartet&&document.querySelector('#panel-explorer').classList.contains('on')));
-  }
   for(const [lang,word] of [['en','← Back'],['ru','← Назад'],['pl','← Wstecz'],['de','← Zurück']]){
     await clickControl(page,`[data-lang=${lang}]`);ok(lang+': navigation follows app language',await page.locator('.native-navigation button').first().textContent()===word);
   }

@@ -42,6 +42,10 @@ public class ProVaultPlugin extends Plugin {
     // weist erst `zu` späte Aufrufe ab (vorher worker.shutdown()).
     private volatile boolean zu;
     private final java.util.concurrent.Executor worker = task -> { if (zu) throw new java.util.concurrent.RejectedExecutionException(); TresorFaden.DIENST.execute(task); };
+    /** Ein Auftrag, der nach dem Schließen des Fensters noch kommt, wird abgewiesen statt die App abstürzen zu lassen; `dann` räumt auf (Passwort leeren, Sperre lösen). */
+    private void laufen(PluginCall call, Runnable auftrag, Runnable dann) {
+        try { worker.execute(auftrag); } catch (java.util.concurrent.RejectedExecutionException closed) { dann.run(); call.reject("NATIVE_ACTIVITY_CLOSED", "NATIVE_ACTIVITY_CLOSED"); }
+    }
     // Attachment and catalog transfers must not wait behind a long password derivation.
     private final ExecutorService reader = StillerFaden.neu();
     private final AtomicBoolean choosing = new AtomicBoolean();
@@ -149,7 +153,7 @@ public class ProVaultPlugin extends Plugin {
         if (result.getResultCode() != Activity.RESULT_OK || data == null || data.getData() == null) { call.resolve(new JSObject().put("cancelled", true)); return; }
         Uri tree = data.getData();
         int required = Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
-        worker.execute(() -> {
+        laufen(call, () -> {
             try {
                 if (!"content".equals(tree.getScheme()) || (data.getFlags() & required) != required) throw new VaultCrypto.Failure("VAULT_FOLDER_UNAVAILABLE");
                 getContext().getContentResolver().takePersistableUriPermission(tree, required);
@@ -160,7 +164,7 @@ public class ProVaultPlugin extends Plugin {
                 boolean existing = vault.find(tree) != null;
                 getActivity().runOnUiThread(() -> passwordDialog(call, existing ? MODE_OPEN : MODE_CREATE, tree));
             } catch (Exception error) { String code = vaultCode(error); call.reject(code, code); }
-        });
+        }, () -> { });
     }
     /** Anzeigename des gewählten Ordners (Dateien-App), sonst der letzte Teil der Kennung. */
     private String ordnerName(Uri tree) {
@@ -385,7 +389,7 @@ public class ProVaultPlugin extends Plugin {
                 char[] chars = new char[value.length()];
                 for (int i = 0; i < chars.length; i++) chars[i] = value.charAt(i);
                 boolean keep = remember.isChecked();
-                worker.execute(() -> {
+                laufen(call, () -> {
                     try {
                         java.nio.CharBuffer password = java.nio.CharBuffer.wrap(chars);
                         JSONObject result;
@@ -412,7 +416,7 @@ public class ProVaultPlugin extends Plugin {
                             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
                         });
                     }
-                });
+                }, () -> { java.util.Arrays.fill(chars, '\0'); finished.set(true); });
             });
         };
         dialog.show(); belegen.run(); // gleich nach show(), nicht erst im OnShowListener: ein sehr schneller Tipp schloss sonst das Fenster ohne Antwort
@@ -546,7 +550,7 @@ public class ProVaultPlugin extends Plugin {
             if (busy.get() || feld.length() == 0) return;
             busy.set(true); status.setText(t[19]); dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
             CharSequence value = feld.getText(); char[] chars = new char[value.length()]; for (int i = 0; i < chars.length; i++) chars[i] = value.charAt(i);
-            worker.execute(() -> {
+            laufen(call, () -> {
                 try {
                     JSObject lage = JSObject.fromJSONObject(tresor().einmalOeffnen(f, ort, java.nio.CharBuffer.wrap(chars)));
                     activity.runOnUiThread(() -> { if (!finished.compareAndSet(false, true)) return; tresorBusy.set(false); call.resolve(lage); feld.setText(""); dialog.dismiss(); });
@@ -558,7 +562,7 @@ public class ProVaultPlugin extends Plugin {
                         else if (finished.compareAndSet(false, true)) { tresorBusy.set(false); call.reject(code, code); dialog.dismiss(); }
                     });
                 } finally { java.util.Arrays.fill(chars, '\0'); }
-            });
+            }, () -> { java.util.Arrays.fill(chars, '\0'); finished.set(true); tresorBusy.set(false); });
         });
         dialog.show(); belegen.run(); // gleich nach show(), nicht erst im OnShowListener: ein sehr schneller Tipp schloss sonst das Fenster ohne Antwort
     }
@@ -645,7 +649,7 @@ public class ProVaultPlugin extends Plugin {
     }
     @PluginMethod public void tresorEinziehen(PluginCall call) {
         if (!tresorBusy.compareAndSet(false, true)) { call.reject("VAULT_BUSY", "VAULT_BUSY"); return; }
-        worker.execute(() -> {
+        laufen(call, () -> {
             try {
                 if (!call.getBoolean("nurVerbinden", false)) { byte[] probe = vault.tresorSchluessel(); java.util.Arrays.fill(probe, (byte) 0); }
                 boolean neu = call.getBoolean("neuWaehlen", false) || !tresor().gewaehlt();
@@ -653,7 +657,7 @@ public class ProVaultPlugin extends Plugin {
                 if (neu) { getActivity().runOnUiThread(() -> tresorOrdnerWaehlen(call)); return; }
                 tresorWeiter(call);
             } catch (Exception error) { tresorBusy.set(false); String code = tresorCode(error); call.reject(code, code); }
-        });
+        }, () -> tresorBusy.set(false));
     }
     private void tresorOrdnerWaehlen(PluginCall call) {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
@@ -667,7 +671,7 @@ public class ProVaultPlugin extends Plugin {
         if (result.getResultCode() != Activity.RESULT_OK || data == null || data.getData() == null) { tresorBusy.set(false); call.resolve(new JSObject().put("abgebrochen", true)); return; }
         Uri tree = data.getData();
         int required = Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
-        worker.execute(() -> {
+        laufen(call, () -> {
             try {
                 if (!"content".equals(tree.getScheme()) || (data.getFlags() & required) != required) throw new VaultCrypto.Failure("VAULT_FOLDER_UNAVAILABLE");
                 getContext().getContentResolver().takePersistableUriPermission(tree, required);
@@ -682,7 +686,7 @@ public class ProVaultPlugin extends Plugin {
                 tresor().baumSetzen(tree);
                 tresorWeiter(call);
             } catch (Exception error) { tresorBusy.set(false); String code = tresorCode(error); call.reject(code, code); }
-        });
+        }, () -> tresorBusy.set(false));
     }
     /** Auf dem Arbeits-Thread: offen oder gemerkt → gleich einziehen, sonst Passwort-Dialog. */
     private void tresorWeiter(PluginCall call) throws Exception {
@@ -736,7 +740,7 @@ public class ProVaultPlugin extends Plugin {
             char[] chars = new char[value.length()];
             for (int i = 0; i < chars.length; i++) chars[i] = value.charAt(i);
             boolean keep = remember.isChecked();
-            worker.execute(() -> {
+            laufen(call, () -> {
                 try {
                     tresor().mitPasswort(java.nio.CharBuffer.wrap(chars), anlegen, keep, vault, call.getBoolean("nurVerbinden", false));
                     java.util.Arrays.fill(chars, '\0');
@@ -759,7 +763,7 @@ public class ProVaultPlugin extends Plugin {
                         }
                     });
                 }
-            });
+            }, () -> { java.util.Arrays.fill(chars, '\0'); finished.set(true); tresorBusy.set(false); });
         });
         dialog.show(); belegen.run(); // gleich nach show(), nicht erst im OnShowListener: ein sehr schneller Tipp schloss sonst das Fenster ohne Antwort
     }

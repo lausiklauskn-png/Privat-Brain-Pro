@@ -11,6 +11,8 @@ let browser,count=0;const ok=(name,value)=>{assert.ok(value,name);console.log('�
 try{
   browser=await chromium.launch({executablePath:process.env.CB_CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox']});
   const page=await browser.newPage({viewport:{width:1280,height:900}}),errors=[],origin=`http://127.0.0.1:${server.address().port}/`;
+  /* Die Video-Kamera steht bei wenig Platz im ☰-Menü (Klaus 01.01.2027): dann ist sie hier unsichtbar, und „Erklärvideo“ MUSS im Menü bereitstehen, sonst zählt sie als fehlender Knopf. */
+  const KOPF=()=>{window.__kopfKnoepfe=was=>[...document.querySelectorAll(was)].filter(b=>!(b.id==='pbVideoKamera'&&!b.getClientRects().length&&(b.hidden||(b.classList.contains('pb-unten')&&document.getElementById('pbVideoMenue')?.hidden===false))));};await page.addInitScript(KOPF);
   page.on('pageerror',error=>errors.push(error.message));
   await page.route('**/*',route=>route.request().url().startsWith(origin)?route.continue():route.abort());
   await page.goto(origin);await page.waitForFunction(()=>window.PBOverview&&window.PBWorkspace?.overview&&typeof db!=='undefined'&&db);
@@ -31,7 +33,7 @@ try{
   await page.locator('.pb-overview-folders [data-overview-path="dir:doc:Docs"]').waitFor();
   ok('The generic welcome explanation is absent from the overview',await page.locator('#panel-dash [data-i18n="dashH"],#panel-dash [data-i18n="dashP"]').count()===0);
   ok('Overview is directly available in the main navigation',await page.locator('.main-pages [data-tab="dash"]').isVisible()&&await page.locator('#panel-dash').evaluate(panel=>panel.classList.contains('on')));
-  ok('A wide mouse workspace has flat navigation and pinned actions',await page.evaluate(()=>matchMedia('(any-pointer:fine)').matches&&[...document.querySelectorAll('.main-pages>.tab,.native-toolbar-quick>button')].every(button=>{const height=button.getBoundingClientRect().height;return height>=32&&height<=34;})));
+  ok('A wide mouse workspace has flat navigation and pinned actions',await page.evaluate(()=>matchMedia('(any-pointer:fine)').matches&&window.__kopfKnoepfe('.main-pages>.tab,.native-toolbar-quick>button').every(button=>{const height=button.getBoundingClientRect().height;return height>=32&&height<=34;})));
   ok('Existing catalog metadata size remains explicitly distinct from original file storage',(await page.locator('#kpiSize').locator('..').textContent()).includes('nur Steckbriefe, keine Originale'));
   ok('Storage summary names local copies and does not claim free disk space',(await page.locator('#pb-overview-local').textContent()).includes('1')&&(await page.locator('.pb-overview-help').textContent()).includes('keine Anzeige des freien'));
   await page.locator('.pb-overview-folders [data-overview-path="dir:doc:Docs"]').click();
@@ -66,7 +68,7 @@ try{
   ok('Phone category cards stay inside the active panel at large font size',await page.evaluate(()=>{const panel=document.getElementById('panel-order');return panel.scrollWidth<=panel.clientWidth+1;}));
   ok('The original Settings tab stays directly available outside the scrolling destinations',await page.locator('.native-toolbar-quick [data-tab="settings"]').count()===1&&await page.locator('.native-menu-views .tab').count()===0&&await page.locator('[data-tab="settings"]').count()===1);
   await page.evaluate(()=>document.querySelector('.main-pages').scrollLeft=0);
-  ok('Pinned quick actions remain fully visible to the right with large text on a phone',await page.evaluate(()=>document.querySelector('.main-pages').getBoundingClientRect().right<=document.querySelector('.native-toolbar-quick').getBoundingClientRect().left&&[...document.querySelectorAll('.native-toolbar-quick>button:not(#pbVideoKamera.pb-unten)')].every(button=>{const rect=button.getBoundingClientRect(),target=matchMedia('(any-pointer:fine)').matches?32:44;return rect.width>=target&&rect.height>=target&&rect.left>=0&&rect.right<=innerWidth;})));
+  ok('Pinned quick actions remain fully visible to the right with large text on a phone',await page.evaluate(()=>document.querySelector('.main-pages').getBoundingClientRect().right<=document.querySelector('.native-toolbar-quick').getBoundingClientRect().left&&window.__kopfKnoepfe('.native-toolbar-quick>button').every(button=>{const rect=button.getBoundingClientRect(),target=matchMedia('(any-pointer:fine)').matches?32:44;return rect.width>=target&&rect.height>=target&&rect.left>=0&&rect.right<=innerWidth;})));
   await page.locator('.native-toolbar-quick [data-tab="settings"]').click();
   ok('The pinned gear opens the existing Settings panel',await page.locator('#panel-settings').evaluate(panel=>panel.classList.contains('on'))&&await page.locator('.native-toolbar-quick [data-tab="settings"]>svg[data-icon-key="settings"]').count()===1);
   await page.setViewportSize({width:1280,height:900});await page.evaluate(()=>document.documentElement.style.fontSize='20px');
@@ -78,14 +80,14 @@ try{
   await page.evaluate(()=>{document.querySelector('.main-pages').scrollLeft=0;refreshAll();});
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   ok('Background refresh does not undo manual navigation-strip scrolling',await page.evaluate(()=>document.querySelector('.main-pages').scrollLeft===0));
-  const touch=await browser.newContext({viewport:{width:1280,height:800},hasTouch:true}),touchPage=await touch.newPage();
+  const touch=await browser.newContext({viewport:{width:1280,height:800},hasTouch:true}),touchPage=await touch.newPage();await touchPage.addInitScript(KOPF);
   try{
     await touchPage.route('**/*',route=>route.request().url().startsWith(origin)?route.continue():route.abort());
     await touchPage.goto(origin);await touchPage.waitForSelector('.native-toolbar-quick [data-tab="settings"]',{state:'attached'});
-    ok('A wide touch-only device retains large navigation and quick actions',await touchPage.evaluate(()=>!matchMedia('(any-pointer:fine)').matches&&[...document.querySelectorAll('.main-pages>.tab,.native-toolbar-quick>button')].every(button=>{const rect=button.getBoundingClientRect();return rect.width>=44&&rect.height>=44;})));
+    ok('A wide touch-only device retains large navigation and quick actions',await touchPage.evaluate(()=>!matchMedia('(any-pointer:fine)').matches&&window.__kopfKnoepfe('.main-pages>.tab,.native-toolbar-quick>button').every(button=>{const rect=button.getBoundingClientRect();return rect.width>=44&&rect.height>=44;})));
   }finally{await touch.close();}
   await page.setViewportSize({width:1280,height:1600});
-  ok('Portrait mouse windows retain flat navigation',await page.evaluate(()=>!matchMedia('(orientation:landscape)').matches&&matchMedia('(any-pointer:fine)').matches&&[...document.querySelectorAll('.main-pages>.tab,.native-toolbar-quick>button')].every(button=>{const rect=button.getBoundingClientRect();return rect.height>=32&&rect.height<=34;})));
+  ok('Portrait mouse windows retain flat navigation',await page.evaluate(()=>!matchMedia('(orientation:landscape)').matches&&matchMedia('(any-pointer:fine)').matches&&window.__kopfKnoepfe('.main-pages>.tab,.native-toolbar-quick>button').every(button=>{const rect=button.getBoundingClientRect();return rect.height>=32&&rect.height<=34;})));
   ok('Overview and category navigation raise no runtime errors',errors.length===0);
   console.log(`${count} overview and category checks passed (real Explorer model, synthetic catalog, no original-byte reads).`);
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}

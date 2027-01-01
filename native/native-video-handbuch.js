@@ -35,10 +35,13 @@
     const reiter = document.querySelector('.native-toolbar-row .main-pages'), klappe = document.querySelector('.native-options-panel'), m = document.createElement('button'); m.type = 'button'; m.className = 'ghost'; m.id = 'pbVideoMenue'; m.hidden = true;
     m.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h11v10H4zM15 11l5-3v8l-5-3"/></svg><span></span>';
     m.addEventListener('click', () => { if (aus()) ausSagen(); else V.auf(kapitel()); }); { const v = klappe?.querySelector('.native-menu-views'); if (v) v.after(m); else klappe?.prepend(m); }
-    const platz = () => { k.classList.remove('pb-unten'); const eng = !!klappe && !!reiter && reiter.scrollWidth > reiter.clientWidth + 1, unten = eng && !k.hidden; k.classList.toggle('pb-unten', eng); if (m.hidden === unten) m.hidden = !unten; const w = wort('film'); if (m.lastChild.textContent !== w) m.lastChild.textContent = w; };
+    /* Gemessen wird im nächsten Bild und nur, wenn sich wirklich etwas geändert hat: die eigene Änderung macht die Reiter breiter und riefe sonst sich selbst wieder auf. */
+    let bild = 0, zuletzt = ''; const platz = () => { if (!bild) bild = requestAnimationFrame(() => { bild = 0; messen(); }); };
+    const messen = () => { const vor = k.classList.contains('pb-unten'); k.classList.remove('pb-unten'); const eng = !!klappe && !!reiter && reiter.scrollWidth > reiter.clientWidth + 1, unten = eng && !k.hidden, lage = [innerWidth, reiter.scrollWidth, reiter.clientWidth, k.hidden, document.documentElement.lang].join(); if (lage === zuletzt) { k.classList.toggle('pb-unten', vor); return; } zuletzt = lage; k.classList.toggle('pb-unten', eng); if (m.hidden === unten) m.hidden = !unten; const w = wort('film'); if (m.lastChild.textContent !== w) m.lastChild.textContent = w; };
     if (reiter) { const r = new ResizeObserver(platz); r.observe(reiter); for (const b of reiter.children) r.observe(b); new MutationObserver(platz).observe(reiter, { childList: true }); } new MutationObserver(platz).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
     const o = new MutationObserver(() => { V.zeigen(); platz(); }); for (const p of document.querySelectorAll('[id^="panel-"]')) o.observe(p, { attributes: true, attributeFilter: ['class', 'hidden', 'style'] });
-    platz();
+    messen(); addEventListener('resize', platz);
+    addEventListener('pb:network', () => { if (window.PBNetwork?.offline) V.zu(); });
     return true;
   };
   const start = () => { if (setzen()) return; const w = new MutationObserver(() => { if (setzen()) w.disconnect(); }); w.observe(document.body, { childList: true, subtree: true }); };
