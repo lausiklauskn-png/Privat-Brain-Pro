@@ -82,6 +82,7 @@
   const topicOpen=()=>Boolean(window.PBEinstellungen?.thema&&document.getElementById('panel-settings')?.classList.contains('on'));
   addEventListener('pb-einstellungen-thema',()=>buttons());
   function dismiss(){
+    if(window.PBVideoHandbuch?.zu())return true;   // zuerst das kleine Video-Fenster
     const dialog=[...document.querySelectorAll('dialog[open]')].pop();
     if(dialog){const event=new Event('cancel',{cancelable:true});if(dialog.dispatchEvent(event))dialog.close();return true;}
     if(document.querySelector('#modalBg.on')){window.closeModal();return true;}
