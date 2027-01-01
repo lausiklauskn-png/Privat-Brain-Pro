@@ -38,7 +38,7 @@ await ctx.addInitScript(() => {
   const inbox2 = [['Fotos vom Wochenende', 'Anna', 4], ['Einladung Grillfest', 'Familie Berger', 9], ['Zeugnis Schuljahr', 'Grundschule am Park', 30], ['Ihre Rechnung Oktober', 'Stadtwerke Musterstadt', 33], ['Reiseplan Ostsee', 'Ferienhof Sonnenblick', 70]];
   window.__mail = { T: { INBOX: 128, Spam: 2, Trash: 6 } };
   window.Capacitor = { isNativePlatform: () => true, Plugins: {
-    ProDevice: { async getInfo() { return { platform: 'android', versionName: '1.0.0-preview.35', nativeMail: true }; } },
+    ProDevice: { async getInfo() { return { platform: 'android', versionName: '1.0.87', nativeMail: true }; } },
     ProVault: new Proxy({ async state() { return { configured: true, unlocked: true, location: 'sdcard', folder: 'Private Brain', reachable: true, attachments: 3, attachmentBytes: 4.2e6 }; },
       async volumes() { return { items: [] }; } }, { get: (o, k) => o[k] || (async () => ({ items: [], ok: true })) }),
     ProNetwork: { async getState() { return { offline: false }; }, async setOffline({ offline }) { return { offline }; } },
@@ -184,13 +184,33 @@ async function seitenwechsel(sel, { faktor = 2.3, warteNeu = 450 } = {}) {
   await page.evaluate(([u, a, ox, oy]) => B.wechselPuzzle(u, a, ox, oy), [neu, wechselNr++, r.x + r.w / 2 - G.gx - 22, r.y + r.h / 2 - G.gy - 22]);
   await warte(200);
 }
+// Beim Bauen (--dev): kurze Liste der sichtbaren Elemente eines Bereichs
+const liste = async (sel, n = 50) => { if (!dev) return; console.log((await app.evaluate(([s, n]) => [...document.querySelectorAll(s)].filter(e => e.getClientRects().length).slice(0, n).map(e => { const r = e.getBoundingClientRect(); return `${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}${typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\s+/).join('.') : ''} ${[...e.attributes].filter(a => /^(data-|aria-label|title|type|role)/.test(a.name) && a.value.length < 50).map(a => a.name + '=' + a.value).join(' ')} „${(e.textContent || e.value || '').trim().replace(/\s+/g, ' ').slice(0, 40)}“ @${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.width)}x${Math.round(r.height)}`; }).join('\n'), [sel, n])) || '(nichts: ' + sel + ')'); };
 const sicher = async (n, f) => { try { await f(); } catch (e) { console.log(`  ⚠ Szene ${n}:`, String(e).split('\n')[0]); await standbild('fehler-' + n); } };
 
 // ── Drehbuch ──
+// Eröffnung (Klaus 2027-01-01): Titel, dann sieben Punkte nacheinander, dann alle sieben zusammen.
+const PUNKTE = [
+  ['📥', 'Sammeln', 'Mails, Dokumente, Fotos, Notizen an einem Ort', 'wisch'],
+  ['🔎', 'Finden', 'nach Wort, nach Bedeutung oder gesprochen', 'schieben'],
+  ['🗂️', 'Ordnen', 'der Explorer sortiert von selbst', 'blaettern'],
+  ['🛡️', 'Prüfen', 'jede Datei bekommt eine Prüfmarke', 'wischHoch'],
+  ['✉️', 'Post lesen', 'alle Postfächer, direkt vom Gerät', 'wisch'],
+  ['📅', 'Planen', 'Termine aus deinen Unterlagen im Kalender', 'schieben'],
+  ['🔒', 'Schützen', 'verschlüsselt auf deinem Gerät', 'blaettern'],
+];
 async function szeneAnfang() {
   await szene('Anfang');
   await karte(`<div class="floh hopst"></div><h1 class="auf">Private Brain <span>Pro</span></h1>
-    <p class="auf">So funktioniert es · in sieben Kapiteln</p>`, 'blende', null, 1900);
+    <p class="auf">So funktioniert es</p>`, 'blende', null, 2600);
+  await szene('Überblick');
+  for (let i = 0; i < PUNKTE.length; i++) {
+    const [sym, t, u, art] = PUNKTE[i];
+    await karte(`<div class="punktnr">${i + 1} von 7</div><div class="frage auf">Was kann Private Brain Pro?</div><div class="sym auf" style="font-size:190px">${sym}</div><h1 class="auf" style="font-size:118px">${t}</h1><p class="auf" style="font-size:52px;max-width:90%">${u}</p>`, i ? art : 'blende', null, 2400, 'folie');
+    await standbild('punkt' + (i + 1));
+  }
+  await karte(`<h1 class="auf">Was kann Private Brain Pro?</h1><div class="raster">${PUNKTE.map(p => `<div class="auf"><div class="z">${p[0]}</div><b>${p[1]}</b></div>`).join('')}</div>`, 'blende', null, 5200, 'uebersicht');
+  await standbild('uebersicht');
   await kartenWeg('fliessen');
 }
 async function szeneDateien() {
@@ -217,6 +237,9 @@ async function szeneDateien() {
   await standbild('dateien');
   await zoom(null);
   await warte(1000);
+  // neu seit Stand .35: „Stapel prüfen“ steht gleich darunter
+  const stapel = await markiere('#panel-intake button, #panel-intake label, main button, main label', 'PDF-Stapel', 'stapel').catch(() => null);
+  if (stapel) { await text('Neu: <b>Stapel prüfen</b> trennt einen Scan mit mehreren Briefen'); await zeige(stapel, { halten: 2600 }); await standbild('stapel'); }
 }
 async function szeneSuchen() {
   await szene('Suchen');
@@ -260,6 +283,7 @@ async function szeneExplorer() {
   await kapitel('3', 'Explorer');
   await seitenwechsel('[data-tab="explorer"]');
   await text('Der Explorer ordnet alles <b>von selbst</b>');
+  await liste('#explorerTree button, #explorerTree [data-path], #explorerTree li', 30); await liste('#explorerFiles button, #explorerFiles [class*=badge], #explorerFiles [class*=check], #explorerFiles [data-path]', 50);
   await zoom('#explorerTree', 1.6);
   await warte(2200);
   await zoom(null);
@@ -270,8 +294,9 @@ async function szeneExplorer() {
   } else await tippe('.explorer-folder[data-path="kind:photo"]', { nachher: 1000 });
   await text('Ein Tipp öffnet den Ordner, noch einer die Datei');
   // „Öffnen“ genau beim Sonnenuntergang (Klaus' Bild), nicht beim ersten Eintrag der Liste
-  await app.evaluate(() => { const karte = b => { let k = b; while (k.parentElement && [...k.parentElement.querySelectorAll('button')].filter(x => x.textContent.trim() === 'Öffnen').length === 1) k = k.parentElement; return k; };
-    const b = [...document.querySelectorAll('#explorerFiles button')].find(x => x.textContent.trim() === 'Öffnen' && karte(x).textContent.includes('Sonnenuntergang')); if (b) b.dataset.film = 'oeffnen'; });
+  // seit dem Arbeitstisch (1.0.7x) trägt jede Zeile runde Knöpfe: Auge = Ansehen
+  await liste('#explorerFiles > *, #explorerFiles article, #explorerFiles li, #explorerFiles tr', 12);
+  await app.evaluate(() => { const b = [...document.querySelectorAll('#explorerFiles button[data-at="auge"]')].find(x => { let k = x; for (let i = 0; i < 6 && k; i++) { if (/Sonnenuntergang/.test(k.textContent) && k.querySelectorAll('button[data-at="auge"]').length === 1) return true; k = k.parentElement; } return false; }); if (b) b.dataset.film = 'oeffnen'; });
   const auf = '[data-film="oeffnen"]';
   await tippe(auf, { nachher: 1800 });
   await standbild('explorer');
@@ -285,7 +310,9 @@ async function szenePruefen() {
   await szene('Prüfen');
   await kapitel('4', 'Prüfen');
   await text('Jede Datei bekommt eine <b>Prüfmarke</b>');
-  const marke = await markiere('#explorerFiles .pb-check-badge', '', 'marke');
+  // seit dem Arbeitstisch trägt die Explorer-Zeile keine Prüfmarke mehr; sie steht am Treffer der Suche
+  await seitenwechsel('[data-tab="search"]');
+  const marke = await markiere('#panel-search button, .result button, main button', 'Geprüft', 'marke');
   await zeige(marke, { halten: 1200 });
   await seitenwechsel(marke, { faktor: 2.0 });
   await text('Der Prüfbericht sagt <b>in einfachen Worten</b>, was geprüft ist und was nicht');
@@ -311,13 +338,15 @@ async function szeneMail() {
   if (ue) { await text('Mail in einer anderen Sprache? <b>Übersetzen</b> läuft auf dem Gerät'); await zeige(ue, { halten: 1600 }); }
   await app.evaluate(() => { const g = [...document.querySelectorAll('#mailWorkspace .pb-pane-splitter')].filter(e => e.getClientRects().length).sort((a, b) => b.getBoundingClientRect().x - a.getBoundingClientRect().x)[0]; if (g) g.dataset.film = 'spalte'; });
   if (await app.$('[data-film="spalte"]')) { await text('Die Spalten lassen sich <b>breiter ziehen</b>'); await ziehe('[data-film="spalte"]', 170); await warte(500); await ziehe('[data-film="spalte"]', -170); await standbild('spalten'); }
-  const alle = await markiere('#mailWorkspace button, #mailWorkspace a, #mailWorkspace li', 'Alle Konten', 'alle');
+  await liste('#mailWorkspace nav *, #mailWorkspace aside button, #mailWorkspace aside a, #mailWorkspace aside li', 30);
+  const alle = '#mailWorkspace [data-mail-all]';
   await tippe(alle, { nachher: 1000 });
-  const abruf = await markiere('#mailWorkspace button', 'abrufen', 'abruf');
-  await tippe(abruf, { nachher: 1500 });
+  await liste('#mailWorkspace button', 40);
+  const abruf = await markiere('#mailWorkspace button', 'abrufen', 'abruf').catch(() => null);   // 1.0.87 zeigt die Liste sofort
+  if (abruf) await tippe(abruf, { nachher: 1500 });
   await app.waitForFunction(() => !/Noch nicht abgerufen/.test(document.querySelector('#mailWorkspace')?.innerText || ''), null, { timeout: 15000 }).catch(() => console.log('  ⚠ Alle Konten: Liste blieb leer'));
   await warte(1500);
-  await text('„Alle Konten“: <b>jede Mail aus jedem Konto</b> an einem Ort, nach Absender gebündelt');
+  await text('„Alle Postfächer“: <b>jede Mail aus jedem Konto</b> an einem Ort, nach Absender gebündelt');
   await standbild('allekonten');
   await warte(3000);
 }
@@ -350,6 +379,7 @@ async function szeneWerkzeuge() {
   await szene('Werkzeuge');
   await kapitel('7', 'Werkzeuge');
   await text('Im Menü ☰ warten <b>weitere Apps</b> aus der Familie');
+  await liste('.compact-icon-only, [data-tab], body > button, button[class*=fab], button[class*=copilot], button[class*=assist]', 40);
   const menue = await markiere('summary', 'App-Menü', 'menue');
   await seitenwechsel(menue, { faktor: 2.2 });
   await standbild('werkzeuge');
@@ -369,15 +399,28 @@ async function szeneWerkzeuge() {
   await tippe('button[data-lang="de"]', { nachher: 1200 });
   if (await app.evaluate(() => [...document.querySelectorAll('details')].some(d => d.open && d.textContent.includes('Mycel')))) await tippe(menue, { nachher: 600 });
   // Farbthemen (#76): die Palette oben rechts, vier Themen
-  await text('Vier <b>Farbthemen</b>: Klarblau, Graphit, Petrol und Nachtblau');
+  await text('Acht <b>Farbthemen</b> — von Klarblau über Petrol bis Nachtblau');
   const thema = async (name, halten) => {
-    await tippe('#pb-palette-button', { nachher: 700, lesen: 2.0 });
+    await tippe('#pb-palette-button', { nachher: 700, lesen: 2.0 }); await liste('[data-pb-palette-choice]', 12);
+    if (!await app.$(`[data-pb-palette-choice="${name}"]`).then(e => e && e.isVisible())) await tippe('#pb-palette-button', { nachher: 700 });   // blieb das Menü zu, noch ein Tipp
     await tippe(`[data-pb-palette-choice="${name}"]`, { nachher: 500 });
     await zoom(null); await handWeg(); await warte(halten);
   };
   await thema('petrol', 1200); await standbild('petrol');
   await thema('nachtblau', 1500); await standbild('nachtblau');
   await thema('klarblau', 300);
+}
+async function szeneNeu() {   // neu seit Stand .35: Kalender und der Knopf ✦
+  await szene('Kalender');
+  await kapitel('8', 'Neu dabei');
+  await seitenwechsel('[data-tab="kalender"]');
+  await text('Neu: der <b>Kalender</b> — Termine aus deinen Unterlagen an einem Ort');
+  await standbild('kalender'); await liste('#panel-kalender button, [data-tab-panel="kalender"] button, .pb-kal button', 30);
+  await warte(3200);
+  await text('Und der Knopf <b>✦</b>: mit KI arbeiten — nur wenn du es willst');
+  await tippe('[data-pb-claude-knopf]', { nachher: 1500 });
+  await standbild('claude'); await liste('[class*=pb-claude] button, dialog[open] button, [class*=pb-claude] textarea', 30);
+  await warte(3000);
 }
 async function szeneSchluss() {
   await szene('Schluss');
@@ -396,6 +439,7 @@ if (!probe) {
   await sicher('mail', szeneMail);
   await sicher('privat', szenePrivat);
   await sicher('werkzeuge', szeneWerkzeuge);
+  await sicher('neu', szeneNeu);
   await szeneSchluss();
 }
 if (probe) { await karte(`<div class="floh"></div><h1 class="auf">Private Brain <span>Pro</span></h1><p class="auf">Probeclip · Fortsetzung folgt</p>`, 'irisMitte', null, 2200); }

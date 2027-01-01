@@ -6,6 +6,51 @@ Klaus: *„ein Erklärvideo … genauso wie Workflow PDF … mit dem Finger“*,
 **Eine Fassung (Klaus 2026-10-25):** quer, 3:43, 1920×1080, 30 Bilder/s, H.264 High (Level 4.1, yuv420p), AAC 48 kHz
 Stereo 192 kbit/s, `+faststart`. Kein Hochkant, keine zweite Musikfassung mehr.
 
+## Entwurf 2027-01-01: neu aufgenommen mit 1.0.87 (nicht freigegeben)
+
+Klaus (2027-01-01, über HS-VIDEO): Szene für Szene gegen den heutigen Stand prüfen, ersetzen, was nicht mehr stimmt,
+ergänzen, was seit .35 neu ist, im selben Stil. Der Entwurf liegt als 720p-Fassung auf der Videoseite, Kennung
+`private-brain-pro-handbuch-entwurf` (3:54). Der bisherige Eintrag `private-brain-pro-handbuch` ist unverändert.
+
+- **Ganz neu aufgenommen:** jedes Bild zeigt 1.0.87.
+- **Angepasst**, weil die App anders aussieht:
+  - Explorer: die Datei öffnet das Auge in der Zeile (`data-at="auge"`), nicht mehr „Öffnen“.
+  - Prüfen: die Explorer-Zeile trägt keine Prüfmarke mehr; gezeigt wird „Geprüft“ am Treffer der Suche.
+  - Postfach: „Alle Postfächer“ (hieß „Alle Konten“), die Liste steht sofort da.
+  - Werkzeuge: acht Farbthemen statt vier; öffnet das Themen-Menü nicht, tippt das Drehbuch noch einmal.
+- **Ergänzt:** „Stapel prüfen“ unter „Dateien hinzufügen“, Kapitel 8 „Neu dabei“ mit Kalender und dem Knopf ✦.
+- **Eröffnung neu** (Klaus 2027-01-01): Titelkarte, dann „Was kann Private Brain Pro?“ mit sieben Punkten nacheinander
+  (Sammeln, Finden, Ordnen, Prüfen, Post lesen, Planen, Schützen), danach alle sieben zusammen. Der Puzzle-Anfang aus dem
+  Werbefilm (Stand .35) ist nicht mehr drin; `zusammen.mjs` wird für den Entwurf nicht gebraucht, das Video kommt fertig
+  aus `schnitt.mjs quer`. Länge 4:05.
+- **Kapitel:** `schnitt.mjs quer` schreibt `kapitel.json` (Kennung, Sekunde, Titel) für die Kapitelleiste der Videoseite.
+- **Ton:** die Musik aus der Tonspur des Handbuchs vom 2026-10-25, ab Sekunde 24 (ohne die Puzzle-Töne), nach 192 s in
+  ganzen Takten überblendet wiederholt (`MUSIK=… MUSIK_LAUT=1`). In der alten Tonspur stecken deren Tipp-Geräusche an den
+  alten Stellen, leise hörbar. Sauber wird das erst mit der Musikdatei, die in keinem Depot liegt.
+- Gemessen am Entwurf: keine schwarzen Bilder, keine stille Stelle außer Ein- und Ausblende.
+- `aufnahme.mjs --dev` listet an den geänderten Stellen die sichtbaren Elemente (`liste`), zum Nachziehen beim nächsten Mal.
+
+Bau hier im Behälter: die acht OCR-Dateien aus `tools/native/ocr-assets.json` mit curl nach `.cache/ocr/pinned/<sha256>`,
+dann `npm run build:web`; das Drehbuch erwartet das Depot unter `/home/user/Privat-Brain-Pro`.
+
+### Später korrigieren (Entwurf 2027-01-01, auf der Videoseite als `private-brain-pro-handbuch-entwurf`, `-480p`, `-1080p`)
+
+- **Im Depot:** Bühne, Drehbuch (`aufnahme.mjs`), Schnitt, `kapitel.json` (11 Kapitel), `zeiten-film.json` (Filmlänge
+  244,9 s, Tipp-Zeitpunkte, Szenenanfänge, Zeitpunkte der Puzzle-Töne), `ton-tauschen.mjs`, `kodieren.sh`.
+- **Nicht im Depot:** jede Musik. Die jetzige Tonspur stammt aus dem Handbuch vom 2026-10-25 (mit dessen leisen
+  Tipp-Geräuschen).
+- **Nur neu zu rechnen:** Einzelbilder und Meisterfilm (`_roh/`). Neu aufnehmen: `CB_CHROMIUM=… node aufnahme.mjs`,
+  dann `MUSIK=… MUSIK_LAUT=1 node schnitt.mjs quer` (schreibt auch `kapitel.json`), dann `bash kodieren.sh …`.
+- **Nur die Musik tauschen, Bild bleibt:** die abgelegte 1080p-Fassung aus ihren Teilen zusammensetzen, dann
+  `MUSIK=/pfad/musik.wav node ton-tauschen.mjs film-1080p.mp4 zeiten-film.json neu-1080p.mp4`, daraus 720p und 480p
+  mit `kodieren.sh`. Dabei fallen die Puzzle-Töne der Übergänge weg (sie stecken in der alten Tonspur; ihre Zeitpunkte
+  stehen in `zeiten-film.json` unter `puzzle`, `schnitt.mjs` erzeugt sie nur mit Einzelbildern). Die alten
+  Tipp-Geräusche sind dann auch weg.
+- **Vorschlag für dieselbe Musikfolge wie bei Workflow PDF Pro (A, W, A), nicht gebaut, nicht gehört:** A ab 0 bis zum
+  Kapitel „Postfach“ (123,0 s), W von dort bis „Neu dabei“ (223,9 s), dann der Schluss von A bis zum Filmende. Rechenweg,
+  Pegel (A −4,2 dB, W −3,7 dB für rund −17,5 LUFS), der herausgenommene Takt Pause in A und die Einsatzstellen stehen in
+  Workflow-PDF-Pro `docs/erklaervideo/musik.mjs` und der README dort.
+
 ## Stand 2026-10-25: neu aufgenommen im neuen Design (Android .35)
 
 - **Aufbau:** 0–22,4 s der Puzzle-Aufbau aus dem neuen Werbefilm (`docs/film/`), dann die echte App (`www/`) im

@@ -1,0 +1,61 @@
+{
+ "id": "private-brain-pro-handbuch-entwurf",
+ "dauer": 244.9,
+ "kapitel": [
+  {
+   "id": "anfang",
+   "t": 0,
+   "titel": "Anfang"
+  },
+  {
+   "id": "ueberblick",
+   "t": 3.8,
+   "titel": "Überblick"
+  },
+  {
+   "id": "dateien",
+   "t": 33.6,
+   "titel": "Dateien"
+  },
+  {
+   "id": "suchen",
+   "t": 58.1,
+   "titel": "Suchen"
+  },
+  {
+   "id": "explorer",
+   "t": 84.1,
+   "titel": "Explorer"
+  },
+  {
+   "id": "pruefen",
+   "t": 102.5,
+   "titel": "Prüfen"
+  },
+  {
+   "id": "postfach",
+   "t": 123,
+   "titel": "Postfach"
+  },
+  {
+   "id": "privat",
+   "t": 157.4,
+   "titel": "Privat"
+  },
+  {
+   "id": "werkzeuge",
+   "t": 176.3,
+   "titel": "Werkzeuge"
+  },
+  {
+   "id": "neu-dabei",
+   "t": 223.9,
+   "titel": "Neu dabei"
+  },
+  {
+   "id": "schluss",
+   "t": 241.1,
+   "titel": "Schluss"
+  }
+ ]
+}

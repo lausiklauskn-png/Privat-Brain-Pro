@@ -33,11 +33,19 @@ const klicks = (Z.klicks || []).map(k => k - t0).filter(k => k >= 0 && k < dauer
 const eing = ['-f', 'concat', '-safe', '0', '-i', path.join(ROH, 'liste.txt')];
 eing.push(...(MUSIK ? ['-stream_loop', '-1', '-i', MUSIK] : ['-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=stereo']));
 klicks.forEach(() => eing.push('-i', KLICK)); toene.forEach(([f]) => eing.push('-i', f));
-let fil = `[1:a]atrim=0:${dauer.toFixed(3)},asetpts=PTS-STARTPTS,aformat=sample_rates=44100:channel_layouts=stereo,volume=${MUSIK ? .75 : 1}${MUSIK ? `,afade=t=in:d=1,afade=t=out:st=${Math.max(0, dauer - 2.5).toFixed(3)}:d=2.5` : ''}[m]`;
+let fil = `[1:a]atrim=0:${dauer.toFixed(3)},asetpts=PTS-STARTPTS,aformat=sample_rates=44100:channel_layouts=stereo,volume=${MUSIK && !process.env.MUSIK_LAUT ? .75 : 1}${MUSIK ? `,afade=t=in:d=1,afade=t=out:st=${Math.max(0, dauer - 2.5).toFixed(3)}:d=2.5` : ''}[m]`;
 const mix = ['[m]']; klicks.forEach((k, i) => { fil += `;[${i + 2}:a]adelay=${Math.round(k * 1000)}|${Math.round(k * 1000)},volume=0.9[k${i}]`; mix.push(`[k${i}]`); });
 toene.forEach(([, a, v], i) => { const j = klicks.length + i + 2; fil += `;[${j}:a]adelay=${Math.round(a * 1000)}|${Math.round(a * 1000)},volume=${v}[p${i}]`; mix.push(`[p${i}]`); });
 fil += `;${mix.join('')}amix=inputs=${mix.length}:normalize=0:duration=first[a];[0:v]fps=30,format=yuv420p[v]`;
 const aus = path.join(ROH, `pb-erklaer-${NAME}.mp4`);
 execFileSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', ...eing, '-filter_complex', fil, '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-preset', 'slow', '-crf', '21', '-tune', 'animation',
   '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', '-t', dauer.toFixed(3), aus], { stdio: 'inherit' });
+// Kapitel-Marken für die Kapitelleiste der Videoseite: Kennung bleibt bei jedem Neuschnitt gleich, 0,4 s nach dem
+// Szenenbeginn steht schon das neue Schild im Bild.
+if (NAME === 'quer' && Z.szenen && Z.szenen.length) {
+  const K = { 'Anfang': ['anfang', 'Anfang'], 'Überblick': ['ueberblick', 'Überblick'], 'Dateien hinzufügen': ['dateien', 'Dateien'], 'Suchen': ['suchen', 'Suchen'], 'Explorer': ['explorer', 'Explorer'],
+    'Prüfen': ['pruefen', 'Prüfen'], 'Postfach': ['postfach', 'Postfach'], 'Privat': ['privat', 'Privat'], 'Werkzeuge': ['werkzeuge', 'Werkzeuge'], 'Kalender': ['neu-dabei', 'Neu dabei'], 'Schluss': ['schluss', 'Schluss'] };
+  const kap = Z.szenen.filter(x => K[x.n]).map((x, i) => ({ id: K[x.n][0], t: i ? +(Math.max(0, zieh(x.t) - t0) + (x.n === 'Schluss' ? 1.8 : 0.4)).toFixed(1) : 0   /* die Schlusskarte steht erst 1,8 s nach Szenenbeginn ganz im Bild */, titel: K[x.n][1] }));
+  fs.writeFileSync(path.join(HIER, 'kapitel.json'), JSON.stringify({ id: 'private-brain-pro-handbuch-entwurf', dauer: +dauer.toFixed(1), kapitel: kap }, null, 1) + '\n');
+}
 console.log(`${aus}: ${dauer.toFixed(1)} s, ${klicks.length} Klicks, Musik ${MUSIK ? 'ja' : 'nein'}, ${(fs.statSync(aus).size / 1e6).toFixed(1)} MB`);
