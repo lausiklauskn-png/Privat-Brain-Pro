@@ -6,8 +6,8 @@ const PB = new URL('..', import.meta.url).pathname;
 const ersetze = (datei, von, nach) => (k) => { const p = join(k, datei), s = readFileSync(p, 'utf8'); if (!s.includes(von)) throw new Error('toter Anker in ' + datei + ': ' + von.slice(0, 60)); writeFileSync(p, s.replace(von, nach)); };
 const probe = ['tools/test-kalender.mjs'], pin = ['tools/kalender-rahmen-bauen.mjs', '--pruefen'], plugin = ['tools/native/geraetekalender-nachziehen.mjs', '--pruefen'];
 const FAELLE = [
-  { name: 'Bündel ein Zeichen anders', tun: ersetze('assets/kalender-rahmen/kalender.js', 'Fristen und Aufgaben', 'Fristen und Aufgabem'), lauf: pin, erwartet: /kalender\.js weicht vom Pin ab/ },
-  { name: 'Bündel ein Zeichen anders (Probe im Browser)', tun: ersetze('assets/kalender-rahmen/kalender.js', 'Fristen und Aufgaben', 'Fristen und Aufgabem'), lauf: probe, erwartet: /ROT: Rahmen ist gepinnt/ },
+  { name: 'Bündel ein Zeichen anders', tun: ersetze('assets/kalender-rahmen/kalender.js', 'Offene Fristen und Aufgaben', 'Offene Fristen und Aufgabem'), lauf: pin, erwartet: /kalender\.js weicht vom Pin ab/ },
+  { name: 'Bündel ein Zeichen anders (Probe im Browser)', tun: ersetze('assets/kalender-rahmen/kalender.js', 'Offene Fristen und Aufgaben', 'Offene Fristen und Aufgabem'), lauf: probe, erwartet: /ROT: Rahmen ist gepinnt/ },
   { name: 'Gestell geändert, nicht neu gebaut', tun: ersetze('kalender-rahmen/seite.tsx', 'PrivatBrainPro', 'PrivatBrainPro2'), lauf: pin, erwartet: /Gestell seite\.tsx geändert/ },
   { name: 'Rahmen fehlt', tun: (k) => rmSync(join(k, 'assets/kalender-rahmen/index.html')), lauf: pin, erwartet: /index\.html fehlt/ },
   { name: 'Rahmen fehlt (Probe im Browser)', tun: (k) => rmSync(join(k, 'assets/kalender-rahmen/index.html')), lauf: probe, erwartet: /ROT: (Abbruch|Tipp öffnet|Seite heißt)/ },

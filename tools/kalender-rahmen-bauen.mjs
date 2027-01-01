@@ -76,15 +76,15 @@ const plugin = { name: "pb-kalender", setup(b) {
   b.onResolve({ filter: /demo-workspace(\.ts)?$/ }, (a) => a.importer === ARBEITSBEREICH ? undefined : ({ path: ARBEITSBEREICH }));
   b.onLoad({ filter: /[\\/]app[\\/]health-portal\.tsx$/ }, (a) => ({ contents: auszugReminderCenter(readFileSync(a.path, "utf8")), loader: "tsx" }));
 } };
-const r = await build({ entryPoints: [join(QUELLE, "seite.tsx")], bundle: true, format: "iife", target: "es2020", minify: true, legalComments: "none", write: false,
+const r = await build({ entryPoints: [join(QUELLE, "seite.tsx")], bundle: true, format: "iife", target: "es2020", minify: true, legalComments: "none", write: false, outdir: join(ZIEL, "_"), // nichts wird geschrieben; der Name ist nötig, seit Ansichten eigene Stildateien mitbringen
   jsx: "automatic", define: { "process.env.NODE_ENV": '"production"' }, banner: { js: banner }, plugins: [plugin], nodePaths: [join(PB, "node_modules")], metafile: true, logLevel: "warning" });
-const js = r.outputFiles[0].text;
+const js = r.outputFiles.find((f) => f.path.endsWith(".js")).text, dazu = r.outputFiles.filter((f) => f.path.endsWith(".css")).map((f) => f.text).join("\n");
 // Stildatei wie in der Familienakte: Tailwind (gleiche Fassung) mit Grundstil und den Klassen aus den Ansichten und dem Gestell.
 // Tailwind wird aus node_modules dieser App aufgelöst (die Familienakte liegt daneben, nicht in diesem Ordner).
 const tw = await twCompile(readFileSync(join(FA, "app/globals.css"), "utf8"), { base: join(FA, "app"), onDependency() {},
   customCssResolver: async (id) => id === "tailwindcss" ? join(PB, "node_modules/tailwindcss/index.css") : undefined });
 const klassen = new Scanner({ sources: [{ base: FA, pattern: "app/**/*.tsx", negated: false }, { base: QUELLE, pattern: "*.tsx", negated: false }] }).scan().sort();
-const css = `${banner}\n${(await transform(tw.build(klassen), { loader: "css", minify: true, legalComments: "none" })).code}`;
+const css = `${banner}\n${(await transform(tw.build(klassen), { loader: "css", minify: true, legalComments: "none" })).code}${dazu}`;
 mkdirSync(ZIEL, { recursive: true });
 const dateien = {}, gestell = {};
 for (const [f, inhalt] of [["kalender.js", js], ["kalender.css", css]]) { writeFileSync(join(ZIEL, f), inhalt); dateien[f] = sha(Buffer.from(inhalt)); }

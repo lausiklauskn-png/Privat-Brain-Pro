@@ -13,7 +13,7 @@ try {
     await page.click('#pbKalenderTab');
     const f = await (await page.waitForSelector('iframe[data-kal-rahmen="seite"]', { state: 'attached' })).contentFrame();
     await f.waitForSelector('[data-mk-notizen]', { timeout: 20000 });
-    ok(`${width}px: die Seite ist die der Familienakte („Fristen und Aufgaben“, Mein Kalender mit Notizen · Tagebuch · App-Glocke)`, await f.evaluate(() => document.querySelector('.page-title .kopf-text')?.textContent === 'Fristen und Aufgaben' && !!document.querySelector('[data-mk-tagebuch]') && !!document.querySelector('.glocken-schalter')));
+    ok(`${width}px: die Seite ist die der Familienakte („Kalender & Fristen“, Mein Kalender mit Notizen · Tagebuch · App-Glocke)`, await f.evaluate(() => document.querySelector('.page-title .kopf-text')?.textContent === 'Kalender & Fristen' && !!document.querySelector('[data-mk-tagebuch]') && !!document.querySelector('.glocken-schalter')));
     const m = await f.evaluate(() => {
       const sichtbar = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
       const kopf = ['[data-mk-notizen]', '[data-mk-tagebuch]', '.glocken-schalter'].map((s) => document.querySelector(s)).filter((e) => e && sichtbar(e));
