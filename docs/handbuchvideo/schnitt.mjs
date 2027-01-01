@@ -45,7 +45,7 @@ execFileSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', ...eing, '-f
 if (NAME === 'quer' && Z.szenen && Z.szenen.length) {
   const K = { 'Anfang': ['anfang', 'Anfang'], 'Überblick': ['ueberblick', 'Überblick'], 'Dateien hinzufügen': ['dateien', 'Dateien'], 'Suchen': ['suchen', 'Suchen'], 'Explorer': ['explorer', 'Explorer'],
     'Prüfen': ['pruefen', 'Prüfen'], 'Postfach': ['postfach', 'Postfach'], 'Privat': ['privat', 'Privat'], 'Werkzeuge': ['werkzeuge', 'Werkzeuge'], 'Kalender': ['neu-dabei', 'Neu dabei'], 'Schluss': ['schluss', 'Schluss'] };
-  const kap = Z.szenen.filter(x => K[x.n]).map((x, i) => ({ id: K[x.n][0], t: i ? +(Math.max(0, zieh(x.t) - t0) + 0.4).toFixed(1) : 0, titel: K[x.n][1] }));
+  const kap = Z.szenen.filter(x => K[x.n]).map((x, i) => ({ id: K[x.n][0], t: i ? +(Math.max(0, zieh(x.t) - t0) + (x.n === 'Schluss' ? 1.8 : 0.4)).toFixed(1) : 0   /* die Schlusskarte steht erst 1,8 s nach Szenenbeginn ganz im Bild */, titel: K[x.n][1] }));
   fs.writeFileSync(path.join(HIER, 'kapitel.json'), JSON.stringify({ id: 'private-brain-pro-handbuch-entwurf', dauer: +dauer.toFixed(1), kapitel: kap }, null, 1) + '\n');
 }
 console.log(`${aus}: ${dauer.toFixed(1)} s, ${klicks.length} Klicks, Musik ${MUSIK ? 'ja' : 'nein'}, ${(fs.statSync(aus).size / 1e6).toFixed(1)} MB`);
