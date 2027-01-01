@@ -31,7 +31,6 @@ import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.File;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -44,7 +43,7 @@ public class ProVaultPlugin extends Plugin {
     private volatile boolean zu;
     private final java.util.concurrent.Executor worker = task -> { if (zu) throw new java.util.concurrent.RejectedExecutionException(); TresorFaden.DIENST.execute(task); };
     // Attachment and catalog transfers must not wait behind a long password derivation.
-    private final ExecutorService reader = Executors.newSingleThreadExecutor();
+    private final ExecutorService reader = StillerFaden.neu();
     private final AtomicBoolean choosing = new AtomicBoolean();
     private Vault vault;
     @Override public void load() { vault = Vault.get(getContext()); }
