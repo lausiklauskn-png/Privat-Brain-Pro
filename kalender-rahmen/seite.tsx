@@ -29,7 +29,7 @@ import type { FamilyRecordUnion, FamilyRelation } from "@fa/lib/family-data-mode
 kalenderAppSetzen("private-brain");
 
 type Stand = { handle: FileSystemDirectoryHandle | null; records: FamilyRecordUnion[]; relations: FamilyRelation[] };
-type Meldung = { kind: "success" | "error"; text: string };
+type Meldung = { kind: "success" | "error" | "info"; text: string };
 const frage = new URLSearchParams(location.search);
 const NUR_GLOCKE = frage.get("nur") === "glocke";
 const kanal = typeof BroadcastChannel === "function" ? new BroadcastChannel("pb-kalender") : null;
@@ -183,7 +183,7 @@ function Seite() {
     <main className="site-main">
       {fehler && <p className="form-error" role="alert" data-pb-kal-fehler>{fehler}</p>}
       <KalenderAnmeldeHinweis vaultHandle={stand.handle} records={stand.records} relations={stand.relations} onRefresh={aktualisieren} onNotice={setMeldung}/>
-      {meldung && <p className={meldung.kind === "success" ? "erledigt-meldung" : "form-error"} role="status" data-pb-kal-meldung>{meldung.text}</p>}
+      {meldung && <p className={meldung.kind === "success" ? "erledigt-meldung" : meldung.kind === "info" ? "pb-hinweis" : "form-error"} role="status" data-pb-kal-meldung>{meldung.text}</p>}
       <ReminderCenter vaultHandle={stand.handle} records={stand.records} relations={stand.relations} documents={[]} focusId={fokus}
         onRefresh={aktualisieren} onGo={geh as never} onNotice={setMeldung as never}/>
       {/* „Alle Tagebucheinträge ›“ im Eingabefenster: in der Familienakte eine eigene Seite, hier ein Kasten (wie in der Privaten Akte). */}

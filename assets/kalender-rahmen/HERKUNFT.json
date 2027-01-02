@@ -1,8 +1,8 @@
 {
  "quelle": "lausiklauskn-png/Meine-Familienakte",
- "commit": "58cffc9a1b970c240833cfb06e7bfcf868b86f06",
+ "commit": "3ed4b11746a9da9c1afc925049a9c63fc2d6f681",
  "werkzeug": "tools/kalender-rahmen-bauen.mjs",
- "gebaut": "2027-01-01T23:23:32.218Z",
+ "gebaut": "2027-01-02T07:39:55.185Z",
  "abweichungen": [
   "app/health-portal.tsx: nur der Auszug ReminderCenter samt gebrauchten Erklärungen (Syntaxbaum), dazu `export { ReminderCenter };`",
   "lib/demo-workspace.ts → kalender-rahmen/arbeitsbereich.ts (Speichername „PrivatBrainPro:…“)"
@@ -28,16 +28,16 @@
   "PageTitle"
  ],
  "dateien": {
-  "kalender.js": "e2eacb1bb17ec47bdbbe6967e3c9c6fbd7487fd7142b6ee5162c780f0354d692",
-  "kalender.css": "0f34e03f9138735bd7ea133dd732b2e82b142016f2c9a4526c60fdeeb5ec6bcb",
+  "kalender.js": "8fd5d7620c42185c0ce9253d9ab108091ab08e38a82cb6054a0ad849d6f69834",
+  "kalender.css": "eefa34545a358d646e4da30dc6c672a59acdaa1f9c84142cfdf3d9eea943e022",
   "index.html": "906587cb32973a1fac64f19ff7f63f1fa87cd391704b93f38231e7c73741017d",
-  "seite.css": "6db73377c891f75add5be15b160b12b3e42cf14acd3258ce864a01db03a0e0fd"
+  "seite.css": "4eecf1403eaa93c7bdcbb6675104139c51673136ecc0bc53e6b443d22675e1c9"
  },
  "gestell": {
-  "seite.tsx": "c91533ae29c11d753f17c4b42d28b0ac0f423f168516e3bbca9f05e029a3a870",
+  "seite.tsx": "1d6d677ce1bd7c4304676d8e541c60ac1fc97d48720e6aadbf8bfeb09a8c045f",
   "arbeitsbereich.ts": "6a2b7e845e525611a503dae243fce23dd9a13215137a3be9ad08f5ec330bdd0c",
   "index.html": "906587cb32973a1fac64f19ff7f63f1fa87cd391704b93f38231e7c73741017d",
-  "seite.css": "6db73377c891f75add5be15b160b12b3e42cf14acd3258ce864a01db03a0e0fd"
+  "seite.css": "4eecf1403eaa93c7bdcbb6675104139c51673136ecc0bc53e6b443d22675e1c9"
  },
- "faDateienImBuendel": 213
+ "faDateienImBuendel": 215
 }
