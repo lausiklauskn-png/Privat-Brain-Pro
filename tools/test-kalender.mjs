@@ -18,7 +18,14 @@ const HUELLE = (plattform) => `<!doctype html><html lang="de"><meta charset="utf
   window.__ruf = [];
   window.Capacitor = { getPlatform: () => '${plattform}', isNativePlatform: () => true, Plugins: { FamilienakteKalender: {
     zustand: async () => ({ erlaubt: true }), erlauben: async () => ({ erlaubt: true }),
-    kalender: async () => { window.__ruf.push('kalender'); return { kalender: [{ id: '7', name: 'Samsung Kalender', konto: 'Mein Gerät', haupt: true }] }; } } } };
+    kalender: async () => { window.__ruf.push('kalender'); return { kalender: [{ id: '7', name: 'Samsung Kalender', konto: 'Mein Gerät', haupt: true }] }; },
+    // wie das Android-Plugin: ein kleiner Kalender in der Seite; ändern und entfernen nur mit passender Kennung
+    lesen: async () => ({ termine: [...window.__K].map(([eintragId, x]) => ({ eintragId, ganztags: false, ...x })) }),
+    nachsehen: async (a) => ({ termine: a.nummern.flatMap((nummer) => window.__K.has(nummer) ? [{ nummer, kalenderId: '7', ganztags: false, ...window.__K.get(nummer) }] : []) }),
+    finden: async (a) => ({ termine: [...window.__K].filter(([, x]) => (a.kennungen || []).includes(window.__kenn(x))).map(([eintragId, x]) => ({ eintragId, titel: x.titel, beginn: x.beginn })) }),
+    schreiben: async (a) => { const nr = a.eintragId && window.__K.has(String(a.eintragId)) ? String(a.eintragId) : String(window.__nr++); window.__K.set(nr, { ...window.__K.get(nr), titel: a.titel, beginn: a.beginn, ende: a.ende, ...(a.beschreibung ? { beschreibung: a.beschreibung } : {}) }); return { eintragId: nr }; },
+    entfernen: async (a) => { window.__ruf.push('entfernen:' + a.eintragId); const e = window.__K.get(String(a.eintragId)); if (e && (a.kennungen || []).includes(window.__kenn(e))) window.__K.delete(String(a.eintragId)); return { entfernt: true }; } } } };
+  window.__K = new Map(); window.__nr = 50; window.__kenn = (x) => (/Kennung ([0-9a-f]{16})/.exec(x.beschreibung || '') || [])[1];
   window.PBNetwork = { ready: true, offline: false };
   window.PBDiktat = { sitzung(sprache, beiText, beiEnde) { window.__ruf.push('diktat:' + sprache); setTimeout(() => { beiText('Zahnarzt anrufen'); beiEnde(null); }, 50); return { stopp() {} }; } };
 </script><iframe id="r" src="/assets/kalender-rahmen/index.html" style="width:100%;height:860px;border:0"></iframe></body></html>`;
@@ -50,7 +57,6 @@ try {
   // 1.0.88 (Klaus 01.01.2027): Private Brain nennt sich im Kalendereintrag selbst, sonst überspringen sich die Akten-Apps; gelöscht wird nur, was wirklich zu dieser Frist gehört
   const rahmenJs = readFileSync(join(root, 'assets/kalender-rahmen/kalender.js'), 'utf8'), plug = readFileSync(join(root, 'android/app/src/main/java/de/familyprojekt/privatebrain/pro/FamilienakteKalenderPlugin.java'), 'utf8');
   ok('Kalendereinträge tragen den Namen „Private Brain“', /Aus Private Brain/.test(rahmenJs) && /\("private-brain"\)/.test(rahmenJs));
-  ok('Kopiert jemand einen Eintrag im Kalender, bleibt er stehen: die App trägt daneben ein und nennt den Weg (1.0.89, Verhalten geprüft in der Familienakte kalender-kopie-167)', /daneben eingetragen/.test(rahmenJs) && /data-kalender-daneben/.test(rahmenJs) && /Diesen abweichenden Eintrag auch entfernen/.test(rahmenJs));
   ok('Android: vor dem Löschen und Ändern wird geprüft, wem der Eintrag gehört', /void entfernen[\s\S]{0,600}if \(!vonDerAkte\(cr, nr/.test(plug) && /!eigener \|\| vonDerAkte\(cr/.test(plug));
   ok('Der eigene Nachbau ist heraus (kein Raster, kein Fenster in assets/kalender.js; kein assets/kalenderkern)', !/pb-kal-fenster|pb-kal-tag\b|kalenderkern/.test(readFileSync(join(root, 'assets/kalender.js'), 'utf8')) && !existsSync(join(root, 'assets/kalenderkern')));
 
@@ -190,6 +196,29 @@ try {
     }
     ok(`${plattform}: keine Seitenfehler im Rahmen`, fe.length === 0, fe.join(' | '));
     await c.close();
+  }
+
+  /* ---------- 9b. Doppelte im Kalender: eine Liste zum Ankreuzen (Fund HS-WPP 2, 02.01.2027: mehrere Fragen nacheinander, ein Doppeltipp löschte Ungesehenes) ---------- */
+  {
+    const c = await browser.newContext({ viewport: { width: 360, height: 800 }, serviceWorkers: 'block', hasTouch: true }), p = await c.newPage(), fe = []; p.on('pageerror', (e) => fe.push(String(e)));
+    await c.addInitScript((alt) => { if (alt === 'vorgewaehlt') globalThis.__doppelteVorgewaehltAlt = true; if (alt === 'ungeprueft') globalThis.__doppelteUngeprueftAlt = true; }, process.env.PB_LISTE_ALT || '');
+    await c.addInitScript(() => { const k = 'PrivatBrainPro:familienakte-kalender-v1'; if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify({ anbieter: 'geraet', kalenderId: '7', kalenderName: 'Samsung Kalender', erinnerungen: ['1d'] })); });
+    await p.goto(url + '__android.html'); const r = await rahmen(p, '#r'); await r.waitForSelector('[data-mk-notizen]', { timeout: 20000 });
+    for (const titel of ['Chor Probe', 'Turnen Probe']) { await r.click('[data-mk-neu-leiste]'); const f = r.locator('[data-mk-formular]'); await f.locator('[data-mk-titel]').fill(titel); await f.locator('[data-mk-uhr]').fill('23:59'); await f.locator('[data-mk-speichern]').click(); await f.waitFor({ state: 'detached' }); }
+    const k = () => p.evaluate(() => [...window.__K].map(([nr, x]) => `${nr} ${x.titel}`)), bis = async (tun) => { for (let i = 0; i < 60; i++) { if (await tun()) return true; await p.waitForTimeout(250); } return false; };
+    await r.evaluate(() => { document.querySelector('[data-kalender-karte]').open = true; }); if (process.env.LAUT) console.log(await r.evaluate(() => document.querySelector('[data-kalender-karte]').innerText.slice(0, 1500)));
+    await r.locator('[data-kalender-abgleichen]').click({ timeout: 8000 }).catch(() => {});
+    const steht = await bis(async () => (await k()).length === 2); ok('Doppelte: zwei Termine stehen im Gerätekalender, unter dem Namen von Private Brain', steht && await p.evaluate(() => [...window.__K.values()].every((x) => /Private Brain/.test(x.beschreibung))), JSON.stringify(await p.evaluate(() => [...window.__K])));
+    await p.evaluate(() => { const [nr, chor] = [...window.__K].find(([, x]) => x.titel === 'Chor Probe'); for (const n of ['70', '71', '72']) window.__K.set(n, { ...chor }); window.__K.set('80', { ...chor, titel: 'Chor Ausflug', beschreibung: chor.beschreibung + ' Kuchen backen' }); window.__ruf.length = 0; void nr; });
+    await r.evaluate(() => { document.querySelector('[data-kalender-karte]').open = true; }); const liste = r.locator('[data-kalender-doppelte]'), auf = async () => { await r.locator('[data-kalender-doppelte-suchen]').click(); await liste.waitFor({ timeout: 8000 }); };
+    await auf(); const s = await liste.evaluate((f) => ({ an: f.querySelectorAll('input:checked').length, alle: f.querySelectorAll('input').length, text: f.innerText.replace(/\s+/g, ' '), knopf: f.querySelector('[data-kd-entfernen]').getAttribute('aria-disabled'), quer: f.scrollWidth - f.clientWidth }));
+    ok('Doppelte: EINE Liste mit allen vier, mit Tag, Uhrzeit und Notiz; nichts angekreuzt, Knopf grau, passt auf 360 px', !s.an && s.alle === 4 && s.knopf === 'true' && /Chor Ausflug.*23:59 Uhr.*Kuchen backen/.test(s.text) && s.quer <= 0, JSON.stringify(s));
+    if (process.env.PB_BILD) await p.screenshot({ path: process.env.PB_BILD });
+    await liste.locator('[data-kd-entfernen]').dblclick({ force: true }).catch(() => {}); await p.waitForTimeout(500); ok('Doppelte: ein Doppeltipp auf „Entfernen“ ohne Haken löscht nichts', (await k()).length === 6, JSON.stringify(await k()));
+    if (!(await liste.count())) await auf(); await liste.locator('[data-kd-alle]').click(); await p.evaluate(() => { window.__K.get('71').titel = 'Chor Konzert'; }); await liste.locator('[data-kd-entfernen]').click(); await liste.waitFor({ state: 'detached' });
+    await bis(async () => r.locator('[data-pb-kal-meldung]').count()); const m = await r.locator('[data-pb-kal-meldung]').evaluate((e) => ({ klasse: e.className, text: e.innerText })).catch(() => ({})), da = (await k()).map((x) => x.split(' ')[0]).sort();
+    ok('Doppelte: entfernt sind genau die zwei unveränderten; was sich inzwischen änderte, und der Ausflug bleiben', da.join() === '50,51,71,80', JSON.stringify(da)); ok('Doppelte: die Meldung nennt den gebliebenen und sieht nicht wie ein Fehler aus', /2 doppelte Einträge.*inzwischen im Kalender geändert/.test(m.text || '') && m.klasse === 'pb-hinweis', JSON.stringify(m));
+    ok('Doppelte: keine Seitenfehler', fe.length === 0, fe.join(' | ')); await c.close();
   }
 
   /* ---------- 10. Glocke: unsichtbarer Rahmen zeigt sich, wenn eine Erinnerung läutet ---------- */

@@ -9,3 +9,6 @@ html.pb-nur-glocke .app-glocke{top:4px;padding:4px 8px;gap:6px;flex-wrap:nowrap;
 html.pb-nur-glocke .app-glocke>span{min-width:0;flex:1 1 auto;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
 /* Dunkles Thema von Private Brain Pro (Nachtblau): Schrift auf den Karten hell genug. */
 html[data-dunkel="ja"]{color-scheme:dark}
+
+/* Ein Hinweis ist kein Fehler (1.0.89): etwa „zu 2 Fristen steht schon ein Eintrag im Kalender“ */
+.pb-hinweis { margin: 6px 0 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card, transparent); color: inherit; line-height: 1.45; }
