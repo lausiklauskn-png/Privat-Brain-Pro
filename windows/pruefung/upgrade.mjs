@@ -28,7 +28,7 @@ const FIXTURE_PATH='Upgradeprobe/'+NAME;
 const STAMP=1792886400000;
 const bytes=Buffer.from('Private Brain Windows installer upgrade 41 to 43. Fixture only. ä Ж\n'+marker+'\n','utf8');
 const hash=sha256(bytes);
-const expectedVersion=phase==='seed'?'1.0.41':'1.0.88';
+const expectedVersion=phase==='seed'?'1.0.41':'1.0.89';
 const expectedCode=phase==="seed"?41:88;
 const report={phase,expectedVersion,source:process.env.PB_SOURCE_COMMIT||'',marker,fixture:{name:NAME,hash,bytes:bytes.length},checks:[],errors:[],success:false};
 let browser,page;

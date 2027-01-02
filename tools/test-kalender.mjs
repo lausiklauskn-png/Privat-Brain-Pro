@@ -50,6 +50,7 @@ try {
   // 1.0.88 (Klaus 01.01.2027): Private Brain nennt sich im Kalendereintrag selbst, sonst überspringen sich die Akten-Apps; gelöscht wird nur, was wirklich zu dieser Frist gehört
   const rahmenJs = readFileSync(join(root, 'assets/kalender-rahmen/kalender.js'), 'utf8'), plug = readFileSync(join(root, 'android/app/src/main/java/de/familyprojekt/privatebrain/pro/FamilienakteKalenderPlugin.java'), 'utf8');
   ok('Kalendereinträge tragen den Namen „Private Brain“', /Aus Private Brain/.test(rahmenJs) && /\("private-brain"\)/.test(rahmenJs));
+  ok('Kopiert jemand einen Eintrag im Kalender, bleibt er stehen: die App trägt daneben ein und nennt den Weg (1.0.89, Verhalten geprüft in der Familienakte kalender-kopie-167)', /daneben eingetragen/.test(rahmenJs) && /data-kalender-daneben/.test(rahmenJs) && /Diesen abweichenden Eintrag auch entfernen/.test(rahmenJs));
   ok('Android: vor dem Löschen und Ändern wird geprüft, wem der Eintrag gehört', /void entfernen[\s\S]{0,600}if \(!vonDerAkte\(cr, nr/.test(plug) && /!eigener \|\| vonDerAkte\(cr/.test(plug));
   ok('Der eigene Nachbau ist heraus (kein Raster, kein Fenster in assets/kalender.js; kein assets/kalenderkern)', !/pb-kal-fenster|pb-kal-tag\b|kalenderkern/.test(readFileSync(join(root, 'assets/kalender.js'), 'utf8')) && !existsSync(join(root, 'assets/kalenderkern')));
 
