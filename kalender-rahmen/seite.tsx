@@ -23,7 +23,10 @@ import { PageDialogHost } from "@fa/app/page-dialogs.tsx";
 import { klappOeffnen } from "@fa/app/klapp.tsx";
 import { ReminderCenter } from "@fa/app/health-portal.tsx";
 import { memoryData, STIMMUNGEN } from "@fa/lib/family-memory.ts";
+import { kalenderAppSetzen } from "@fa/lib/kalender-geraet.ts";
 import type { FamilyRecordUnion, FamilyRelation } from "@fa/lib/family-data-model.ts";
+/* 1.0.88: Private Brain trägt unter eigenem Namen in den Kalender ein. Bis dahin hieß es dort „Aus der Familienakte“, und die Akten-Apps übersprangen gegenseitig ihre Termine. ⛔ Den Namen nie ändern. */
+kalenderAppSetzen("private-brain");
 
 type Stand = { handle: FileSystemDirectoryHandle | null; records: FamilyRecordUnion[]; relations: FamilyRelation[] };
 type Meldung = { kind: "success" | "error"; text: string };

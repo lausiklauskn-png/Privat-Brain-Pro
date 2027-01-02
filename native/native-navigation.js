@@ -82,6 +82,7 @@
   const topicOpen=()=>Boolean(window.PBEinstellungen?.thema&&document.getElementById('panel-settings')?.classList.contains('on'));
   addEventListener('pb-einstellungen-thema',()=>buttons());
   function dismiss(){
+    if(window.PBVideoHandbuch?.zu())return true;   // zuerst das kleine Video-Fenster
     const dialog=[...document.querySelectorAll('dialog[open]')].pop();
     if(dialog){const event=new Event('cancel',{cancelable:true});if(dialog.dispatchEvent(event))dialog.close();return true;}
     if(document.querySelector('#modalBg.on')){window.closeModal();return true;}
@@ -169,7 +170,7 @@
   window.addEventListener('mousedown',e=>{if(e.button===3){e.preventDefault();back();}else if(e.button===4){e.preventDefault();forward();}},true);
   for(const type of ['mouseup','auxclick'])window.addEventListener(type,e=>{if(e.button===3||e.button===4)e.preventDefault();},true);
   new MutationObserver(()=>{buttons();for(const item of menu.children)item.textContent=x(Number(item.dataset.label));}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
-  window.PBNavigation={back,forward,open,navigate(target){
+  window.PBNavigation={back,forward,open,get wartet(){return pending;},navigate(target){
     if(route.page===target&&!route.viewer&&!route.lightbox)return;
     commit({...route,page:target,viewer:null,lightbox:null,explorer:workspace.explorerState()});
   },folder(path,clear){

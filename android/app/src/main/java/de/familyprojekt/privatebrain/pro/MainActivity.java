@@ -62,6 +62,9 @@ public class MainActivity extends BridgeActivity {
                     }
                     return true;
                 }
+                // Video-Handbuch: nur die Videoseite, nur im Rahmen, nie statt der App
+                android.net.Uri uri = request.getUrl();
+                if (VideoRahmen.erlaubt(uri.getScheme(), uri.getHost(), uri.getPort(), uri.getPath(), request.isForMainFrame())) return AppNetwork.isOffline();
                 return super.shouldOverrideUrlLoading(view, request);
             }
             @Override public android.webkit.WebResourceResponse shouldInterceptRequest(android.webkit.WebView view, android.webkit.WebResourceRequest request) {

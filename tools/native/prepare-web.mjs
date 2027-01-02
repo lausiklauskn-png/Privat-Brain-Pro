@@ -5,7 +5,6 @@ import { prerenderShell } from './prerender-shell.mjs';
 import { bundleSemanticModel } from './fetch-semantic-model.mjs';
 import { bundleCaptionModel } from './fetch-caption-model.mjs';
 import { bundleOcrAssets } from './fetch-ocr-assets.mjs';
-import { bundleFilms } from './fetch-films.mjs';
 import { cp, mkdir, readFile, rm, writeFile, lstat, readdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
@@ -51,7 +50,9 @@ html = html.replace(/<link[^>]*rel="manifest"[^>]*>/g, '');
 const legacyPin = '<script type="module" src="modules/pinnwand-widget.js"></script>';
 if (!html.includes(legacyPin)) throw new Error('Review legacy pin board adaptation after source changes');
 html = html.replace(legacyPin, '');
-const csp = "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2 https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/ https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.0-dev.20260914-8d85527a0/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https: wss:; worker-src 'self' blob:; media-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'";
+// Das Erklärvideo spielt in einem Rahmen der eigenen Videoseite (native/native-video-handbuch.js). Nur die Hauptseite darf ihn öffnen, die Werkzeuge nicht.
+const HANDBUCH = ' https://lausiklauskn-png.github.io/Family-Projekt.de-Video/';
+const csp = "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2 https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/ https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.0-dev.20260914-8d85527a0/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https: wss:; worker-src 'self' blob:; media-src 'self' blob:; frame-src 'self'" + HANDBUCH + "; object-src 'none'; base-uri 'self'; form-action 'none'";
 const earlyTheme = await readFile(join(root, 'native/native-theme-early.js'), 'utf8');
 const charset = '<meta charset="utf-8">';
 if (html.split(charset).length !== 2) throw new Error('Review early UTF-8 declaration');
@@ -66,7 +67,7 @@ html = html.replace('</head>', '<link rel="stylesheet" href="native-content-icon
 html = adaptRecovery(html);
 html = adaptSearch(html);
 html = adaptMeaning(html);   // Pro-Umbau 5: zweites Bedeutungs-Modell nur für die Suche der App
-html = html.replace('</body>', '<script src="native-tresor-befund.js"></script>\n<script src="native-recovery.js"></script>\n<script src="native-originals.js"></script>\n<script src="native-record-status.js"></script>\n<script src="native-folders.js"></script>\n<script src="pro-bedienung.js"></script>\n<script src="pro-hintergrund.js"></script>\n<script src="pro-geraet.js"></script>\n<script src="native-vault.js"></script>\n<script src="native-sicherung.js"></script>\n<script src="native-wo-liegt-was.js"></script>\n<script src="native-ohne-web.js"></script>\n<script src="native-tresorordner.js"></script>\n<script src="native-protect.js"></script>\n<script src="native-categories.js"></script>\n<script src="native-mycel.js"></script>\n<script src="native-mail-expiry.js"></script>\n<script src="native-unsubscribe.js"></script>\n<script src="native-mail-aufbewahrung.js"></script>\n<script src="native-mail-index.js"></script>\n<script src="native-mail-ai.js"></script>\n<script src="native-keys.js"></script>\n<script src="native-ocr.js"></script>\n<script src="native-check.js"></script>\n<script src="native-license.js"></script>\n<script src="native-tools.js"></script>\n<script src="native-pdf.js"></script>\n<script src="native-microphone.js"></script>\n<script src="pb-android-diktat.js"></script>\n<script src="native-speech.js"></script>\n<script src="native-spracherkennung.js"></script>\n<script src="native-share.js"></script>\n<script src="native-navigation.js"></script>\n<script src="native.js"></script>\n<script src="native-theme.js"></script>\n<script src="native-toolbar.js"></script>\n<script src="native-palette.js"></script>\n<script src="assets/filme.js"></script>\n<script src="native-filme.js"></script>\n</body>');
+html = html.replace('</body>', '<script src="native-tresor-befund.js"></script>\n<script src="native-recovery.js"></script>\n<script src="native-originals.js"></script>\n<script src="native-record-status.js"></script>\n<script src="native-folders.js"></script>\n<script src="pro-bedienung.js"></script>\n<script src="pro-hintergrund.js"></script>\n<script src="pro-geraet.js"></script>\n<script src="native-vault.js"></script>\n<script src="native-sicherung.js"></script>\n<script src="native-wo-liegt-was.js"></script>\n<script src="native-ohne-web.js"></script>\n<script src="native-tresorordner.js"></script>\n<script src="native-protect.js"></script>\n<script src="native-categories.js"></script>\n<script src="native-mycel.js"></script>\n<script src="native-mail-expiry.js"></script>\n<script src="native-unsubscribe.js"></script>\n<script src="native-mail-aufbewahrung.js"></script>\n<script src="native-mail-index.js"></script>\n<script src="native-mail-ai.js"></script>\n<script src="native-keys.js"></script>\n<script src="native-ocr.js"></script>\n<script src="native-check.js"></script>\n<script src="native-license.js"></script>\n<script src="native-tools.js"></script>\n<script src="native-pdf.js"></script>\n<script src="native-microphone.js"></script>\n<script src="pb-android-diktat.js"></script>\n<script src="native-speech.js"></script>\n<script src="native-spracherkennung.js"></script>\n<script src="native-share.js"></script>\n<script src="native-navigation.js"></script>\n<script src="native.js"></script>\n<script src="native-theme.js"></script>\n<script src="native-toolbar.js"></script>\n<script src="native-palette.js"></script>\n<link rel="stylesheet" href="pro-video-handbuch.css">\n<script src="pro-video-handbuch.js"></script>\n<script src="native-video-handbuch.js"></script>\n</body>');
 // Lesekern „Seiten putzen“ + PaddleOCR (byte-gleich aus Workflow PDF Pro, Pin tools/native/lesekern-herkunft.json) VOR native-ocr.js:
 // native-ocr.js bindet ihn am echten Tesseract an (nicht an der Fassade). Stapel prüfen danach (Modul, braucht PBOCR.lesen).
 if (!html.includes('<script src="native-ocr.js"></script>')) throw new Error('Review lesekern injection');
@@ -124,8 +125,8 @@ await writeFile(join(out, 'index.html'), html);
 // Klaus' tools (tools/native/apps.json): copied unchanged into apps/<dir>/, adjusted here only for the app window.
 const apps = JSON.parse(await readFile(join(root, 'tools/native/apps.json'), 'utf8')).apps;
 // Tools hand files out as blob: addresses; reading one back must be allowed in their pages.
-const toolCsp = csp.replace("connect-src 'self'", "connect-src 'self' blob: data:");
-if (toolCsp === csp) throw new Error('Review tool CSP after source changes');
+const toolCsp = csp.replace(HANDBUCH, '').replace("connect-src 'self'", "connect-src 'self' blob: data:");
+if (!toolCsp.includes("connect-src 'self' blob:") || !toolCsp.includes("frame-src 'self';")) throw new Error('Review tool CSP after source changes');
 // KI-Richter und „Automatisch“ der Werkzeuge: kein Text unverdeckt an eine KI. Eingebettet, damit auch das Werkzeug-Fenster unter Windows sie hat.
 const richterSperre = await readFile(join(root, 'assets/richter-sperre.js'), 'utf8');
 if (richterSperre.includes('</script')) throw new Error('Review judge lock embedding');
@@ -179,14 +180,13 @@ for (const name of ['native-tresor-befund.js', 'native-recovery.js', 'native.js'
 for (const name of ['native-input-language.js', 'native-text-input.js', 'native-translation-device.js', 'native-mail-translation.js', 'translation-worker.js', 'translation-notices.html']) await cp(join(root, 'native', name), join(out, name));
 for (const name of ['pro-bedienung.js','pro-bedienung.css','pro-bedienung-herkunft.json','pro-hintergrund.js','pro-geraet.js','pro-ueberall.js','pro-ueberall.css','native-ueberall.js','pro-chefcode.js','native-chefcode.js','native-ohne-web.js','native-spracherkennung.js']) await cp(join(root,'native',name),join(out,name));   // gemeinsame Bedien-Bausteine aller Pro-Apps
 for (const name of ['native-content-icons.css','native-help.js','help-layout.css','native-activity.js','activity-layout.css','native-panes.js','panes-layout.css','native-overview.js','native-state.js','pb-arrange.js','pb-arrange.css','native-dupes.js','dupes-layout.css','mail-ai-layout.css','native-palette.js','palette-layout.css','mail-ebenen.css']) await cp(join(root,'native',name),join(out,name));
-for (const name of ['native-result-cards.js','result-cards.css','native-result-previews.js','result-previews.css','native-filme.js','pb-bildbeschreibung.js','pb-bildbeschreibung.css','native-meaning.js','pb-3d.js','pb-3d.css','pb-zielordner.js','pb-zielordner.css']) await cp(join(root,'native',name),join(out,name));
+for (const name of ['native-result-cards.js','result-cards.css','native-result-previews.js','result-previews.css','pro-video-handbuch.js','pro-video-handbuch.css','native-video-handbuch.js','pb-bildbeschreibung.js','pb-bildbeschreibung.css','native-meaning.js','pb-3d.js','pb-3d.css','pb-zielordner.js','pb-zielordner.css']) await cp(join(root,'native',name),join(out,name));
 await cp(join(root, 'tools/native/translation-models.json'), join(out, 'translation-models.json'));
 await cp(join(root, 'node_modules/@capacitor/core/LICENSE'), join(out, 'CAPACITOR-LICENSE'));
 // Meaning model and transformers.js inside the app (Klaus 2026-10-21), checked against fixed hashes.
 await bundleSemanticModel(out);
 // Required local OCR: engine, language data and licenses ship with every native app.
 await bundleOcrAssets(out);
-await bundleFilms(out);   // Anleitungsvideo fest in der App (filme/), geprüft gegen film-pins.json
 for (const name of ['native-ocr.js', 'native-ocr.css', 'ocr-notices.html']) await cp(join(root, 'native', name), join(out, name));
 await cp(join(root, 'native/lesekern'), join(out, 'lesekern'), { recursive: true });
 for (const name of ['native-lesekern.js', 'native-stapel.js', 'native-stapel.css']) await cp(join(root, 'native', name), join(out, name));

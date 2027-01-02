@@ -1038,14 +1038,6 @@
    ]
   }
  ],
- "assets/filme.js": [
-  {
-   "grund": "Kein Katalogeintrag: Fehlerart, Gerät, Werkzeug, Sprache, App oder Formularfeld",
-   "stellen": [
-    "if (my !== ctrl || e?.name === 'AbortError')"
-   ]
-  }
- ],
  "assets/sbkim-andock-wizard.js": [
   {
    "grund": "Kein Katalogeintrag: Fehlerart, Gerät, Werkzeug, Sprache, App oder Formularfeld",

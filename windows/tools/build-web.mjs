@@ -26,5 +26,6 @@ let html=await readFile(join(dist,'index.html'),'utf8');
 // The same app CSP plus Tauri's private IPC transport; no remotely loaded app.
 html=html.replace("connect-src 'self' https:","connect-src 'self' ipc: http://ipc.localhost https://ipc.localhost https:");
 html=html.replace("frame-src 'self'","frame-src 'self' https://pbtool.localhost");
+if(!/frame-src 'self' https:\/\/pbtool\.localhost https:\/\/lausiklauskn-png\.github\.io\/Family-Projekt\.de-Video\/;/.test(html)) throw new Error('Review frame-src: tool window and video page');
 await writeFile(join(dist,'index.html'),html);
 console.log('Windows frontend prepared from the shared native bundle.');

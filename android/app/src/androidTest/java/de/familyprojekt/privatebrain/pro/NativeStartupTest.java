@@ -30,6 +30,14 @@ public class NativeStartupTest {
         return result.get();
     }
 
+    /** Nur Aufzeichnung: schluckt die Bildschirmtastatur oder ein fremdes Fenster die Taste? Auf dem Messzweig 36-mal grün (01.01.2027), die Ursache der drei roten Läufe ist offen. */
+    private String lageAndroid(ActivityScenario<MainActivity> scenario){
+        AtomicReference<String> lage=new AtomicReference<>("");
+        scenario.onActivity(activity->{android.view.View v=activity.getWindow().getDecorView();androidx.core.view.WindowInsetsCompat i=androidx.core.view.ViewCompat.getRootWindowInsets(v);
+            lage.set("tastatur="+(i!=null&&i.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()))+" fensterfokus="+activity.hasWindowFocus()+" fokus="+(activity.getCurrentFocus()==null?null:activity.getCurrentFocus().getClass().getSimpleName()));});
+        return lage.get();
+    }
+
     private void awaitTrue(ActivityScenario<MainActivity> scenario, String script) throws Exception {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(90);
         while (System.nanoTime() < deadline) {
@@ -413,10 +421,16 @@ public class NativeStartupTest {
             evaluate(scenario,"document.querySelectorAll('.native-pdf-toolbar button')[1].click();true");
             awaitTrue(scenario,"Boolean(document.querySelector('.native-pdf-page')?.naturalWidth>0 && !document.querySelector('.native-pdf-page').hidden && document.querySelector('.native-pdf-toolbar span')?.textContent==='Seite 2 von 2')");
             // CI 29.12.2026 einmal rot ohne erkennbaren Grund: bei einem Fehler steht jetzt da, was offen war und wohin „Zurück“ führte
-            String lage="JSON.stringify({dialoge:[...document.querySelectorAll('dialog[open]')].map(d=>d.id||d.className),modal:!!document.querySelector('#modalBg.on'),betrachter:!document.querySelector('.native-file-viewer').hidden,menue:!document.querySelector('.native-file-menu').hidden,seite:document.querySelector('.panel.on')?.id||'',verlauf:history.state,fokus:document.hasFocus()})",vorher=evaluate(scenario,lage);
+            String lage="JSON.stringify({wartet:PBNavigation.wartet,dialoge:[...document.querySelectorAll('dialog[open]')].map(d=>d.id||d.className),modal:!!document.querySelector('#modalBg.on'),betrachter:!document.querySelector('.native-file-viewer').hidden,menue:!document.querySelector('.native-file-menu').hidden,seite:document.querySelector('.panel.on')?.id||'',verlauf:history.state,fokus:document.hasFocus()})",vorher=evaluate(scenario,lage);
+            evaluate(scenario,"window.__zurueck=[];(b=>{PBNavigation.back=()=>{const r=b();__zurueck.push(r);return r}})(PBNavigation.back);addEventListener('popstate',()=>__zurueck.push('pop'),true);true");
+            String fenster=lageAndroid(scenario);
             pressBackUnconditionally();
             try{awaitTrue(scenario,"document.querySelector('.native-file-viewer').hidden && document.querySelector('#panel-explorer').classList.contains('on')");}
-            catch(AssertionError e){throw new AssertionError(e.getMessage()+" | vorher "+vorher+" | nachher "+evaluate(scenario,lage),e);}
+            catch(AssertionError e){
+                // Kam die Taste an? [] = nein. Das zweite „Zurück“ ist nur Aufzeichnung, die Probe ist in jedem Fall rot.
+                String rufe=evaluate(scenario,"JSON.stringify(window.__zurueck)"),danach=lageAndroid(scenario),jetzt=evaluate(scenario,lage);
+                pressBackUnconditionally();Thread.sleep(4000);
+                throw new AssertionError(e.getMessage()+" | vorher "+vorher+" "+fenster+" | rufe "+rufe+" | nachher "+jetzt+" "+danach+" | nach zweitem Zurück rufe "+evaluate(scenario,"JSON.stringify(window.__zurueck)")+" betrachter "+evaluate(scenario,"!document.querySelector('.native-file-viewer').hidden"),e);}
             assertEquals("\"https://localhost\"",evaluate(scenario,"location.origin"));
         }finally{file.delete();}
     }

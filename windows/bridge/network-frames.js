@@ -42,7 +42,10 @@
   // Native assets are updated by the installer. No background page workers or
   // fire-and-forget beacons may outlive an internet-off request.
   if(navigator.sendBeacon)navigator.sendBeacon=()=>false;
-  try{if(window.ServiceWorkerContainer)ServiceWorkerContainer.prototype.register=()=>Promise.reject(blocked());}catch{}
+  // Einzige Ausnahme: die Videoseite im eigenen Rahmen (native-video-handbuch.js) liefert ihren Film über ihren Helfer. Ist das Internet der App aus,
+  // sperrt resources.rs auch dessen Anfragen (SOURCE_KINDS_ALL), und der Rahmen wird geschlossen.
+  const video=window!==top&&location.origin==='https://lausiklauskn-png.github.io'&&location.pathname.startsWith('/Family-Projekt.de-Video/');
+  try{if(!video&&window.ServiceWorkerContainer)ServiceWorkerContainer.prototype.register=()=>Promise.reject(blocked());}catch{}
   function apply(value){
     offline=Boolean(value);if(offline){for(const close of active){try{close();}catch{}}active.clear();}
     for(const [frame,port]of children){if(framesList().includes(frame))send(port,{offline});else children.delete(frame);}
